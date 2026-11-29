@@ -838,3 +838,13 @@ Run card (provenance, keep current):
 - Spec FINAL: hermes/plans/011-ocr-composition.md (B1 path resolution
   + --charts CLI wiring; B2 doubt notes; B3 tests; hard non-goals;
   integrator checks). Dispatch to musafir follows this commit.
+- Task 011 DISPATCHED to musafir (22:04; payload
+  ~/.hermes/cache/scratch/musafir-task-011.json, validated
+  model/role/content — full English spec embedded + measured-numbers
+  pointers; response file musafir-task-011-response.json; branch
+  hermes/task-011-ocr-composition, base 3f550f2). Dispatch curl
+  alive 18s post-dispatch — task accepted, musafir working.
+- This tick's commits on hermes/build (pushed): 4be22f7 (task 010
+  cherry-pick, author Musafir), 036d288 + 1bac5d2 (docs/state),
+  3f550f2 (spec 011 + provenance notes), dispatch-record commit
+  (this one).

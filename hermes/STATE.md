@@ -584,16 +584,22 @@ the skill: musafir payload messages MUST carry "role": "user".
    pinned 10bc3932… byte-identical (576 lines); 8700/8779 read exactly
    the spike tables, decoys dropped, band-merge ghost handled,
    determinism, blank image → empty reading. Details in JOURNAL 21:27.
-2. [SPEC FINAL 21:27, manager; DISPATCH FOLLOWS] **task 011 — OCR
-   composition (spec 010 Part B)**: corpus run DONE (294-line fill
+2. [DISPATCHED 22:04] **task 011 — OCR composition (spec 010 Part
+   B)**: corpus run DONE (294-line fill
    delta, invariants held — hermes/NOTES-ocr-composition.md is the
    measured grounding + provenance; probe B1 sha
    00f1830a1c5c7f9f0ce16dbecfc752181eadf7fdccb00673645ffea9908481b3).
-   Spec hermes/plans/011-ocr-composition.md: B1 path resolution
-   (export-relative hrefs resolve at the CLI boundary — the measured
-   silent-failure finding) + `--charts` CLI wiring; B2 chart-doubt
-   flags → event local.notes (verbatim, no wire-shape change); B3
-   tests. Dispatch record appended after the push.
+   Spec hermes/plans/011-ocr-composition.md (3f550f2): B1 path
+   resolution (export-relative hrefs resolve at the CLI boundary —
+   the measured silent-failure finding) + `--charts` CLI wiring; B2
+   chart-doubt flags → event local.notes (verbatim, no wire-shape
+   change); B3 tests. Payload
+   ~/.hermes/cache/scratch/musafir-task-011.json (validated
+   model/role/content), response file
+   musafir-task-011-response.json, branch
+   hermes/task-011-ocr-composition (musafir's own clone, base
+   3f550f2). Dispatch curl alive 18s post-dispatch — accepted.
+   Detection stays response-file-or-branch-push.
 3. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md
    O1-O13a + reading points (8936 2.4 unclamped, 9274, 8794, 9090,
    entry_resend execution_type rendering, 8779 ambiguity).
