@@ -722,3 +722,52 @@ the skill: musafir payload messages MUST carry "role": "user".
    fact-level-only stop fill, event-level flag dedup).
 5. [QUEUED] product Phases 8–9 (acceptance, transfer prep) after
    Phase 7 completes (013 is its last part).
+
+## Queue update (2026-11-29 23:40, by the 23:40 tick)
+
+1. [INTEGRATED + INDEPENDENTLY VERIFIED 23:40] **task 012 — live
+  Telegram receipt Part A (product Phase 7)**: delivery via the
+  branch push hermes/task-012-live-receipt @ 42d425d (no response
+  file — the 004–011 curl-death pattern). Cherry-picked linear
+  (author Musafir preserved) → **8aa7175** on hermes/build; main
+  checkout resynced. Gates (worktree /tmp/wt012 + integrated main
+  checkout): pyright "0 errors, 0 warnings, 0 informations", ruff
+  "All checks passed!", pytest "270 passed in 15.99s" / "270 passed
+  in 14.75s". Independent verification (scratch check_task012.py,
+  36/38 PASS with 2 adjudicated check artifacts — JOURNAL 23:40):
+  both hard-contract sha pins byte-identical (default 10bc3932…,
+  --charts aaf9399a…, 576 lines each); mapping table spot-checks vs
+  spec 012 ALL PASS; token redacted in repr and every error message;
+  zero network in the new tests. **Product roadmap Phase 7 Part A
+  complete.** Carried note (folded into spec 013 B2): pydantic
+  str(ValidationError) echoes parsed inputs incl. the token when
+  another field is missing — the live CLI constructs its
+  config-error message, never prints str(exc) raw.
+2. [DISPATCHED 23:40] **task 013 — live receipt Part B (session
+  loop, delta emission, `analyst live` CLI)**: spec FINAL
+  hermes/plans/013-live-loop.md (STATUS carries the 012
+  verification + base pointer; B2 tightened with the
+  ValidationError-echo note). Payload
+  ~/.hermes/cache/scratch/musafir-task-013.json (validated
+  model/role/content), response file musafir-task-013-response.json,
+  branch hermes/task-013-live-loop (musafir's own clone, base = this
+  tick's pushed docs HEAD). Scope: `LiveSession` in new
+  src/analyst/app/ (buffer latest-revision-per-message_id + full
+  recompute + serialized deep-diff delta; transient state only, no
+  second history; 24 h Bot API window as the documented live
+  boundary), `analyst live` CLI (--charts/--polls/--media-dir;
+  CachingChartReader keyed (path, st_mtime_ns, st_size); backoff
+  1→60 s on transport errors, never exit on transport errors;
+  SIGINT/SIGTERM exit 0; config errors exit 2 with constructed
+  messages), fake-transport test set incl. export-parity
+  end-to-end. Real smoke = owner-gated (item 3).
+3. [OWNER ACTIONS for the task-013 real smoke, unchanged]
+  ANALYST_TELEGRAM_BOT_TOKEN (env, never repo) for a bot as ADMIN on
+  an owner-controlled TEST channel; procedure in spec 013 § Real
+  smoke. No delete events exist on that wire either.
+4. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md
+  O1–O13a + reading points (unchanged: 8936 2.4 unclamped, 9274,
+  8794, 9090, entry_resend execution_type rendering, 8779 ambiguity,
+  9227 fact-level-only stop fill, event-level flag dedup).
+5. [QUEUED] product Phases 8–9 (acceptance, transfer prep) after
+  Phase 7 completes (013 is its last part).

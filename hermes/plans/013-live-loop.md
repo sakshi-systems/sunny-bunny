@@ -1,10 +1,21 @@
 # Task 013 — Live Telegram receipt, Part B: session loop, delta emission, `analyst live` CLI (product Phase 7)
 
-STATUS: **DRAFT** (23:14 driver tick, written while task 012 is in
-flight). Finalize on the LANDED 012 HEAD before dispatch: verify the
-delivered `TelegramLiveSource` module path and `poll` signature against
-Part B2 below (if they differ, adapt THIS spec — the 012 delivery is the
-contract), pin the base sha, and re-verify both output sha pins.
+STATUS: **FINAL** (23:40 driver tick, on the landed 012 HEAD). Base
+for musafir's branch: the hermes/build HEAD pushed by this tick
+(verify with `git ls-remote origin refs/heads/hermes/build` and cut
+from the same commit in your own clone) — that commit carries this
+spec and the 012 integration (musafir's 42d425d cherry-picked linear
+as 8aa7175). The landed 012 API matches every assumption this spec
+made — verified at integration: module
+`src/analyst/adapters/telegram/bot_api.py`;
+`TelegramLiveSource(transport, channel_id, media_dir)` with
+`poll(offset) -> tuple[list[SourceObservation], int | None]`;
+`TelegramTransportError` in the same module; fixed `LONG_POLL_TIMEOUT
+= 25` (do NOT change it — B2); `normalize_text` imported from
+`export_html` (already shared); the `events.py` composition call
+shapes exactly as Part B1 §3 quotes. Both output sha pins re-verified
+on 8aa7175: default `10bc3932…` and `--charts` `aaf9399a…`,
+byte-identical (576 lines each).
 
 Context: product roadmap Phase 7 — live receipt as ANOTHER INPUT ADAPTER
 to the same observation/profile/engine/result path
@@ -83,7 +94,12 @@ is the session buffer below, nothing persisted.
      "telegram"` or a validation error (missing `channel_id` /
      `telegram_bot_token` — the 012 validator) → one clear stderr
      message naming the missing env vars (the token's ABSENCE is
-     named, never its value) → exit code 2.
+     named, never its value) → exit code 2. CONSTRUCT the message
+     from the missing field names — NEVER print
+     `str(ValidationError)` raw: pydantic's error context echoes the
+     parsed input dict, which carries the token VALUE when some other
+     field is the one missing (finding from the 012 verification,
+     JOURNAL 23:40).
   2. `BotApiTransport(token)` → `TelegramLiveSource(transport,
      channel_id, media_dir)`.
   3. `media_dir`: `--media-dir` or `tempfile.mkdtemp(prefix=

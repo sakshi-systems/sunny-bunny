@@ -964,3 +964,69 @@ Run card (provenance, keep current):
   dispatch — one musafir task at a time.
 - This tick's commits on hermes/build: spec 013 draft + STATE + this
   journal entry (docs only; gates re-run before the commit).
+
+## 23:40 driver tick — task 012 integrated + verified (8aa7175); spec 013 FINAL; task 013 dispatched
+
+- Concurrency check first (the overlap rule): origin/hermes/build at
+  bd39e81 — the 23:14 tick's own commit, already recorded; no live
+  dispatch curls; no new response files (scratch holds only the
+  already-recorded 001/002/003/migrate/noconfig/setup). No concurrent
+  driver; this tick owns the cycle.
+- New musafir delivery: **task 012 via the branch push**
+  hermes/task-012-live-receipt @ 42d425d (no response file — the
+  004–011 curl-death pattern; musafir's session has ended, only its
+  gateway process remains). One Musafir-authored commit on base 70ea382
+  (the spec-pinned base at dispatch time), touching exactly the five
+  allowed files: `bot_api.py` (new, 344 lines), `export_html.py`
+  (normalize_text extraction only), `config/settings.py` (token
+  validator), `tests/test_live_source.py` (new, 444 lines),
+  `tests/test_settings.py` (+57). No hermes/ docs in the commit.
+- Integration: cherry-picked linear (author preserved) → **8aa7175**
+  on hermes/build, pushed (bd39e81..8aa7175); main checkout resynced
+  (detach → fetch → checkout).
+- Gates: worktree /tmp/wt012 — pyright "0 errors, 0 warnings,
+  0 informations", ruff "All checks passed!", pytest **"270 passed in
+  15.99s"**; integrated main checkout re-run — pyright 0/0/0, ruff
+  clean, **"270 passed in 14.75s"** (+17 tests vs 011's 253).
+- Independent verification (scratch check_task012.py — 36/38 PASS,
+  both FAILs adjudicated as MY check's artifacts, not delivery
+  defects; details below): **both hard-contract sha pins hold
+  byte-identical on 8aa7175** — default path 576 lines
+  10bc39327b0ede429d0c9eae420c42aa932e2e2e58298f1936235313ac88b78a,
+  `--charts` 576 lines
+  aaf9399a0b71ca8e18939dd91cc773611128cb3546812c2c56f10deae0a7d85b
+  (the normalize_text extraction changed nothing, as contracted).
+  Mapping spot-checks against the spec 012 field table ALL PASS:
+  message_id; time = fromtimestamp(date, tz=utc); from_name
+  author_signature → from.username → from.first_name → None
+  (all four cases); text collapse + caption-as-text + empty-caption →
+  None + newline-preserving normalization parity; voice post → text
+  None with no photo paths; photo post → largest size downloaded
+  exactly once, absolute path under media_dir, thumb_paths ();
+  edited_channel_post → edited=True same message_id; reply_to
+  present/absent; source_page "telegram_live"; next offset
+  last-update_id+1; foreign kinds + other-channel posts skipped with
+  the offset still advancing past them; empty result → ([], None).
+  BotApiTransport repr redacts the token (`token=***`); error paths
+  raise TelegramTransportError with status + the API description,
+  token absent from every message; the new test module imports no
+  network stack (urllib/http appear only inside bot_api.py).
+- Adjudicated check artifacts (recorded so the next tick does not
+  re-litigate): (1) my check expected ONE ValidationError naming BOTH
+  missing vars — the delivered validator raises sequentially in the
+  existing house style (channel_id first, token second), each error
+  names its own missing var; the delivered test
+  test_telegram_mode_requires_bot_token covers the token case. (2)
+  `str(ValidationError)` echoes the parsed input dict via pydantic
+  ctx — framework behavior affecting every settings field since task
+  002, NOT this delivery; the validator's own message is clean.
+  Consequence folded into spec 013 B2 (tightened at finalization):
+  the `analyst live` CLI must CONSTRUCT its config-error message from
+  the missing field names and never print `str(ValidationError)` raw.
+- **Product roadmap Phase 7 Part A complete.**
+- Manager chunk: spec 013 finalized (STATUS: FINAL with the 012
+  verification record and base pointer; B2 tightened with the
+  ValidationError-echo note) and task 013 dispatched to musafir — see
+  STATE.
+- This tick's commits on hermes/build: 8aa7175 (musafir's task 012,
+  cherry-picked) + this docs commit (spec 013 FINAL, STATE, JOURNAL).
