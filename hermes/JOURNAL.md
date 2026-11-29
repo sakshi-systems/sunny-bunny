@@ -51,3 +51,21 @@ Run card (provenance, keep current):
   Manager (this agent) integrates, runs gates, pushes hermes/build.
 - /tmp/musafir-key-transfer to be removed after musafir confirms ls-remote
   on all four remotes.
+
+### 2026-11-29 — Task 001 integrated (export reader live)
+- Musafir delivered 14 files (self-run pytest: 13 passed in its scratch venv).
+- Integrated onto hermes/build: observation model, SourceReader port,
+  HTML export parser, CLI `analyst observations`; pyproject entry point added.
+- Manager review fix: page sort made numeric (`messages.html`=0, 2, ...,
+  10) — lexicographic would misorder exports with 10+ pages; test replaced.
+- Gates: `uv run pyright` → "0 errors, 0 warnings, 0 informations";
+  `uv run ruff check .` → "All checks passed!";
+  `uv run pytest -q` → "29 passed in 45.90s".
+- Corpus check (CLI on the real export): 576 observations, ids strictly
+  monotonic 8700→9301, 470 with photos, 574 with text, 350 joined
+  (time None), 2 service messages skipped, last time
+  2026-10-30T19:09:21+06:00. My earlier "578" count included the two
+  service messages — 576 is the correct content count.
+- Musafir keys verified by ls-remote on all four remotes; ~/.ssh/config
+  write blocked by its approval hook — manager confirmation sent; staging
+  dir /tmp/musafir-key-transfer removed after key landing.

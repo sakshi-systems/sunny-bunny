@@ -7,6 +7,9 @@ dependencies = [
     "pydantic-settings>=2,<3",
 ]
 
+[project.scripts]
+analyst = "analyst.adapters.cli.observations:main"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
