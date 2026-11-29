@@ -432,3 +432,52 @@ Run card (provenance, keep current):
   musafir: payload ~/.hermes/cache/scratch/musafir-task-006.json,
   response file musafir-task-006-response.json, branch
   hermes/task-006-profile-defects.
+
+### 2026-11-29 18:50 driver tick — 006 in flight (musafir alive); spec 007 drafted; stale 005 watchdog corrected
+
+- No new musafir deliveries: no musafir-task-006-response.json, no
+  hermes/task-006-profile-defects on origin (ls-remote), dispatch curl
+  dead client-side (the task-004/005 pattern). Musafir verifiably alive
+  and working: pyright-langserver under hermes-musafir since 18:45, its
+  gateway on 127.0.0.1:8643 up. Nothing integrated; no dispatch (one
+  task at a time).
+- Overlap event, resolved: while this tick worked, the 17:13 tick's
+  session — woken mid-loop by its dead task-005 curl's late completion
+  notify — committed f45e9c6 at 18:51:09 and pushed a STALE watchdog
+  ("task 005 in flight since 17:13", a 20:00 re-dispatch-005
+  contingency, an 005-review O13 reminder), written from stale memory
+  without re-reading STATE or origin. That session has ended (no live
+  driver processes, no live curls). This tick verified independently:
+  origin/hermes/build = f45e9c6; 005 landed long ago (branch
+  3a42554 → 4fa4cfa, integrated and gate-verified by the 18:16 tick).
+  STATE now carries a watchdog correction: the re-dispatch contingency
+  is VOID (005 landed), the O13 review reminder is DONE (18:16 review:
+  position-relative takes verified on 8793, split substitution deferred
+  to 006), the task-size cap (45-60 min per musafir task, decompose
+  bigger specs) STANDS. New standing rule recorded: a mid-loop wake
+  re-reads STATE and ls-remote origin before writing or dispatching
+  anything — it never trusts its own memory.
+- Manager chunk (this tick): spec 007 DRAFTED —
+  hermes/plans/007-broker-events.md. The emission surface per the
+  product roadmap Phase 3 output contract + Phase 6 local composition:
+  domain result form (MessageResult with the one-of events/no_signal
+  invariant, one record per observation; SignalEvent starting from
+  signal_contract.proto field shapes with local extensions —
+  share/share_scope, size_sp, stop_kind distinct per CHANNEL-RULES), 9
+  EventKinds (entry, deferred_entry, entry_resend, exit, stop_out,
+  take_level, stop_statement, size, correction), fact→event mapping
+  (negated facts emit nothing; untargeted actions carry source_id=None
+  + no_source_binding), CONTRACTS §6 wire-support classification as
+  data (carried/degraded/uncarryable + named gap notes), percent-of-
+  what-remains conversion from the LEDGER's accounting (O2 scopes;
+  unknown → None + note, never invented), the «Без БУ» auto-BU
+  suppression mark, and the `analyst events` CLI subcommand composing
+  export → profile → ledger → projection → JSON lines. Non-goals: no
+  gRPC transport, no new deps, no second emitted-signal history, no
+  OCR. NOT dispatched: finalize on the landed 006 HEAD (recompute
+  event/no-signal/wire-support tallies, pin the base sha) — the 006
+  pattern.
+- Gates on the working tree (manager docs only, code unchanged from
+  4fa4cfa lineage): pyright "0 errors, 0 warnings, 0 informations";
+  ruff "All checks passed!"; pytest -q "96 passed in 0.32s".
+- Commit: this entry + STATE + spec 007 pushed on hermes/build.

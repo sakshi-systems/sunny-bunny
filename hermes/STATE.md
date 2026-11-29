@@ -301,6 +301,36 @@ contracts) — mapping recorded per entry above.
 4. [QUEUED] **task 007 — broker-shaped events + no-signal output**
    (per CONTRACTS.md §6 wire-honesty marks), then product Phases 4-9.
 
+## Queue update (2026-11-29 18:50, by the 18:50 tick)
+
+1. [IN FLIGHT] **task 006 — profile defects + engine coordination**: no
+   response file, no `hermes/task-006-profile-defects` on origin, and
+   the dispatch curl is gone (client-side death, the task-004/005
+   pattern). Musafir verifiably ALIVE and working: pyright-langserver
+   under hermes-musafir since 18:45, its gateway on 127.0.0.1:8643 up.
+   Detection stays response-file-or-branch-push; next tick checks both.
+2. [DRAFTED 18:50] **task 007 — broker-shaped events + no-signal
+   output**: spec DRAFT at hermes/plans/007-broker-events.md (manager
+   chunk, this tick). Scope: domain result form (MessageResult with the
+   one-of events/no_signal invariant, one record per observation;
+   SignalEvent starting from signal_contract.proto field shapes with
+   local extensions — share/scope, size_sp, stop_kind per
+   CHANNEL-RULES), the fact→event mapping (9 EventKinds incl.
+   entry/deferred_entry/entry_resend/exit/take_level/stop_statement),
+   §6 wire-support classification as data (carried/degraded/
+   uncarryable + named gap notes), percent-of-what-remains conversion
+   from the LEDGER's accounting (O2 scopes; unknown → None + note,
+   never invented), negated facts emit nothing, «Без БУ» auto-BU
+   suppression mark, and the `analyst events` CLI subcommand composing
+   export → profile → ledger → projection → JSON lines (product
+   roadmap Phase 3 output contract + Phase 6 local composition).
+   NOT dispatched: spec must be finalized on the landed 006 HEAD
+   (recompute event/no-signal/wire-support tallies, pin the base sha)
+   — the 006 pattern (drafted 17:47, finalized on landing).
+3. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1-O13a
+   (reading points unchanged).
+4. [QUEUED] product Phases 4-9 (chart OCR Phase 5 next after 007).
+
 ## Watchdog (manager, 2026-11-29 18:50)
 
 - Task 005 in flight since 17:13 (longest so far; 001-003 were 20-40 min).
@@ -314,3 +344,30 @@ contracts) — mapping recorded per entry above.
   in-flight build may carry the obsolete rung-relative default; both
   branches («выставил» = position-relative, «разделил» = split-take
   relative) must be enforced at review.
+
+## Watchdog correction (18:50 tick, 18:54 — supersedes the stale bullets above)
+
+Two of the three watchdog bullets above are STALE and WITHDRAWN (written
+18:51:09, commit f45e9c6, by the 17:13 tick's session woken mid-loop by
+its dead task-005 curl's late notify — it wrote from stale memory
+without re-reading STATE or origin):
+
+- "Task 005 in flight since 17:13" + the 20:00 re-dispatch contingency:
+  VOID. Task 005 was delivered via the branch push
+  hermes/task-005-deal-engine @ 3a42554, integrated as 4fa4cfa and
+  independently verified by the 18:16 tick (pyright 0/0/0, ruff clean,
+  "96 passed in 1.01s"; JOURNAL 18:16). NEVER re-dispatch 005 — it
+  landed.
+- "Reminder for the 005 review: O13/O13a … enforced at review": already
+  DONE at the 18:16 review — takes position-relative (O13), fresh
+  placement verified on 8793, split substitution (O13a branch 2)
+  deferred to task 006 (all 5 split messages have empty ladders).
+- The task-size cap (45-60 min target, decompose bigger specs) STANDS —
+  adopted as a standing rule.
+
+Current in-flight task: **006** (dispatched 18:16; musafir alive —
+pyright-langserver since 18:45; no response file, no branch push yet;
+detection stays response-file-or-branch-push). Rule for any woken
+session: re-read STATE and ls-remote origin BEFORE writing a watchdog
+or dispatching anything; a mid-loop wake never trusts its own memory.
+
