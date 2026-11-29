@@ -511,3 +511,61 @@ the skill: musafir payload messages MUST carry "role": "user".
    real provider lands).
 5. [QUEUED] product Phases 7-9 (live Telegram receipt, acceptance,
    transfer prep) after Phase 5 completes.
+
+## Queue update (2026-11-29 20:55, by the 20:55 tick)
+
+1. [INTEGRATED + INDEPENDENTLY VERIFIED 20:55] **task 009 — chart
+   evidence seam**: delivery via the branch push
+   hermes/task-009-chart-evidence @ 58ce14a (20:53:07; no response
+   file — the 004–008 curl-death pattern). Cherry-picked linear
+   (author Musafir preserved) → **4944bf9** on hermes/build. Gates
+   (worktree /tmp/wt009): pyright "0 errors, 0 warnings, 0
+   informations", ruff "All checks passed!", pytest "213 passed in
+   1.54s"; re-run on the integrated main checkout: "213 passed in
+   0.57s". Independent verification (scratch check_task009.py, 11
+   checks ALL PASS): parse_all(obs) == parse_all(obs,
+   chart_reader=None); CLI default-path sha256 byte-identical to the
+   pinned 10bc3932… (576 lines, on 4944bf9 too); real-photo-path
+   1:1 purple fill on 8700 (price + chart_price note); 8779 two cyan
+   candidates → ambiguous, no pick, candidates verbatim; full
+   composition with a fixture reader: tallies identical (689 events),
+   only 8700's line changed, field-level diffs touch only
+   price/notes slots; one read per photo path (memo). Design note
+   verified against spec 009 Part B/C: chart_ambiguous_candidates
+   rides fact.uncertainty, NOT the serialized event (event notes are
+   projection-constructed; Part C only swaps level_on_chart↔chart_price
+   for settled levels) — visibility question carried to task 011
+   (surface chart-read doubt in wire_notes/local notes when the real
+   provider is wired).
+2. [DONE 20:55, manager] **task 010 stack spike**:
+   hermes/NOTES-ocr-spike.md — **RapidOCR chosen**
+   (rapidocr-onnxruntime 1.4.4 / onnxruntime 1.32.0 / opencv 5.1.0.95
+   transitive-only / pillow 13.0.0 / numpy 2.5.5; bundled PP-OCRv4
+   models det 4.7 MB + rec 10.9 MB + cls 0.6 MB; 1.5–2.4 s per chart
+   CPU; installs AND runs under Python 3.12 and 3.14 — no python pin).
+   Empirical palette: purple (255,0,255) entry / green (0,255,0) take
+   / red (255,17,0) stop / cyan (0,190,218) extra_buy / salmon
+   (238,83,79) current-price decoy (hue 1.5° vs stop 4.0°, sat 0.67
+   vs 1.0, + timer text — two discriminators). 8700 reads all three
+   signal labels (0.008815/0.006244/0.003720, score ≥0.96); 8779
+   reads purple 950.80, red 715.10, cyan 706.70/510.80 — census
+   correction: 8779 carries MORE than the two cyan lines; candidates
+   only, color-role alignment handles them. Spike venvs
+   workspace-local; repo untouched.
+3. [DISPATCHED 21:0x] **task 010 — real OCR provider (Part A)**: spec
+   FINAL hermes/plans/010-ocr-provider.md. Payload
+   ~/.hermes/cache/scratch/musafir-task-010.json (validated), response
+   file musafir-task-010-response.json, branch
+   hermes/task-010-ocr-provider (musafir's own clone, base = this
+   tick's pushed HEAD). Scope: RapidOcrChartReader on the 009 port
+   (deps NOW ALLOWED: rapidocr-onnxruntime, pillow, numpy via uv add),
+   hue-bucket classification, decoy rejection, band-merge ghost
+   handling, conservative price parse; real-photo tests skipif-gated +
+   synthetic-image tests; NO corpus run, NO CLI wiring (task 011).
+4. [QUEUED] **task 011 — spec 010 Part B**: corpus-wide reader run +
+   per-message delta (price fills + notes only), CLI wiring
+   (--charts), provenance record, chart-doubt visibility in wire
+   notes. After 010 lands.
+5. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md
+   O1-O13a + reading points (8936 2.4 unclamped, 9274, 8794, 9090,
+   entry_resend execution_type rendering, 8779 ambiguity).

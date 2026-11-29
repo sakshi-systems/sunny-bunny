@@ -695,3 +695,72 @@ Run card (provenance, keep current):
   errors, 0 warnings, 0 informations"; ruff "All checks passed!";
   pytest "197 passed in 0.60s".
 - Commit: this entry + STATE + the spec pushed on hermes/build.
+
+### 2026-11-29 20:55 driver tick — task 009 integrated + independently verified (4944bf9); OCR stack spike done; spec 010 final; task 010 dispatched
+
+- Delivery detection: NO response file, dispatch curl gone (the
+  004–008 client-side death pattern) — delivery via the branch push
+  `hermes/task-009-chart-evidence` @ **58ce14a** (single commit
+  20:53:07, "Task 009: chart evidence seam (port + fact enrichment +
+  price consumption)", base 48ac708). Musafir alive (pyright
+  langserver under hermes-musafir since 20:45; its gateway 8643 up).
+  No concurrent driver: origin/hermes/build = local bfe5383 before
+  this tick; no live dispatch curls.
+- Gates (worktree /tmp/wt009, uv sync fresh): pyright "0 errors, 0
+  warnings, 0 informations"; ruff "All checks passed!"; pytest
+  **"213 passed in 1.54s"** (197 base + 16 new chart-evidence tests).
+- Independent verification (scratch check_task009.py against the real
+  corpus, **11 checks ALL PASS**): parse_all(obs) byte-equal to
+  parse_all(obs, chart_reader=None); the pinned default-path contract
+  holds — `analyst events` sha256
+  10bc39327b0ede429d0c9eae420c42aa932e2e2e58298f1936235313ac88b78a,
+  576 lines; fixture reader on the REAL photo path of 8700
+  (photos/photo_5759@05-01-2026_20-21-32.jpg): 1:1 purple fill →
+  price 0.006244-style fill gains chart_price, unsettled roles gain
+  no_chart_candidate; 8779 two cyan candidates (706.70/510.80) →
+  price stays None + chart_ambiguous_candidates with both prices
+  verbatim — never a pick; full composition with the fixture reader:
+  event/no-signal tallies identical (689 events), only 8700's line
+  changed, field-level diffs confined to
+  .events[0].local.levels[0].price / .signal_price / local notes /
+  wire_notes; one read per photo path (memo holds). Spec-009 design
+  note verified: chart_ambiguous_candidates rides fact.uncertainty,
+  not the serialized event (event notes are projection-constructed;
+  Part C swaps only level_on_chart↔chart_price) — visibility question
+  queued for task 011.
+- Integration: cherry-picked linear (author Musafir preserved,
+  committer Hermes) → **4944bf9** on hermes/build; gates re-run on the
+  main checkout: pyright 0/0/0, ruff clean, "213 passed in 0.57s";
+  default-path sha256 re-verified on 4944bf9.
+- Manager chunk 1 — **task 010 stack spike** (hermes/NOTES-ocr-spike.md,
+  versioned): RapidOCR/onnxruntime chosen per the owner's
+  fully-Python-in-service word (PaddleOCR/EasyOCR rejected: framework
+  / torch weight). Versions: rapidocr-onnxruntime 1.4.4, onnxruntime
+  1.32.0, opencv 5.1.0.95 (transitive), pillow 13.0.0, numpy 2.5.5;
+  bundled PP-OCRv4 models (det 4.7 MB, rec 10.9 MB, cls 0.6 MB);
+  1.5–2.4 s per chart on CPU; installs and runs under Python 3.12 AND
+  3.14 (repo requires-python unchanged). Full-image OCR reads every
+  signal label at score ≥0.96: 8700 → green 0.008815 / purple
+  0.006244 / red 0.003720 (current-price decoy 0.006747+09:39:12
+  separable by hue 1.5° vs 4.0°, saturation 0.67 vs 1.0, timer
+  text); 8779 → purple 950.80, red 715.10, cyan 706.70/510.80 (census
+  correction: the chart carries more than the two cyan extra-buys —
+  candidates only, the 009 color-role alignment handles them).
+  Pitfalls recorded: pad-bleed in box-region color sampling
+  (classify without padding); ghost double-read («960-00» 0.79 /
+  «950.80» 1.00 in one purple band — band-merge, highest score wins);
+  comma-group prices («1,000.00»); rapidocr ships no stubs (pyright
+  strict needs an isolated import + recorded override).
+- Manager chunk 2 — spec FINAL hermes/plans/010-ocr-provider.md:
+  Part A ONLY (RapidOcrChartReader on the 009 port + deps via uv add
+  + real-photo skipif tests + synthetic-image tests), decomposed from
+  Part B (corpus run + CLI wiring = task 011) per the 45–60 min cap.
+- Task 010 DISPATCHED to musafir (payload
+  ~/.hermes/cache/scratch/musafir-task-010.json, validated
+  model/role/content; response file musafir-task-010-response.json;
+  branch hermes/task-010-ocr-provider). Default-path regression
+  contract re-pinned for 010: sha256
+  10bc39327b0ede429d0c9eae420c42aa932e2e2e58298f1936235313ac88b78a
+  (576 lines, holds on 4944bf9 — re-verified this tick).
+- Commit: this entry + STATE + spike notes + spec 010 pushed on
+  hermes/build.
