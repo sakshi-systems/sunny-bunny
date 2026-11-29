@@ -115,3 +115,21 @@ Run card (provenance, keep current):
   sides, clone clean. No sensitive writes needed anywhere.
 - Musafir fully operational; task 002 (text profile backbone) is next in
   its session queue.
+
+### 2026-11-29 — manager chunk: Phase-1 example set drafted (queue 004)
+- No new musafir responses this cycle (task 002 curl live since 14:50,
+  response file absent — still working; nothing to integrate).
+- hermes/EXAMPLE-SET.md written: 51 observations (verbatim texts) covering
+  all 17 survey classes, the two non-standard tickers, and the empty-
+  observation edge case; each with the manager's reading in plan-002
+  InterpretedFact vocabulary; 11 owner questions (Q1-Q11) keyed to the
+  survey's §8 ambiguities. Awaiting owner markup → hermes/ORACLE-001.md.
+- Voice finding (verified in the raw HTML): 8787 and 9284 are voice
+  messages (media_voice_message, "Not included" in the export) — the
+  survey notes wrongly called them photo-only. Verified counts: 574 texts
+  + 2 voice = 576; 470 photos, all on text messages. Correction recorded
+  in the example set; NOTES-text-grammar.md left as-is (survey is
+  history; the correction is traceable from here).
+- Gates before commit (docs-only change): `uv run pyright` → "0 errors,
+  0 warnings, 0 informations"; `uv run ruff check .` → "All checks
+  passed!"; `uv run pytest -q` → "29 passed in 0.45s".
