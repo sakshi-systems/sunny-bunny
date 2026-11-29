@@ -569,3 +569,34 @@ the skill: musafir payload messages MUST carry "role": "user".
 5. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md
    O1-O13a + reading points (8936 2.4 unclamped, 9274, 8794, 9090,
    entry_resend execution_type rendering, 8779 ambiguity).
+
+## Queue update (2026-11-29 21:27, by the 21:27 tick)
+
+1. [INTEGRATED + INDEPENDENTLY VERIFIED 21:27] **task 010 — real OCR
+   provider (Part A)**: delivery via the branch push
+   hermes/task-010-ocr-provider @ c04e09a (21:23:09; no response file
+   — the 004–009 curl-death pattern). Cherry-picked linear (author
+   preserved) → **4be22f7** on hermes/build. Gates (/tmp/wt010, fresh
+   sync): pyright "0 errors, 0 warnings, 0 informations", ruff "All
+   checks passed!", pytest "239 passed in 16.56s" (26 new tests; main
+   checkout re-run: "239 passed in 16.96s"). Independent verification
+   (scratch check_task010.py, 12 checks ALL PASS): default-path sha256
+   pinned 10bc3932… byte-identical (576 lines); 8700/8779 read exactly
+   the spike tables, decoys dropped, band-merge ghost handled,
+   determinism, blank image → empty reading. Details in JOURNAL 21:27.
+2. [IN PROGRESS 21:27, manager] **task 011 spec — OCR composition
+   (spec 010 Part B)**: corpus-wide run with the real reader LAUNCHED
+   by this tick (background, log
+   ~/.hermes/cache/scratch/task011-corpus-run.log). Grounding
+   finding (measured this tick): photo_paths are export-relative
+   hrefs; parse_all passes them unresolved — through the CLI every
+   read fails silently (empty reading, "unreadable image:
+   FileNotFoundError", 384 photo messages, output byte-identical).
+   Part B must resolve hrefs against the export dir at the CLI
+   boundary. Spec hermes/plans/011-ocr-composition.md lands when the
+   run completes; then dispatch to musafir (musafir is FREE).
+3. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md
+   O1-O13a + reading points (8936 2.4 unclamped, 9274, 8794, 9090,
+   entry_resend execution_type rendering, 8779 ambiguity).
+4. [QUEUED] product Phases 7-9 (live Telegram receipt, acceptance,
+   transfer prep) after Phase 5 completes (011 is its last part).

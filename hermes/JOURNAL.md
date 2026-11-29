@@ -764,3 +764,52 @@ Run card (provenance, keep current):
   (576 lines, holds on 4944bf9 — re-verified this tick).
 - Commit: this entry + STATE + spike notes + spec 010 pushed on
   hermes/build.
+
+## 21:27 driver tick — task 010 integrated + verified; 011 grounding
+
+- No concurrent driver: origin/hermes/build = local 0bda783 before this
+  tick; no live dispatch curls. Musafir alive (pyright-langserver since
+  21:19 under hermes-musafir).
+- **task 010 — real OCR provider (Part A)** delivered via the branch
+  push hermes/task-010-ocr-provider @ c04e09a (21:23:09; no response
+  file — the 004–009 curl-death pattern). Single clean commit on
+  0bda783. Cherry-picked linear (author Musafir preserved) →
+  **4be22f7** on hermes/build.
+- Delivery content matches spec 010: new
+  src/analyst/adapters/chart_ocr.py (374 lines: strip, sat/val gates,
+  hue buckets, red-sat salmon discriminator, decoy timer belt,
+  band-merge + ghost note, conservative parse, blank/missing-image
+  graceful empty reading), tests/test_chart_ocr.py (413 lines,
+  real-photo skipif-gated + synthetic PIL + pure-parse tests), deps
+  via uv add (numpy 2.5.5 / pillow 13.0.0 / rapidocr-onnxruntime
+  1.4.4), uv.lock. One documented addition on the spec's letter: the
+  colored-pixel fraction gate (≥ 0.5 of the box rect) — the spike's
+  own pad-bleed fix, margins quoted in the module docstring
+  (leak slices 0.17–0.35 vs true label boxes 0.77–0.91).
+- Gates (worktree /tmp/wt010, fresh uv sync): pyright "0 errors, 0
+  warnings, 0 informations"; ruff "All checks passed!"; pytest
+  **"239 passed in 16.56s"** (213 base + 26 new; duration confirms the
+  real-photo OCR tests actually ran). Main checkout resynced
+  (uv sync) and gates re-run there: "239 passed in 16.96s".
+- Independent verification (scratch check_task010.py, **12 checks
+  ALL PASS**): default-path CLI byte-identical to the pinned sha256
+  10bc3932… (576 lines); 8700 reads exactly the spike table (purple
+  0.006244 / green 0.008815 / red 0.003720; salmon 0.006747 and the
+  timer dropped; no plain-axis prices); 8779 reads purple 950.80
+  (band-merged, one purple line) / red 715.10 / cyan 706.70 + 510.80
+  (current-price 793.85 and timer dropped); determinism (two calls
+  equal readings on both photos); blank image → empty reading + note,
+  not an error.
+- **Integration finding for task 011 (real, measured)**:
+  SourceObservation.photo_paths are export-RELATIVE hrefs, and
+  parse_all passes them to the reader unresolved — running the
+  composition through the CLI (cwd ≠ export dir) makes every
+  read_chart answer an empty reading with note "unreadable image:
+  FileNotFoundError": 384 photo messages reach the reader, ALL get
+  empty readings, serialized output byte-identical (silent no-op).
+  The 010 tests pass absolute paths, so nothing caught it. Task 011
+  Part B must resolve photo hrefs against the export dir at the
+  composition boundary (path-resolving reader wrapper in the CLI
+  wiring; the profile stays path-agnostic). Corpus-wide run with
+  resolved paths launched by this tick — numbers land in the 011
+  spec (hermes/plans/011-ocr-composition.md) when it completes.
