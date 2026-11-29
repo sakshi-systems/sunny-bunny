@@ -133,3 +133,21 @@ Run card (provenance, keep current):
 - Gates before commit (docs-only change): `uv run pyright` → "0 errors,
   0 warnings, 0 informations"; `uv run ruff check .` → "All checks
   passed!"; `uv run pytest -q` → "29 passed in 0.45s".
+
+### 2026-11-29 — 002 integrated; driver did 004-prep autonomously
+- Driver heartbeat (15:00 tick) executed queue item 004-prep itself: 51
+  bounded observations + owner questions Q1-Q11 in hermes/EXAMPLE-SET.md
+  (commit f5a09f6) while musafir coded 002. Multi-agent loop verified.
+- Task 002 (musafir, commit 0798a4d): text profile backbone. Integrated
+  to hermes/build via clean worktree (shared-tree collision with
+  musafir-owned files — migration decided: musafir gets its own clone,
+  shared tree becomes read-only for it).
+- Integrator corpus check: 576 observations -> 603 facts; kinds:
+  deal_announced 188 (== survey's 188 📓), entry_change 122, exit_partial
+  109, exit_final 80, commentary 43, exit_bulk 37, tp_change 7,
+  size_override 5, channel_meta 4, breakeven_move 3, stop_out 2,
+  correction 2, stop_set 1; deal resolved 549 (8 by reply only);
+  uncertainty flags: level_on_chart 320, ambiguous_ticker 33,
+  bulk_target_unclear 15, negation_scope_unclear 1.
+- Gates on the branch: pyright 0, ruff clean, 47 passed.
+- Owner action pending: EXAMPLE-SET.md markup + Q1-Q11 (the oracle).
