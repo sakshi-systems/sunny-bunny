@@ -587,7 +587,11 @@ the skill: musafir payload messages MUST carry "role": "user".
 2. [IN PROGRESS 21:27, manager] **task 011 spec — OCR composition
    (spec 010 Part B)**: corpus-wide run with the real reader LAUNCHED
    by this tick (background, log
-   ~/.hermes/cache/scratch/task011-corpus-run.log). Grounding
+   ~/.hermes/cache/scratch/task011-corpus-run.log). **Guard for a
+   waking tick: do NOT restart or duplicate this run — check the log
+   file's mtime and the `python … task011_corpus_run_real.py`
+   process first; if a run is live, yield (this cycle is owned).**
+   Grounding
    finding (measured this tick): photo_paths are export-relative
    hrefs; parse_all passes them unresolved — through the CLI every
    read fails silently (empty reading, "unreadable image:
