@@ -74,7 +74,18 @@ Decisions where the spec leaves room (recorded, never guessed):
   settled price rides the event's own price slots (``signal_price``,
   ``stop_price``) and the local levels' price. Prices add data; they
   never re-classify an event, and the ``chart_price`` note stays
-  local (data provenance, not contract readiness).
+  local (data provenance, not contract readiness). 011 B2: every
+  event built from a fact also carries the fact's chart-doubt
+  uncertainty flags (``no_chart_candidate``,
+  ``chart_ambiguous_candidates``/``chart_price_unreadable`` with
+  their payload after ``: ``, ``chart_alignment_by_price_order``)
+  appended to its notes — verbatim, in fact order, deduped — so the
+  REASON an unfilled chart level stayed unfilled reaches the
+  serialized output (8779's two cyan candidates ride the extra-buy
+  event's local.notes). A local extension only: ``wire_notes``
+  matches its own closed note set, so the wire shape is untouched;
+  the flags exist only when a reader was wired, so the default path
+  stands.
 - SIZE_REPORT events (informational deal-size statements the ledger
   already consumed as denominators) carry the ``size_kind_report``
   note; SIZE_OVERRIDE stays the directive form, unmarked.
@@ -84,13 +95,18 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
+from dataclasses import replace
 from datetime import datetime
 from typing import Final
 
 from analyst.domain.channel.facts import (
+    CHART_ALIGNMENT_BY_PRICE_ORDER,
+    CHART_AMBIGUOUS_CANDIDATES,
     CHART_PRICE,
+    CHART_PRICE_UNREADABLE,
     LEVEL_ON_CHART,
     MODE_UNCLEAR,
+    NO_CHART_CANDIDATE,
     FactKind,
     InterpretedFact,
     Level,
@@ -147,6 +163,18 @@ _BREAKEVEN_EXIT_RE: Final = re.compile(
 # Stop-kind tokens the level note can carry verbatim (CHANNEL-RULES).
 _STOP_KIND_TOKENS: Final = frozenset({"СТ", "СЛ", "МДС", "ЛС"})
 _NOTE_FIXED_AT_AVERAGED_ENTRY: Final = "fixed at averaged entry"
+
+# 011 B2: the chart-doubt uncertainty flags (facts.py closed set) whose
+# verbatim values ride the event's local.notes — the REASON an unfilled
+# chart level stayed unfilled. The two listing forms carry their payload
+# after ": "; ``level_on_chart``/``chart_price`` are NOT doubt flags
+# (they state where a price lives, not why it is missing).
+_CHART_DOUBT_FLAGS: Final = (
+    NO_CHART_CANDIDATE,
+    CHART_AMBIGUOUS_CANDIDATES,
+    CHART_PRICE_UNREADABLE,
+    CHART_ALIGNMENT_BY_PRICE_ORDER,
+)
 
 
 def project(
@@ -257,27 +285,36 @@ def _no_signal(
 def _fact_events(
     fact: InterpretedFact, ledger: DealLedger, bu_suppressed: bool
 ) -> list[SignalEvent]:
-    """The Part A table, one row per kind; negated facts never emit."""
+    """The Part A table, one row per kind; negated facts never emit.
+
+    011 B2: every event built from a fact carries the fact's
+    chart-doubt flags appended to its notes (see
+    ``_with_chart_doubt_notes``); bulk-resolved events have no fact
+    and carry none.
+    """
     if fact.negated:
         return []
     kind = fact.kind
+    events: list[SignalEvent]
     if kind is FactKind.DEAL_ANNOUNCED:
-        return [_entry_event(fact)]
-    if kind is FactKind.ENTRY_CHANGE:
-        return [_resend_event(fact)]
-    if kind in (FactKind.EXIT_PARTIAL, FactKind.EXIT_FINAL):
-        return [_exit_event(fact, ledger, bu_suppressed)]
-    if kind is FactKind.STOP_OUT:
-        return [_stop_out_event(fact)]
-    if kind is FactKind.TP_CHANGE:
-        return [_take_level_event(fact)]
-    if kind in (FactKind.STOP_SET, FactKind.BREAKEVEN_MOVE):
-        return [_stop_statement_event(fact)]
-    if kind in (FactKind.SIZE_OVERRIDE, FactKind.SIZE_REPORT):
-        return [_size_event(fact)]
-    if kind is FactKind.CORRECTION:
-        return [_correction_event(fact)]
-    return []
+        events = [_entry_event(fact)]
+    elif kind is FactKind.ENTRY_CHANGE:
+        events = [_resend_event(fact)]
+    elif kind in (FactKind.EXIT_PARTIAL, FactKind.EXIT_FINAL):
+        events = [_exit_event(fact, ledger, bu_suppressed)]
+    elif kind is FactKind.STOP_OUT:
+        events = [_stop_out_event(fact)]
+    elif kind is FactKind.TP_CHANGE:
+        events = [_take_level_event(fact)]
+    elif kind in (FactKind.STOP_SET, FactKind.BREAKEVEN_MOVE):
+        events = [_stop_statement_event(fact)]
+    elif kind in (FactKind.SIZE_OVERRIDE, FactKind.SIZE_REPORT):
+        events = [_size_event(fact)]
+    elif kind is FactKind.CORRECTION:
+        events = [_correction_event(fact)]
+    else:
+        return []
+    return [_with_chart_doubt_notes(event, fact) for event in events]
 
 
 def _entry_event(fact: InterpretedFact) -> SignalEvent:
@@ -533,6 +570,40 @@ def _bulk_exit_event(state: DealState) -> SignalEvent:
 
 
 # -- helpers ------------------------------------------------------------
+
+
+def _with_chart_doubt_notes(
+    event: SignalEvent, fact: InterpretedFact
+) -> SignalEvent:
+    """011 B2: append the fact's chart-doubt flags to the event notes.
+
+    Verbatim, in fact order, deduped — a local extension only
+    (``wire_notes`` matches its own closed note set, so the wire
+    shape is untouched). An event whose fact carries no doubt flags
+    comes back unchanged.
+    """
+    doubt = _chart_doubt_notes(fact)
+    if not doubt:
+        return event
+    notes = list(event.notes)
+    notes.extend(flag for flag in doubt if flag not in notes)
+    return replace(event, notes=tuple(notes))
+
+
+def _chart_doubt_notes(fact: InterpretedFact) -> tuple[str, ...]:
+    """The fact's chart-doubt uncertainty values, verbatim, deduped."""
+    doubt: list[str] = []
+    for flag in fact.uncertainty:
+        if _is_chart_doubt_flag(flag) and flag not in doubt:
+            doubt.append(flag)
+    return tuple(doubt)
+
+
+def _is_chart_doubt_flag(flag: str) -> bool:
+    for name in _CHART_DOUBT_FLAGS:
+        if flag == name or flag.startswith(f"{name}: "):
+            return True
+    return False
 
 
 def _unix_seconds(time: datetime | None) -> int | None:

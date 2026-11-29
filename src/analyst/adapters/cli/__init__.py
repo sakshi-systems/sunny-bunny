@@ -2,7 +2,9 @@
 
 ``observations`` streams the raw export observations; ``events`` runs
 the composed local path (roadmap Phase 6): profile → ledger →
-projection → wire serialization (spec 007 Part E, delivered as 008).
+projection → wire serialization (spec 007 Part E, delivered as 008);
+``events --charts`` wires the OCR chart reader into that composition
+(011).
 """
 
 from __future__ import annotations
@@ -42,6 +44,12 @@ def _build_parser() -> argparse.ArgumentParser:
             default=None,
             help="Print at most N lines.",
         )
+        if name == "events":
+            sub.add_argument(
+                "--charts",
+                action="store_true",
+                help="Read chart prices from the message photos (OCR).",
+            )
     return parser
 
 
@@ -52,4 +60,5 @@ def main() -> int:
     limit: int | None = args.limit
     if args.command == "observations":
         return run_observations(export_dir, limit)
-    return run_events(export_dir, limit)
+    charts: bool = args.charts
+    return run_events(export_dir, limit, charts)
