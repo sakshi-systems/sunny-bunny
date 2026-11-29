@@ -368,3 +368,10 @@ Run card (provenance, keep current):
 - O13: equal takes = equal shares of the whole position (1/2+1/2), NOT
   rung-relative. In-flight task 005 flagged: share math to be corrected
   at review.
+
+### 2026-11-29 — O13 refined by owner: two share branches
+- «выставил 2 равных тейка» → 1/2 each of the POSITION (fresh placement).
+- «#xrp_l_16 разделил тейк пополам» → the existing take is REPLACED by
+  two, each 1/2 of the split take's own share (rung-relative).
+- Task 005 review now requires both branches + take-identity on split
+  facts (ledger substitution).

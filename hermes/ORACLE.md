@@ -99,3 +99,15 @@ Rule: equal takes split equal shares of the WHOLE POSITION («выставил 2
 share. **Spec 006's rung-relative engine default is WRONG — engine share
 math must be position-relative.** Affects in-flight task 005 Part A:
 integrator review must correct it on landing.
+
+## O13a — refinement (owner, 2026-11-29 evening): «разделил тейк пополам»
+Owner: «#xrp_l_16 - разделил тейк пополам — в данном случае происходит
+изменение уже установленного тейка на два других. В этом случае это по
+1/2 от размера того тейка, который делится.»
+Rule: SPLIT of an already-set take («разделил тейк») replaces that take
+with N new ones, each 1/N **of the split take's own share** —
+rung-relative, NOT position-relative. So O13 has two branches:
+- «выставил N равных тейков» (fresh placement) → 1/N of the POSITION;
+- «разделил тейк (пополам/на N)» (split of an existing take) → 1/N of
+  the SPLIT TAKE's share, the original take disappearing.
+Grammar discriminator: «выставил» = place; «разделил» = split.
