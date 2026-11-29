@@ -225,3 +225,32 @@ contracts) — mapping recorded per entry above.
 4. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1-O11.
 5. [QUEUED] **task 007 — broker-shaped events + no-signal output** (per
    CONTRACTS.md §6 wire-honesty marks), then product Phases 4-9.
+
+## Queue update (2026-11-29 17:47, by the 17:47 tick)
+
+1. [IN FLIGHT] **task 005 — deal engine backbone**: no response file, no
+   `hermes/task-005-deal-engine` on origin yet, and the dispatch curl is
+   gone (client-side death, the task-004 pattern). Musafir is verifiably
+   ALIVE and working: a pyright-langserver process under user
+   hermes-musafir has been running since 17:44 (its API gateway on
+   127.0.0.1:8643 is up). Detection of the delivery stays: response file
+   or branch push — next tick checks both.
+2. [DRAFTED 17:47] **task 006 — profile defect fixes**: spec DRAFT at
+   hermes/plans/006-profile-defects.md (manager chunk, this tick).
+   Corpus analysis pinned every root cause at regex level and found
+   defect classes beyond the spec-005 list: the «ещё»-adverb heuristic
+   misclassifies remainder closes (8882/8916/9007 exit_final → should be
+   exit_partial+of_remainder; 9226 exit_partial → should be
+   exit_final+all_remainder), the TP status/hit suppression misses the
+   «ТП» abbreviation (9176, 8947), exit verbs match verbal nouns
+   (9293 «до закрытия потока») and future intent (9283 «будем
+   откупать»), and the final-vs-partial rule must key on what is closed
+   («оставшуюся/вторую X» = the remainder itself = final) — spec-005
+   Part-A expectations shift (of_remainder 5→8, all_remainder 4→5).
+   Two new owner reading points drafted (Q12: 9274 «вышла в ноль» —
+   exit vs status; Q13: E38 split halves — position vs rung).
+   NOT dispatched: spec finalization needs the landed task-005 HEAD
+   (recompute the integrator table, engine coordination items).
+3. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1-O11;
+   Q12/Q13 to be added at the next owner touchpoint.
+4. [QUEUED] **task 007** — unchanged.

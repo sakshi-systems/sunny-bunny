@@ -313,3 +313,52 @@ Run card (provenance, keep current):
   O7 bulk resolution + keep-lists, post-close reopen, applications log).
   Task 005 dispatched to musafir (payload scratch/musafir-task-005.json,
   branch hermes/task-005-deal-engine, cut from fc6088f).
+
+### 2026-11-29 — 17:47 tick: task 005 in flight (musafir alive); spec 006 drafted (defect analysis)
+
+- Overlap check: origin/hermes/build unchanged (4b387c2, no foreign
+  commits); no live musafir curls; task-005 response file absent and no
+  task-005 branch on origin. Musafir verified ALIVE, not stalled: a
+  pyright-langserver under user hermes-musafir running since 17:44, its
+  gateway (127.0.0.1:8643) listening. The dispatch curl died
+  client-side (task-004 pattern) — delivery will surface as the branch
+  push or the response file.
+- Manager chunk — task 006 prep (scratch/task006_analysis.py +
+  task006_probe.py on fc6088f): every spec-005 § known-input-defect
+  pinned to a root cause, plus new classes the 005 list missed:
+  - 9293: `_EXIT_VERB_RE` «закры\w+» matches the verbal noun
+    «закрытия» (in «до закрытия потока») and `_bare_tickers` scans the
+    whole zone → 2 untargeted exit_bulk facts (INJ/BTC).
+  - 9176: TP-status suppression `_TP_HIT_RE` only knows «тейк…актуальны»,
+    not the «ТП» abbreviation → status statement emits tp_change
+    (destroys a 2-level ladder under replace semantics). 8947 «не
+    достало до верхнего ТП» — same gap, spurious tp_change.
+  - Final-vs-partial decided by the «ещё» adverb misfires: 8882/8916/
+    9007 «закрыл половину остатка» (no «ещё») → exit_final, should be
+    exit_partial + of_remainder; 9226 «закрыл вторую половину … Сделка
+    закрыта» → exit_partial, should be exit_final + all_remainder.
+    Correct rule keys on WHAT is closed: «оставшуюся/вторую/последнюю +
+    fraction» names the remainder itself (final); «fraction +
+    остатка/оставшегося» is a fraction OF the remainder (partial).
+    Spec-005 Part-A expectations shift: of_remainder 5→8, all_remainder
+    4→5 (+9226; 9093 to recheck).
+  - 9283 «будем откупать» (future intent) → untargeted exit_partial —
+    exits lack the future guard 004 gave entries.
+  - 9015/9118 «Сократился в позах» → size_override with no deal and no
+    size → commentary (E37 example-set tension recorded as reading
+    point). 8774 (deal, «до 3 СП», size_sp=None) stays a recorded gap.
+  - Split class is 5 messages (8756/8757/8763/8791/8792), not 1; fix
+    shape: 2 tp_change facts, share=None, sv «пополам», note 'split';
+    engine rung-vs-position resolution is a coordination item (Q13).
+  - Which-TP ordinal carrier: Level.note verbatim («последний»,
+    «верхний») + engine single-rung-move rule (8948/8916/9007).
+  - 9277 «все оставшиеся лонги» side word → side stamp on bulk facts;
+    engine rule 9 side filter stops flagging bulk_side_unclear.
+  - New reading point Q12: 9274 «вышла в ноль … тейка актуальны» —
+    exit-at-breakeven vs price-returned-to-entry (ada_l_18 closed vs
+    open at end; current facts close it).
+- Gates on HEAD before commit: pyright "0 errors, 0 warnings, 0
+  informations"; ruff "All checks passed!"; pytest -q "69 passed in
+  0.34s".
+- hermes/plans/006-profile-defects.md (DRAFT) landed; dispatch deferred
+  until task 005 integrates (integrator table recomputed on its HEAD).
