@@ -118,3 +118,38 @@ implementer). Owner accepts the result when the roadmap is done. Push
    example set.
 4. [QUEUED] **005 — tradeoxy contract notes** (next manager chunk).
 5. [QUEUED] **006+ — product Phases 3-9**.
+
+## Queue update (2026-11-29 15:36, by the 15:21 tick)
+
+1. [INTEGRATED] **002 — text profile backbone**: musafir 0798a4d on
+   hermes/build (36db967, integrated by the 15:00 tick); gates
+   re-verified independently by the 15:21 tick on a scratch archive of
+   36db967: pyright "0 errors, 0 warnings, 0 informations", ruff "All
+   checks passed!", pytest "47 passed in 0.88s". Review for the 003
+   spec still pending.
+2. [IN FLIGHT since 15:28] **musafir migration**: own clone
+   ~/projects/testlab-musafir (repo-local identity); shared clone
+   becomes READ-ONLY for musafir (specs/notes/STATE only). Response
+   file musafir-migrate-response.json pending — process that delivery
+   before any new dispatch to musafir.
+3. [NEXT] **003 — profile completions** (stacking, negation scopes,
+   bulk-exit lists, corrections) — spec after the 002 review.
+4. [AWAITING OWNER] **004 — example set markup** (EXAMPLE-SET.md,
+   Q1-Q11) → hermes/ORACLE-001.md.
+5. [DONE 2026-11-29 15:36] **005 — tradeoxy contract notes**:
+   hermes/CONTRACTS.md landed — live door (PushSignals, service-key,
+   core uninvolved), wire shapes verbatim, percent-of-what-remains,
+   stateless (strategySourceId, direction) correlation,
+   edits→re-send / deletes→exit, stops (take at 100%, breakeven
+   replacement), window-pull backtest reader (readSignals, definitive
+   emptiness), §6 wire-honesty gaps, analyst stack conventions.
+   Wire-facing adapter (product Phases 6-7) now has its contract base.
+6. [QUEUED] **006+ — product Phases 3-9** per the product roadmap.
+
+Driver overlap rule (learned 15:24): the 20m heartbeat can overlap a
+previous tick still held alive by its background musafir curl (the
+completion notify wakes it). Any waking session: BEFORE acting, check
+origin/hermes/build for commits this session did not make and for
+live musafir curls this session did not start. A mid-loop concurrent
+driver owns the cycle — yield, verify its delivery independently,
+report; do not race the manager chunk or the push.

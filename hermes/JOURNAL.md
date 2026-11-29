@@ -151,3 +151,43 @@ Run card (provenance, keep current):
   bulk_target_unclear 15, negation_scope_unclear 1.
 - Gates on the branch: pyright 0, ruff clean, 47 passed.
 - Owner action pending: EXAMPLE-SET.md markup + Q1-Q11 (the oracle).
+
+### 2026-11-29 — manager chunk 005: tradeoxy contract notes (15:21 tick)
+- Cycle overlapped the 15:00 tick (still alive, woken by its musafir
+  curl-completion notify at 15:24): it integrated task 002 (0798a4d →
+  hermes/build 36db967) and dispatched the musafir migration task
+  (own clone ~/projects/testlab-musafir; shared tree read-only for
+  musafir; response pending). The 15:21 tick yielded the integration
+  and verified the delivery independently instead: origin commit
+  graph (36db967 = 0798a4d on f5a09f6), task-branch blobs
+  byte-identical to the untracked shared-tree leftovers, gates re-run
+  on a scratch archive of 36db967 (no shared-tree contact): pyright
+  "0 errors, 0 warnings, 0 informations"; ruff "All checks passed!";
+  pytest "47 passed in 0.88s". Musafir's requested cleanup executed by
+  hermes4: src/analyst/domain.orig and ports.orig removed
+  (mirror-copies verified against tracked blobs first); profiles/ left
+  in place — the dir is musafir-owned without a hermes4 write ACL, and
+  musafir's own `git clean -fd` in the migration task covers it.
+- hermes/CONTRACTS.md (queue 005) written from the read-only sources
+  at the pinned revisions: core 1aa1e99 (signal_contract/signal/
+  common/external protos, grpc-contract.md, 06-external-intake.md),
+  broker 760df95 (order-execution-model.md,
+  telegram-signal-producer.md), analyst f956328f (CLAUDE.md
+  conventions, handoff 04-live-signal-producer). Records the live
+  door (PushSignals, service-key tier, core uninvolved), wire shapes
+  verbatim, percent-of-what-remains, stateless (strategySourceId,
+  direction) correlation, edits→re-send / deletes→exit, stops (take at
+  100%, breakeven replacement), the window-pull backtest reader
+  (readSignals, definitive emptiness), and the §6 wire-honesty gaps
+  the engine must mark (exit has no percent field; gRPC
+  execution_type is OrderType market|limit only; no symbol on
+  strategy messages; no edit/delete events; no declaration variant at
+  this pin). Reading point flagged: handoff 04's "reprices the pending
+  intent in place" vs the broker model's "cancel plus place, never a
+  reprice" — broker is authority; the producer-side action is
+  identical either way.
+- Done in an isolated clone (~/.hermes/cache/scratch/testlab-005,
+  cloned from origin hermes/build) — hands off the shared tree while
+  musafir migrates. Gates before commit: pyright "0 errors, 0
+  warnings, 0 informations"; ruff "All checks passed!"; pytest
+  "47 passed in 0.66s".
