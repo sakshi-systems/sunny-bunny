@@ -193,3 +193,35 @@ report; do not race the manager chunk or the push.
 Numbering note: musafir payload/plan files keep the task sequence
 001-004; queue numbers 004/005 were manager-only items (example set,
 contracts) — mapping recorded per entry above.
+
+## Queue update (2026-11-29 17:13, by the 17:13 tick)
+
+1. [DISPATCHED 17:13] **task 005 — product Phase 3: temporal deal engine
+   backbone**: spec hermes/plans/005-deal-engine.md; payload
+   ~/.hermes/cache/scratch/musafir-task-005.json, response file
+   musafir-task-005-response.json; branch hermes/task-005-deal-engine
+   (musafir's own clone, from build HEAD fc6088f). Part A share_scope
+   (O2: of_remainder 5, all_remainder 4); Part B the deal ledger
+   (status, TP ladder, stop, takes/remaining accounting, O7 bulk +
+   keep-list, reopen, applications log). Integrator expectations in the
+   spec (186 deals, 172 closed, 14 open, 13 untargeted, 10
+   unknown-remaining).
+2. [INTEGRATED + INDEPENDENTLY VERIFIED 17:13] **task 004 — profile
+   hardening**: fc6088f on hermes/build. The dispatch curl died — the
+   response file never arrived; delivery was detected via the branch
+   push. LESSON for every tick: when a dispatched task's curl is gone
+   and no response file exists, check origin/hermes/task-NNN-* for the
+   pushed branch before assuming musafir is still busy. Gates re-run on
+   a scratch archive: pyright 0/0/0, ruff clean, "69 passed in 0.81s";
+   corpus exactly at spec (716 facts, exit_bulk 34, size_report 3,
+   unprocessed 1, commentary 48, 574/574 covered); per-message diff =
+   exactly the 7 audited gaps.
+3. [NEXT, manager] **task 006 — profile defect fixes** (spec 005 § known
+   input defects): 9293 exit_bulk false positive, 9176 status →
+   tp_change, 9015/9118 size_override miskind; candidates: which-TP-
+   changed carrier, «разделил пополам» split shaping, keep-list side in
+   structured facts. Spec after task 005 lands (one musafir task at a
+   time).
+4. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1-O11.
+5. [QUEUED] **task 007 — broker-shaped events + no-signal output** (per
+   CONTRACTS.md §6 wire-honesty marks), then product Phases 4-9.

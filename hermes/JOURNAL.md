@@ -264,3 +264,52 @@ Run card (provenance, keep current):
 - STATE queue refreshed to reality (003 integrated+verified, 004
   example set answered, 005 contracts done, 006 hardening dispatched,
   007+ = product Phase 3 temporal deal engine).
+
+### 2026-11-29 — 17:13 tick: task 004 integrated; engine grounding; spec 005 dispatched
+
+- Delivery anomaly: the 16:43 tick's dispatch curl died before musafir
+  finished — musafir-task-004-response.json never appeared; delivery was
+  detected by the branch push instead (origin/hermes/
+  task-004-profile-hardening = fc6088f, single commit on 9133348, musafir
+  identity, pushed 17:10:38). Musafir's self-report is unavailable;
+  verification ran entirely from repo facts (the branch and tests are
+  the facts).
+- Independent verification on a scratch archive of fc6088f (no
+  shared-tree contact): pyright "0 errors, 0 warnings, 0 informations";
+  ruff "All checks passed!"; pytest -q "69 passed in 0.81s".
+- Integrator corpus check (scratch/check_task004.py): 716 facts (spec
+  expectation ~716); exit_bulk 34; size_report 3 (9175/9227/9255,
+  size_sp=2); unprocessed 1; commentary 48; covered 574/574. 8803 →
+  EXIT_PARTIAL(link_l_11) + ENTRY_CHANGE(zec_l_10) + ENTRY_CHANGE(trx_l_9),
+  no EXIT_BULK — the engine-relevant misattribution is fixed. 9166 →
+  TP_CHANGE + STOP_SET with Level(price=None, on_chart=True, role,
+  note="tp deferred"/"stop deferred") — no invented level, no
+  level_on_chart uncertainty flag; 8779 deferred TP; 8794 future-tense
+  ENTRY_CHANGE (eth_l_19).
+- Per-message diff 9133348 → fc6088f (scratch/dump_facts.py,
+  diff_facts.py): exactly the 7 audited messages changed, each mapping
+  to a spec item, zero collateral changes. 8843/9077/9001 are
+  evidence-only by design. Histogram: breakeven_move 2, channel_meta 4,
+  commentary 48, correction 2, deal_announced 188, entry_change 123,
+  exit_bulk 34, exit_final 79, exit_partial 109, size_override 5,
+  size_report 3, stop_out 3, stop_set 94, tp_change 21, unprocessed 1.
+- Integration: fast-forward hermes/build 9133348 → fc6088f, pushed.
+- Manager chunk — engine grounding (scratch/engine_grounding.py,
+  spec005_expectations2.py): O2's remainder semantics live in the line
+  («половину остатка» vs «оставшуюся 1/3»/«последнюю треть»), not in the
+  structured verbatim — spec 005 Part A adds share_scope. Profile
+  defects found and recorded (spec 005 § known input defects): 9293
+  exit_bulk false positive on market prose (INJ/BTC), 9176 status
+  statement parsed as tp_change, 9015/9118 size_override miskind.
+  btc_l_22/eth_l_19 are pre-window deals (referenced, never announced);
+  btc_l_22 is a reopen episode (close 8741 → add-on 8804 → final 8941).
+  Derived in-order ledger expectations: 186 deal ids, 172 closed
+  (bulk-keep 84, exit_bulk 16, exit_final 69 incl. 2 stubs, stop_out 3),
+  14 open at end, 13 untargeted facts, 10 deals with unknown remaining,
+  UNPROCESSED 9165.
+- Spec 005 written: hermes/plans/005-deal-engine.md — Part A share_scope
+  (original / of_remainder / all_remainder; 9 corpus facts), Part B the
+  deal ledger (DealLedger.build, DealState, per-kind application rules,
+  O7 bulk resolution + keep-lists, post-close reopen, applications log).
+  Task 005 dispatched to musafir (payload scratch/musafir-task-005.json,
+  branch hermes/task-005-deal-engine, cut from fc6088f).
