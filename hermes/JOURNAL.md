@@ -108,3 +108,10 @@ Run card (provenance, keep current):
 - Task 002 dispatched to musafir (reads spec+notes from the shared clone;
   branch hermes/task-002-text-profile; no-config push recipe). Awaiting
   probe-push + confirm + noconfig responses (session serial).
+
+### 2026-11-29 — musafir push lane verified end-to-end
+- Probe push via core.sshCommand recipe (no ~/.ssh/config): branch
+  hermes/probe pushed at ba848fb, ls-remote confirmed, deleted on both
+  sides, clone clean. No sensitive writes needed anywhere.
+- Musafir fully operational; task 002 (text profile backbone) is next in
+  its session queue.
