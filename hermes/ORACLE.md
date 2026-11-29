@@ -1,0 +1,83 @@
+# ORACLE — the owner's rulings (2026-11-29, answers to EXAMPLE-SET Q1–Q11)
+
+The versioned acceptance reference. Owner's words quoted; the structured
+rule under each. Where a ruling changes the parser design, the spec that
+consumes it is named. This file is the authority; agent tests are
+regression only (STATE standing rule).
+
+## O1 — Tickers
+Owner: single- and double-letter tickers exist («H» is a real instrument).
+Rule: no shape/mapping assumptions on tickers — record as-is.
+
+## O2 — Shares
+Owner: «треть/трети/третью» — always 1/3; «половину остатка» — share of
+the REMAINDER, not of the original position.
+Rule: third → 1/3; half-of-remainder → fraction applied to what remains.
+
+## O3 — БУ and negation semantics (revises the Q3 draft reading)
+Owner's words:
+- «БУ - это zero loss, когда стоп лосс передвигается на точку входа.»
+- «Когда сообщение "без бу" - это значит тэйк надо сделать сейчас, но
+  стоплосс в безубыток не двигается.»
+- «Без тэйка - выставляется только вход, а тэйк будет объявлен позже.»
+- «Выставил 2 равных тэйка - означает что на двух уровнях были выставлены
+  тэйки на равные 1/2 позиции. На картинке в этом сообщении видно, на
+  каких ценах должны быть тейки.»
+- «Стоп в БУ пока что НЕ - значит тэйк сделан, но стоплосс в БУ не
+  двигается.»
+
+Rules:
+- «Без БУ» is NOT a withheld default: it is an instruction — take profit
+  NOW (market exit) AND the stop is not moved to breakeven. Emits TWO
+  facts: exit + stop-stays.
+- «Стоп в БУ пока что НЕ» — the take was made, the stop is not (yet)
+  moved: exit fact + stop-stays fact.
+- «Без тэйка» — deal announced with entry only; TP is DEFERRED (announced
+  later), not absent forever.
+- «выставил 2 равных тэйка» — TP levels at two prices, equal halves
+  (1/2 + 1/2) of the position; prices on the chart image.
+
+## O4 — Vocabulary and the UNPROCESSED rule (new, first-class)
+Owner: СЛ = stop loss; ГП = guaranteed profit, same as БУ; «на всю
+малину» = standard position (СП). «Остальные случаи - если не парсятся
+стандартным словарём надо игнорировать с пометкой, что сообщение не
+обработано.»
+Rule: a message that the standard dictionary cannot parse is IGNORED and
+marked UNPROCESSED — no guessing, no error. Out-of-band references (the
+results table, #table) fall under this rule.
+
+## O5 — Hedge semantics
+Owner: `_l_` = long, `_s_` = short in the deal tag. Prose like «возможно
+захэджируюсь» is ignored; only standard recurring messages are parsed
+(deviations → O4). No PnL pairing between `_l_` and `_s_` deals.
+
+## O6 — Continuation time
+Owner: interpolation is acceptable.
+Rule: joined continuations get timestamps interpolated between block-head
+timestamps, flagged `time_interpolated`.
+
+## O7 — Bulk exits
+Owner: bulk exits resolve to the LATEST OPEN deal per ticker.
+«откупаю всё это обратно» is out of the standard set → UNPROCESSED (O4).
+Rule: EXIT_BULK facts carry bare tickers; resolution to the latest open
+deal per ticker happens in the engine (needs deal state).
+
+## O8 — Prices
+Owner: «вся информация про цены - на чарте.»
+Rule: the chart image is THE price authority. Text decimals are secondary
+evidence only; the engine prefers OCR levels.
+
+## O9 — «первый тейк закрыл вручную»
+Owner: means the NEXT TP level's price was cancelled and the take was
+executed at market instead.
+Rule: emits exit-at-market + cancellation of that TP level.
+
+## O10 — «среднесрочные лонги»
+Owner: accompanying information, not engine information; the engine needs
+the ticker and the prices from the attached screenshot.
+Rule: COMMENTARY.
+
+## O11 — Voice messages
+Owner: not an entry trigger in this channel; accompanying information,
+ignored.
+Rule: no facts from voice observations.

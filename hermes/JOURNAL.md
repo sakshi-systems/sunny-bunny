@@ -201,3 +201,16 @@ Run card (provenance, keep current):
   at pinned revisions; 002 independently verified by the tick.
 - Queue: 003 (profile completions spec) is next; 004 awaits owner answers
   (EXAMPLE-SET.md Q1-Q11).
+
+### 2026-11-29 — ORACLE received (owner answered Q1-Q11); 003 dispatched
+- Owner's rulings recorded as hermes/ORACLE.md (O1-O11). Two rules change
+  the design: (1) UNPROCESSED is first-class — non-dictionary messages
+  are ignored+marked, never guessed (O4/O5/O7); (2) «Без БУ» semantics —
+  take NOW at market + stop stays, two facts, not a withheld default (O3).
+  Also: prices are chart-authoritative (O8), continuation time
+  interpolation approved (O6), bulk exits resolve to latest open deal in
+  the engine (O7), «первый тейк закрыл вручную» = market exit + TP-level
+  cancel (O9).
+- Spec 003 written (stacking, negations, unprocessed rule, interpolation);
+  task dispatched to musafir in its own clone (branch
+  hermes/task-003-profile-completions).

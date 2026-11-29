@@ -92,13 +92,13 @@ implementer). Owner accepts the result when the roadmap is done. Push
    file musafir-task-002-response.json). Survey notes landed:
    hermes/NOTES-text-grammar.md (17 classes, deal hashtag convention,
    verbatim examples).
-2. [NEXT] **003 — profile completions** (stacking, negations, bulk lists, corrections — spec after 002 review): stacked actions per message,
+2. [DISPATCHED 2026-11-29] **003 — profile completions**: spec hermes/plans/003-profile-completions.md; musafir task sent (response file musafir-task-003-response.json); driven by ORACLE O3/O4/O6/O7/O8/O9 (stacking, negations, bulk lists, corrections — spec after 002 review): stacked actions per message,
    negation scopes, bulk-exit lists, corrections (spec after 002 review).
-3. [AWAITING OWNER 2026-11-29] **004 — example set DELIVERED**: hermes/EXAMPLE-SET.md, 51 observations + Q1-Q11; owner answers = oracle; unblocks acceptance (product
+3. [ANSWERED 2026-11-29] **004 — owner answered Q1-Q11**: hermes/ORACLE.md is the acceptance authority (O1-O11); «Без БУ» = take-now + stop-stays; UNPROCESCED rule first-class; prices chart-authoritative; interpolation OK: hermes/EXAMPLE-SET.md, 51 observations + Q1-Q11; owner answers = oracle; unblocks acceptance (product
    Phase 1): ~30-50 representative facts with manager's reading; owner
    answers resolve the survey's open ambiguities (hedge pairing, retired
    vocabulary, negation scope, bulk targets).
-4. [QUEUED] **005 — tradeoxy contract notes** (read-only sources) →
+4. [DONE 2026-11-29] **005 — tradeoxy contract notes**: hermes/CONTRACTS.md (driver tick) (read-only sources) →
    hermes/CONTRACTS.md; blocks wire-facing adapter, not the profile.
 5. [QUEUED] **006+ — product Phases 3-9** per the product roadmap.
 
@@ -107,7 +107,7 @@ implementer). Owner accepts the result when the roadmap is done. Push
 1. [DISPATCHED, in flight] **002 — text profile backbone**: curl live since
    14:50 (no response yet — musafir still working). No new responses this
    cycle; nothing to integrate.
-2. [NEXT] **003 — profile completions** (stacking, negations, bulk lists, corrections — spec after 002 review) (spec after 002 review).
+2. [DISPATCHED 2026-11-29] **003 — profile completions**: spec hermes/plans/003-profile-completions.md; musafir task sent (response file musafir-task-003-response.json); driven by ORACLE O3/O4/O6/O7/O8/O9 (stacking, negations, bulk lists, corrections — spec after 002 review) (spec after 002 review).
 3. [DRAFTED 2026-11-29 ~15:20] **004 — bounded example set for owner
    markup**: hermes/EXAMPLE-SET.md — 51 observations covering all 17 survey
    classes + the voice edge case, each with the manager's reading, plus 11
@@ -116,7 +116,7 @@ implementer). Owner accepts the result when the roadmap is done. Push
    hermes/ORACLE-001.md. Voice finding recorded: 8787/9284 are voice
    messages (not in export), not photo-only — survey notes corrected in the
    example set.
-4. [QUEUED] **005 — tradeoxy contract notes** (next manager chunk).
+4. [DONE 2026-11-29] **005 — tradeoxy contract notes**: hermes/CONTRACTS.md (driver tick) (next manager chunk).
 5. [QUEUED] **006+ — product Phases 3-9**.
 
 ## Queue update (2026-11-29 15:36, by the 15:21 tick)
