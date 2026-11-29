@@ -1,5 +1,3 @@
-> Highest pruned phase: 7
-
 # Project Roadmap
 
 > Repeatable, independently evaluated product experiments for Sakshi authoring and execution.
@@ -34,6 +32,18 @@ Version the authoring prompt and prepared roadmap/specs for the settled workload
 
 For repeatable experiment execution, settle the modest controller stack and concrete invocation/workspace contracts, then provide separate branch/checkouts from the frozen code start. Run the workload specified by the named product roadmap and retain versioned manifests, stage/attempt history, resulting product changes and independent correctness evidence under [Result retention](../docs/experiments.md#result-retention). Existing Sakshi skills/orchestrator own the native role loop.
 
+### Phase 8 — A foreign system implements the product roadmap on its own branch
+
+Hermes, the user's own agent on his external server, takes the named product roadmap as it stands now, phases only and no tasks, with the documents it names and the frozen code start, and builds it in two variants, on a dedicated profile with isolated memory and on the shared instance as it is, each on its own branch, in its own way, without Sakshi's skills. The run's go and Hermes's access are the user's alone, and its results are retained as Phase 5 retains Sakshi's. Phase note: [what the foreign run takes and retains](.ai-factory/specs/0004-a-foreign-system-implements-the-product-roadmap-on-its-own-branch.md)
+
+### Phase 9 — The foreign system's finished code is compared with Sakshi's
+
+The same independent expectations judge Sakshi's build and each Hermes variant, and the variants are read against each other; beyond correctness the measure is how the code is built, parts with their own invariants as the architecture declares its variation or branches on a kind, and the time, cost and the user's touches each took. Phase note: [what the comparison measures](.ai-factory/specs/0005-the-foreign-systems-finished-code-is-compared-with-sakshis.md)
+
 ### Phase 6 — Controlled failure, resume and comparison
 
 Exercise declared negative mutations and interruption/resume scenarios against the same reference expectations. Retain honest underlying outcomes separately from expected-scenario verdicts under [Outcome interpretation](../docs/experiments.md#outcome-interpretation). Compare authoring, execution and recorded combinations without weakening checks to improve first-attempt PASS.
+
+### Phase 7 — Reviewed product transfer
+
+Review the [named product roadmap's transfer phase](roadmaps/trickster77777.md#phase-9--prepare-reviewed-analyst-transfer) and record the outcome under [Product transfer](../docs/experiments.md#product-transfer). Preserve product paths and contract provenance while lab prompts, scenarios and run evidence remain here. Transfer depends on demonstrated product correctness rather than an experiment branch merely finishing.

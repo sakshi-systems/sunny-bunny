@@ -2,7 +2,7 @@
 
 ## Overview
 
-Testlab builds the signal engine of a Telegram channel from text, images, edits, deletes and replies, covering the channel's functionality and shaped with an eye on what tradeoxy roughly expects. A source observation passes through a selected channel profile to one temporal engine that relates the deal and yields an intelligible broker-shaped signal/result or no signal. The result starts from current broker signal forms and extends them where the channel requires more expression; it is not required to fit today's wire. Ports and adapters hold the input and extraction choices that vary, while Explicit Architecture packages the domain, application flow and external details in technical layers. [Telegram signals](../docs/workloads/telegram-signals.md#product-boundary) governs the product slice; the Analyst's [architecture](../../../tradeoxy/tradeoxy_analyst/.ai-factory/ARCHITECTURE.md) is a reference for its shape. Connecting the engine to tradeoxy, or to any trading engine up to an exchange directly, is a [later adapter](../docs/experiments.md#later-adapter) outside the test, and nothing is transferred into the Analyst. No engine code exists yet.
+Testlab builds a transferable Analyst signal engine from Telegram text, images, edits, deletes and replies. A source observation passes through a selected channel profile to one temporal engine that relates the deal and yields an intelligible broker-shaped signal/result or no signal. The result starts from current broker signal forms and extends them where the channel requires more expression; it is not required to fit today's wire. Ports and adapters hold the input and extraction choices that vary, while Explicit Architecture packages the domain, application flow and external details in technical layers. [Telegram signals](../docs/workloads/telegram-signals.md#product-boundary) governs the product slice; the Analyst's [architecture](../../../tradeoxy/tradeoxy_analyst/.ai-factory/ARCHITECTURE.md) governs its eventual home. No engine code exists yet.
 
 ## What varies
 
@@ -16,7 +16,7 @@ These are intended variation axes, not claims of built implementations. A new ch
 
 ## Composition root
 
-The product composition root assembles source intake, channel profile, OCR/extraction providers, the temporal engine and one output adapter for the shared result form. The adapter marks which results today's wire supports and which remain unsupported; it is not selected per channel profile, and it is not the later adapter to a trading engine, which lies outside this slice. A local CLI reads the saved export and prints structured results; live Telegram receipt feeds the same engine and result form. Until Analyst owns source settings, environment configuration supplies the channel identity and other source/profile settings used at assembly. A settings database and a deployed service are outside this slice. Testlab's experiment setup chooses its inputs independently and never becomes a dependency of the product engine.
+The product composition root assembles source intake, channel profile, OCR/extraction providers, the temporal engine and one minimal broker-facing output adapter for the shared result form. The adapter reports which results today's integration supports and which remain unsupported; it is not selected per channel profile. A local CLI reads the saved export and prints structured results; live Telegram receipt feeds the same engine and result form. Until Analyst owns source settings, environment configuration supplies the channel identity and other source/profile settings used at assembly. A settings database and a deployed service are outside this slice. Testlab's experiment setup chooses its inputs independently and never becomes a dependency of the product engine.
 
 ## The rule
 
@@ -24,20 +24,20 @@ The domain owns common observations, temporal deal rules, broker-shaped result m
 
 ## Invariants
 
-- Product scope and its boundary: [Purpose](../docs/purpose.md#product-work-and-lab-work), [Telegram product boundary](../docs/workloads/telegram-signals.md#product-boundary)
+- Product scope and transfer: [Purpose](../docs/purpose.md#product-work-and-lab-work), [Telegram product boundary](../docs/workloads/telegram-signals.md#product-boundary)
 - Independent examples and comparison inputs: [Experiments](../docs/experiments.md#reference-inputs-and-expectations)
 - Broker execution semantics and wire gap: [Signal contract](../../../tradeoxy/tradeoxy_broker/docs/architecture/order-execution-model.md#signal-contract), [Contract readiness](../docs/workloads/telegram-signals.md#contract-readiness)
 - Future Core-pulled timeline: [External-source intake](../../../tradeoxy/tradeoxy_core/docs/backtest-replay/06-external-intake.md#3-pull-windowed-core-clocked)
 
 ## Decision Rationale
 
-- **Project type:** A product signal-engine slice built in Testlab, with a later adapter to a trading engine outside it; Testlab also retains independent experiment inputs and results.
+- **Project type:** A product signal-engine slice built in Testlab for eventual reviewed transfer to Analyst; Testlab also retains independent experiment inputs and results.
 - **Tech stack:** The product slice follows the Analyst's Python and typed-port conventions; Testlab's controller tooling remains undecided.
 - **Key factor:** Channel grammar, image extraction and source mode change independently, while broker-shaped signal meaning stays shared.
 
 ## Folder Structure
 
-The typed Python package lives at `src/analyst`, with `__init__.py` and the `py.typed` marker. Its `config/settings.py` defines `AnalystSettings` for construction-time source/channel validation, exposed through `config/__init__.py`. The module outline below fits the Analyst's existing ports-and-adapters organization as the convention the product is shaped after; its domain, ports, adapters and application directories are not implemented yet:
+The typed Python package lives at `src/analyst`, with `__init__.py` and the `py.typed` marker. Its `config/settings.py` defines `AnalystSettings` for construction-time source/channel validation, exposed through `config/__init__.py`. The module outline below fits the Analyst's existing ports-and-adapters organization as the intended transfer home; its domain, ports, adapters and application directories are not implemented yet:
 
 ```text
 src/analyst/
@@ -47,7 +47,7 @@ src/analyst/
   adapters/telegram/     live Telegram input and saved-export input
   adapters/ocr/          image text extraction
   adapters/llm/          text and image interpretation providers
-  adapters/output/       shared result serialization with support marks
+  adapters/output/       shared result support and broker-facing serialization
   adapters/cli/          saved-export command and structured result printing
   app/                   observation flow and environment-driven composition
   config/                source and channel profile selection
@@ -65,7 +65,7 @@ Testlab's reference examples, planning inputs and evaluation evidence stay outsi
 
 ## Layer/Module Communication
 
-The live Telegram adapter and saved-export reader both supply observations carrying source and message identity, original timestamps, content and edit/delete/reply relationships. The export reader is a working input boundary for end-to-end product checks; its thin CLI prints structured engine results. A test feeder supplies observations through that boundary; it does not own, advance or emulate Core's virtual clock. Profiles interpret observations using source-specific grammar; extraction adapters provide evidence from text and images without silently inventing missing levels. The temporal engine relates observations to a deal and yields broker-shaped results for market or deferred entry, level change or cancellation, partial or final take, stop change, or no signal. One output adapter serializes the shared result and marks support or unsupported outcomes under the current [signal wire](../../../tradeoxy/tradeoxy_core/proto/tradeoxy/v1/signal_contract.proto), while preserving the shared result meaning. It does not perform broker risk sizing or stop execution, or implement transport/RPC or an integration framework. The precise mismatches live in [Contract readiness](../docs/workloads/telegram-signals.md#contract-readiness).
+The live Telegram adapter and saved-export reader both supply observations carrying source and message identity, original timestamps, content and edit/delete/reply relationships. The export reader is a working input boundary for end-to-end product checks; its thin CLI prints structured engine results. A test feeder supplies observations through that boundary; it does not own, advance or emulate Core's virtual clock. Profiles interpret observations using source-specific grammar; extraction adapters provide evidence from text and images without silently inventing missing levels. The temporal engine relates observations to a deal and yields broker-shaped results for market or deferred entry, level change or cancellation, partial or final take, stop change, or no signal. One output adapter exposes support or unsupported outcomes under the current [signal wire](../../../tradeoxy/tradeoxy_core/proto/tradeoxy/v1/signal_contract.proto), while preserving the shared result meaning. It does not perform broker risk sizing or stop execution, or implement transport/RPC or an integration framework. The precise mismatches live in [Contract readiness](../docs/workloads/telegram-signals.md#contract-readiness).
 
 Live Telegram receipt is part of the finished engine's input boundary. Live processing carries transient context needed to relate observations; it does not store an Analyst-owned history of emitted signals or infer broker position truth. Historical reconstruction reads source observations in original order, including any earlier observations needed to rebuild deal context before a requested interval. This preserves a future Core window-pull seam with original event times; it does not build a reader API, a separate time driver or Core's backtest clock. Broker gRPC is a later Analyst transport adapter and is not needed to verify local engine results.
 

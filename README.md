@@ -8,7 +8,7 @@ Testlab compares planning from the same reference prompt, execution from the sam
 
 This repository contains a runnable typed Python product scaffold with environment configuration and development gates, alongside the workload documentation and roadmap. The signal engine and experiment controller are not implemented; no benchmark has run.
 
-The first workload develops real Telegram text/image extraction into broker-compatible signals from captured inputs. Its source corpus is the saved channel export in [reference/telegram-signals/ChatExport_2026-11-02_sample/](reference/telegram-signals/ChatExport_2026-11-02_sample/), and the owner's answers to the questions an earlier run put to him are in [reference/telegram-signals/owner-answers.md](reference/telegram-signals/owner-answers.md); they are not a complete set of expected results.
+The first workload develops real Telegram text/image extraction into broker-compatible signals from captured inputs. The source corpus and expected behavior still need the user's selection.
 
 ## Repository setup
 
@@ -32,6 +32,6 @@ These commands check strict typing, lint and import ordering, and the settings r
 
 The installed `analyst` package exposes `AnalystSettings` through `analyst.config`. Each construction reads the process environment: `ANALYST_SOURCE_MODE` selects `export` (the default) or `telegram`, and `ANALYST_CHANNEL_ID` supplies an optional signed integer. Telegram requires a channel ID; export does not. Invalid values fail validation. Constructing settings requires no credentials, network access or database.
 
-The passing scaffold supplies the future reusable code starting state. A frozen baseline commit and accepted benchmark result remain unrecorded; [baseline preparation](.ai-factory/ROADMAP.md#phase-3--freeze-portable-starting-state-and-contracts) governs freezing that state. The canonical corpus and the owner's answers are recorded under [reference/telegram-signals/](reference/telegram-signals/).
+The passing scaffold supplies the future reusable code starting state. A frozen baseline commit, canonical corpus and accepted benchmark result remain unrecorded; [baseline preparation](.ai-factory/ROADMAP.md#phase-3--freeze-portable-starting-state-and-contracts) governs freezing that state.
 
 Start with [CLAUDE.md](CLAUDE.md) for the project context and documentation index, and [.ai-factory/ROADMAP.md](.ai-factory/ROADMAP.md) for the planning sequence.

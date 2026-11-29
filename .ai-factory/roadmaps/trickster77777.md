@@ -1,9 +1,8 @@
 > Owner: trickster77777@gmail.com
-> Highest pruned phase: 9
 
 # Product Roadmap
 
-> Build the signal engine of a Telegram channel from text and images, covering the channel's functionality and shaped with an eye on what tradeoxy roughly expects, with accepted behavior; connecting it to a trading engine is a later adapter.
+> Build a reusable Analyst signal engine from Telegram text and images, with accepted behavior and a reviewed patch ready for transfer.
 
 ## Telegram signal engine
 
@@ -31,7 +30,7 @@ Add genuine image OCR and chart extraction behind provider ports, feeding the sa
 
 ### Phase 6 — Complete the local message-to-result path
 
-Compose saved-export input, profile, common engine and CLI so linked observations yield structured broker-shaped results or no signal end to end. The result form preserves source meaning and marks the current incompatibilities governed by [Contract readiness](../../docs/workloads/telegram-signals.md#contract-readiness), without silently substituting broker behavior or adding gRPC transport; the adapter to the broker is a later one, outside the test.
+Compose saved-export input, profile, common engine and CLI so linked observations yield structured broker-shaped results or no signal end to end. One minimal broker-facing support and serialization adapter preserves source meaning and identifies the current incompatibilities governed by [Contract readiness](../../docs/workloads/telegram-signals.md#contract-readiness), without silently substituting broker behavior or adding gRPC transport.
 
 ### Phase 7 — Receive live Telegram observations
 
@@ -40,3 +39,7 @@ Add live Telegram receipt as another input adapter to the same observation, prof
 ### Phase 8 — Accept product behavior
 
 Verify the product against the agreed action classes and independent expected results across local and live-input boundaries, including uncertain and currently unsupported outcomes. Earlier phase checks cover their own silent failures; this acceptance checks the composed product rather than deferring those checks until the end.
+
+### Phase 9 — Prepare reviewed Analyst transfer
+
+Prepare the reviewed patch for [transfer to Analyst](../../docs/experiments.md#product-transfer) with source and contract provenance from the accepted product. The patch preserves Analyst ownership and is separate from product acceptance; deployment and later reference-roadmap polishing remain outside this phase.

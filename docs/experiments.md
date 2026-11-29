@@ -4,7 +4,7 @@
 
 A reference binds the workload requirements, captured input corpus, independently curated expected outcomes and evaluation rules to a frozen starting state. Reference prompts and prepared roadmaps/specs are versioned inputs. Candidate plans and generated tests do not redefine the oracle they are evaluated against.
 
-The [Telegram workload](workloads/telegram-signals.md#corpus-preparation) governs its corpus and product-specific readiness. Versioned reference inputs live under `reference/`, one folder per workload, outside the product's `src/` and `tests/` and the governing `docs/`, so a change to an input is a visible change of the reference. Input and expectation changes produce an explicitly different reference; comparisons identify which reference they use. A controlled negative scenario identifies its intentional fault and expected observation separately from normal product expectations.
+The [Telegram workload](workloads/telegram-signals.md#corpus-preparation) governs its corpus and product-specific readiness. Input and expectation changes produce an explicitly different reference; comparisons identify which reference they use. A controlled negative scenario identifies its intentional fault and expected observation separately from normal product expectations.
 
 ## Comparison axes
 
@@ -36,6 +36,6 @@ The underlying pipeline outcome is recorded honestly, with its native artifacts.
 
 Comparisons use the same meaningful checks and report correctness alongside attempts and resource evidence. A first-attempt PASS is evidence of improvement only when the independent expectations and checks retain their meaning. Changes to the oracle or scenario are visible reference changes.
 
-## Later adapter
+## Product transfer
 
-The product an experiment builds is the engine of its channel. It covers the channel's functionality and is shaped with an eye on what tradeoxy roughly expects. Connecting it to tradeoxy, or to any trading engine up to an exchange directly, is a later adapter outside the experiment, and no product code is transferred into the Analyst. Reference prompts, fault mutations, controller logic and run metadata remain lab-owned.
+A reviewed useful patch can be applied to the real Analyst from its recorded source baseline. Product code, tests and necessary product configuration preserve their source path/contract provenance. Reference prompts, fault mutations, controller logic and run metadata remain lab-owned. Transfer is a reviewed patch operation, not an automatic promotion of an experiment branch or a rewrite of the Analyst's roadmap.

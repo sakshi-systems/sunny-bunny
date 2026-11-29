@@ -1,0 +1,36 @@
+# Hermes run — Traders team / Analyst signal engine
+
+Run card (provenance, keep current):
+
+- **Executor**: Hermes Agent, glm-5.2 (z.ai), host `max-hermes`, user `hermes4`,
+  shared instance (single memory, all projects). Lab roadmap Phase 8 names this
+  the "shared instance" variant; a dedicated-profile variant may fork later.
+- **Branch policy** (owner's word, 2026-11-29): this branch `hermes/build` grows
+  from master as it stood; **nothing merges back into master** — master stays
+  as the frozen reference forever; the tree of implementation variants grows
+  from it. This directory (`hermes/`) is this run's memory: journal, corpus
+  notes, contract notes, decisions.
+- **Helper**: Hermes-musafir, same host, API `http://127.0.0.1:8643/v1`
+  (direct, no tunnel), model `hermes-agent`. Rules: implementer, one task at a
+  time, architects decide. Tasks assigned and reviewed from here; key kept
+  outside the repo (`~/projects/.secrets/`), never committed.
+- **Corpus**: Telegram channel "Traders team by Mozart", HTML export
+  2026-11-02 sample, on disk at `~/inbox/corpus/` (not committed — reference
+  input, see CORPUS.md for inventory + zip digest).
+- **OCR constraint** (owner's word, 2026-11-29): fully Python, inside the
+  service, no external vision APIs.
+- **Oracle rule**: agent-written tests are regression, never acceptance;
+  acceptance needs the owner's independently curated expected results.
+
+## Journal (append-only, newest last)
+
+### 2026-11-29 — run started
+- Owner's go: branch from current master, nothing merges back, repo as memory.
+- Clone `~/projects/testlab`, remote `git@github-testlab:sakshi-systems/testlab.git`.
+- Baseline verified: `uv run pytest -q` → "16 passed in 0.63s"; ruff clean;
+  pyright "0 errors, 0 warnings, 0 informations".
+- Corpus received and inventoried (CORPUS.md).
+- tradeoxy contracts cloned at pinned revisions (analyst f956328, broker
+  760df95, core 1aa1e99) — contract reading queued.
+- No engine code written yet: waiting for the Phase-1 example markup loop
+  with the owner before any implementation.
