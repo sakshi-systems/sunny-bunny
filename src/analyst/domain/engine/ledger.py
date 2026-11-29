@@ -3,10 +3,11 @@
 ``DealLedger.build`` runs ONE pass over the facts in source order — the
 profile's yield order, never re-sorted (O6 interpolation is already
 ordered; a ``time=None`` fact keeps its position). Same-message groups
-(a message's tp_change facts form one ladder revision; a keep-list
-message's negated exit_bulk facts form one keep-set) are collected by a
-pre-pass INDEX over the list — grouping, not sorting: facts are applied
-exactly in the order given.
+(a message's tp_change facts form one ladder revision — the 006 split
+substitution and ordinal revision included; a keep-list message's
+negated exit_bulk facts form one keep-set) are collected by a pre-pass
+INDEX over the list — grouping, not sorting: facts are applied exactly
+in the order given.
 
 Decisions where the spec leaves room (recorded, not guessed):
 
@@ -21,11 +22,13 @@ Decisions where the spec leaves room (recorded, not guessed):
 - A keep-list message (negated exit_bulk facts) closes all open deals
   except keep-members — deals named by the negated facts' ``deal_id``
   and every deal of a negated fact's bare ticker (case-insensitive) —
-  when the keep-set's side is uniform (8712: long); side absent or
-  mixed (9277: bare tickers) closes every open deal regardless of side
-  and flags ``bulk_side_unclear`` in the application note. The first
-  negated fact of the message fires the close; the others mark
-  keep-members (an orphan keep-member reference creates a stub).
+  when the keep-set's side is uniform (006 rule 9: the profile stamps
+  the side word — 9277's «все оставшиеся лонги» → long; 8712's tag
+  facts carry theirs); side absent or mixed closes every open deal
+  regardless of side and flags ``bulk_side_unclear`` in the application
+  note (no corpus case after 006). The first negated fact of the
+  message fires the close; the others mark keep-members (an orphan
+  keep-member reference creates a stub).
 - Only stop_out and exit_final set ``remaining_share`` to 0.0 — the
   spec's close rules name those two closers only; an exit_bulk or
   bulk-keep close leaves the remaining share as it stood.
@@ -38,6 +41,18 @@ Decisions where the spec leaves room (recorded, not guessed):
   corpus's pre-window deals (btc_l_22, eth_l_19) enter the ledger this
   way. A stub never holds ANNOUNCED: its creating fact applies against
   it, so it starts ACTIVE.
+- 006 split substitution (O13a): a same-message tp_change group whose
+  levels all carry note ``'split'`` is NOT a plain ladder replace —
+  one rung → N rungs of ``rung.share × 1/N`` (None propagates), an
+  EMPTY ladder (all five corpus cases — takes never structured) → the
+  N rungs installed with the fact shares, flagged 'split of an
+  unstructured take (base share unknown)', ≥2 rungs without an
+  ordinal → the ladder stays, flagged ``split_target_unclear``.
+- 006 ordinal revision: a single-level tp_change whose Level.note
+  carries «последний»/«верхний» revises that rung only — the last rung
+  / the highest-price rung; ``ordinal_price_unknown`` when the ladder
+  prices are None. Without an ordinal and without a split, a
+  single-level tp_change keeps the replace semantics.
 - ``unknown_remaining`` in the summary counts deals that took a
   share=None take (the remaining share became unknown at that point) —
   a later exit_final/stop_out close still zeroes the field; the take
@@ -422,10 +437,31 @@ class _Engine:
         tp_groups: dict[tuple[int, str | None], list[int]],
         notes: list[str],
     ) -> None:
-        """All tp_change facts of one message form ONE ladder revision."""
+        """All tp_change facts of one message form ONE ladder revision.
+
+        006 shapes beside the plain replace: a split group (every level
+        note 'split') performs the O13a substitution; a single-level
+        ordinal fact (note «последний»/«верхний») revises one rung only.
+        """
         group_indices = tp_groups.get((fact.message_id, fact.deal_id), [index])
         if group_indices[0] != index:
             notes.append("same-message ladder revision")
+            return
+        group_facts = [self.facts[group_index] for group_index in group_indices]
+        levels = [
+            level for group_fact in group_facts for level in group_fact.levels
+        ]
+        if levels and all(level.note == "split" for level in levels):
+            self._split_substitution(state, group_facts, notes)
+            self._activate(state)
+            return
+        if (
+            len(group_facts) == 1
+            and len(levels) == 1
+            and levels[0].note in ("последний", "верхний")
+        ):
+            self._ordinal_revision(state, group_facts[0], levels[0], notes)
+            self._activate(state)
             return
         plain: list[TpLevel] = []
         deferred = False
@@ -471,6 +507,91 @@ class _Engine:
             if old_ladder:
                 notes.append(f"supersedes {len(old_ladder)}-level ladder")
         self._activate(state)
+
+    def _split_substitution(
+        self,
+        state: DealState,
+        group_facts: list[InterpretedFact],
+        notes: list[str],
+    ) -> None:
+        """O13a (006): a split group reshapes ONE take into N rungs.
+
+        The share is rung-relative — each new rung takes ``1/N`` of the
+        split take's own share (``None`` propagates, never invented):
+        - ladder has exactly ONE rung → the rung is replaced by the N
+          split rungs;
+        - ladder EMPTY (takes never structured) → the N rungs are
+          installed with their fact shares, the application note flags
+          the unstructured split;
+        - ladder has ≥2 rungs and the split names no ordinal → the
+          ladder stays, flagged ``split_target_unclear`` (recorded gap).
+        """
+        pairs = [
+            (group_fact, level)
+            for group_fact in group_facts
+            for level in group_fact.levels
+        ]
+        old_ladder = state.tp_ladder
+        if len(old_ladder) == 1:
+            rung = old_ladder[0]
+            share = rung.share * (1 / len(pairs)) if rung.share is not None else None
+            state.tp_ladder = tuple(
+                TpLevel(level, share, group_fact.share_verbatim)
+                for group_fact, level in pairs
+            )
+            state.tp_deferred = False
+            notes.append(f"split: 1 rung replaced by {len(pairs)} (rung-relative)")
+        elif not old_ladder:
+            state.tp_ladder = tuple(
+                TpLevel(level, group_fact.share, group_fact.share_verbatim)
+                for group_fact, level in pairs
+            )
+            state.tp_deferred = False
+            notes.append("split of an unstructured take (base share unknown)")
+        else:
+            notes.append("split_target_unclear")
+
+    def _ordinal_revision(
+        self,
+        state: DealState,
+        fact: InterpretedFact,
+        level: Level,
+        notes: list[str],
+    ) -> None:
+        """006: an ordinal tp_change revises ONE rung, not the ladder.
+
+        «последний» → the last rung; «верхний» → the highest-price rung
+        (``ordinal_price_unknown`` when the ladder prices are None —
+        never invented, the ladder stays). An ordinal fact on an empty
+        ladder installs its level (nothing to select from).
+        """
+        old_ladder = state.tp_ladder
+        if not old_ladder:
+            state.tp_ladder = (TpLevel(level, fact.share, fact.share_verbatim),)
+            state.tp_deferred = False
+            notes.append("ordinal move on an empty ladder: installed as the only rung")
+            return
+        if level.note == "последний":
+            target = len(old_ladder) - 1
+            notes.append("ordinal move: revised the last rung")
+        else:
+            prices = [rung.level.price for rung in old_ladder]
+            if any(price is None for price in prices):
+                notes.append("ordinal_price_unknown")
+                return
+            priced = [
+                (price, position)
+                for position, price in enumerate(prices)
+                if price is not None
+            ]
+            target = max(priced)[1]
+            notes.append("ordinal move: revised the highest-price rung")
+        rung = old_ladder[target]
+        state.tp_ladder = (
+            old_ladder[:target]
+            + (TpLevel(level, rung.share, rung.share_verbatim),)
+            + old_ladder[target + 1 :]
+        )
 
     def _take(self, fact: InterpretedFact, state: DealState, notes: list[str]) -> None:
         """A take with the O2 accounting (rule 7)."""

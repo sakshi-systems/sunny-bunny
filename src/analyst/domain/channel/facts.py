@@ -122,9 +122,11 @@ class InterpretedFact:
             («половину остатка» — a fraction OF what remains) or
             ``"all_remainder"`` («оставшуюся 1/3», «последнюю треть»,
             «вторую половину» — the fraction names the remaining amount
-            itself). The scope lives in the line, not in the structured
-            verbatim, so it is a profile decision (the engine must not
-            read evidence).
+            itself). O13a (006) adds ``"of_rung"``: a SPLIT share
+            («разделил тейк пополам») — the fraction applies to the split
+            take's OWN share, not to the position. The scope lives in
+            the line, not in the structured verbatim, so it is a profile
+            decision (the engine must not read evidence).
         size_sp: Position size from «на N СП» (or 1 for «на всю малину»);
             fractional sizes stay ``None`` (evidence keeps the verbatim).
             004: ``SIZE_REPORT`` facts carry the deal size the text states

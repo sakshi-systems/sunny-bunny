@@ -413,7 +413,24 @@ def test_tp_change_on_chart_and_with_price() -> None:
             deal_id="hype_l_8",
             ticker="hype",
             side=Side.LONG,
-            levels=(Level(None, True, "take"),),
+            levels=(Level(None, True, "take", note="split"),),
+            share=0.5,
+            share_verbatim="пополам",
+            share_scope="of_rung",
+            uncertainty=(LEVEL_ON_CHART,),
+            evidence=("#hype_l_8 - разделил тейк пополам",),
+        ),
+        _expected(
+            8757,
+            _TIME,
+            FactKind.TP_CHANGE,
+            deal_id="hype_l_8",
+            ticker="hype",
+            side=Side.LONG,
+            levels=(Level(None, True, "take", note="split"),),
+            share=0.5,
+            share_verbatim="пополам",
+            share_scope="of_rung",
             uncertainty=(LEVEL_ON_CHART,),
             evidence=("#hype_l_8 - разделил тейк пополам",),
         ),
@@ -1387,3 +1404,196 @@ def test_share_scope_plain_share_is_original() -> None:
     )
     assert facts[0].share == 1 / 3
     assert facts[0].share_scope == "original"
+
+
+# 006 — the profile defect layer: fixtures verbatim from the corpus
+# messages the spec's root-cause table names.
+MARKET_PROSE_CLOSED_NOUN_9293 = (
+    "🟣 По рынку ничего нового сказать не могу, пока что все стоит "
+    "буквально на месте\n\n"
+    "Вот еще INJ из интересных проектов вроде стал выглядеть более-менее "
+    "(но опять же, пока BTC в диапазоне, вероятность для альты сильно "
+    "смазана).\n\n"
+    "По срокам проведения ТК я говорил уже не раз - не стоит переживать. "
+    "Тот факт, что прошло уже 10 дней а еще нет никакого результата "
+    "говорит только о состоянии рынка, а не об оставшихся сроках до "
+    "закрытия потока"
+)
+FUTURE_INTENT_EXIT_9283 = (
+    "Как я уже сказал во вчерашнем ролике, дергаться прямо сейчас "
+    "особых причин нет\n\n"
+    "С любых цен мы будем заходить в альты только в одном случае: "
+    "биткоин снова закрывается дневкой хотя бы выше 85.5к $\n\n"
+    "В другом случае, мы будем откупать альту на дальнейшем падении, "
+    "примерно в диапазоне 75-77к $ за 1 BTC"
+)
+TP_STATUS_ABBREV_9176 = (
+    "#sol_l_24 - солана снова оживает, оба поставленных ранее ТП актуальны"
+)
+TP_NO_CHANGE_UPPER_8882_LINE = (
+    "#xag_l_1 - закрыл половину остатка, верхний ТП без изменений"
+)
+TP_HIT_UPPER_8947 = (
+    "#chr_l_5 - эх, каплю не достало до верхнего ТП на байбите\n\n"
+    "Закрыл еще половину остатка по текущей цене"
+)
+SPLIT_HALF_8756 = "#jto_l_3 - разбил тейк пополам"
+SPLIT_IN_N_8763 = "#rose_l_8 - это разделил на 2 тейка"
+TP_ORDINAL_8948 = (
+    "#aero_l_1 - закрыл ещё половину остатка\n\n"
+    "Последний ТП поднял повыше (см. скрин)"
+)
+BULK_SIDE_9277 = (
+    "Закрыл все оставшиеся лонги, КРОМЕ: BTC, ETH, BNB, XMR, SOL, "
+    "ADA, TRX и AVAX"
+)
+SIZE_DEFAULT_9015 = "Сократился в позах, т.к. прошлая 4H-свеча в BTC спорная"
+SIZE_STATED_GAP_8774 = (
+    "#eth_l_19 - поменял параметры добора и увеличил объем добора до 3 СП"
+)
+
+
+def test_exit_verb_finiteness_verbal_noun_is_commentary() -> None:
+    # 9293: «…до закрытия потока» — the verbal noun is market prose,
+    # no exit fact, no bare-ticker pickup (fix 1 + fix 3).
+    facts = _parse(_observation(9293, MARKET_PROSE_CLOSED_NOUN_9293))
+    assert [fact.kind for fact in facts] == [FactKind.COMMENTARY]
+
+
+def test_exit_verb_finiteness_third_person_market_prose() -> None:
+    # 9283: «будем откупать» (future infinitive) and «закрывается»
+    # (3rd person) are intent/prose, not exits — the whole message is
+    # commentary (fix 1 + fix 2).
+    facts = _parse(_observation(9283, FUTURE_INTENT_EXIT_9283))
+    assert [fact.kind for fact in facts] == [FactKind.COMMENTARY]
+
+
+def test_tp_status_abbreviation_and_participle_are_no_tp_change() -> None:
+    # 9176: «оба поставленных ранее ТП актуальны» — ТП is a status
+    # statement, not a TP change (fix 4); the message keeps its deal
+    # commentary reading.
+    facts = _parse(_observation(9176, TP_STATUS_ABBREV_9176))
+    assert [fact.kind for fact in facts] == [FactKind.COMMENTARY]
+    assert facts[0].deal_id == "sol_l_24"
+
+
+def test_upper_tp_without_changes_emits_no_tp_fact() -> None:
+    # 8882: «верхний ТП без изменений» rides the exit line — no TP fact
+    # (fix 4), and the exit is of_remainder partial (fix 5).
+    facts = _parse(_observation(8882, TP_NO_CHANGE_UPPER_8882_LINE))
+    assert [fact.kind for fact in facts] == [FactKind.EXIT_PARTIAL]
+    assert facts[0].share == 0.5
+    assert facts[0].share_scope == "of_remainder"
+
+
+def test_upper_tp_hit_verb_is_not_a_tp_change() -> None:
+    # 8947: «каплю не достало до верхнего ТП» — the hit verb + ТП is
+    # the exit event's description; only the exit_partial stands.
+    facts = _parse(_observation(8947, TP_HIT_UPPER_8947))
+    assert [fact.kind for fact in facts] == [FactKind.EXIT_PARTIAL]
+    assert facts[0].share == 0.5
+    assert facts[0].share_scope == "of_remainder"
+
+
+def test_final_vs_partial_remainder_rule() -> None:
+    # Fix 5: WHAT is closed decides the kind. of_remainder → partial
+    # (8882/8916/9007), all_remainder → final (9226/9093/9232).
+    partial = _parse(
+        _observation(8916, "#aave_l_17 - закрыл половину оставшегося")
+    )[0]
+    assert partial.kind is FactKind.EXIT_PARTIAL
+    assert partial.share == 0.5
+    assert partial.share_scope == "of_remainder"
+    final_second_half = _parse(
+        _observation(9226, "#eth_l_20 - закрыл вторую половину этого лонга")
+    )[0]
+    assert final_second_half.kind is FactKind.EXIT_FINAL
+    assert final_second_half.share_scope == "all_remainder"
+    final_last_third = _parse(
+        _observation(9093, "#ena_l_6 - закрыл последнюю треть в текущий профит")
+    )[0]
+    assert final_last_third.kind is FactKind.EXIT_FINAL
+    assert final_last_third.share == 1 / 3
+    assert final_last_third.share_scope == "all_remainder"
+
+
+def test_o12_size_default_one_sp() -> None:
+    # 9015/9118: a size action with no stated size at all is
+    # SIZE_OVERRIDE with size_sp=1 (O12), not commentary.
+    facts = _parse(_observation(9015, SIZE_DEFAULT_9015))
+    assert [fact.kind for fact in facts] == [FactKind.SIZE_OVERRIDE]
+    assert facts[0].size_sp == 1
+
+
+def test_o12_default_not_applied_to_a_stated_size() -> None:
+    # 8774: «увеличил объем добора до 3 СП» states a size the matcher
+    # does not cover — size stays None (the recorded gap), never 1.
+    facts = _parse(_observation(8774, SIZE_STATED_GAP_8774))
+    assert [fact.kind for fact in facts] == [FactKind.SIZE_OVERRIDE]
+    assert facts[0].size_sp is None
+
+
+def test_split_half_shapes_two_of_rung_facts() -> None:
+    # 8756: «разбил тейк пополам» → 2 TP_CHANGE facts, share 1/2 each,
+    # share_verbatim «пополам», scope of_rung, level note 'split'.
+    facts = _parse(_observation(8756, SPLIT_HALF_8756))
+    assert [fact.kind for fact in facts] == [
+        FactKind.TP_CHANGE,
+        FactKind.TP_CHANGE,
+    ]
+    for fact in facts:
+        assert fact.deal_id == "jto_l_3"
+        assert fact.share == 0.5
+        assert fact.share_verbatim == "пополам"
+        assert fact.share_scope == "of_rung"
+        assert fact.levels == (Level(None, True, "take", note="split"),)
+
+
+def test_split_in_n_uses_the_digit_as_verbatim() -> None:
+    # 8763: «разделил на 2 тейка» → 2 facts, share_verbatim «2».
+    facts = _parse(_observation(8763, SPLIT_IN_N_8763))
+    assert len(facts) == 2
+    for fact in facts:
+        assert fact.share == 0.5
+        assert fact.share_verbatim == "2"
+        assert fact.share_scope == "of_rung"
+        assert fact.levels == (Level(None, True, "take", note="split"),)
+
+
+def test_fresh_equal_tps_stay_position_relative() -> None:
+    # 8793 regression guard (O13a branch 1): «выставил 2 равных тейка»
+    # is a FRESH placement — 2 × 0.5 of the position, scope original,
+    # no split note.
+    facts = _parse(_observation(8793, EQUAL_TP_8793))
+    assert [fact.kind for fact in facts] == [
+        FactKind.TP_CHANGE,
+        FactKind.TP_CHANGE,
+    ]
+    for fact in facts:
+        assert fact.share == 0.5
+        assert fact.share_scope == "original"
+        assert fact.levels == (Level(None, True, "take"),)
+
+
+def test_ordinal_tp_move_carries_the_note() -> None:
+    # 8948 (fix 8): «Последний ТП поднял повыше» — the ordinal rides
+    # Level.note verbatim (lower-cased); the exit keeps its of_remainder
+    # partial reading.
+    facts = _parse(_observation(8948, TP_ORDINAL_8948))
+    assert [fact.kind for fact in facts] == [
+        FactKind.EXIT_PARTIAL,
+        FactKind.TP_CHANGE,
+    ]
+    assert facts[0].share_scope == "of_remainder"
+    assert facts[1].levels[0].note == "последний"
+
+
+def test_bulk_verb_line_stamps_side() -> None:
+    # 9277 (fix 9): «все оставшиеся лонги» stamps side=long on the
+    # bare-ticker bulk facts.
+    facts = _parse(_observation(9277, BULK_SIDE_9277))
+    assert len(facts) == 8
+    for fact in facts:
+        assert fact.kind is FactKind.EXIT_BULK
+        assert fact.side is Side.LONG
+        assert fact.negated is True

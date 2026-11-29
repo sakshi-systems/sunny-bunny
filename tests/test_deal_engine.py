@@ -408,8 +408,9 @@ def test_keep_list_side_filter_closes_long_side_only() -> None:
 
 
 def test_keep_list_without_side_closes_all_and_flags() -> None:
-    # 9277: bare-ticker keep facts carry no side — close every open
-    # deal regardless of side, flag bulk_side_unclear.
+    # A side-less keep-set (no stamps, no tag sides) closes every open
+    # deal regardless of side and flags bulk_side_unclear — no corpus
+    # case after 006 (9277 stamps long), the general guard stands.
     ledger = _ledger(
         _announce(1, "a_l_1", ticker="a"),
         _announce(2, "b_l_1", ticker="b"),
@@ -666,3 +667,278 @@ def test_source_order_single_pass_with_time_none_fact() -> None:
     assert [app.message_id for app in ledger.applications] == [1, 2, 3]
     assert ledger.deals["x_l_1"].status is DealStatus.CLOSED
     assert ledger.deals["x_l_2"].status is not DealStatus.CLOSED
+
+
+# 006 — O13a split substitution, ordinal revision, side-stamped keep-list.
+
+
+def _split_fact(
+    message_id: int, deal_id: str = "a_l_1", ticker: str = "a"
+) -> InterpretedFact:
+    return _fact(
+        message_id,
+        FactKind.TP_CHANGE,
+        deal_id=deal_id,
+        ticker=ticker,
+        levels=(Level(None, True, "take", note="split"),),
+        share=0.5,
+        share_verbatim="пополам",
+        share_scope="of_rung",
+    )
+
+
+def test_split_single_rung_halves_the_rung_share() -> None:
+    # O13a branch: ladder of exactly one rung → N rungs, each
+    # rung.share × 1/N (rung-relative, None never invented).
+    ledger = _ledger(
+        _fact(
+            1,
+            FactKind.DEAL_ANNOUNCED,
+            deal_id="a_l_1",
+            ticker="a",
+            mode="current",
+            levels=(Level(None, True, "entry"), Level(100.0, False, "take")),
+            share=0.5,
+            share_scope="original",
+        ),
+        _split_fact(2),
+        _split_fact(2),
+    )
+    state = ledger.deals["a_l_1"]
+    # The announcement's take rung carried share 0.5; the split halves
+    # it rung-relative: 2 rungs × 0.25, not 2 × 0.5 (O13 fresh shape).
+    assert [rung.share for rung in state.tp_ladder] == [0.25, 0.25]
+    assert all(rung.share_verbatim == "пополам" for rung in state.tp_ladder)
+    assert all(rung.level.note == "split" for rung in state.tp_ladder)
+    first = _app(ledger, 2)
+    assert first.note is not None and "split" in first.note
+    assert _app(ledger, 2, index=1).note == "same-message ladder revision"
+
+
+def test_split_unknown_rung_share_stays_unknown() -> None:
+    # None propagates — the engine never invents the base share.
+    ledger = _ledger(
+        _fact(
+            1,
+            FactKind.DEAL_ANNOUNCED,
+            deal_id="a_l_1",
+            ticker="a",
+            mode="current",
+            levels=(Level(None, True, "entry"), Level(100.0, False, "take")),
+        ),
+        _split_fact(2),
+        _split_fact(2),
+    )
+    state = ledger.deals["a_l_1"]
+    assert [rung.share for rung in state.tp_ladder] == [None, None]
+
+
+def test_split_empty_ladder_installs_fact_shares_with_flag() -> None:
+    # All five corpus cases: takes never structured — the N rungs are
+    # installed with their fact shares, flagged.
+    ledger = _ledger(_announce(1, "a_l_1", ticker="a"), _split_fact(2), _split_fact(2))
+    state = ledger.deals["a_l_1"]
+    assert [rung.share for rung in state.tp_ladder] == [0.5, 0.5]
+    assert all(rung.share_verbatim == "пополам" for rung in state.tp_ladder)
+    application = _app(ledger, 2)
+    assert application.note is not None
+    assert application.note == (
+        "split of an unstructured take (base share unknown)"
+    )
+
+
+def test_split_multi_rung_ladder_is_left_untouched() -> None:
+    # ≥2 rungs and the split names no ordinal — recorded gap.
+    ledger = _ledger(
+        _announce(1, "a_l_1", ticker="a"),
+        _fact(
+            1,
+            FactKind.TP_CHANGE,
+            deal_id="a_l_1",
+            ticker="a",
+            levels=(Level(100.0, False, "take"), Level(120.0, False, "take")),
+        ),
+        _split_fact(2),
+        _split_fact(2),
+    )
+    state = ledger.deals["a_l_1"]
+    assert [rung.level.price for rung in state.tp_ladder] == [100.0, 120.0]
+    application = _app(ledger, 2)
+    assert application.note is not None and "split_target_unclear" in application.note
+
+
+def test_ordinal_last_rung_move_revises_one_rung() -> None:
+    # «Последний ТП поднял повыше» — the LAST rung only.
+    ledger = _ledger(
+        _announce(1, "a_l_1", ticker="a"),
+        _fact(
+            1,
+            FactKind.TP_CHANGE,
+            deal_id="a_l_1",
+            ticker="a",
+            levels=(
+                Level(100.0, False, "take"),
+                Level(110.0, False, "take"),
+                Level(120.0, False, "take"),
+            ),
+        ),
+        _fact(
+            2,
+            FactKind.TP_CHANGE,
+            deal_id="a_l_1",
+            ticker="a",
+            levels=(Level(130.0, False, "take", note="последний"),),
+        ),
+    )
+    state = ledger.deals["a_l_1"]
+    assert [rung.level.price for rung in state.tp_ladder] == [
+        100.0,
+        110.0,
+        130.0,
+    ]
+    application = _app(ledger, 2)
+    assert application.note is not None
+    assert "ordinal move: revised the last rung" in application.note
+
+
+def test_ordinal_upper_rung_move_revises_highest_price_rung() -> None:
+    # «верхний» → the highest-price rung (not the last).
+    ledger = _ledger(
+        _announce(1, "a_l_1", ticker="a"),
+        _fact(
+            1,
+            FactKind.TP_CHANGE,
+            deal_id="a_l_1",
+            ticker="a",
+            levels=(
+                Level(130.0, False, "take"),
+                Level(110.0, False, "take"),
+            ),
+        ),
+        _fact(
+            2,
+            FactKind.TP_CHANGE,
+            deal_id="a_l_1",
+            ticker="a",
+            levels=(Level(105.0, False, "take", note="верхний"),),
+        ),
+    )
+    state = ledger.deals["a_l_1"]
+    assert [rung.level.price for rung in state.tp_ladder] == [105.0, 110.0]
+    application = _app(ledger, 2)
+    assert application.note is not None
+    assert "ordinal move: revised the highest-price rung" in application.note
+
+
+def test_ordinal_upper_rung_with_unknown_prices_flags_and_keeps_ladder() -> None:
+    # Ladder prices are None — the target cannot be identified: flag,
+    # the ladder stays untouched.
+    ledger = _ledger(
+        _announce(1, "a_l_1", ticker="a"),
+        _fact(
+            1,
+            FactKind.TP_CHANGE,
+            deal_id="a_l_1",
+            ticker="a",
+            levels=(Level(None, True, "take"), Level(110.0, False, "take")),
+        ),
+        _fact(
+            2,
+            FactKind.TP_CHANGE,
+            deal_id="a_l_1",
+            ticker="a",
+            levels=(Level(105.0, False, "take", note="верхний"),),
+        ),
+    )
+    state = ledger.deals["a_l_1"]
+    assert [(rung.level.price, rung.level.on_chart) for rung in state.tp_ladder] == [
+        (None, True),
+        (110.0, False),
+    ]
+    application = _app(ledger, 2)
+    assert application.note is not None and "ordinal_price_unknown" in application.note
+
+
+def test_ordinal_move_on_empty_ladder_installs_the_level() -> None:
+    # 8948 corpus shape: no rung to select — the level is installed.
+    ledger = _ledger(
+        _announce(1, "a_l_1", ticker="a"),
+        _fact(
+            2,
+            FactKind.TP_CHANGE,
+            deal_id="a_l_1",
+            ticker="a",
+            levels=(Level(None, True, "take", note="последний"),),
+        ),
+    )
+    state = ledger.deals["a_l_1"]
+    assert len(state.tp_ladder) == 1
+    assert state.tp_ladder[0].level.note == "последний"
+
+
+def test_side_stamped_keep_list_closes_long_side_only() -> None:
+    # 9277-style: the profile stamps side=long on the bare-ticker
+    # negated facts — the keep-list closes only long-side open deals
+    # and the bulk_side_unclear note is gone. Keep-members (b via its
+    # ticker, the short c) stay open.
+    ledger = _ledger(
+        _announce(1, "a_l_1", ticker="a"),
+        _announce(2, "b_l_1", ticker="b"),
+        _announce(3, "c_s_1", ticker="c", side=Side.SHORT),
+        _fact(
+            4,
+            FactKind.EXIT_BULK,
+            deal_id=None,
+            ticker="B",
+            side=Side.LONG,
+            negated=True,
+        ),
+        _fact(
+            4,
+            FactKind.EXIT_BULK,
+            deal_id=None,
+            ticker="C",
+            side=Side.LONG,
+            negated=True,
+        ),
+    )
+    assert ledger.deals["a_l_1"].status is DealStatus.CLOSED
+    assert ledger.deals["a_l_1"].closed is not None
+    assert ledger.deals["a_l_1"].closed[0] == "bulk_keep"
+    assert ledger.deals["b_l_1"].status is not DealStatus.CLOSED
+    assert ledger.deals["c_s_1"].status is not DealStatus.CLOSED
+    application = _app(ledger, 4)
+    assert application.action is DealAction.CLOSE
+    assert application.note is not None
+    assert "bulk_side_unclear" not in application.note
+
+
+def test_equal_tps_and_plain_replace_unchanged_by_split_logic() -> None:
+    # 8793 regression guard (O13a branch 1): a fresh-equal-TP group
+    # (no 'split' note) keeps the plain replace — 2 × 0.5 position.
+    ledger = _ledger(
+        _announce(1, "a_l_1", ticker="a"),
+        _fact(
+            2,
+            FactKind.TP_CHANGE,
+            deal_id="a_l_1",
+            ticker="a",
+            levels=(Level(None, True, "take"),),
+            share=0.5,
+            share_scope="original",
+        ),
+        _fact(
+            2,
+            FactKind.TP_CHANGE,
+            deal_id="a_l_1",
+            ticker="a",
+            levels=(Level(None, True, "take"),),
+            share=0.5,
+            share_scope="original",
+        ),
+    )
+    state = ledger.deals["a_l_1"]
+    assert [rung.share for rung in state.tp_ladder] == [0.5, 0.5]
+    assert all(rung.level.note is None for rung in state.tp_ladder)
+    application = _app(ledger, 2)
+    assert application.note is None

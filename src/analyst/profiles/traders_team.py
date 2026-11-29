@@ -1,12 +1,13 @@
-"""Text profile of the «Traders team by Mozart» channel (002 + 003 + 004).
+"""Text profile of the «Traders team by Mozart» channel (002→006).
 
 Turns channel text into channel-independent ``InterpretedFact`` records.
 Grammar sources: ``hermes/NOTES-text-grammar.md`` (survey) and
-``hermes/ORACLE.md`` (owner rulings O1–O11 — authority over every prior
+``hermes/ORACLE.md`` (owner rulings O1–O13a — authority over every prior
 reading). Scope: the 002 backbone, the 003 completions (stacking,
-negation semantics, the unprocessed rule) and the 004 hardening
-(residual action shapes: mixed multi-tag attribution, deal-size
-reports, deferred levels on action messages).
+negation semantics, the unprocessed rule), the 004 hardening (residual
+action shapes: mixed multi-tag attribution, deal-size reports, deferred
+levels on action messages) and the 006 defect layer (nine profile fixes
+over the 005-landed facts, folded with O12/O13/O13a).
 
 Two passes (spec 002):
 1. hashtag pass — ``#TICKER_{l|s}_{N}`` (case-insensitive) builds the
@@ -38,18 +39,49 @@ Readings where the spec/oracle leave room (documented decisions):
   ``Level(None, True, "take", note="tp deferred")`` — announced later,
   not absent forever. On non-announcements it yields no extra fact.
 - «выставил 2 равных тейка» (O3: equal 1/2 halves) emits one TP_CHANGE
-  fact PER LEVEL — two facts, share 1/2 each; no share token is written
-  in the text, so ``share_verbatim`` stays None. «разделил тейк пополам»
-  (8757) keeps its 002 shape — spec 003 lists only the «выставил» form.
+  fact PER LEVEL — two facts, share 1/2 each (position-relative, O13
+  branch 1); no share token is written in the text, so
+  ``share_verbatim`` stays None. «разделил/разбил тейк пополам» and
+  «разделил на N тейка» (O13a branch 2, 006) emit N TP_CHANGE facts,
+  each ``share=1/N``, ``share_verbatim`` «пополам»/the N digits,
+  ``share_scope="of_rung"`` (a fraction of the SPLIT TAKE's own share)
+  and ``Level(None, True, "take", note="split")`` — the engine performs
+  the split substitution on the ladder.
 - «первый тейк закрыл вручную» (O9) emits EXIT_PARTIAL (at market; no
   share in text) + a TP-cancellation TP_CHANGE whose level note carries
   the ruling ("tp level cancelled, taken at market").
-- Bulk exits keep the 002 shapes (per-deal hashtag facts, bare-ticker
-  facts). ``bulk_target_unclear`` fires ONLY for a bare ticker with no
-  deal anywhere in the stream (O7 pass-1); keep-lists no longer add it —
+- Exit verbs are FINITE (006): the verbal noun «закрытия» (9293) and
+  3rd-person market prose «закрывается» (9283) are not exits; the
+  instrumental «закрытием» (9167) and the bare infinitives «закрывать»/
+  «закрыть» keep their 002 phantom readings (recorded gaps — the
+  integrator diff pins the messages unchanged). A future/intent word
+  («будем|буду|собира…|планир…») before an exit-verb infinitive
+  suppresses the exit (9283, the 004 entry guard's mirror).
+- Bare-ticker bulk exits pick their tickers from the exit-verb's own
+  line and the run of pure list lines after it (006, 9293's prose
+  pick-up) — never the whole zone. Bulk exits keep the 002 shapes
+  (per-deal hashtag facts, bare-ticker facts).
+  ``bulk_target_unclear`` fires ONLY for a bare ticker with no deal
+  anywhere in the stream (O7 pass-1); keep-lists no longer add it —
   resolution to the latest open deal per ticker is engine work.
   Single-survivor keep-lists (9025) keep the 002 fallthrough: spec 003
-  does not cover them.
+  does not cover them. A «все/всех лонг|шорт» word in the bulk verb
+  line stamps ``side`` on the bare-ticker bulk facts (006, 9277 →
+  long; 8712's tag facts already carry their side).
+- «тейк» (в любой форме) and «ТП» are one token for the TP status/hit
+  suppression
+  (006): «…ТП актуальны» (9176), «верхний ТП без изменений» (8882) and
+  hit verbs («каплю не достало до верхнего ТП», 8947) emit no TP fact;
+  a participle («поставленных ранее ТП») is not a set trigger — the
+  trigger needs a finite verb («поставил ТП повыше», 9007). A TP-move
+  line with an explicit ordinal («Последний ТП», 8948) writes it into
+  ``Level.note`` verbatim (lower-cased) — the engine revises that rung.
+- Final-vs-partial (006, replaces the «ещё» heuristic): WHAT is closed
+  decides the kind — a share naming the remainder itself
+  (``all_remainder``: «оставшуюся 1/3», «вторую половину»,
+  «последнюю треть») is EXIT_FINAL; a fraction OF the remainder
+  (``of_remainder``: «половину остатка») is EXIT_PARTIAL. The scope
+  MATCHER is untouched from 005 — only the kind follows the scope.
 - Messages the standard dictionary cannot parse (O4) emit ONE
   UNPROCESSED fact with the full text as evidence and no deal
   attribution (no guessing): the reversal buyback «откуп… обратно»
@@ -67,7 +99,10 @@ Readings where the spec/oracle leave room (documented decisions):
   a breakeven move.
 - Vocabulary kept actionable per O4/CHANNEL-RULES: ГП = БУ →
   BREAKEVEN_MOVE; СЛ → STOP_SET; «на всю малину» → SIZE_OVERRIDE with
-  size 1 СП.
+  size 1 СП. A size action with NO stated size at all gets
+  ``size_sp=1`` (O12, 006: «Сократился в позах», 9015/9118 — NOT
+  commentary); a stated size the matcher does not cover («увеличил
+  объем добора до 3 СП», 8774) stays None — the recorded gap.
 - An announcement's deals are the tags on BARE tag lines only: a tag
   quoted inside a mode line («прошлый #ltc_l_7 выбил…», 9202) is
   context, not an announced deal — the announcement emits one fact.
@@ -130,8 +165,10 @@ Readings where the spec/oracle leave room (documented decisions):
   «вторую половину» → ``"all_remainder"`` (the fraction names the
   remaining amount itself — consumed is all of it). Any other share
   token → ``"original"`` (plain fraction of the original allocation);
-  no share → scope ``None``. The engine must not read evidence, so the
-  scope decision lives here, beside the token.
+  no share → scope ``None``. O13a adds ``"of_rung"`` — the split
+  share is a fraction of the split take's OWN share. The engine must
+  not read evidence, so the scope decision lives here, beside the
+  token.
 """
 
 from __future__ import annotations
@@ -192,9 +229,27 @@ _NEG_INTENT_RE = re.compile(
     r"\bне\s+(?:планир\w+|собира\w+|намерен\w*)\b", re.IGNORECASE
 )
 _NO_FIX_RE = re.compile(r"\bбез\s+фиксаци\w*", re.IGNORECASE)
+# Finite exit verbs (006 fix 1): verbal nouns («закрытия», 9293) and
+# 3rd-person market prose («закрывается», 9283) are not exits — the
+# negative lookahead subtracts the nominative verbal noun and the
+# reflexive 3rd-person present from the «закры» family. The instrumental
+# «закрытием» (9167) stays a recorded gap: its phantom untargeted
+# exit_final survives this task (the integrator diff keeps the message
+# unchanged). Infinitives («закрывать», «закрыть», «откупать») still
+# match — 8710/8855 keep their phantom facts; a future/intent word
+# before one suppresses it instead (fix 2, _future_exit).
 _EXIT_VERB_RE = re.compile(
-    r"\b(?:закры\w+|зафиксировал\w*|зафиксиру\w*|вышел\w*|вышла\w*|"
-    r"выхож\w*|откуп\w*)\b",
+    r"\bзакры(?!(?:ти[еяию]\b|вается\b|ваются\b))\w+"
+    r"|\b(?:зафиксировал\w*|зафиксиру\w*|вышел\w*|вышла\w*|выхож\w*|откуп\w*)\b",
+    re.IGNORECASE,
+)
+# 006 fix 2: a future/intent word before an exit-verb INFINITIVE makes
+# the line intent, not an exit (9283 «мы будем откупать»).
+_FUTURE_INTENT_RE = re.compile(
+    r"\b(?:будем|буду|собира\w*|планир\w*)\b", re.IGNORECASE
+)
+_EXIT_INFINITIVE_RE = re.compile(
+    r"\b(?:закрывать\w*|закрыть\w*|откупать\w*|выкупать\w*|выходить\w*)\b",
     re.IGNORECASE,
 )
 # Strong-final vocabulary. The bare «Готов» matches only line-initial
@@ -204,16 +259,13 @@ _STRONG_FINAL_RE = re.compile(
     r"Well\s+Done|Готово|Сделка\s+закрыта|^\W*Готов\b",
     re.IGNORECASE,
 )
-_WEAK_FINAL_RE = re.compile(
-    r"\b(?:финальн\w*|последн\w*\s+тейк\w*|все\s+цели|остатк\w*|оставш\w*|"
-    r"вышел\s+из|в\s+ноль)\b",
-    re.IGNORECASE,
-)
-# «ещё половину остатка» closes a share of the remainder (partial, 8948);
-# a bare «остатки/оставшуюся» close is final (8741, 8797).
-_REMAINDER_RE = re.compile(r"\b(?:остатк\w*|оставш\w*)\b", re.IGNORECASE)
-_YET_RE = re.compile(r"\bещ[ёе]\b")
+# 006 fix 5 replaced the «ещё» weak-final heuristic: WHAT is closed now
+# decides the kind (the remainder rule in _exit_action) — a share-less
+# line keeps the strong/weak-final family by falling to EXIT_FINAL.
 _TP_INDEX_RE = re.compile(r"\b(?:первый|второй)\s+тейк\w*", re.IGNORECASE)
+# Any stated size token («на 2 СП», «до 3 СП», «на 1.5 СП») — its presence
+# blocks the O12 default (a stated-but-unmatched size stays None).
+_ANY_SIZE_TEXT_RE = re.compile(r"\b\d+(?:\.\d+)?\s?СП\b", re.IGNORECASE)
 _SHARE_WORD_RE = re.compile(r"\b(?:трет[ьиь]\w*|половин\w*|четверт\w*)\b")
 _SHARE_FRACTION_RE = re.compile(r"\b(\d+)\s*/\s*(\d+)\b")
 _SHARE_PERCENT_RE = re.compile(r"\b(\d+(?:\.\d+)?)\s?%\s*поз", re.IGNORECASE)
@@ -283,14 +335,40 @@ _OPENING_RE = re.compile(
 _EQUAL_TP_RE = re.compile(
     r"\bвыставил\w*\s+(\d+)\s+равн\w*\s+тейк\w*", re.IGNORECASE
 )
+# O13a split vocabulary: «разделил/разбил/поделил тейк пополам» and
+# «разделил на N тейка» reshape ONE already-set take into N new ones,
+# each 1/N of the split take's own share (rung-relative).
+_SPLIT_IN_HALF_RE = re.compile(
+    r"\b(?:разделил\w*|разбил\w*|поделил\w*)\b[^\n]{0,30}?\b(?:тейк\w*|ТП\b)"
+    r"[^\n]{0,20}?\bпополам\b",
+    re.IGNORECASE,
+)
+_SPLIT_IN_N_RE = re.compile(
+    r"\b(?:разделил\w*|разбил\w*|поделил\w*)\b[^\n]{0,20}?\bна\s+(\d+)\s+тейк\w*",
+    re.IGNORECASE,
+)
+# 006 fix 8: the which-TP ordinal («Последний ТП», «верхний ТП») rides
+# the level's note verbatim (lower-cased) — the engine revises that
+# rung only.
+_TP_ORDINAL_RE = re.compile(
+    r"\b(последн\w*|верхн\w*)\s+(?:тейк\w*|ТП\b)", re.IGNORECASE
+)
+# 006 fix 9: «все/всех лонг\w*|шорт\w*» in the bulk verb line stamps
+# the side on that message's bulk facts (9277 → long).
+_BULK_SIDE_RE = re.compile(
+    r"\b(?:все|всех)\b[^\n]{0,30}?\b(лонг\w*|шорт\w*)\b", re.IGNORECASE
+)
 _MANUAL_TP_CLOSE_RE = re.compile(r"\bтейк\w*\s+закр\w+\s+вручную", re.IGNORECASE)
 # A take that was HIT («прошил/ударил/зацепил финальный тейк») is the
-# exit event's description; «…тейк актуальны» is a status statement —
-# neither is a TP order change.
+# exit event's description; «…тейк/ТП актуальны» and «…без изменений»
+# are status statements; a participle («поставленных ранее ТП», 9176)
+# is not a set trigger — neither is a TP order change. «тейк\w*» and
+# «ТП» are the same token (006 fix 4).
 _TP_HIT_RE = re.compile(
     r"\b(?:прошил\w*|ударил\w*|достал\w*|взял\w*|пробил\w*|зацеп\w*)\b"
-    r"[^\n]{0,30}?\bтейк\w*"
-    r"|\bтейк\w*[^\n]{0,30}?\bактуальн\w*",
+    r"[^\n]{0,30}?\b(?:тейк\w*|ТП\b)"
+    r"|\b(?:тейк\w*|ТП\b)[^\n]{0,30}?\b(?:актуальн\w*|без\s+изменений)"
+    r"|\bпоставленн\w*[^\n]{0,30}?\b(?:тейк\w*|ТП\b)",
     re.IGNORECASE,
 )
 _BUYBACK_REVERSAL_RE = re.compile(
@@ -300,6 +378,10 @@ _HEDGE_INTENT_RE = re.compile(r"(?:за)?хэджир\w*", re.IGNORECASE)
 _TABLE_RE = re.compile(r"#table\b|\bтаблиц\w*", re.IGNORECASE)
 _KEEP_LIST_RE = re.compile(r"\bкроме\b|оставл\w*\s+только", re.IGNORECASE)
 _BARE_TICKER_RE = re.compile(r"\b([A-Z]{2,10})\b")
+# 006 fix 3: a pure bare-ticker list line («BTC, ETH, BNB» / «и AVAX») —
+# the only lines allowed to feed the bare-ticker pickup after the verb
+# line itself.
+_BARE_LIST_LINE_RE = re.compile(r"^[\sA-Z0-9,и:|/*&+—–.-]*$")
 _DIVIDER_LINES = frozenset({"—", "–"})
 # Module-private sentinel: «take the message's resolved deal» in _fact.
 _UNSET = "\x00message-deal"
@@ -325,6 +407,7 @@ _CATEGORY_RANK: dict[str, int] = {
     "equal_tp": 4,
     "tp": 4,
     "tp_deferred": 4,
+    "split": 4,
     "stop_stays": 5,
     "stop_in_bu": 6,
     "breakeven": 7,
@@ -463,6 +546,32 @@ def _tp_marker(text: str) -> re.Match[str] | None:
     return None
 
 
+def _exit_marker(line: str) -> bool:
+    """A live exit marker on the line (006 fixes 1 + 2).
+
+    The exit-verb family matches finite forms AND infinitives; an
+    infinitive preceded by a future/intent word («будем|буду|собира…|
+    планир…», 9283 «мы будем откупать») is intent, not an exit — the
+    004 entry guard's mirror. Strong-final markers always count.
+    """
+    if _STRONG_FINAL_RE.search(line) is not None:
+        return True
+    for match in _EXIT_VERB_RE.finditer(line):
+        if _EXIT_INFINITIVE_RE.fullmatch(match.group(0)) is not None:
+            if _FUTURE_INTENT_RE.search(line[: match.start()]) is not None:
+                continue
+        return True
+    return False
+
+
+def _bulk_side(text: str) -> Side | None:
+    """Side word of the bulk verb line («все оставшиеся лонги»)."""
+    match = _BULK_SIDE_RE.search(text)
+    if match is None:
+        return None
+    return Side.SHORT if match.group(1).lower().startswith("шорт") else Side.LONG
+
+
 def _bare_tickers(zone: str) -> tuple[str, ...]:
     """Upper-case standalone tokens (bulk exits by bare ticker names)."""
     return tuple(
@@ -508,11 +617,7 @@ def _line_categories(line: str) -> tuple[str, ...]:
         return ("stop_out",)
     categories: list[str] = []
     exit_line = (
-        _NEG_EXIT_RE.search(line) is None
-        and (
-            _EXIT_VERB_RE.search(line) is not None
-            or _STRONG_FINAL_RE.search(line) is not None
-        )
+        _NEG_EXIT_RE.search(line) is None and _exit_marker(line)
     )
     if exit_line:
         categories.append("exit")
@@ -527,7 +632,12 @@ def _line_categories(line: str) -> tuple[str, ...]:
         elif not exit_line and _BU_RE.search(line):
             categories.append("breakeven")
     if not exit_line and _TP_HIT_RE.search(line) is None:
-        if _EQUAL_TP_RE.search(line) is not None:
+        if (
+            _SPLIT_IN_HALF_RE.search(line) is not None
+            or _SPLIT_IN_N_RE.search(line) is not None
+        ):
+            categories.append("split")
+        elif _EQUAL_TP_RE.search(line) is not None:
             categories.append("equal_tp")
         elif _tp_marker(line) is not None:
             categories.append("tp")
@@ -917,6 +1027,38 @@ class TradersTeamTextProfile:
                 )
                 for _ in range(count)
             )
+        if category == "split":
+            # O13a: a split of ONE already-set take — N facts, each
+            # share 1/N of the SPLIT TAKE's own share (rung-relative,
+            # share_scope "of_rung"), the level note carrying 'split'
+            # for the engine's substitution.
+            half = _SPLIT_IN_HALF_RE.search(joined)
+            count_match = _SPLIT_IN_N_RE.search(joined)
+            if half is not None:
+                count = 2
+                verbatim: str | None = "пополам"
+            elif count_match is not None:
+                count = int(count_match.group(1))
+                verbatim = count_match.group(1)
+            else:
+                count = 0
+                verbatim = None
+            if count < 2:
+                return self._tp_change(message, lines)
+            return tuple(
+                self._fact(
+                    message,
+                    kind=FactKind.TP_CHANGE,
+                    deal_id=message.deal,
+                    deal_by_reply_only=message.deal_by_reply,
+                    levels=(Level(None, True, "take", note="split"),),
+                    share=1 / count,
+                    share_verbatim=verbatim,
+                    share_scope="of_rung",
+                    evidence=lines,
+                )
+                for _ in range(count)
+            )
         if category == "tp":
             return self._tp_change(message, lines)
         if category == "tp_deferred":
@@ -1071,12 +1213,19 @@ class TradersTeamTextProfile:
                 if zone_match
                 else ()
             )
+            # O12 (006 fix 6): any non-standard size text with NO stated
+            # size defaults to 1 СП — but a stated size the matcher does
+            # not cover («увеличил объем добора до 3 СП», 8774) stays
+            # None (recorded gap), never overwritten with the default.
+            size = _size_sp(message.zone)
+            if size is None and _ANY_SIZE_TEXT_RE.search(message.zone) is None:
+                size = 1
             return (
                 self._fact(
                     message,
                     kind=FactKind.SIZE_OVERRIDE,
                     levels=levels,
-                    size_sp=_size_sp(message.zone),
+                    size_sp=size,
                     evidence=lines,
                 ),
             )
@@ -1085,8 +1234,14 @@ class TradersTeamTextProfile:
     def _tp_change(
         self, message: _Message, lines: tuple[str, ...]
     ) -> tuple[InterpretedFact, ...]:
-        price = _first_price(" ".join(lines))
-        level = Level(price, price is None, "take")
+        joined = " ".join(lines)
+        price = _first_price(joined)
+        # 006 fix 8: an explicit which-TP ordinal («Последний ТП»,
+        # «верхний ТП») rides the level's note verbatim (lower-cased) —
+        # the engine revises that rung only.
+        ordinal = _TP_ORDINAL_RE.search(joined)
+        note = ordinal.group(1).lower() if ordinal is not None else None
+        level = Level(price, price is None, "take", note=note)
         return (
             self._fact(
                 message,
@@ -1119,6 +1274,28 @@ class TradersTeamTextProfile:
                 result.append((deal, line))
         return tuple(result)
 
+    def _bare_scope_tickers(
+        self, message: _Message, indicator_lines: tuple[str, ...]
+    ) -> tuple[str, ...]:
+        """Bare tickers of the exit-verb line(s) + following list lines.
+
+        006 fix 3: the pickup reads only the exit-verb's own line and
+        the run of pure bare-ticker list lines immediately after it —
+        never the whole message zone (9293: INJ/BTC sit in prose far
+        from the noun).
+        """
+        picked: list[str] = []
+        for index, line in enumerate(message.lines):
+            if line not in indicator_lines:
+                continue
+            picked.extend(_bare_tickers(line))
+            for follow in message.lines[index + 1 :]:
+                if _BARE_LIST_LINE_RE.match(follow) and _bare_tickers(follow):
+                    picked.extend(_bare_tickers(follow))
+                else:
+                    break
+        return tuple(picked)
+
     def _exit_action(
         self,
         message: _Message,
@@ -1126,11 +1303,6 @@ class TradersTeamTextProfile:
         deal_map: set[str],
     ) -> tuple[InterpretedFact, ...]:
         indicator_text = " ".join(indicator_lines)
-        weak_final = any(
-            _WEAK_FINAL_RE.search(line) is not None
-            and not (_REMAINDER_RE.search(line) and _YET_RE.search(line))
-            for line in indicator_lines
-        )
         share_pair = _share(indicator_text)
         share_scope = _share_scope(indicator_text)
         buyback = re.search(r"\bоткуп\w*", indicator_text) is not None
@@ -1164,8 +1336,11 @@ class TradersTeamTextProfile:
                 )
             exit_deal = tagged[0]
         if exit_deal is None:
-            bare = _bare_tickers(message.zone)
+            bare = self._bare_scope_tickers(message, indicator_lines)
             if len(bare) >= 2:
+                # 006 fix 9: «все/всех лонг|шорт» in the bulk verb line
+                # stamps the side on the bare-ticker bulk facts.
+                bulk_side = _bulk_side(indicator_text)
                 facts: list[InterpretedFact] = []
                 for ticker in bare:
                     uncertainty = (AMBIGUOUS_TICKER,)
@@ -1180,13 +1355,21 @@ class TradersTeamTextProfile:
                             deal_id=None,
                             deal_by_reply_only=False,
                             ticker=ticker,
+                            side=bulk_side,
                             negated=keep_list,
                             uncertainty=uncertainty,
                             evidence=evidence,
                         )
                     )
                 return tuple(facts)
-        if weak_final:
+        # 006 fix 5: WHAT is closed decides the kind — the remainder rule
+        # replaces the «ещё» heuristic. A share naming the remainder itself
+        # (all_remainder: «оставшуюся 1/3», «вторую половину», «последнюю
+        # треть») is an EXIT_FINAL; a fraction OF the remainder
+        # (of_remainder: «половину остатка») is an EXIT_PARTIAL; any other
+        # share, a buyback or an indexed take («первый тейк») is partial;
+        # a share-less line keeps the strong/weak-final family.
+        if share_pair is not None and share_scope == "all_remainder":
             kind = FactKind.EXIT_FINAL
         elif buyback or share_pair is not None or partial_index:
             kind = FactKind.EXIT_PARTIAL
