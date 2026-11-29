@@ -24,36 +24,45 @@ class Side(StrEnum):
 
 
 class FactKind(StrEnum):
-    """Dominant action of a message (one per message in 002 scope)."""
+    """Actions a message can carry; 003 stacks several per message."""
 
     DEAL_ANNOUNCED = "deal_announced"  # 📌 new deal (market/pending/hedge mode)
-    ENTRY_CHANGE = "entry_change"  # «поменял отложку», отложка moved
-    TP_CHANGE = "tp_change"  # тейк moved/added (price may be on chart)
-    BREAKEVEN_MOVE = "breakeven_move"  # БУ (stop to averaged entry); negatable
-    STOP_SET = "stop_set"  # СТ / ГП / «Стоп в БУ» (fixed) — kind stays distinct
+    ENTRY_CHANGE = "entry_change"  # «поменял отложку», отложка moved/cancelled
+    TP_CHANGE = "tp_change"  # тейк moved/added/cancelled (price may be on chart)
+    BREAKEVEN_MOVE = "breakeven_move"  # БУ / ГП (stop to averaged entry)
+    STOP_SET = "stop_set"  # СТ / СЛ / «Стоп в БУ» (fixed) — kind stays distinct
     STOP_OUT = "stop_out"  # выбил / stopped out
-    EXIT_PARTIAL = "exit_partial"  # closed a share / first take closed / откуп
+    EXIT_PARTIAL = "exit_partial"  # closed a share / first take / откуп
     EXIT_FINAL = "exit_final"  # closed all / Well Done / последний тейк
     EXIT_BULK = "exit_bulk"  # closed many deals listed together
-    SIZE_OVERRIDE = "size_override"  # «на N СП», share/size directives
+    SIZE_OVERRIDE = "size_override"  # «на N СП», «на всю малину» directives
     COMMENTARY = "commentary"  # market info, reasoning (no engine action)
     CHANNEL_META = "channel_meta"  # pinned dictionary, channel housekeeping
     CORRECTION = "correction"  # explicit correction of an earlier fact
+    UNPROCESSED = "unprocessed"  # O4: standard dictionary cannot parse it
 
 
-# Uncertainty flags — the closed set of spec 002. Emission rules:
+# Uncertainty flags — the closed set (spec 002 + the two 003 additions).
+# Emission rules:
 # - level_on_chart: a level's price is absent from the text; it lives on the
 #   chart image (announcement levels, «поменял отложку», тейк without a
 #   decimal, БУ without a price).
+# - chart_authoritative: a level carries a price parsed from TEXT decimals
+#   (O8) — the chart image is the price authority; the engine prefers OCR.
+# - time_interpolated: the fact's time was interpolated between block-head
+#   timestamps (O6); exact head times carry no flag.
 # - ambiguous_ticker: the deal ticker is 1–2 letters (#h_l_1, #at_l_1) or a
 #   bare-ticker bulk list — asset identity / target deal is unclear.
-# - negation_scope_unclear: a negation is present but its scope is an open
-#   survey question («Стоп в БУ пока что НЕ», NOTES §8.5).
-# - bulk_target_unclear: a bulk exit's target set is not the listed deals
-#   («кроме:» keep-lists name the survivors; the closed set is unnamed).
+# - negation_scope_unclear: retired emitter — O3 settled the scopes of
+#   «Стоп в БУ пока что НЕ» / «Без БУ»; kept in the closed set for stability.
+# - bulk_target_unclear: a bare-ticker bulk exit lists a ticker with no deal
+#   anywhere in the profile's pass-1 deal map (O7: resolution to the latest
+#   open deal per ticker is engine work).
 # - mode_unclear: an announcement whose mode line matches none of
 #   «С текущих» / «Отложка» / «Хэдж-шорт».
 LEVEL_ON_CHART: Final = "level_on_chart"
+CHART_AUTHORITATIVE: Final = "chart_authoritative"
+TIME_INTERPOLATED: Final = "time_interpolated"
 AMBIGUOUS_TICKER: Final = "ambiguous_ticker"
 NEGATION_SCOPE_UNCLEAR: Final = "negation_scope_unclear"
 BULK_TARGET_UNCLEAR: Final = "bulk_target_unclear"
@@ -84,9 +93,11 @@ class InterpretedFact:
 
     Attributes:
         message_id: Export message id the fact came from.
-        time: Message timestamp exactly as read (``None`` for joined
-            continuations — interpolation is a later concern).
-        continuation: The message is a joined continuation with unknown time.
+        time: Message timestamp: the exact head time, or the interpolated
+            time of a joined continuation (O6, flagged ``time_interpolated``);
+            ``None`` only for a continuation before any block head.
+        continuation: The message is a joined continuation (its block
+            carried no date; the time may be interpolated).
         deal_id: ``{TICKER}_{l|s}_{N}`` from a hashtag or inherited from the
             reply chain; lower-case, the deal's join key.
         deal_by_reply_only: The deal was resolved via the reply target —
@@ -95,16 +106,18 @@ class InterpretedFact:
             their case, e.g. ``ZEN``; deal tags are lower-case, e.g. ``btc``).
         side: From the ``_l_``/``_s_`` suffix or «Хэдж-шорт».
         timeframe: ``4H`` / ``1D`` / ``24H`` … as written.
-        kind: The dominant action kind (single per message in 002).
+        kind: The action kind; a message stacks several facts (spec 003).
         mode: ``current`` / ``pending`` / ``hedge_short`` (announcements).
         levels: Order levels of the action; empty when the action has none.
+            Text-decimal prices carry ``chart_authoritative`` (O8).
         share: Fraction of the position, only when the text states it
-            (треть → 1/3); never inferred from defaults.
+            (треть → 1/3; «выставил 2 равных тейка» → 1/2 per level per
+            O3); never inferred from defaults.
         share_verbatim: The share token as written («треть», «2/3», «75%»).
-        size_sp: Position size from «на N СП»; fractional sizes stay ``None``
-            (the int field cannot hold them, evidence keeps the verbatim).
-        negated: An explicit negation rides the fact («Без БУ пока»,
-            «Стоп в БУ пока что НЕ», «кроме:» keep-lists).
+        size_sp: Position size from «на N СП» (or 1 for «на всю малину»);
+            fractional sizes stay ``None`` (evidence keeps the verbatim).
+        negated: The stated action is explicitly not applied: keep-list
+            bulk facts («кроме:») and the stop-stays fact of «Без БУ».
         uncertainty: Flags from the closed set above, in emission order.
         evidence: Verbatim action-zone lines that carried the markers.
     """

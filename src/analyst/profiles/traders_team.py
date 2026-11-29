@@ -1,53 +1,96 @@
-"""Text profile of the «Traders team by Mozart» channel (002 backbone).
+"""Text profile of the «Traders team by Mozart» channel (002 + 003).
 
 Turns channel text into channel-independent ``InterpretedFact`` records.
-Grammar source: ``hermes/NOTES-text-grammar.md``; scope is the 002 spec —
-ONE dominant action per message (survey §3 precedence: announcement →
-correction → stop-out → bulk exit → partial exit → final exit → entry
-change → size → TP change → breakeven → other stops → commentary).
-Multi-fact emission happens only for messages carrying several deal
-hashtags: announcements and bulk exits spawn one fact per deal.
+Grammar sources: ``hermes/NOTES-text-grammar.md`` (survey) and
+``hermes/ORACLE.md`` (owner rulings O1–O11 — authority over every prior
+reading). Scope: the 002 backbone plus the 003 completions (stacking,
+negation semantics, the unprocessed rule).
 
 Two passes (spec 002):
-1. hashtag pass — ``#TICKER_{l|s}_{N}`` (case-insensitive) builds
-   ``message_id -> deal ids`` in order of appearance;
-2. parse pass — classify by the marker table and resolve the deal: the
-   message's own hashtags first, else transitively up the reply chain
-   (cycle-safe) to the nearest target carrying hashtags
-   (``deal_by_reply_only=True``).
+1. hashtag pass — ``#TICKER_{l|s}_{N}`` (case-insensitive) builds the
+   message→deal map, the first-seen map (a deal's first message) and the
+   ticker deal map (every ticker with a deal somewhere in the stream —
+   the O7 pass-1 knowledge for bulk-exit flags);
+2. parse pass — announcements, then EVERY action marker of a message:
+   stacking (spec 003) — a message emits all its actions, not just the
+   dominant one (116 corpus messages carry ≥2). Joined continuations get
+   interpolated timestamps (O6) in the same call.
 
-Readings the spec leaves open (documented; decided only where the grammar
-notes settle them):
-- The ``—`` divider line ends the action zone: text after it is
-  commentary — it never reclassifies the action and never feeds price,
-  share or size extraction. Evidence is the verbatim action-zone lines
-  carrying the matched markers.
-- Ticker case follows its source: the announcement header for standard
-  single-deal headers (``ZEN``), the deal tag otherwise (``btc``). The
-  engine joins by ``deal_id``, which is always lower-case.
-- «без тейка» on an announcement becomes a take level carrying that note
-  (the deal explicitly has no TP); the entry level carries the colour-zone
-  note («по голубым линиям»).
-- Exit prices stay in evidence only: the 002 contract has no exit-price
-  slot, and no level role would be truthful for them.
-- A bulk exit naming exceptions («кроме:») emits per-deal facts with
-  ``negated=True`` (the listed deals do not close) plus
-  ``bulk_target_unclear`` (the closed set is unnamed); close lists
-  (message 8789) emit plain facts.
-- «Стоп в БУ пока что НЕ» is STOP_SET with ``negated`` and
-  ``negation_scope_unclear`` (survey §8.5 leaves the scope open).
-- «Без БУ пока» negates the dominant fact it rides on (survey §3: the BU
-  default explicitly not applied).
-- «откуп» maps to EXIT_PARTIAL (buyback) per the marker table, even where
-  the survey glossed a full buyback as final.
-- Messages with several hashtags but a single non-announcement, non-bulk
-  action attribute it to the first tag (the ``#tag - action`` update form
-  puts the acting deal first); the other tags' actions are stacked and
-  deferred to task 003.
-- A negated exit verb («шорты пока не закрываю») is not an exit action:
-  the line is skipped and the message falls through to other markers.
-- Fractional sizes («на 1.5 СП») do not fit the int field: they stay
-  ``None`` with the verbatim kept in evidence.
+Emission order inside one message (spec 003): announcement facts first
+(📌 headers and inline new-deal lines alike), then the action markers in
+the order of their first matching line; markers sharing a line follow the
+fixed rank exit → TP → stop → breakeven. The «—» divider line still ends
+the action zone — tails never reclassify an action and never feed price,
+share or size extraction (002).
+
+Readings where the spec/oracle leave room (documented decisions):
+
+- «Стоп в БУ пока что НЕ» and «Без БУ» are instructions per O3: the take
+  is made (now, at market) and the stop is NOT moved to breakeven. Both
+  emit an exit fact + a STOP_SET stays-fact (``negated=True``, level note
+  "no BU move", NOT a breakeven move). When the message carries its own
+  exit verb, that verb's fact is the exit — no second exit is spawned.
+  Exit-at-market is not a contract slot: it shows as an exit fact without
+  levels, the verbatim phrase riding the evidence.
+- «без тейка» on an announcement is the deferred-TP state (O3):
+  ``Level(None, True, "take", note="tp deferred")`` — announced later,
+  not absent forever. On non-announcements it yields no extra fact.
+- «выставил 2 равных тейка» (O3: equal 1/2 halves) emits one TP_CHANGE
+  fact PER LEVEL — two facts, share 1/2 each; no share token is written
+  in the text, so ``share_verbatim`` stays None. «разделил тейк пополам»
+  (8757) keeps its 002 shape — spec 003 lists only the «выставил» form.
+- «первый тейк закрыл вручную» (O9) emits EXIT_PARTIAL (at market; no
+  share in text) + a TP-cancellation TP_CHANGE whose level note carries
+  the ruling ("tp level cancelled, taken at market").
+- Bulk exits keep the 002 shapes (per-deal hashtag facts, bare-ticker
+  facts). ``bulk_target_unclear`` fires ONLY for a bare ticker with no
+  deal anywhere in the stream (O7 pass-1); keep-lists no longer add it —
+  resolution to the latest open deal per ticker is engine work.
+  Single-survivor keep-lists (9025) keep the 002 fallthrough: spec 003
+  does not cover them.
+- Messages the standard dictionary cannot parse (O4) emit ONE
+  UNPROCESSED fact with the full text as evidence and no deal
+  attribution (no guessing): the reversal buyback «откуп… обратно»
+  (O7), hedge-intent prose «захэджируюсь» (O5), out-of-band table
+  references («таблица», #table). Recognized commentary stays
+  COMMENTARY: a resolved deal's own talk, market talk, and policy
+  statements with a negated intent («выходить по СТ я не планирую»).
+- «по #neo_l_3 … без фиксаций и без БУ» (8921) is a status line: the
+  fixes are explicitly absent, so the O3 take-now reading cannot apply —
+  the line yields no actions and the message stays deal commentary.
+- The BU family by line shape: «Стоп … в БУ» (words between allowed —
+  «Стоп сразу в БУ», «Стоп стоит в БУ») is the fixed-stop statement;
+  a motion verb between («стоп перевел в БУ», 9066) is the breakeven
+  move; «выбил/вылетела … в БУ» is a stop-out; plain «БУ» elsewhere is
+  a breakeven move.
+- Vocabulary kept actionable per O4/CHANNEL-RULES: ГП = БУ →
+  BREAKEVEN_MOVE; СЛ → STOP_SET; «на всю малину» → SIZE_OVERRIDE with
+  size 1 СП.
+- An announcement's deals are the tags on BARE tag lines only: a tag
+  quoted inside a mode line («прошлый #ltc_l_7 выбил…», 9202) is
+  context, not an announced deal — the announcement emits one fact.
+- An inline new deal (8723: a first-seen bare-line tag + opening
+  vocabulary «поставил новую отложку») emits DEAL_ANNOUNCED — emitted
+  first, before the message's other actions; the opening line announces
+  the deal instead of counting as an ENTRY_CHANGE. «по дневке» is not a
+  contract timeframe token — ``timeframe`` stays None there.
+- Levels priced from text decimals keep the price; the fact carries
+  ``chart_authoritative`` (O8: the chart image is the price authority).
+  Exit prices stay in evidence only (002 — no truthful level role).
+- Continuation times interpolate LINEARLY between the previous and the
+  next block-head timestamps (O6), flagged ``time_interpolated``; a run
+  of continuations splits the interval evenly. With no next head the
+  previous head's time is kept (still flagged); before any head a
+  continuation keeps ``time=None`` — nothing was interpolated, no flag.
+- A negated intent («выходить по СТ я не планирую») yields nothing; a
+  negated exit verb («шорты пока не закрываю», «которые не откупились»)
+  suppresses only the exit category of its line. A тейк that was HIT
+  («прошил/ударил в финальный тейк») is the exit event's description,
+  not a TP order change. An entry action needs a pending verb beside
+  «отложк» (either word order) or an entry verb: «лимитк» state
+  mentions and a bare «по текущ…» are not entries.
+- Multi-tag messages with one non-bulk action keep 002's first-tag
+  attribution; their other actions are emitted alongside (8723).
 """
 
 from __future__ import annotations
@@ -55,13 +98,15 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
+from datetime import datetime
 
 from analyst.domain.channel.facts import (
     AMBIGUOUS_TICKER,
     BULK_TARGET_UNCLEAR,
+    CHART_AUTHORITATIVE,
     LEVEL_ON_CHART,
     MODE_UNCLEAR,
-    NEGATION_SCOPE_UNCLEAR,
+    TIME_INTERPOLATED,
     FactKind,
     InterpretedFact,
     Level,
@@ -71,6 +116,7 @@ from analyst.domain.channel.observation import SourceObservation
 
 # Deal hashtags: #TICKER_{l|s}_{N} (spec 002, case-insensitive letters).
 _TAG_RE = re.compile(r"#([A-Za-z0-9]+)_(l|s)_(\d+)", re.IGNORECASE)
+_TAG_SEPARATORS_RE = re.compile(r"[|и\s]+")
 _PIN_MARKERS = ("📌", "🔶")
 _HEADER_TICKER_RE = re.compile(r"📌\s*([A-Za-z0-9]+)\s*/")
 _NUMBERED_LINE_RE = re.compile(r"^\d\)\s*([A-Za-z0-9]+)\b")
@@ -85,8 +131,15 @@ _SIZE_SP_RE = re.compile(r"\bна\s+(\d+(?:\.\d+)?)\s?СП\b", re.IGNORECASE)
 _CORRECTION_RE = re.compile(
     r"\b(?:исправил\w*|корректиро\w*|извиняюсь)\b", re.IGNORECASE
 )
-_STOP_OUT_RE = re.compile(r"\bвыбил\w*", re.IGNORECASE)
-_NEG_EXIT_RE = re.compile(r"\bне\s+закр\w+", re.IGNORECASE)
+# «выбил/вылетела … в БУ» — the stop took the position out (E11 family).
+_STOP_OUT_RE = re.compile(r"\b(?:выбил\w*|вылетел\w*)\b", re.IGNORECASE)
+# A negated exit verb («шорты пока не закрываю», «которые не откупились»)
+# is not an exit action — it suppresses the exit category of its line.
+_NEG_EXIT_RE = re.compile(r"\bне\s+(?:закр\w+|откуп\w*)\b", re.IGNORECASE)
+_NEG_INTENT_RE = re.compile(
+    r"\bне\s+(?:планир\w+|собира\w+|намерен\w*)\b", re.IGNORECASE
+)
+_NO_FIX_RE = re.compile(r"\bбез\s+фиксаци\w*", re.IGNORECASE)
 _EXIT_VERB_RE = re.compile(
     r"\b(?:закры\w+|зафиксировал\w*|зафиксиру\w*|вышел\w*|вышла\w*|"
     r"выхож\w*|откуп\w*)\b",
@@ -107,21 +160,64 @@ _SHARE_WORD_RE = re.compile(r"\b(?:трет[ьиь]\w*|половин\w*|чет�
 _SHARE_FRACTION_RE = re.compile(r"\b(\d+)\s*/\s*(\d+)\b")
 _SHARE_PERCENT_RE = re.compile(r"\b(\d+(?:\.\d+)?)\s?%\s*поз", re.IGNORECASE)
 _TP_TOKEN_RE = re.compile(r"\bтейк\w*|\bТП\b", re.IGNORECASE)
-_STOP_IN_BU_RE = re.compile(r"стоп\s+в\s+бу\b", re.IGNORECASE)
+# «Стоп … в БУ» with words between («Стоп сразу в БУ», «Стоп стоит в БУ»)
+# is still the fixed-stop statement; a motion verb between («стоп
+# перевел в БУ», 9066) is the breakeven move itself.
+_STOP_IN_BU_RE = re.compile(r"\bстоп\w*[^\n]{0,25}?\bв\s+бу\b", re.IGNORECASE)
+_BU_MOTION_RE = re.compile(
+    r"\b(?:перевед\w*|перевод\w*|переве\w*|передвин\w*|перетащ\w*)\b",
+    re.IGNORECASE,
+)
 _NEG_STOP_IN_BU_RE = re.compile(
     r"стоп\s+в\s+бу\b[^\n]{0,30}?\bне\b", re.IGNORECASE
 )
 _NO_BU_RE = re.compile(r"\bбез\s+бу\b", re.IGNORECASE)
 _BU_RE = re.compile(r"(?<!до\s)\bбу\b", re.IGNORECASE)
-_TRIGGER_STOP_RE = re.compile(r"\b(?:СТ|ГП)\b", re.IGNORECASE)
+_CT_RE = re.compile(r"\bСТ\b", re.IGNORECASE)
+_SL_RE = re.compile(r"\bСЛ\b", re.IGNORECASE)
+_GP_RE = re.compile(r"\bГП\b", re.IGNORECASE)
+_MALINA_RE = re.compile(r"\bна\s+всю\s+малину\b", re.IGNORECASE)
 _SIZE_ACTION_RE = re.compile(
     r"\b(?:добор\w*|добер\w*|добавл\w*|докуп\w*|увелич\w*\s+объем\w*|"
     r"сократ\w*)\b",
     re.IGNORECASE,
 )
+# An entry action needs a pending verb next to «отложк» (either word
+# order: «снял … отложку» / «отложку … снял») or an entry verb: colloquial
+# «лимитки» state mentions and a bare «по текущ…» (9286 market talk,
+# 8741 exit prices) are not entries.
 _ENTRY_ACTION_RE = re.compile(
-    r"отложк|лимитк|\bактивир\w*|по\s+текущим", re.IGNORECASE
+    r"(?:(?:поменял\w*|снял\w*|убрал\w*|вернул\w*|поставил\w*)\s[^\n]{0,60}?отложк\w*"
+    r"|отложк\w*[^\n]{0,60}?(?:снял\w*|убрал\w*|поставил\w*|вернул\w*))"
+    r"|нов\w*\s+отложк\w*"
+    r"|\bактивир\w*"
+    r"|\b(?:зашел|вошел|захожу|вхожу)\b",
+    re.IGNORECASE,
 )
+# Inline new-deal vocabulary: a first-seen bare tag line beside it opens
+# a deal (8723) instead of changing an old one.
+_OPENING_RE = re.compile(
+    r"\b(?:поставил\w*\s+нов\w*\s+отложк\w*|нов\w*\s+отложк\w*|открыл\w*)\b",
+    re.IGNORECASE,
+)
+_EQUAL_TP_RE = re.compile(
+    r"\bвыставил\w*\s+(\d+)\s+равн\w*\s+тейк\w*", re.IGNORECASE
+)
+_MANUAL_TP_CLOSE_RE = re.compile(r"\bтейк\w*\s+закр\w+\s+вручную", re.IGNORECASE)
+# A take that was HIT («прошил/ударил/зацепил финальный тейк») is the
+# exit event's description; «…тейк актуальны» is a status statement —
+# neither is a TP order change.
+_TP_HIT_RE = re.compile(
+    r"\b(?:прошил\w*|ударил\w*|достал\w*|взял\w*|пробил\w*|зацеп\w*)\b"
+    r"[^\n]{0,30}?\bтейк\w*"
+    r"|\bтейк\w*[^\n]{0,30}?\bактуальн\w*",
+    re.IGNORECASE,
+)
+_BUYBACK_REVERSAL_RE = re.compile(
+    r"\bоткуп\w*\b[^\n]{0,80}?\bобратно\b", re.IGNORECASE
+)
+_HEDGE_INTENT_RE = re.compile(r"(?:за)?хэджир\w*", re.IGNORECASE)
+_TABLE_RE = re.compile(r"#table\b|\bтаблиц\w*", re.IGNORECASE)
 _KEEP_LIST_RE = re.compile(r"\bкроме\b|оставл\w*\s+только", re.IGNORECASE)
 _BARE_TICKER_RE = re.compile(r"\b([A-Z]{2,10})\b")
 _DIVIDER_LINES = frozenset({"—", "–"})
@@ -135,6 +231,25 @@ _PRICE_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"(?P<num>\d+\.\d+)"),
     re.compile(r"(?:\b(?:по|на|от)\s*|~\s*)(?P<num>\d{2,})(?![HDWM%])"),
 )
+
+# Same-line emission rank for action categories (spec 003: markers found
+# in text order; a shared line follows the survey §3 class precedence —
+# stop-out → exit → entry → size → TP → stops → breakeven).
+_CATEGORY_RANK: dict[str, int] = {
+    "stop_out": 0,
+    "exit": 1,
+    "entry": 2,
+    "size": 3,
+    "malina": 3,
+    "equal_tp": 4,
+    "tp": 4,
+    "stop_stays": 5,
+    "stop_in_bu": 6,
+    "breakeven": 7,
+    "guaranteed_profit": 7,
+    "trigger_stop": 8,
+    "stop_loss": 8,
+}
 
 
 def _action_zone(text: str) -> str:
@@ -230,26 +345,14 @@ def _share(zone: str) -> tuple[float, str] | None:
     return None
 
 
-def _tp_marker(zone: str) -> re.Match[str] | None:
-    """A тейк/ТП mention that is not «без тейка» (a TP negation)."""
-    for match in _TP_TOKEN_RE.finditer(zone):
-        before = zone[max(0, match.start() - 5) : match.start()]
-        if before.strip().endswith("без"):
+def _tp_marker(text: str) -> re.Match[str] | None:
+    """A тейк/ТП mention that is not a TP negation («без … тейка»)."""
+    for match in _TP_TOKEN_RE.finditer(text):
+        before = text[max(0, match.start() - 25) : match.start()]
+        if re.search(r"\bбез\s[\w\s]{0,20}$", before, re.IGNORECASE):
             continue
         return match
     return None
-
-
-def _negation(zone: str) -> tuple[bool, tuple[str, ...], tuple[str, ...]]:
-    """BU negation phrases riding the dominant fact: (negated, flags, lines)."""
-    lines = _stripped_lines(zone)
-    neg_stop_lines = _marker_lines(lines, _NEG_STOP_IN_BU_RE)
-    if neg_stop_lines:
-        return True, (NEGATION_SCOPE_UNCLEAR,), neg_stop_lines
-    no_bu_lines = _marker_lines(lines, _NO_BU_RE)
-    if no_bu_lines:
-        return True, (), no_bu_lines
-    return False, (), ()
 
 
 def _bare_tickers(zone: str) -> tuple[str, ...]:
@@ -261,14 +364,78 @@ def _bare_tickers(zone: str) -> tuple[str, ...]:
     )
 
 
-def _exit_lines(lines: tuple[str, ...]) -> tuple[str, ...]:
-    """Lines stating an exit; a negated verb («не закрываю») is not one."""
-    return tuple(
-        line
-        for line in lines
-        if not _NEG_EXIT_RE.search(line)
-        and (_EXIT_VERB_RE.search(line) or _STRONG_FINAL_RE.search(line))
+def _bare_tag_line_tags(lines: tuple[str, ...]) -> tuple[str, ...]:
+    """Tags of lines that consist of tags and separators only, in order.
+
+    The announcement tag line (``#tag``, ``#a | #b``, ``#a и #b``); a tag
+    quoted inside prose («прошлый #ltc_l_7 выбил…») is context, not a deal
+    of this message's announcement.
+    """
+    result: list[str] = []
+    for line in lines:
+        if _TAG_RE.search(line) is None:
+            continue
+        rest = _TAG_SEPARATORS_RE.sub("", _TAG_RE.sub(" ", line))
+        if not rest:
+            found = _TAG_RE.finditer(line)
+            result.extend(match.group(0)[1:].lower() for match in found)
+    return tuple(result)
+
+
+def _line_categories(line: str) -> tuple[str, ...]:
+    """Action categories a single action-zone line carries, rank-ordered.
+
+    Coexistence rules (corpus-driven): a stop-out line owns its «в БУ»;
+    an exit line owns its «тейк» mentions (no TP fact for «закрыл финальный
+    тейк») but coexists with the BU family («закрыл половину, стоп в БУ»);
+    «выбил» returns alone. Guards: a negated intent («не планирую») kills
+    the policy line; a negated exit verb («не закрываю», «не откупились»)
+    suppresses only the exit; a no-fixes status («без фиксаций и без БУ»)
+    suppresses only the BU family.
+    """
+    if _NEG_INTENT_RE.search(line):
+        # Policy statement («выходить по СТ я не планирую»): no actions.
+        return ()
+    if _STOP_OUT_RE.search(line):
+        return ("stop_out",)
+    categories: list[str] = []
+    exit_line = (
+        _NEG_EXIT_RE.search(line) is None
+        and (
+            _EXIT_VERB_RE.search(line) is not None
+            or _STRONG_FINAL_RE.search(line) is not None
+        )
     )
+    if exit_line:
+        categories.append("exit")
+    if _NO_FIX_RE.search(line) is None:
+        if _NEG_STOP_IN_BU_RE.search(line) or _NO_BU_RE.search(line):
+            categories.append("stop_stays")
+        elif _STOP_IN_BU_RE.search(line):
+            if _BU_MOTION_RE.search(line):
+                categories.append("breakeven")
+            else:
+                categories.append("stop_in_bu")
+        elif not exit_line and _BU_RE.search(line):
+            categories.append("breakeven")
+    if not exit_line and _TP_HIT_RE.search(line) is None:
+        if _EQUAL_TP_RE.search(line) is not None:
+            categories.append("equal_tp")
+        elif _tp_marker(line) is not None:
+            categories.append("tp")
+    if _CT_RE.search(line):
+        categories.append("trigger_stop")
+    if _SL_RE.search(line):
+        categories.append("stop_loss")
+    if _GP_RE.search(line):
+        categories.append("guaranteed_profit")
+    if _MALINA_RE.search(line):
+        categories.append("malina")
+    if _ENTRY_ACTION_RE.search(line):
+        categories.append("entry")
+    if _SIZE_ACTION_RE.search(line):
+        categories.append("size")
+    return tuple(categories)
 
 
 @dataclass(frozen=True)
@@ -281,18 +448,22 @@ class _Message:
     own: tuple[str, ...]
     deal: str | None
     deal_by_reply: bool
+    time: datetime | None
+    interpolated: bool
 
 
 class TradersTeamTextProfile:
-    """Channel text profile for «Traders team by Mozart» (002 backbone)."""
+    """Channel text profile for «Traders team by Mozart» (002 + 003)."""
 
     def parse_all(
         self, observations: Iterable[SourceObservation]
     ) -> Iterator[InterpretedFact]:
+        observation_list = list(observations)
         tags: dict[int, tuple[str, ...]] = {}
         by_id: dict[int, SourceObservation] = {}
-        observation_list = list(observations)
+        first_seen: dict[str, int] = {}
         for observation in observation_list:
+            by_id[observation.message_id] = observation
             text = observation.text
             if text:
                 found = tuple(
@@ -300,17 +471,62 @@ class TradersTeamTextProfile:
                 )
                 if found:
                     tags[observation.message_id] = found
-            by_id[observation.message_id] = observation
+                    for deal in found:
+                        first_seen.setdefault(deal, observation.message_id)
+        interpolated = self._interpolated_times(observation_list)
+        deal_map = {
+            _deal_ticker(deal) for deals in tags.values() for deal in deals
+        }
         for observation in observation_list:
             if not observation.text:
                 continue
-            yield from self._parse_message(observation, tags, by_id)
+            yield from self._parse_message(
+                observation, tags, by_id, first_seen, interpolated, deal_map
+            )
+
+    def _interpolated_times(
+        self, observations: list[SourceObservation]
+    ) -> dict[int, datetime]:
+        """O6: continuation times, interpolated between block-head stamps."""
+        result: dict[int, datetime] = {}
+        previous: datetime | None = None
+        index = 0
+        while index < len(observations):
+            if observations[index].time is not None:
+                previous = observations[index].time
+                index += 1
+                continue
+            run_end = index
+            while run_end < len(observations) and observations[run_end].time is None:
+                run_end += 1
+            run = observations[index:run_end]
+            if previous is not None:
+                nxt = (
+                    observations[run_end].time
+                    if run_end < len(observations)
+                    else None
+                )
+                if nxt is not None:
+                    span = nxt - previous
+                    for offset, item in enumerate(run, start=1):
+                        result[item.message_id] = previous + span * (
+                            offset / (len(run) + 1)
+                        )
+                else:
+                    # No next head (O6): keep the previous head's time.
+                    for item in run:
+                        result[item.message_id] = previous
+            index = run_end
+        return result
 
     def _parse_message(
         self,
         observation: SourceObservation,
         tags: dict[int, tuple[str, ...]],
         by_id: dict[int, SourceObservation],
+        first_seen: dict[str, int],
+        interpolated: dict[int, datetime],
+        deal_map: set[str],
     ) -> Iterator[InterpretedFact]:
         zone = _action_zone(observation.text or "")
         lines = _stripped_lines(zone)
@@ -325,6 +541,8 @@ class TradersTeamTextProfile:
             own=own,
             deal=deal,
             deal_by_reply=by_reply,
+            time=interpolated.get(observation.message_id, observation.time),
+            interpolated=observation.message_id in interpolated,
         )
         first = lines[0]
         pinned = first.startswith(_PIN_MARKERS)
@@ -344,90 +562,38 @@ class TradersTeamTextProfile:
             evidence = _marker_lines(lines, _CORRECTION_RE)
             yield self._fact(message, kind=FactKind.CORRECTION, evidence=evidence)
             return
-        if _STOP_OUT_RE.search(zone):
-            negated, flags, neg_lines = _negation(zone)
-            evidence = _marker_lines(lines, _STOP_OUT_RE) + neg_lines
+        if _BUYBACK_REVERSAL_RE.search(zone):
+            # «откупаю всё это обратно» — out of the standard set (O7/O4).
+            yield self._unprocessed_fact(message)
+            return
+        facts = self._stacked_facts(message, first_seen, deal_map)
+        if facts:
+            yield from facts
+            return
+        yield from self._fallthrough(message)
+
+    def _fallthrough(self, message: _Message) -> Iterator[InterpretedFact]:
+        """No action parsed: deal talk / market talk stays commentary;
+        non-standard vocabulary marks the message UNPROCESSED (O4)."""
+        if message.deal is not None:
             yield self._fact(
-                message,
-                kind=FactKind.STOP_OUT,
-                negated=negated,
-                uncertainty=flags,
-                evidence=evidence,
+                message, kind=FactKind.COMMENTARY, evidence=(message.lines[0],)
             )
             return
-        if _exit_lines(lines):
-            yield from self._exit_facts(message)
+        text = message.observation.text or ""
+        if _HEDGE_INTENT_RE.search(text) or _TABLE_RE.search(text):
+            yield self._unprocessed_fact(message)
             return
-        if _ENTRY_ACTION_RE.search(zone):
-            yield self._entry_change(message)
-            return
-        if _SIZE_ACTION_RE.search(zone):
-            yield self._size_override(message)
-            return
-        if _tp_marker(zone) is not None:
-            price = _first_price(zone)
-            level = Level(price, price is None, "take")
-            evidence = tuple(
-                line for line in lines if _tp_marker(line) is not None
-            )
-            yield self._fact(
-                message, kind=FactKind.TP_CHANGE, levels=(level,), evidence=evidence
-            )
-            return
-        neg_stop_lines = _marker_lines(lines, _NEG_STOP_IN_BU_RE)
-        if neg_stop_lines:
-            # «Стоп в БУ пока что НЕ» — scope open (survey §8.5): encoded,
-            # not decided.
-            yield self._fact(
-                message,
-                kind=FactKind.STOP_SET,
-                negated=True,
-                uncertainty=(NEGATION_SCOPE_UNCLEAR,),
-                evidence=neg_stop_lines,
-            )
-            return
-        stop_in_bu_lines = _marker_lines(lines, _STOP_IN_BU_RE)
-        if stop_in_bu_lines:
-            # «Стоп в БУ» — fixed (non-trigger) stop at the averaged entry,
-            # per the channel dictionary (pinned message 9280).
-            price = _first_price(zone)
-            level = Level(
-                price, price is None, "stop", note="fixed at averaged entry"
-            )
-            yield self._fact(
-                message,
-                kind=FactKind.STOP_SET,
-                levels=(level,),
-                evidence=stop_in_bu_lines,
-            )
-            return
-        no_bu_lines = _marker_lines(lines, _NO_BU_RE)
-        if no_bu_lines:
-            # «Без БУ пока» — the default BU move explicitly not applied.
-            yield self._fact(
-                message, kind=FactKind.BREAKEVEN_MOVE, negated=True,
-                evidence=no_bu_lines,
-            )
-            return
-        bu_lines = _marker_lines(lines, _BU_RE)
-        if bu_lines:
-            price = _first_price(zone)
-            level = Level(price, price is None, "stop")
-            yield self._fact(
-                message, kind=FactKind.BREAKEVEN_MOVE, levels=(level,),
-                evidence=bu_lines,
-            )
-            return
-        trigger = _TRIGGER_STOP_RE.search(zone)
-        if trigger is not None:
-            # СТ / ГП — trigger stops; the kind is kept in the level note.
-            level = Level(None, True, "stop", note=trigger.group(0))
-            evidence = _marker_lines(lines, _TRIGGER_STOP_RE)
-            yield self._fact(
-                message, kind=FactKind.STOP_SET, levels=(level,), evidence=evidence
-            )
-            return
-        yield self._fact(message, kind=FactKind.COMMENTARY, evidence=(first,))
+        yield self._fact(
+            message, kind=FactKind.COMMENTARY, evidence=(message.lines[0],)
+        )
+
+    def _unprocessed_fact(self, message: _Message) -> InterpretedFact:
+        """One fact, full text as evidence, no deal attribution (O4)."""
+        text_lines = _stripped_lines(message.observation.text or "")
+        return self._fact(
+            message, kind=FactKind.UNPROCESSED, deal_id=None, evidence=text_lines
+        )
 
     def _resolve_deal(
         self,
@@ -453,7 +619,8 @@ class TradersTeamTextProfile:
         return None, False
 
     def _announcements(self, message: _Message) -> Iterator[InterpretedFact]:
-        zone, lines, own = message.zone, message.lines, message.own
+        zone, lines, own_all = message.zone, message.lines, message.own
+        announced = _bare_tag_line_tags(lines) or own_all
         if _HEDGE_RE.search(zone):
             mode: str | None = "hedge_short"
         elif re.search(r"отложк", zone, re.IGNORECASE):
@@ -468,7 +635,7 @@ class TradersTeamTextProfile:
         header_match = _HEADER_TICKER_RE.search(header)
         header_ticker = header_match.group(1) if header_match else None
         sizes = _numbered_sizes(lines)
-        zone_size = _size_sp(zone) if len(own) == 1 else None
+        zone_size = _size_sp(zone) if len(announced) == 1 else None
         zone_match = _ZONE_LINE_RE.search(zone)
         zone_note = zone_match.group(0) if zone_match else None
         no_tp = _NO_TP_RE.search(zone)
@@ -480,12 +647,12 @@ class TradersTeamTextProfile:
             base_evidence.append(mode_line)
         levels = [Level(None, True, "entry", note=zone_note)]
         if no_tp is not None:
-            levels.append(Level(None, True, "take", note=no_tp.group(0)))
-        for deal in own:
+            levels.append(Level(None, True, "take", note="tp deferred"))
+        for deal in announced:
             tag_ticker = _deal_ticker(deal)
             ticker = (
                 header_ticker
-                if header_ticker is not None and len(own) == 1
+                if header_ticker is not None and len(announced) == 1
                 else tag_ticker
             )
             side = Side.SHORT if mode == "hedge_short" else _deal_side(deal)
@@ -509,8 +676,256 @@ class TradersTeamTextProfile:
                 evidence=tuple(evidence),
             )
 
-    def _exit_facts(self, message: _Message) -> Iterator[InterpretedFact]:
-        indicator_lines = _exit_lines(message.lines)
+    def _inline_announcements(
+        self, message: _Message, first_seen: dict[str, int]
+    ) -> tuple[InterpretedFact, ...]:
+        """A first-seen bare tag line with opening vocabulary opens a deal."""
+        if _OPENING_RE.search(message.zone) is None:
+            return ()
+        new_deals = [
+            deal
+            for deal in _bare_tag_line_tags(message.lines)
+            if first_seen.get(deal) == message.observation.message_id
+        ]
+        if not new_deals:
+            return ()
+        zone, lines = message.zone, message.lines
+        if _HEDGE_RE.search(zone):
+            mode: str | None = "hedge_short"
+        elif re.search(r"отложк", zone, re.IGNORECASE):
+            mode = "pending"
+        elif re.search(r"с\s+текущ", zone, re.IGNORECASE):
+            mode = "current"
+        else:
+            mode = None
+        uncertainty: tuple[str, ...] = () if mode else (MODE_UNCLEAR,)
+        timeframe = _first_timeframe(zone)
+        no_tp = _NO_TP_RE.search(zone)
+        levels = [Level(None, True, "entry")]
+        if no_tp is not None:
+            levels.append(Level(None, True, "take", note="tp deferred"))
+        opening_lines = [line for line in lines if _OPENING_RE.search(line)]
+        facts: list[InterpretedFact] = []
+        for deal in new_deals:
+            evidence = list(opening_lines)
+            tag_line = next(
+                (
+                    line
+                    for line in lines
+                    if deal in _bare_tag_line_tags((line,))
+                ),
+                None,
+            )
+            if tag_line is not None and tag_line not in evidence:
+                evidence.append(tag_line)
+            facts.append(
+                self._fact(
+                    message,
+                    kind=FactKind.DEAL_ANNOUNCED,
+                    deal_id=deal,
+                    deal_by_reply_only=False,
+                    ticker=_deal_ticker(deal),
+                    side=_deal_side(deal),
+                    timeframe=timeframe,
+                    mode=mode,
+                    levels=tuple(levels),
+                    uncertainty=uncertainty,
+                    evidence=tuple(evidence),
+                )
+            )
+        return tuple(facts)
+
+    def _stacked_facts(
+        self, message: _Message, first_seen: dict[str, int], deal_map: set[str]
+    ) -> tuple[InterpretedFact, ...]:
+        """All actions of a message: announcements first, then markers in
+        the order of their first matching line (spec 003)."""
+        announcements = self._inline_announcements(message, first_seen)
+        first: dict[str, int] = {}
+        category_lines: dict[str, list[str]] = {}
+        for index, line in enumerate(message.lines):
+            for category in _line_categories(line):
+                if category not in first:
+                    first[category] = index
+                category_lines.setdefault(category, []).append(line)
+        facts: list[InterpretedFact] = list(announcements)
+        has_exit = "exit" in first
+        for category, _ in sorted(
+            first.items(), key=lambda item: (item[1], _CATEGORY_RANK[item[0]])
+        ):
+            if category == "entry" and announcements:
+                # The opening line announced a new deal, not changed one.
+                continue
+            facts.extend(
+                self._category_facts(
+                    message, category, tuple(category_lines[category]),
+                    has_exit, deal_map,
+                )
+            )
+        return tuple(facts)
+
+    def _category_facts(
+        self,
+        message: _Message,
+        category: str,
+        lines: tuple[str, ...],
+        has_exit: bool,
+        deal_map: set[str],
+    ) -> tuple[InterpretedFact, ...]:
+        joined = " ".join(lines)
+        if category == "stop_out":
+            return (
+                self._fact(
+                    message, kind=FactKind.STOP_OUT, evidence=lines
+                ),
+            )
+        if category == "exit":
+            return self._exit_action(message, lines, deal_map)
+        if category == "equal_tp":
+            match = _EQUAL_TP_RE.search(joined)
+            count = int(match.group(1)) if match is not None else 0
+            if count < 2:
+                return self._tp_change(message, lines)
+            # O3: equal takes — one fact per level, share 1/N each.
+            return tuple(
+                self._fact(
+                    message,
+                    kind=FactKind.TP_CHANGE,
+                    deal_id=message.deal,
+                    deal_by_reply_only=message.deal_by_reply,
+                    levels=(Level(None, True, "take"),),
+                    share=1 / count,
+                    evidence=lines,
+                )
+                for _ in range(count)
+            )
+        if category == "tp":
+            return self._tp_change(message, lines)
+        if category == "stop_in_bu":
+            price = _first_price(joined)
+            level = Level(
+                price, price is None, "stop", note="fixed at averaged entry"
+            )
+            return (
+                self._fact(
+                    message, kind=FactKind.STOP_SET, levels=(level,),
+                    evidence=lines,
+                ),
+            )
+        if category == "stop_stays":
+            facts: list[InterpretedFact] = []
+            if not has_exit:
+                # O3: the take is made NOW, at market (no exit verb said it).
+                share_pair = _share(message.zone)
+                facts.append(
+                    self._fact(
+                        message,
+                        kind=FactKind.EXIT_PARTIAL,
+                        share=share_pair[0] if share_pair is not None else None,
+                        share_verbatim=(
+                            share_pair[1] if share_pair is not None else None
+                        ),
+                        evidence=lines,
+                    )
+                )
+            facts.append(
+                self._fact(
+                    message,
+                    kind=FactKind.STOP_SET,
+                    negated=True,
+                    levels=(Level(None, True, "stop", note="no BU move"),),
+                    evidence=lines,
+                )
+            )
+            return tuple(facts)
+        if category == "breakeven" or category == "guaranteed_profit":
+            price = _first_price(joined)
+            level = Level(price, price is None, "stop")
+            return (
+                self._fact(
+                    message, kind=FactKind.BREAKEVEN_MOVE, levels=(level,),
+                    evidence=lines,
+                ),
+            )
+        if category == "trigger_stop" or category == "stop_loss":
+            token_match = (
+                _CT_RE.search(joined)
+                if category == "trigger_stop"
+                else _SL_RE.search(joined)
+            )
+            token = token_match.group(0) if token_match is not None else None
+            price = _first_price(joined)
+            level = Level(price, price is None, "stop", note=token)
+            return (
+                self._fact(
+                    message, kind=FactKind.STOP_SET, levels=(level,),
+                    evidence=lines,
+                ),
+            )
+        if category == "malina":
+            # CHANNEL-RULES: «на всю малину» — the full standard position.
+            return (
+                self._fact(
+                    message, kind=FactKind.SIZE_OVERRIDE, size_sp=1,
+                    evidence=lines,
+                ),
+            )
+        if category == "entry":
+            price = _first_price(joined)
+            level = Level(price, price is None, "entry")
+            return (
+                self._fact(
+                    message, kind=FactKind.ENTRY_CHANGE, levels=(level,),
+                    evidence=lines,
+                ),
+            )
+        if category == "size":
+            zone_match = _ZONE_LINE_RE.search(message.zone)
+            levels: tuple[Level, ...] = (
+                (
+                    Level(
+                        None,
+                        True,
+                        "extra_buy",
+                        note=zone_match.group(0) if zone_match else None,
+                    ),
+                )
+                if zone_match
+                else ()
+            )
+            return (
+                self._fact(
+                    message,
+                    kind=FactKind.SIZE_OVERRIDE,
+                    levels=levels,
+                    size_sp=_size_sp(message.zone),
+                    evidence=lines,
+                ),
+            )
+        return ()
+
+    def _tp_change(
+        self, message: _Message, lines: tuple[str, ...]
+    ) -> tuple[InterpretedFact, ...]:
+        price = _first_price(" ".join(lines))
+        level = Level(price, price is None, "take")
+        return (
+            self._fact(
+                message,
+                kind=FactKind.TP_CHANGE,
+                deal_id=message.deal,
+                deal_by_reply_only=message.deal_by_reply,
+                levels=(level,),
+                evidence=lines,
+            ),
+        )
+
+    def _exit_action(
+        self,
+        message: _Message,
+        indicator_lines: tuple[str, ...],
+        deal_map: set[str],
+    ) -> tuple[InterpretedFact, ...]:
         indicator_text = " ".join(indicator_lines)
         weak_final = any(
             _WEAK_FINAL_RE.search(line) is not None
@@ -521,40 +936,41 @@ class TradersTeamTextProfile:
         buyback = re.search(r"\bоткуп\w*", indicator_text) is not None
         partial_index = _TP_INDEX_RE.search(indicator_text) is not None
         keep_list = _KEEP_LIST_RE.search(message.zone) is not None
-        negated, neg_flags, neg_lines = _negation(message.zone)
-        evidence = indicator_lines + tuple(
-            line for line in neg_lines if line not in indicator_lines
-        )
+        evidence = indicator_lines
         if len(message.own) >= 2:
-            flags = (BULK_TARGET_UNCLEAR,) if keep_list else ()
-            for deal in message.own:
-                yield self._fact(
+            return tuple(
+                self._fact(
                     message,
                     kind=FactKind.EXIT_BULK,
                     deal_id=deal,
                     deal_by_reply_only=False,
                     negated=keep_list,
-                    uncertainty=flags,
                     evidence=evidence,
                 )
-            return
+                for deal in message.own
+            )
         bare = _bare_tickers(message.zone)
         if len(bare) >= 2:
-            flags = (AMBIGUOUS_TICKER,) + (
-                (BULK_TARGET_UNCLEAR,) if keep_list else ()
-            )
+            facts: list[InterpretedFact] = []
             for ticker in bare:
-                yield self._fact(
-                    message,
-                    kind=FactKind.EXIT_BULK,
-                    deal_id=None,
-                    deal_by_reply_only=False,
-                    ticker=ticker,
-                    negated=keep_list,
-                    uncertainty=flags,
-                    evidence=evidence,
+                uncertainty = (AMBIGUOUS_TICKER,)
+                if ticker.lower() not in deal_map:
+                    # O7 pass-1: no known deal for this ticker — the
+                    # engine cannot resolve the target from the profile.
+                    uncertainty = uncertainty + (BULK_TARGET_UNCLEAR,)
+                facts.append(
+                    self._fact(
+                        message,
+                        kind=FactKind.EXIT_BULK,
+                        deal_id=None,
+                        deal_by_reply_only=False,
+                        ticker=ticker,
+                        negated=keep_list,
+                        uncertainty=uncertainty,
+                        evidence=evidence,
+                    )
                 )
-            return
+            return tuple(facts)
         if weak_final:
             kind = FactKind.EXIT_FINAL
         elif buyback or share_pair is not None or partial_index:
@@ -563,60 +979,42 @@ class TradersTeamTextProfile:
             kind = FactKind.EXIT_FINAL
         share_value = share_pair[0] if share_pair is not None else None
         share_verbatim = share_pair[1] if share_pair is not None else None
-        yield self._fact(
-            message,
-            kind=kind,
-            deal_id=message.deal,
-            deal_by_reply_only=message.deal_by_reply,
-            share=share_value,
-            share_verbatim=share_verbatim,
-            negated=negated,
-            uncertainty=neg_flags,
-            evidence=evidence,
-        )
-
-    def _entry_change(self, message: _Message) -> InterpretedFact:
-        price = _first_price(message.zone)
-        level = Level(price, price is None, "entry")
-        negated, flags, neg_lines = _negation(message.zone)
-        evidence = (
-            _marker_lines(message.lines, _ENTRY_ACTION_RE) + neg_lines
-        )
-        return self._fact(
-            message,
-            kind=FactKind.ENTRY_CHANGE,
-            deal_id=message.deal,
-            deal_by_reply_only=message.deal_by_reply,
-            levels=(level,),
-            negated=negated,
-            uncertainty=flags,
-            evidence=evidence,
-        )
-
-    def _size_override(self, message: _Message) -> InterpretedFact:
-        zone_match = _ZONE_LINE_RE.search(message.zone)
-        levels: tuple[Level, ...] = (
-            (
-                Level(
-                    None,
-                    True,
-                    "extra_buy",
-                    note=zone_match.group(0) if zone_match else None,
-                ),
+        facts = [
+            self._fact(
+                message,
+                kind=kind,
+                deal_id=message.deal,
+                deal_by_reply_only=message.deal_by_reply,
+                share=share_value,
+                share_verbatim=share_verbatim,
+                evidence=evidence,
             )
-            if zone_match
-            else ()
-        )
-        evidence = _marker_lines(message.lines, _SIZE_ACTION_RE)
-        return self._fact(
-            message,
-            kind=FactKind.SIZE_OVERRIDE,
-            deal_id=message.deal,
-            deal_by_reply_only=message.deal_by_reply,
-            levels=levels,
-            size_sp=_size_sp(message.zone),
-            evidence=evidence,
-        )
+        ]
+        if _MANUAL_TP_CLOSE_RE.search(indicator_text) is not None:
+            # O9: closed manually at market — that TP level is cancelled.
+            manual_lines = tuple(
+                line
+                for line in indicator_lines
+                if _MANUAL_TP_CLOSE_RE.search(line)
+            )
+            facts.append(
+                self._fact(
+                    message,
+                    kind=FactKind.TP_CHANGE,
+                    deal_id=message.deal,
+                    deal_by_reply_only=message.deal_by_reply,
+                    levels=(
+                        Level(
+                            None,
+                            True,
+                            "take",
+                            note="tp level cancelled, taken at market",
+                        ),
+                    ),
+                    evidence=manual_lines,
+                )
+            )
+        return tuple(facts)
 
     def _fact(
         self,
@@ -650,9 +1048,16 @@ class TradersTeamTextProfile:
             flags.append(AMBIGUOUS_TICKER)
         if any(level.price is None for level in levels) and LEVEL_ON_CHART not in flags:
             flags.append(LEVEL_ON_CHART)
+        if (
+            any(level.price is not None for level in levels)
+            and CHART_AUTHORITATIVE not in flags
+        ):
+            flags.append(CHART_AUTHORITATIVE)
+        if message.interpolated and TIME_INTERPOLATED not in flags:
+            flags.append(TIME_INTERPOLATED)
         return InterpretedFact(
             message_id=message.observation.message_id,
-            time=message.observation.time,
+            time=message.time,
             continuation=message.observation.time is None,
             deal_id=deal_id,
             deal_by_reply_only=deal_by_reply_only,
