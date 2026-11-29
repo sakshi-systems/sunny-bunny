@@ -1,10 +1,12 @@
-"""Text profile of the «Traders team by Mozart» channel (002 + 003).
+"""Text profile of the «Traders team by Mozart» channel (002 + 003 + 004).
 
 Turns channel text into channel-independent ``InterpretedFact`` records.
 Grammar sources: ``hermes/NOTES-text-grammar.md`` (survey) and
 ``hermes/ORACLE.md`` (owner rulings O1–O11 — authority over every prior
-reading). Scope: the 002 backbone plus the 003 completions (stacking,
-negation semantics, the unprocessed rule).
+reading). Scope: the 002 backbone, the 003 completions (stacking,
+negation semantics, the unprocessed rule) and the 004 hardening
+(residual action shapes: mixed multi-tag attribution, deal-size
+reports, deferred levels on action messages).
 
 Two passes (spec 002):
 1. hashtag pass — ``#TICKER_{l|s}_{N}`` (case-insensitive) builds the
@@ -91,6 +93,36 @@ Readings where the spec/oracle leave room (documented decisions):
   mentions and a bare «по текущ…» are not entries.
 - Multi-tag messages with one non-bulk action keep 002's first-tag
   attribution; their other actions are emitted alongside (8723).
+- Mixed-action multi-tag messages (8803): an exit line that carries a
+  tag of its own attributes to THAT tag with the 002 single-deal
+  semantics; a pending-cancel line («снял/убрал … лимитк», either word
+  order — the «отложк» shapes mirrored) followed by bare tag lines
+  cancels each of those deals' pendings — an ENTRY_CHANGE per following
+  tag. EXIT_BULK for every own tag stays ONLY for the true bulk shapes:
+  a verb line with no tag of its own (8789) or with the tag list on the
+  verb line itself (9092). A bare «лимитк» mention without a cancel
+  verb stays a non-action (002).
+- Future-tense entry verbs (поменяю, переставлю, выставлю beside
+  «отложк»/«лимитк») are entry actions — the pending change they name
+  (8794); attribution follows the standard rule.
+- A deal-size statement on a line without any other action marker
+  («на 2 СП», «В сделке 2 СП», «в сделке было 2СП») is a SIZE_REPORT —
+  the size the message states, not a directive (that stays
+  SIZE_OVERRIDE); the taken amount («+1.5 СП») stays verbatim in the
+  evidence, no invented field (9175/9227/9255).
+- Deferred levels on non-announcements (004, 9166/8779): «без тейка»
+  and «без стопа и тейка» set a deferred take/stop level
+  (``Level(None, True, …, note="… deferred")``) with NO
+  ``level_on_chart`` — the note is the honesty carrier: no level exists
+  yet, it is neither on the chart nor set.
+- «Готов» joins the strong-final family only in its bare line-initial
+  form («Готов ✔️», 8843): mid-sentence «готов» («Готов снова купить»,
+  «Долиться готов») is predicate prose, not a finality marker.
+- Exit-adjacent info rides the fact's evidence without new fields or
+  flags: a remainder-share line («на руках осталась 1/3 позы», 9077)
+  joins the exit's evidence (no computed share — the stated one
+  stands); a keep-list exception line beside a pending-cancel
+  («* Кроме товарки», 9001) joins the entry's evidence.
 """
 
 from __future__ import annotations
@@ -123,7 +155,18 @@ _NUMBERED_LINE_RE = re.compile(r"^\d\)\s*([A-Za-z0-9]+)\b")
 _TIMEFRAME_RE = re.compile(r"(?<![0-9A-Za-z])(\d+[HDWM])(?![0-9A-Za-z])")
 _HEDGE_RE = re.compile(r"хэдж", re.IGNORECASE)
 _MODE_LINE_RE = re.compile(r"хэдж|отложк|с\s+текущ", re.IGNORECASE)
-_NO_TP_RE = re.compile(r"\bбез\s+тейк\w*", re.IGNORECASE)
+_NO_TP_RE = re.compile(r"\bбез\s+(?:стоп\w*\s+и\s+)?тейк\w*", re.IGNORECASE)
+# «без стопа …» — the stop is deferred alongside the take (9166, 004).
+_NO_STOP_RE = re.compile(r"\bбез\s+стоп\w*", re.IGNORECASE)
+# A remainder-share statement («на руках осталась 1/3 позы») —
+# exit-adjacent info that rides the exit fact's evidence (004).
+_REMAINDER_HAND_RE = re.compile(r"\bна\s+руках\b\s*остал\w*", re.IGNORECASE)
+# Deal-size statements (004): «на 2 СП», «В сделке 2 СП», «в сделке было
+# 2СП» — the size the message states, not a directive.
+_SIZE_REPORT_RE = re.compile(
+    r"\b(?:в\s+сделке\s+(?:было\s+)?|на\s+)(\d+(?:\.\d+)?)\s?СП\b",
+    re.IGNORECASE,
+)
 _ZONE_LINE_RE = re.compile(
     r"(?:по|на)\s+(?:голуб\w+|желт\w+)\s+лини\w*", re.IGNORECASE
 )
@@ -145,7 +188,13 @@ _EXIT_VERB_RE = re.compile(
     r"выхож\w*|откуп\w*)\b",
     re.IGNORECASE,
 )
-_STRONG_FINAL_RE = re.compile(r"Well\s+Done|Готово|Сделка\s+закрыта", re.IGNORECASE)
+# Strong-final vocabulary. The bare «Готов» matches only line-initial
+# (004): mid-sentence «готов» («Готов снова купить», «Долиться готов»)
+# is predicate prose, not a finality marker.
+_STRONG_FINAL_RE = re.compile(
+    r"Well\s+Done|Готово|Сделка\s+закрыта|^\W*Готов\b",
+    re.IGNORECASE,
+)
 _WEAK_FINAL_RE = re.compile(
     r"\b(?:финальн\w*|последн\w*\s+тейк\w*|все\s+цели|остатк\w*|оставш\w*|"
     r"вышел\s+из|в\s+ноль)\b",
@@ -182,16 +231,24 @@ _SIZE_ACTION_RE = re.compile(
     r"сократ\w*)\b",
     re.IGNORECASE,
 )
-# An entry action needs a pending verb next to «отложк» (either word
-# order: «снял … отложку» / «отложку … снял») or an entry verb: colloquial
-# «лимитки» state mentions and a bare «по текущ…» (9286 market talk,
-# 8741 exit prices) are not entries.
+# An entry action needs a pending verb next to «отложк»/«лимитк» (either
+# word order: «снял … отложку» / «отложку … снял»; future forms поменяю,
+# переставлю, выставлю — 004) or an entry verb: colloquial «лимитки»
+# state mentions and a bare «по текущ…» (9286 market talk, 8741 exit
+# prices) are not entries.
 _ENTRY_ACTION_RE = re.compile(
-    r"(?:(?:поменял\w*|снял\w*|убрал\w*|вернул\w*|поставил\w*)\s[^\n]{0,60}?отложк\w*"
-    r"|отложк\w*[^\n]{0,60}?(?:снял\w*|убрал\w*|поставил\w*|вернул\w*))"
+    r"(?:(?:поменял\w*|поменяю|переставлю|выставлю|снял\w*|убрал\w*|вернул\w*|поставил\w*)\s[^\n]{0,60}?(?:отложк\w*|лимитк\w*)"
+    r"|(?:отложк\w*|лимитк\w*)[^\n]{0,60}?(?:поменяю|переставлю|выставлю|снял\w*|убрал\w*|поставил\w*|вернул\w*))"
     r"|нов\w*\s+отложк\w*"
     r"|\bактивир\w*"
     r"|\b(?:зашел|вошел|захожу|вхожу)\b",
+    re.IGNORECASE,
+)
+# A pending CANCEL (снял/убрал beside «отложк»/«лимитк»): the verb whose
+# following tag lines each name a cancelled pending (8803, 004).
+_PENDING_CANCEL_RE = re.compile(
+    r"(?:(?:снял\w*|убрал\w*)\s[^\n]{0,60}?(?:отложк\w*|лимитк\w*)"
+    r"|(?:отложк\w*|лимитк\w*)[^\n]{0,60}?(?:снял\w*|убрал\w*))",
     re.IGNORECASE,
 )
 # Inline new-deal vocabulary: a first-seen bare tag line beside it opens
@@ -241,14 +298,17 @@ _CATEGORY_RANK: dict[str, int] = {
     "entry": 2,
     "size": 3,
     "malina": 3,
+    "size_report": 3,
     "equal_tp": 4,
     "tp": 4,
+    "tp_deferred": 4,
     "stop_stays": 5,
     "stop_in_bu": 6,
     "breakeven": 7,
     "guaranteed_profit": 7,
     "trigger_stop": 8,
     "stop_loss": 8,
+    "stop_deferred": 8,
 }
 
 
@@ -305,6 +365,15 @@ def _first_price(zone: str) -> float | None:
 def _size_sp(zone: str) -> int | None:
     """«на N СП» — fractional sizes do not fit the int field (stay None)."""
     match = _SIZE_SP_RE.search(zone)
+    if match is None:
+        return None
+    value = float(match.group(1))
+    return int(value) if value.is_integer() else None
+
+
+def _size_report_sp(text: str) -> int | None:
+    """Stated deal size (004); fractional sizes stay None (verbatim only)."""
+    match = _SIZE_REPORT_RE.search(text)
     if match is None:
         return None
     value = float(match.group(1))
@@ -423,6 +492,12 @@ def _line_categories(line: str) -> tuple[str, ...]:
             categories.append("equal_tp")
         elif _tp_marker(line) is not None:
             categories.append("tp")
+    if _NO_TP_RE.search(line) is not None:
+        # O3/004: «без тейка» (also «без стопа и тейка») — the level is
+        # deferred, not absent; on action messages it is its own fact.
+        categories.append("tp_deferred")
+    if _NO_STOP_RE.search(line) is not None:
+        categories.append("stop_deferred")
     if _CT_RE.search(line):
         categories.append("trigger_stop")
     if _SL_RE.search(line):
@@ -435,6 +510,10 @@ def _line_categories(line: str) -> tuple[str, ...]:
         categories.append("entry")
     if _SIZE_ACTION_RE.search(line):
         categories.append("size")
+    if not categories and _SIZE_REPORT_RE.search(line) is not None:
+        # 004: a clean line carrying only a size statement reports the
+        # deal's size — a directive verb would have made it "size".
+        return ("size_report",)
     return tuple(categories)
 
 
@@ -453,7 +532,7 @@ class _Message:
 
 
 class TradersTeamTextProfile:
-    """Channel text profile for «Traders team by Mozart» (002 + 003)."""
+    """Channel text profile for «Traders team by Mozart» (002 + 003 + 004)."""
 
     def parse_all(
         self, observations: Iterable[SourceObservation]
@@ -801,6 +880,28 @@ class TradersTeamTextProfile:
             )
         if category == "tp":
             return self._tp_change(message, lines)
+        if category == "tp_deferred":
+            # 004: deferred level — the note is the honesty carrier; no
+            # LEVEL_ON_CHART (no level exists yet, it is not on the chart).
+            return (
+                self._fact(
+                    message,
+                    kind=FactKind.TP_CHANGE,
+                    levels=(Level(None, True, "take", note="tp deferred"),),
+                    evidence=lines,
+                    no_level_uncertainty=True,
+                ),
+            )
+        if category == "stop_deferred":
+            return (
+                self._fact(
+                    message,
+                    kind=FactKind.STOP_SET,
+                    levels=(Level(None, True, "stop", note="stop deferred"),),
+                    evidence=lines,
+                    no_level_uncertainty=True,
+                ),
+            )
         if category == "stop_in_bu":
             price = _first_price(joined)
             level = Level(
@@ -873,9 +974,42 @@ class TradersTeamTextProfile:
         if category == "entry":
             price = _first_price(joined)
             level = Level(price, price is None, "entry")
+            following = self._following_cancel_tags(message, lines)
+            if following:
+                # 8803: the cancel line's following tag lines each name a
+                # cancelled pending — an ENTRY_CHANGE per tag.
+                return tuple(
+                    self._fact(
+                        message,
+                        kind=FactKind.ENTRY_CHANGE,
+                        deal_id=deal,
+                        deal_by_reply_only=False,
+                        levels=(level,),
+                        evidence=lines + (tag_line,),
+                    )
+                    for deal, tag_line in following
+                )
+            # 9001: a keep-list exception line rides the entry's evidence
+            # — no new flag, the closed uncertainty set stays closed.
+            exceptions = tuple(
+                line
+                for line in message.lines
+                if _KEEP_LIST_RE.search(line) is not None and line not in lines
+            )
             return (
                 self._fact(
-                    message, kind=FactKind.ENTRY_CHANGE, levels=(level,),
+                    message,
+                    kind=FactKind.ENTRY_CHANGE,
+                    levels=(level,),
+                    evidence=lines + exceptions,
+                ),
+            )
+        if category == "size_report":
+            return (
+                self._fact(
+                    message,
+                    kind=FactKind.SIZE_REPORT,
+                    size_sp=_size_report_sp(joined),
                     evidence=lines,
                 ),
             )
@@ -920,6 +1054,27 @@ class TradersTeamTextProfile:
             ),
         )
 
+    def _following_cancel_tags(
+        self, message: _Message, lines: tuple[str, ...]
+    ) -> tuple[tuple[str, str], ...]:
+        """(deal, tag_line) pairs for a pending-cancel's tag lines (8803).
+
+        A cancel line («снял … лимитки») followed by bare tag lines
+        cancels each of those deals' pendings — per-tag attribution.
+        """
+        if not any(_PENDING_CANCEL_RE.search(line) for line in lines):
+            return ()
+        last = max(
+            index
+            for index, line in enumerate(message.lines)
+            if line in lines
+        )
+        result: list[tuple[str, str]] = []
+        for line in message.lines[last + 1 :]:
+            for deal in _bare_tag_line_tags((line,)):
+                result.append((deal, line))
+        return tuple(result)
+
     def _exit_action(
         self,
         message: _Message,
@@ -937,40 +1092,55 @@ class TradersTeamTextProfile:
         partial_index = _TP_INDEX_RE.search(indicator_text) is not None
         keep_list = _KEEP_LIST_RE.search(message.zone) is not None
         evidence = indicator_lines
+        # 004: in a multi-tag message an exit line that carries a single
+        # tag of its own attributes to THAT tag (8803, 002 single-deal
+        # semantics); EXIT_BULK for every own tag stays ONLY for the true
+        # bulk shapes — the verb line with no tag of its own (8789) or
+        # with the tag list on it (9092).
+        exit_deal: str | None = None
         if len(message.own) >= 2:
-            return tuple(
-                self._fact(
-                    message,
-                    kind=FactKind.EXIT_BULK,
-                    deal_id=deal,
-                    deal_by_reply_only=False,
-                    negated=keep_list,
-                    evidence=evidence,
+            tagged: list[str] = []
+            for line in indicator_lines:
+                tagged.extend(
+                    match.group(0)[1:].lower()
+                    for match in _TAG_RE.finditer(line)
                 )
-                for deal in message.own
-            )
-        bare = _bare_tickers(message.zone)
-        if len(bare) >= 2:
-            facts: list[InterpretedFact] = []
-            for ticker in bare:
-                uncertainty = (AMBIGUOUS_TICKER,)
-                if ticker.lower() not in deal_map:
-                    # O7 pass-1: no known deal for this ticker — the
-                    # engine cannot resolve the target from the profile.
-                    uncertainty = uncertainty + (BULK_TARGET_UNCLEAR,)
-                facts.append(
+            if len(set(tagged)) != 1:
+                return tuple(
                     self._fact(
                         message,
                         kind=FactKind.EXIT_BULK,
-                        deal_id=None,
+                        deal_id=deal,
                         deal_by_reply_only=False,
-                        ticker=ticker,
                         negated=keep_list,
-                        uncertainty=uncertainty,
                         evidence=evidence,
                     )
+                    for deal in message.own
                 )
-            return tuple(facts)
+            exit_deal = tagged[0]
+        if exit_deal is None:
+            bare = _bare_tickers(message.zone)
+            if len(bare) >= 2:
+                facts: list[InterpretedFact] = []
+                for ticker in bare:
+                    uncertainty = (AMBIGUOUS_TICKER,)
+                    if ticker.lower() not in deal_map:
+                        # O7 pass-1: no known deal for this ticker — the
+                        # engine cannot resolve the target from the profile.
+                        uncertainty = uncertainty + (BULK_TARGET_UNCLEAR,)
+                    facts.append(
+                        self._fact(
+                            message,
+                            kind=FactKind.EXIT_BULK,
+                            deal_id=None,
+                            deal_by_reply_only=False,
+                            ticker=ticker,
+                            negated=keep_list,
+                            uncertainty=uncertainty,
+                            evidence=evidence,
+                        )
+                    )
+                return tuple(facts)
         if weak_final:
             kind = FactKind.EXIT_FINAL
         elif buyback or share_pair is not None or partial_index:
@@ -979,12 +1149,22 @@ class TradersTeamTextProfile:
             kind = FactKind.EXIT_FINAL
         share_value = share_pair[0] if share_pair is not None else None
         share_verbatim = share_pair[1] if share_pair is not None else None
+        # 004: a remainder-share line beside the exit rides its evidence
+        # (9077) — exit-adjacent info, no computed share, no new field.
+        evidence = evidence + tuple(
+            line
+            for line in message.lines
+            if _REMAINDER_HAND_RE.search(line) is not None
+            and line not in indicator_lines
+        )
+        deal_id = message.deal if exit_deal is None else exit_deal
+        by_reply = message.deal_by_reply if exit_deal is None else False
         facts = [
             self._fact(
                 message,
                 kind=kind,
-                deal_id=message.deal,
-                deal_by_reply_only=message.deal_by_reply,
+                deal_id=deal_id,
+                deal_by_reply_only=by_reply,
                 share=share_value,
                 share_verbatim=share_verbatim,
                 evidence=evidence,
@@ -1001,8 +1181,8 @@ class TradersTeamTextProfile:
                 self._fact(
                     message,
                     kind=FactKind.TP_CHANGE,
-                    deal_id=message.deal,
-                    deal_by_reply_only=message.deal_by_reply,
+                    deal_id=deal_id,
+                    deal_by_reply_only=by_reply,
                     levels=(
                         Level(
                             None,
@@ -1034,6 +1214,7 @@ class TradersTeamTextProfile:
         negated: bool = False,
         uncertainty: tuple[str, ...] = (),
         evidence: tuple[str, ...] = (),
+        no_level_uncertainty: bool = False,
     ) -> InterpretedFact:
         if deal_id == _UNSET:
             # Default: the message's resolved deal (own tag or reply chain).
@@ -1046,13 +1227,17 @@ class TradersTeamTextProfile:
             side = _deal_side(deal_id)
         if ticker is not None and len(ticker) <= 2 and AMBIGUOUS_TICKER not in flags:
             flags.append(AMBIGUOUS_TICKER)
-        if any(level.price is None for level in levels) and LEVEL_ON_CHART not in flags:
-            flags.append(LEVEL_ON_CHART)
-        if (
-            any(level.price is not None for level in levels)
-            and CHART_AUTHORITATIVE not in flags
-        ):
-            flags.append(CHART_AUTHORITATIVE)
+        if not no_level_uncertainty:
+            # A deferred level states that NO level exists yet (the note
+            # is the honesty carrier): LEVEL_ON_CHART would lie — the
+            # level is not on the chart, it is not set (004).
+            if any(level.price is None for level in levels) and LEVEL_ON_CHART not in flags:
+                flags.append(LEVEL_ON_CHART)
+            if (
+                any(level.price is not None for level in levels)
+                and CHART_AUTHORITATIVE not in flags
+            ):
+                flags.append(CHART_AUTHORITATIVE)
         if message.interpolated and TIME_INTERPOLATED not in flags:
             flags.append(TIME_INTERPOLATED)
         return InterpretedFact(

@@ -1,4 +1,5 @@
-"""Channel-independent interpreted facts: the profile contract of spec 002.
+"""Channel-independent interpreted facts: the profile contract of spec 002
+(+ the 004 SIZE_REPORT kind).
 
 Records produced by a channel profile (``analyst.ports.profile``) from raw
 channel text; the temporal engine consumes them without knowing the source
@@ -36,6 +37,7 @@ class FactKind(StrEnum):
     EXIT_FINAL = "exit_final"  # closed all / Well Done / последний тейк
     EXIT_BULK = "exit_bulk"  # closed many deals listed together
     SIZE_OVERRIDE = "size_override"  # «на N СП», «на всю малину» directives
+    SIZE_REPORT = "size_report"  # 004: «В сделке 2 СП» — stated size, no directive
     COMMENTARY = "commentary"  # market info, reasoning (no engine action)
     CHANNEL_META = "channel_meta"  # pinned dictionary, channel housekeeping
     CORRECTION = "correction"  # explicit correction of an earlier fact
@@ -116,6 +118,9 @@ class InterpretedFact:
         share_verbatim: The share token as written («треть», «2/3», «75%»).
         size_sp: Position size from «на N СП» (or 1 for «на всю малину»);
             fractional sizes stay ``None`` (evidence keeps the verbatim).
+            004: ``SIZE_REPORT`` facts carry the deal size the text states
+            («В сделке 2 СП») — the denominator the engine's share math
+            needs, not a size directive.
         negated: The stated action is explicitly not applied: keep-list
             bulk facts («кроме:») and the stop-stays fact of «Без БУ».
         uncertainty: Flags from the closed set above, in emission order.

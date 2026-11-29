@@ -1,10 +1,11 @@
-"""Traders-team text profile tests on verbatim corpus examples (002/003).
+"""Traders-team text profile tests on verbatim corpus examples (002/003/004).
 
 Corpus texts are embedded verbatim from ``hermes/NOTES-text-grammar.md``
 and ``hermes/EXAMPLE-SET.md`` (the task-003 rules cite ORACLE O1–O11);
 they are data — corpus export files are NOT fixtures. Messages the
 example set carries only partially are constructed from the corpus line
-and marked so in the comment above the constant.
+and marked so in the comment above the constant. The 004 examples are
+quoted from the corpus messages the spec names.
 """
 
 from __future__ import annotations
@@ -113,6 +114,66 @@ PINNED_9280 = (
 )
 MARKET_INFO_8813 = (
     "Конечно, вся эта ситуация с Ираном снова начинает путать мне все карты…"
+)
+# 004 — verbatim corpus messages of the residual action shapes.
+MIXED_ACTIONS_8803 = (
+    "#link_l_11 - этот откупился\n\n"
+    "А вот эти 2 лимитки снял:\n\n"
+    "#zec_l_10\n#trx_l_9\n\n"
+    "—\n\n"
+    "Достаточно, теперь просто жду. Ситуация конечно неприятная, но это "
+    "не будет продолжаться долго без существенных отскоков, тем более "
+    "что с первой половины ноября цена еще ни разу не отретестила "
+    "200Д-МА снизу вверх, а любая медвежка до этого всегда шла через "
+    "ретест либо 200 либо 365Д мувингов"
+)
+FUTURE_PENDING_8794 = (
+    "#eth_l_19 - здесь вышел по 2375$, около ноля\n\n"
+    "Поменяю отложку, учитывая уже набранный объем позы на других активах"
+)
+SIZE_REPORT_9175 = (
+    "#link_l_11 - закрыл второй тейк\n\n"
+    "Сделка закрыта ✔\n\n"
+    "+1.5 СП (в сделке было 2СП)"
+)
+SIZE_REPORT_9227 = (
+    "#bnb_l_19 - закрыл треть\n\n"
+    "Без БУ\n\n"
+    "Тоже еще из старых лонгов, на 2 СП"
+)
+SIZE_REPORT_9255 = (
+    "#sol_l_24 - спустя долгое время закрыт первый тейк\n\n"
+    "Без БУ пока\n\n"
+    "В сделке 2 СП"
+)
+ADDON_DEFERRED_TP_8779 = (
+    "#bnb_l_19 - по голубым линиям добавлюсь еще на 2 СП\n\nБез тейка"
+)
+DEFERRED_LEVELS_9166 = (
+    "Откупаю но тот же объем что оставался в сделках, имеется ввиду\n\n"
+    "Пока что без стопа и тейка, выставлю позже"
+)
+# 9164's line is partial-verbatim (the first tags of its 12): the test
+# needs the reply chain that resolves 9166's deal, not the full list.
+BULK_TAGLIST_9164_PARTIAL = (
+    "#icp_l_4\n#fil_l_4\n#op_l_5\n\n—\n\n"
+    "Закрыл все эти оставшиеся лонги в общий убыток. "
+    "Буду пробовать откупать ниже"
+)
+GOTOV_FINAL_8843 = "#zec_l_11 - откупился и быстро закрыл тейк\n\nГотов ✔️"
+# The corpus has no standalone «Готов ✔️» message — constructed on the
+# verbatim line (the spec asks for it).
+GOTOV_STANDALONE = "Готов ✔️"
+REMAINDER_EVIDENCE_9077 = (
+    "#dusk_l_7 - закрыл еще треть\n\n"
+    "на руках осталась 1/3 позы\n\n"
+    "Стоп в БУ"
+)
+KEEP_EXCEPTION_9001 = "⚠️ ВСЕ оставшиеся отложки пока что снял\n\n* Кроме товарки"
+BULK_VERB_TAGLIST_9092 = (
+    "#algo_l_11 и #near_l_6 закрыл с небольшим убытком\n\n"
+    "Сразу не пошло, и я не стану рисковать оттягивая до основного "
+    "стопа, т.к. технически тренд внутри дня поменялся"
 )
 
 
@@ -958,4 +1019,313 @@ def test_commentary_no_action() -> None:
         _expected(
             8813, _TIME, FactKind.COMMENTARY, evidence=(MARKET_INFO_8813,)
         )
+    ]
+
+
+def test_mixed_actions_tagged_exit_and_cancelled_pendings() -> None:
+    # 8803: the exit line carries its own tag — EXIT_PARTIAL of link_l_11
+    # (002 single-deal semantics); the cancel line («снял … лимитки») and
+    # its following tag lines each name a cancelled pending — an
+    # ENTRY_CHANGE per tag; NO EXIT_BULK; the «—» tail never
+    # reclassifies the actions.
+    facts = _parse(_observation(8803, MIXED_ACTIONS_8803))
+    assert facts == [
+        _expected(
+            8803,
+            _TIME,
+            FactKind.EXIT_PARTIAL,
+            deal_id="link_l_11",
+            ticker="link",
+            side=Side.LONG,
+            evidence=("#link_l_11 - этот откупился",),
+        ),
+        _expected(
+            8803,
+            _TIME,
+            FactKind.ENTRY_CHANGE,
+            deal_id="zec_l_10",
+            ticker="zec",
+            side=Side.LONG,
+            levels=(Level(None, True, "entry"),),
+            uncertainty=(LEVEL_ON_CHART,),
+            evidence=("А вот эти 2 лимитки снял:", "#zec_l_10"),
+        ),
+        _expected(
+            8803,
+            _TIME,
+            FactKind.ENTRY_CHANGE,
+            deal_id="trx_l_9",
+            ticker="trx",
+            side=Side.LONG,
+            levels=(Level(None, True, "entry"),),
+            uncertainty=(LEVEL_ON_CHART,),
+            evidence=("А вот эти 2 лимитки снял:", "#trx_l_9"),
+        ),
+    ]
+
+
+def test_future_tense_pending_change() -> None:
+    # 8794: «Поменяю отложку» — a future-tense entry verb beside «отложк»
+    # is an ENTRY_CHANGE; attribution follows the standard rule (the
+    # message's deal, eth_l_19); the under-resolution rides the
+    # evidence, nothing invented.
+    facts = _parse(_observation(8794, FUTURE_PENDING_8794))
+    assert facts == [
+        _expected(
+            8794,
+            _TIME,
+            FactKind.EXIT_FINAL,
+            deal_id="eth_l_19",
+            ticker="eth",
+            side=Side.LONG,
+            evidence=("#eth_l_19 - здесь вышел по 2375$, около ноля",),
+        ),
+        _expected(
+            8794,
+            _TIME,
+            FactKind.ENTRY_CHANGE,
+            deal_id="eth_l_19",
+            ticker="eth",
+            side=Side.LONG,
+            levels=(Level(None, True, "entry"),),
+            uncertainty=(LEVEL_ON_CHART,),
+            evidence=(
+                "Поменяю отложку, учитывая уже набранный объем позы "
+                "на других активах",
+            ),
+        ),
+    ]
+
+
+def test_size_report_statement_forms() -> None:
+    # 9175/9227/9255: «в сделке было 2СП», «на 2 СП», «В сделке 2 СП» —
+    # one SIZE_REPORT per message, size_sp int, attributed to the
+    # message's resolved deal; the taken amount («+1.5 СП») stays
+    # evidence-only — no invented field.
+    facts = _parse(
+        _observation(9175, SIZE_REPORT_9175),
+        _observation(9227, SIZE_REPORT_9227),
+        _observation(9255, SIZE_REPORT_9255),
+    )
+    reports = [fact for fact in facts if fact.kind is FactKind.SIZE_REPORT]
+    assert reports == [
+        _expected(
+            9175,
+            _TIME,
+            FactKind.SIZE_REPORT,
+            deal_id="link_l_11",
+            ticker="link",
+            side=Side.LONG,
+            size_sp=2,
+            evidence=("+1.5 СП (в сделке было 2СП)",),
+        ),
+        _expected(
+            9227,
+            _TIME,
+            FactKind.SIZE_REPORT,
+            deal_id="bnb_l_19",
+            ticker="bnb",
+            side=Side.LONG,
+            size_sp=2,
+            evidence=("Тоже еще из старых лонгов, на 2 СП",),
+        ),
+        _expected(
+            9255,
+            _TIME,
+            FactKind.SIZE_REPORT,
+            deal_id="sol_l_24",
+            ticker="sol",
+            side=Side.LONG,
+            size_sp=2,
+            evidence=("В сделке 2 СП",),
+        ),
+    ]
+    # The exit/stop facts of the same messages keep their 003 shapes.
+    assert [fact.kind for fact in facts if fact.message_id == 9175] == [
+        FactKind.EXIT_PARTIAL,
+        FactKind.SIZE_REPORT,
+    ]
+    assert [fact.kind for fact in facts if fact.message_id == 9227] == [
+        FactKind.EXIT_PARTIAL,
+        FactKind.STOP_SET,
+        FactKind.SIZE_REPORT,
+    ]
+    assert [fact.kind for fact in facts if fact.message_id == 9255] == [
+        FactKind.EXIT_PARTIAL,
+        FactKind.STOP_SET,
+        FactKind.SIZE_REPORT,
+    ]
+
+
+def test_deferred_levels_on_buyback_followup() -> None:
+    # 9166: «без стопа и тейка, выставлю позже» on a non-announcement —
+    # a TP_CHANGE + STOP_SET with deferred levels; the NOTE is the
+    # honesty carrier: NO LEVEL_ON_CHART (no level exists yet — it is
+    # not on the chart, not set). The deal resolves through the reply
+    # chain (icp_l_4); the exit line keeps its own fact.
+    facts = _parse(
+        _observation(9164, BULK_TAGLIST_9164_PARTIAL),
+        _observation(9165, BUYBACK_REVERSAL_9165, reply_to=9164),
+        _observation(9166, DEFERRED_LEVELS_9166, reply_to=9165),
+    )
+    assert [fact for fact in facts if fact.message_id == 9166] == [
+        _expected(
+            9166,
+            _TIME,
+            FactKind.EXIT_FINAL,
+            deal_id="icp_l_4",
+            deal_by_reply_only=True,
+            ticker="icp",
+            side=Side.LONG,
+            evidence=("Откупаю но тот же объем что оставался в сделках, "
+                      "имеется ввиду",),
+        ),
+        _expected(
+            9166,
+            _TIME,
+            FactKind.TP_CHANGE,
+            deal_id="icp_l_4",
+            deal_by_reply_only=True,
+            ticker="icp",
+            side=Side.LONG,
+            levels=(Level(None, True, "take", note="tp deferred"),),
+            uncertainty=(),
+            evidence=("Пока что без стопа и тейка, выставлю позже",),
+        ),
+        _expected(
+            9166,
+            _TIME,
+            FactKind.STOP_SET,
+            deal_id="icp_l_4",
+            deal_by_reply_only=True,
+            ticker="icp",
+            side=Side.LONG,
+            levels=(Level(None, True, "stop", note="stop deferred"),),
+            uncertainty=(),
+            evidence=("Пока что без стопа и тейка, выставлю позже",),
+        ),
+    ]
+
+
+def test_deferred_take_on_addon_message() -> None:
+    # 8779: «Без тейка» on a non-announcement revises the 003 «no extra
+    # fact» — a TP_CHANGE with the deferred take level (no
+    # LEVEL_ON_CHART); the size line keeps its SIZE_OVERRIDE shape.
+    facts = _parse(_observation(8779, ADDON_DEFERRED_TP_8779))
+    assert facts == [
+        _expected(
+            8779,
+            _TIME,
+            FactKind.SIZE_OVERRIDE,
+            deal_id="bnb_l_19",
+            ticker="bnb",
+            side=Side.LONG,
+            size_sp=2,
+            levels=(Level(None, True, "extra_buy", note="по голубым линиям"),),
+            uncertainty=(LEVEL_ON_CHART,),
+            evidence=("#bnb_l_19 - по голубым линиям добавлюсь еще на 2 СП",),
+        ),
+        _expected(
+            8779,
+            _TIME,
+            FactKind.TP_CHANGE,
+            deal_id="bnb_l_19",
+            ticker="bnb",
+            side=Side.LONG,
+            levels=(Level(None, True, "take", note="tp deferred"),),
+            uncertainty=(),
+            evidence=("Без тейка",),
+        ),
+    ]
+
+
+def test_strong_final_gotov_variant() -> None:
+    # 8843: «Готов ✔️» joins the strong-final family — its line rides
+    # the exit's evidence (the kind stays the buyback EXIT_PARTIAL); the
+    # standalone form parses as EXIT_FINAL (constructed — the corpus
+    # has no standalone «Готов» message).
+    facts = _parse(
+        _observation(8843, GOTOV_FINAL_8843),
+        _observation(9914, GOTOV_STANDALONE),
+    )
+    assert facts == [
+        _expected(
+            8843,
+            _TIME,
+            FactKind.EXIT_PARTIAL,
+            deal_id="zec_l_11",
+            ticker="zec",
+            side=Side.LONG,
+            evidence=("#zec_l_11 - откупился и быстро закрыл тейк", "Готов ✔️"),
+        ),
+        _expected(9914, _TIME, FactKind.EXIT_FINAL, evidence=("Готов ✔️",)),
+    ]
+
+
+def test_remainder_line_rides_exit_evidence() -> None:
+    # 9077: «на руках осталась 1/3 позы» — exit-adjacent info in the
+    # exit's evidence; no new field, no computed share (the stated
+    # «треть» stands).
+    facts = _parse(_observation(9077, REMAINDER_EVIDENCE_9077))
+    assert facts == [
+        _expected(
+            9077,
+            _TIME,
+            FactKind.EXIT_PARTIAL,
+            deal_id="dusk_l_7",
+            ticker="dusk",
+            side=Side.LONG,
+            share=1 / 3,
+            share_verbatim="треть",
+            evidence=("#dusk_l_7 - закрыл еще треть", "на руках осталась 1/3 позы"),
+        ),
+        _expected(
+            9077,
+            _TIME,
+            FactKind.STOP_SET,
+            deal_id="dusk_l_7",
+            ticker="dusk",
+            side=Side.LONG,
+            levels=(Level(None, True, "stop", note="fixed at averaged entry"),),
+            uncertainty=(LEVEL_ON_CHART,),
+            evidence=("Стоп в БУ",),
+        ),
+    ]
+
+
+def test_keep_list_exception_rides_entry_evidence() -> None:
+    # 9001: «* Кроме товарки» beside the pending-cancel rides the
+    # ENTRY_CHANGE's evidence — no new flag, the closed uncertainty set
+    # stays closed.
+    facts = _parse(_observation(9001, KEEP_EXCEPTION_9001))
+    assert facts == [
+        _expected(
+            9001,
+            _TIME,
+            FactKind.ENTRY_CHANGE,
+            deal_id=None,
+            levels=(Level(None, True, "entry"),),
+            uncertainty=(LEVEL_ON_CHART,),
+            evidence=(
+                "⚠️ ВСЕ оставшиеся отложки пока что снял",
+                "* Кроме товарки",
+            ),
+        )
+    ]
+
+
+def test_true_bulk_verb_line_with_tag_list() -> None:
+    # Regression (004): the true bulk shapes stay EXIT_BULK per own tag
+    # — the verb line with NO tag of its own (8789, the tag list on its
+    # own line) and the verb line with the tag list ON it (9092).
+    facts = _parse(
+        _observation(8789, BULK_CLOSE_8789),
+        _observation(9092, BULK_VERB_TAGLIST_9092),
+    )
+    assert [fact.kind for fact in facts] == [FactKind.EXIT_BULK] * 4
+    assert [(fact.message_id, fact.deal_id) for fact in facts] == [
+        (8789, "vvv_l_2"),
+        (8789, "trx_l_8"),
+        (9092, "algo_l_11"),
+        (9092, "near_l_6"),
     ]
