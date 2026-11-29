@@ -760,7 +760,13 @@ the skill: musafir payload messages MUST carry "role": "user".
   1→60 s on transport errors, never exit on transport errors;
   SIGINT/SIGTERM exit 0; config errors exit 2 with constructed
   messages), fake-transport test set incl. export-parity
-  end-to-end. Real smoke = owner-gated (item 3).
+  end-to-end. Real smoke = owner-gated (item 3). Detection stays
+  response-file-or-branch-push; dispatch curl alive 15 s+
+  post-dispatch (accepted). Watchdog: delivery still absent by
+  ~00:40 (2× the 45–60 min cap) on a later tick → mark STALLED,
+  re-dispatch decomposed. The 23:14 watchdog (task-012 stall by
+  ~23:37) is MOOT — 012 delivered as 42d425d and integrated this
+  tick.
 3. [OWNER ACTIONS for the task-013 real smoke, unchanged]
   ANALYST_TELEGRAM_BOT_TOKEN (env, never repo) for a bot as ADMIN on
   an owner-controlled TEST channel; procedure in spec 013 § Real
