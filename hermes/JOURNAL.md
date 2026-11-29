@@ -228,3 +228,39 @@ Run card (provenance, keep current):
   non-standard tail is dropped silently — count of covered message_ids
   and no-fact messages to verify against the oracle wording
   «сообщение не обработано»).
+
+### 2026-11-29 — 16:43 tick: 003 verified independently; O4 audit; 004 dispatched
+- Independent verification of the 003 integration (gates re-run on
+  HEAD 8170ac9 by this tick, not taken from the report): pyright
+  "0 errors, 0 warnings, 0 informations"; ruff "All checks passed!";
+  pytest "60 passed in 0.31s".
+- O4 coverage audit — the review note above, resolved with counts: all
+  574 text observations yield ≥1 fact (0 no-fact messages), 0 messages
+  carry no dictionary vocabulary at all, UNPROCESSED stays 1 (9165,
+  the O7 buyback). The feared whole-message under-report does not
+  exist in this corpus. The partial-coverage surface is real and
+  bounded: 69 non-announcement messages have action-zone lines with
+  vocabulary that produced no fact — 14 tag-only (multi-tag
+  single-action messages, documented first-tag attribution), ~41
+  correct drops (outcome prose «Сняли +N% роста» ×17, «в
+  мини-профит/убыток», status «тейки актуальны», hedge prose O5,
+  position listings 9173, market talk), and 7 genuine gaps that
+  became plan 004:
+  8803 (exit + «снял 2 лимитки» currently misread as EXIT_BULK ×3 —
+  the one engine-relevant misattribution), 8794 («Поменяю отложку»
+  future-tense entry dropped), 9175/9227/9255 (deal-size statements
+  «на 2 СП»/«В сделке 2 СП» dropped), 9166/8779 (deferred stop/TP on
+  non-announcements, O3 family), 8843 («Готов ✔️» strong-final
+  variant), 9077/9001 (remainder/exception lines outside evidence).
+- Reading point kept for the owner at acceptance: O4's literal
+  wording («не парсятся стандартным словарём … сообщение не
+  обработано») vs the profile's COMMENTARY for recognized non-action
+  talk — empty class at message level here, so it is a labeling
+  question, not a coverage hole.
+- Task 004 (profile hardening) speced as hermes/plans/
+  004-profile-hardening.md and dispatched to musafir: payload
+  musafir-task-004.json, response file musafir-task-004-response.json,
+  branch hermes/task-004-profile-hardening.
+- STATE queue refreshed to reality (003 integrated+verified, 004
+  example set answered, 005 contracts done, 006 hardening dispatched,
+  007+ = product Phase 3 temporal deal engine).

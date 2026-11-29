@@ -153,3 +153,43 @@ origin/hermes/build for commits this session did not make and for
 live musafir curls this session did not start. A mid-loop concurrent
 driver owns the cycle — yield, verify its delivery independently,
 report; do not race the manager chunk or the push.
+
+## Queue update (2026-11-29 16:43, by the 16:43 tick)
+
+1. [INTEGRATED + INDEPENDENTLY VERIFIED 16:43] **003 — profile
+   completions**: b495242 (musafir) + 8170ac9 (journal) on
+   hermes/build. This tick re-ran the gates on HEAD itself: pyright
+   "0 errors, 0 warnings, 0 informations", ruff "All checks
+   passed!", pytest "60 passed in 0.31s".
+2. [DONE 16:43] **O4 coverage audit** (manager, driver tick — the
+   003 review note resolved): 574/574 text messages yield ≥1 fact
+   (0 no-fact); 0 messages with no dictionary vocabulary;
+   UNPROCESSED stays 1 (9165). 69 non-announcement messages with
+   residual vocabulary lines: 14 tag-only (documented first-tag
+   attribution), ~41 correct drops (outcome prose, status, hedge
+   prose, position listings), 7 real gaps → hermes/plans/
+   004-profile-hardening.md. Reading point for the owner at
+   acceptance: O4 literal wording vs COMMENTARY labeling of
+   recognized non-action talk — class empty at message level in this
+   corpus; labeling question, not a coverage hole; no code change.
+3. [DISPATCHED 16:43] **006 — profile hardening** (musafir task 004;
+   plan hermes/plans/004-profile-hardening.md; payload
+   ~/.hermes/cache/scratch/musafir-task-004.json, response file
+   musafir-task-004-response.json; branch
+   hermes/task-004-profile-hardening): mixed-action multi-tag
+   attribution (8803 — EXIT_BULK×3 misread), future-tense entries
+   (8794), FactKind.SIZE_REPORT (9175/9227/9255), deferred levels on
+   non-announcements (9166/8779), «Готов» strong-final variant
+   (8843), remainder/keep-list evidence (9077/9001). Expected corpus
+   delta: ~716 facts, EXIT_BULK 34, SIZE_REPORT 3.
+4. [ANSWERED] **004 — example set**: ORACLE.md O1-O11 landed
+   (acceptance authority).
+5. [DONE] **005 — contract notes**: hermes/CONTRACTS.md.
+6. [QUEUED] **007+ — product Phase 3 (temporal deal engine)**: next
+   spec after the hardening lands — deal-state model (O7
+   latest-open resolution, O2 remainder shares), wire-honesty gaps
+   per CONTRACTS.md.
+
+Numbering note: musafir payload/plan files keep the task sequence
+001-004; queue numbers 004/005 were manager-only items (example set,
+contracts) — mapping recorded per entry above.
