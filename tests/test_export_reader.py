@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from analyst.adapters.cli.observations import main as cli_main
+from analyst.adapters.cli import main as cli_main
 from analyst.adapters.telegram.export_html import read_export
 from analyst.domain.channel.observation import SourceObservation
 
