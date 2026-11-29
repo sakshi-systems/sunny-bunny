@@ -169,21 +169,78 @@ Readings where the spec/oracle leave room (documented decisions):
   share is a fraction of the split take's OWN share. The engine must
   not read evidence, so the scope decision lives here, beside the
   token.
+
+009 — the chart-evidence seam (``parse_all(…, chart_reader=…)``):
+a reader present, a photo on the message and on-chart levels in the
+facts → the photo is read once, and the levels align PER ROLE against
+the candidates of the role's color (purple→entry, green→take,
+red→stop, cyan→extra_buy; CHANNEL-RULES). Decisions where the spec
+leaves room:
+
+- The alignment set is EVERY ``on_chart=True`` level of the message's
+  facts — deferred («tp deferred») and negated («no BU move») levels
+  included: the grounding's corpus counting (412 messages nominate
+  431 on-chart levels: entry 310 / stop 94 / take 25 / extra_buy 2)
+  matches exactly this set, and the per-message per-role 1:1 shape is
+  stated over it. Text-priced levels never participate — a stated
+  price is never refilled from the image (O8 makes the chart the
+  authority; overwriting a stated value is a 010 decision, not 009's
+  to take silently).
+- Counts that disagree with m > 0 (the spec names n == 1, m > 1 —
+  8779's two cyan lines against one extra_buy level) NEVER pick: the
+  price stays None and the ``chart_ambiguous_candidates`` flag lists
+  the candidate prices verbatim after ": ". The same no-pick default
+  governs the shapes the spec's enumeration does not name (n > 1
+  against m ≠ n).
+- The alignment outcome notes ride the fact's ``uncertainty`` flags
+  (the honesty-note home of this profile — the same place
+  ``level_on_chart``/``chart_authoritative`` live), the two listing
+  forms carrying their payload after ": ". A level's own ``note``
+  (СТ/СЛ tokens, zone verbatims, deferred markers, ordinals) is never
+  clobbered: it is load-bearing for ``stop_kind`` and the deferred
+  semantics.
+- A fully-settled fact drops ``level_on_chart`` (no price lives
+  unread on the image any more) and gains ``chart_price``; a
+  partially-settled fact keeps both — each flag tells its own level's
+  truth. ``chart_authoritative`` is never touched by the enrichment:
+  a filled price is image evidence, not text evidence.
+- The message's (single) photo is ``photo_paths[0]`` — the corpus
+  pairs photos 1:1 (470 observations, exactly one photo each); the
+  path travels to the reader exactly as the observation carries it
+  (relative to the export root), resolution is the provider's own
+  concern. The reading memo is per ``parse_all`` call; a reading's
+  image-level ``notes`` ride the port for the provider's doubt and no
+  009 rule consumes them (a task-010 wiring decision).
+- With ``chart_reader=None`` the default path is byte-identical: the
+  enrichment never runs, images are never touched.
 """
 
 from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
+from pathlib import Path
+from typing import Final
 
+from analyst.domain.channel.chart import (
+    ChartColor,
+    ChartLine,
+    ChartReader,
+    ChartReading,
+)
 from analyst.domain.channel.facts import (
     AMBIGUOUS_TICKER,
     BULK_TARGET_UNCLEAR,
+    CHART_ALIGNMENT_BY_PRICE_ORDER,
+    CHART_AMBIGUOUS_CANDIDATES,
     CHART_AUTHORITATIVE,
+    CHART_PRICE,
+    CHART_PRICE_UNREADABLE,
     LEVEL_ON_CHART,
     MODE_UNCLEAR,
+    NO_CHART_CANDIDATE,
     TIME_INTERPOLATED,
     FactKind,
     InterpretedFact,
@@ -666,6 +723,32 @@ def _line_categories(line: str) -> tuple[str, ...]:
     return tuple(categories)
 
 
+# 009: the channel's color nomination (CHANNEL-RULES) — a role's
+# candidates are the lines of its color. The FACT's role wins over
+# color when they disagree: color nominates candidates, the message
+# settles meaning (a cyan line never fills a take level).
+_ROLE_COLOR: Final[dict[str, ChartColor]] = {
+    "entry": ChartColor.PURPLE,
+    "take": ChartColor.GREEN,
+    "stop": ChartColor.RED,
+    "extra_buy": ChartColor.CYAN,
+}
+
+
+def _candidate_price_text(line: ChartLine) -> str:
+    """A candidate's price in its verbatim form, for listing notes."""
+    if line.price_text is not None:
+        return line.price_text
+    if line.price is not None:
+        return repr(line.price)
+    return "unreadable"
+
+
+def _price_sort_key(price: float | None) -> tuple[bool, float]:
+    """Ascending-price sort key; an unreadable (None) price sorts last."""
+    return (price is None, price if price is not None else 0.0)
+
+
 @dataclass(frozen=True)
 class _Message:
     """Per-message parse context shared by the classifier branches."""
@@ -681,10 +764,12 @@ class _Message:
 
 
 class TradersTeamTextProfile:
-    """Channel text profile for «Traders team by Mozart» (002 + 003 + 004)."""
+    """Channel text profile for «Traders team by Mozart» (002→006, 009 seam)."""
 
     def parse_all(
-        self, observations: Iterable[SourceObservation]
+        self,
+        observations: Iterable[SourceObservation],
+        chart_reader: ChartReader | None = None,
     ) -> Iterator[InterpretedFact]:
         observation_list = list(observations)
         tags: dict[int, tuple[str, ...]] = {}
@@ -705,12 +790,141 @@ class TradersTeamTextProfile:
         deal_map = {
             _deal_ticker(deal) for deals in tags.values() for deal in deals
         }
+        # 009: the photo-reading memo lives per parse_all call — the
+        # same image path is read at most once; nothing persists
+        # between calls (no stored readings).
+        readings: dict[str, ChartReading] = {}
         for observation in observation_list:
             if not observation.text:
                 continue
-            yield from self._parse_message(
-                observation, tags, by_id, first_seen, interpolated, deal_map
+            facts = tuple(
+                self._parse_message(
+                    observation, tags, by_id, first_seen, interpolated, deal_map
+                )
             )
+            if chart_reader is None:
+                # The default path: facts byte-identical, images never
+                # touched (the regression contract).
+                yield from facts
+                continue
+            yield from self._align_chart_evidence(
+                observation, facts, chart_reader, readings
+            )
+
+    def _align_chart_evidence(
+        self,
+        observation: SourceObservation,
+        facts: tuple[InterpretedFact, ...],
+        reader: ChartReader,
+        readings: dict[str, ChartReading],
+    ) -> tuple[InterpretedFact, ...]:
+        """009 Part B: fill on-chart level prices from image evidence.
+
+        Runs only when the message has a photo AND its facts nominate
+        on-chart levels (any level with ``on_chart=True`` — the corpus
+        counting the grounding uses). The message's (single) photo is
+        read once, then the levels align PER ROLE against the
+        candidates of the role's color; a role nobody nominated never
+        reads, a color nobody nominated never fills.
+        """
+        if not observation.photo_paths:
+            return facts
+        spots: dict[str, list[tuple[int, int]]] = {}
+        for fact_index, fact in enumerate(facts):
+            for level_index, level in enumerate(fact.levels):
+                if level.on_chart and level.price is None:
+                    spots.setdefault(level.role, []).append(
+                        (fact_index, level_index)
+                    )
+        if not spots:
+            # No on-chart level: the reader is never called.
+            return facts
+        photo = observation.photo_paths[0]
+        reading = readings.get(photo)
+        if reading is None:
+            reading = reader.read_chart(Path(photo))
+            readings[photo] = reading
+        levels: list[list[Level]] = [list(fact.levels) for fact in facts]
+        notes: list[list[str]] = [[] for _ in facts]
+        filled: set[tuple[int, int]] = set()
+        for role, role_spots in spots.items():
+            candidates = [
+                line
+                for line in reading.lines
+                if line.color is _ROLE_COLOR[role]
+            ]
+            if not candidates:
+                for fact_index, _ in role_spots:
+                    notes[fact_index].append(NO_CHART_CANDIDATE)
+                continue
+            if len(role_spots) != len(candidates):
+                # Counts disagree (the n == 1, m > 1 corpus case is
+                # 8779: two cyan lines vs one extra_buy level) — NEVER
+                # pick; the note lists the candidates verbatim.
+                listing = ", ".join(
+                    _candidate_price_text(line) for line in candidates
+                )
+                flag = f"{CHART_AMBIGUOUS_CANDIDATES}: {listing}"
+                for fact_index, _ in role_spots:
+                    notes[fact_index].append(flag)
+                continue
+            if len(role_spots) > 1:
+                # n == m > 1: pair both sides by ascending price —
+                # the ordering assumption, stated as a note.
+                for fact_index, _ in role_spots:
+                    notes[fact_index].append(CHART_ALIGNMENT_BY_PRICE_ORDER)
+                role_spots = sorted(
+                    role_spots, key=lambda spot: _price_sort_key(
+                        levels[spot[0]][spot[1]].price
+                    )
+                )
+            candidates = sorted(
+                candidates, key=lambda line: _price_sort_key(line.price)
+            )
+            for (fact_index, level_index), line in zip(
+                role_spots, candidates, strict=True
+            ):
+                if line.price is None:
+                    # The matched candidate's price text was unreadable
+                    # — the provider's per-line doubt rides the note.
+                    unreadable = (
+                        f"{CHART_PRICE_UNREADABLE}: {line.note}"
+                        if line.note is not None
+                        else CHART_PRICE_UNREADABLE
+                    )
+                    notes[fact_index].append(unreadable)
+                    continue
+                levels[fact_index][level_index] = replace(
+                    levels[fact_index][level_index], price=line.price
+                )
+                filled.add((fact_index, level_index))
+        enriched: list[InterpretedFact] = []
+        for fact_index, fact in enumerate(facts):
+            if not notes[fact_index] and not any(
+                spot[0] == fact_index for spot in filled
+            ):
+                enriched.append(fact)
+                continue
+            new_levels = tuple(levels[fact_index])
+            flags = list(fact.uncertainty)
+            if all(level.price is not None for level in new_levels) and (
+                LEVEL_ON_CHART in flags
+            ):
+                # Every level settled: level_on_chart would lie — the
+                # price no longer "lives on the image" unread; the
+                # filled ones carry chart_price instead. An unsettled
+                # level keeps the flag (it stays only for unsettled
+                # chart levels).
+                flags.remove(LEVEL_ON_CHART)
+            appended = [CHART_PRICE] if any(
+                spot[0] == fact_index for spot in filled
+            ) else []
+            appended.extend(dict.fromkeys(notes[fact_index]))
+            flags.extend(dict.fromkeys(appended))
+            enriched.append(
+                replace(fact, levels=new_levels, uncertainty=tuple(flags))
+            )
+        return tuple(enriched)
 
     def _interpolated_times(
         self, observations: list[SourceObservation]

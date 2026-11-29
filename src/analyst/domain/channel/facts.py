@@ -62,6 +62,20 @@ class FactKind(StrEnum):
 #   open deal per ticker is engine work).
 # - mode_unclear: an announcement whose mode line matches none of
 #   «С текущих» / «Отложка» / «Хэдж-шорт».
+# - chart_price (009): a level's price was FILLED from chart-image
+#   evidence — image, not text; the level keeps ``on_chart=True`` (it
+#   IS chart-nominated), the price rides the level's own field.
+# - chart_alignment_by_price_order (009): n == m > 1 levels of a role
+#   were paired to the chart candidates by ascending price on both
+#   sides — the ordering assumption, made explicit (no corpus case).
+# - chart_ambiguous_candidates (009): the role's levels could not be
+#   matched one-to-one to the candidates — the payload after ": "
+#   lists the candidate prices verbatim; NEVER a pick.
+# - no_chart_candidate (009): a nominated role found no candidate line
+#   of its color on the message's image.
+# - chart_price_unreadable (009): the matched candidate's price text
+#   was unreadable — the payload after ": " is the provider's per-line
+#   note verbatim (the flag rides bare when the provider stated none).
 LEVEL_ON_CHART: Final = "level_on_chart"
 CHART_AUTHORITATIVE: Final = "chart_authoritative"
 TIME_INTERPOLATED: Final = "time_interpolated"
@@ -69,6 +83,11 @@ AMBIGUOUS_TICKER: Final = "ambiguous_ticker"
 NEGATION_SCOPE_UNCLEAR: Final = "negation_scope_unclear"
 BULK_TARGET_UNCLEAR: Final = "bulk_target_unclear"
 MODE_UNCLEAR: Final = "mode_unclear"
+CHART_PRICE: Final = "chart_price"
+CHART_ALIGNMENT_BY_PRICE_ORDER: Final = "chart_alignment_by_price_order"
+CHART_AMBIGUOUS_CANDIDATES: Final = "chart_ambiguous_candidates"
+NO_CHART_CANDIDATE: Final = "no_chart_candidate"
+CHART_PRICE_UNREADABLE: Final = "chart_price_unreadable"
 
 
 @dataclass(frozen=True)

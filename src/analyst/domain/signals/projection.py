@@ -67,7 +67,14 @@ Decisions where the spec leaves room (recorded, never guessed):
   ``stop deferred`` → ``None`` (no level exists yet).
 - ``level_on_chart`` notes ride every event whose order level price
   is None because it lives on the chart image (entries, resends,
-  take levels, stop statements alike — one honesty carrier).
+  take levels, stop statements alike — one honesty carrier). 009:
+  a chart-SETTLED level (price filled from image evidence,
+  ``on_chart`` kept True) carries ``chart_price`` instead — settled
+  and unsettled levels of one event each tell their own truth; the
+  settled price rides the event's own price slots (``signal_price``,
+  ``stop_price``) and the local levels' price. Prices add data; they
+  never re-classify an event, and the ``chart_price`` note stays
+  local (data provenance, not contract readiness).
 - SIZE_REPORT events (informational deal-size statements the ledger
   already consumed as denominators) carry the ``size_kind_report``
   note; SIZE_OVERRIDE stays the directive form, unmarked.
@@ -81,6 +88,7 @@ from datetime import datetime
 from typing import Final
 
 from analyst.domain.channel.facts import (
+    CHART_PRICE,
     LEVEL_ON_CHART,
     MODE_UNCLEAR,
     FactKind,
@@ -287,12 +295,12 @@ def _entry_event(fact: InterpretedFact) -> SignalEvent:
         notes.append(MODE_UNCLEAR)
     entry_level = _level(fact, "entry")
     stop_level = _level(fact, "stop")
-    signal_price, on_chart = _level_price(entry_level)
-    stop_price, stop_on_chart = _level_price(stop_level)
-    if on_chart:
-        notes.append(LEVEL_ON_CHART)
-    if stop_on_chart:
-        notes.append(LEVEL_ON_CHART)
+    signal_price, signal_note = _level_state(entry_level)
+    stop_price, stop_note = _level_state(stop_level)
+    if signal_note is not None:
+        notes.append(signal_note)
+    if stop_note is not None:
+        notes.append(stop_note)
     return SignalEvent(
         message_id=fact.message_id,
         created_at=_unix_seconds(fact.time),
@@ -315,9 +323,9 @@ def _resend_event(fact: InterpretedFact) -> SignalEvent:
     """ENTRY_CHANGE → entry_resend (stateless correlation, §3)."""
     notes: list[str] = [NOTE_CANCEL_PLUS_PLACE]
     entry_level = _level(fact, "entry")
-    signal_price, on_chart = _level_price(entry_level)
-    if on_chart:
-        notes.append(LEVEL_ON_CHART)
+    signal_price, signal_note = _level_state(entry_level)
+    if signal_note is not None:
+        notes.append(signal_note)
     if fact.deal_id is None:
         notes.append(NOTE_NO_SOURCE_BINDING)
     return SignalEvent(
@@ -421,6 +429,12 @@ def _take_level_event(fact: InterpretedFact) -> SignalEvent:
         level.price is None and level.on_chart for level in fact.levels
     ):
         notes.append(LEVEL_ON_CHART)
+    if any(
+        level.price is not None and level.on_chart for level in fact.levels
+    ):
+        # 009: a chart-settled level carries chart_price — settled and
+        # unsettled levels of one event each tell their own truth.
+        notes.append(CHART_PRICE)
     if fact.deal_id is None:
         notes.append(NOTE_NO_SOURCE_BINDING)
     return SignalEvent(
@@ -440,9 +454,9 @@ def _stop_statement_event(fact: InterpretedFact) -> SignalEvent:
     """STOP_SET / BREAKEVEN_MOVE → stop_statement (uncarryable)."""
     notes: list[str] = []
     stop_level = _level(fact, "stop")
-    stop_price, on_chart = _level_price(stop_level)
-    if on_chart:
-        notes.append(LEVEL_ON_CHART)
+    stop_price, stop_note = _level_state(stop_level)
+    if stop_note is not None:
+        notes.append(stop_note)
     if fact.deal_id is None:
         notes.append(NOTE_NO_SOURCE_BINDING)
     return SignalEvent(
@@ -541,13 +555,21 @@ def _level(fact: InterpretedFact, role: str) -> Level | None:
     return None
 
 
-def _level_price(level: Level | None) -> tuple[float | None, bool]:
-    """(price, on-chart) of a level; (None, False) when absent."""
+def _level_state(level: Level | None) -> tuple[float | None, str | None]:
+    """(price, provenance note) of a level — 009 Part C.
+
+    An unsettled chart level (price None, on the image) keeps the
+    ``level_on_chart`` note; a chart-settled level (price filled from
+    image evidence, ``on_chart`` still True) carries ``chart_price``
+    instead; a text-priced level carries neither (its provenance is
+    the fact's ``chart_authoritative`` flag — a local note, not an
+    event note). ``(None, None)`` when the level is absent.
+    """
     if level is None:
-        return None, False
+        return None, None
     if level.price is not None:
-        return level.price, False
-    return None, level.on_chart
+        return level.price, CHART_PRICE if level.on_chart else None
+    return None, LEVEL_ON_CHART if level.on_chart else None
 
 
 def _stop_kind(fact: InterpretedFact) -> str | None:
