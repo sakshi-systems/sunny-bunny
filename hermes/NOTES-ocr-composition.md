@@ -24,9 +24,13 @@ task011-diff-detail.json.
 ## Results
 
 - changed serialized lines: **294 of 576** — every one has ≥1 filled
-  chart level; 212 price-slot-only, 78 price + retired gap notes
-  (signal_price_none / level-on-chart-family wire notes drop where
-  the price fills), 0 note-only changes.
+  chart level. Honest sub-split (corrected at 011 integration; the
+  original "212 price-only / 78 price+notes" buckets did not sum to
+  294 even internally): 78 lines retire wire gap notes
+  (signal_price_none / level-on-chart-family, always together with
+  the fill), 215 lines change only local content (the `chart_price`
+  provenance note + level prices), 1 line is a pure price-slot
+  change.
 - event keys changed: signal_price 290, local 296, wire_notes 78.
 - events invariant: 689 events, kind tallies identical baseline vs
   probe (evidence-only change held).
@@ -52,6 +56,48 @@ task011-diff-detail.json.
   00f1830a1c5c7f9f0ce16dbecfc752181eadf7fdccb00673645ffea9908481b3,
   saved scratch task011-probe-output.jsonl. The FINAL --charts
   contract (with B2 doubt notes) is pinned at 011 integration.
+
+## 011 integration record (22:37 driver tick, manager)
+
+- Delivered: `hermes/task-011-ocr-composition` @ bcbb319 (branch push
+  22:34, the 004–010 curl-death pattern — no response file);
+  cherry-picked linear (author Musafir preserved) → **1531f6a** on
+  hermes/build. Gates (worktree /tmp/wt011): pyright "0 errors, 0
+  warnings, 0 informations", ruff "All checks passed!", pytest
+  **"253 passed in 15.60s"** (14 new tests).
+- Independent verification (scratch check_task011.py, 22/22 ALL PASS;
+  first run 18/22 — all four fails adjudicated as check/spec
+  artifacts, delivery correct, script corrected):
+  - default path 576 lines, sha256 `10bc3932…` byte-identical ✓;
+  - `--charts` 576 lines, **sha256
+    aaf9399a0b71ca8e18939dd91cc773611128cb3546812c2c56f10deae0a7d85b**
+    — THE pinned final contract (B1+B2 through the real CLI);
+  - B1 reproduced exactly vs this probe file: 294 changed lines
+    (78/215/1 split above), event-key deltas 290/296/78, every
+    changed line has ≥1 filled level;
+  - B2 delta final-vs-probe: 62 lines, ONLY local.notes change, 74
+    gained notes, all closed-set doubt flags verbatim;
+  - invariance: 689 events, kind and no-signal tallies identical,
+    one-of everywhere, bulk closures 8712→2 / 9277→82;
+  - spot checks: 8700 deferred_entry signal_price "0.006244" with
+    signal_price_none retired; 8779 `chart_ambiguous_candidates:
+    706.70, 510.80` verbatim on the extra_buy event, price stays
+    None; takes 8756/8757/8795/8931 all filled per the table.
+- Recording corrections (manager's own grounding notes, not delivery
+  defects): (a) the 212/78 sub-buckets above; (b) "stop 9227 715.1"
+  is a FACT-level fill only — 9227's exit event carries no levels
+  (007 projection design for that exit class), so 715.1 appears
+  nowhere in the serialized output; fact-level fill inherited-verified
+  via the manager's run log + code identity (profiles/, channel/,
+  chart_ocr, export_html byte-identical 4be22f7→1531f6a, reader
+  deterministic). Reading point for the owner at acceptance.
+- Fact-flag counts 87/20/4 hold at fact level (code-identity
+  inheritance); at EVENT level the per-event dedup collapses
+  no_chart_candidate to 50 event-notes (a fact with several unfilled
+  levels carries the flag several times; the event notes it once) —
+  spec 011 B2 wording "deduped", delivered as specified.
+- Product roadmap Phase 5 (chart evidence) is COMPLETE; the composed
+  local path now reads text + charts end-to-end through the CLI.
 
 ## Integration finding (measured, must be wired in 011)
 

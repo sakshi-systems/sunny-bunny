@@ -1,8 +1,10 @@
 # Task 012 — Live Telegram receipt, Part A: Bot API transport + observation mapping (product Phase 7)
 
-STATUS: **DRAFT** (written by the 22:11 tick while task 011 is in
-flight; finalize on the landed 011 HEAD — pin the base sha, re-verify
-the two output sha pins below against the 011 integration record).
+STATUS: **FINAL** (22:37 driver tick, on the landed 011 HEAD — see
+below). Base for musafir's branch: the hermes/build HEAD pushed by
+this tick (011 integrated + verified as 1531f6a; verify with `git
+ls-remote origin refs/heads/hermes/build` and cut from the same
+commit in your own clone).
 
 Product roadmap Phase 7: live Telegram receipt as ANOTHER INPUT
 ADAPTER to the same observation/profile/engine/result path
@@ -132,9 +134,14 @@ written after this lands.
 ## Hard contracts / non-goals
 
 - Default path untouched: `analyst events <export_dir>` output
-  sha256 stays byte-identical to the pin recorded in the 011
-  integration record (default `10bc3932…`; if 011's landing changed
-  the record, the 011 pin is authoritative). Re-pin at finalize.
+  sha256 stays byte-identical to the pins verified at 011
+  integration (NOTES-ocr-composition.md): default (no reader)
+  `10bc39327b0ede429d0c9eae420c42aa932e2e2e58298f1936235313ac88b78a`
+  AND `--charts`
+  `aaf9399a0b71ca8e18939dd91cc773611128cb3546812c2c56f10deae0a7d85b`
+  (re-run both on your branch before pushing — the `--charts` run is
+  ~9 min; if either differs, the normalize_text extraction changed
+  behavior: fix before pushing).
 - NO loop, NO CLI command, NO persistence, NO buffer — Part B.
 - NO webhook mode, NO MTProto, NO retry/backoff, NO delete
   synthesis, NO new dependencies (stdlib urllib).

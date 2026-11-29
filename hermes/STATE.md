@@ -642,3 +642,47 @@ the skill: musafir payload messages MUST carry "role": "user".
    O1-O13a + reading points (unchanged).
 5. [QUEUED] task 013 spec after 012 lands; product Phases 8-9
    (acceptance, transfer prep).
+
+## Queue update (2026-11-29 22:37, by the 22:37 tick)
+
+1. [INTEGRATED + INDEPENDENTLY VERIFIED 22:37] **task 011 — OCR
+   composition (spec 010 Part B)**: delivery via the branch push
+   hermes/task-011-ocr-composition @ bcbb319 (22:34:54; no response
+   file — the 004–010 curl-death pattern; the dispatch curl from
+   21:47 died client-side). Cherry-picked linear (author Musafir
+   preserved) → **1531f6a** on hermes/build. Gates (/tmp/wt011):
+   pyright "0 errors, 0 warnings, 0 informations", ruff "All
+   checks passed!", pytest "253 passed in 15.60s". Independent
+   verification (scratch check_task011.py, 22/22 ALL PASS after
+   adjudicating 4 check/spec artifacts — details in JOURNAL 22:37
+   and NOTES-ocr-composition.md 011 integration record): default
+   path sha 10bc3932… byte-identical; --charts final sha PINNED
+   aaf9399a0b71ca8e18939dd91cc773611128cb3546812c2c56f10deae0a7d85b;
+   B1 294-line delta reproduced exactly (event-key deltas
+   290/296/78); B2 62 note-only lines, 74 closed-set flags verbatim;
+   689 events invariant, one-of everywhere; spot checks all pass.
+   New owner reading points at acceptance: 9227 stop fill 715.1 is
+   fact-level only (serialized invisible by 007 projection design);
+   event-level doubt-flag dedup (50/20/4) vs fact-level 87/20/4.
+   **Product roadmap Phase 5 (chart evidence) COMPLETE.**
+2. [DISPATCHED 22:37] **task 012 — live Telegram receipt Part A
+   (product Phase 7)**: spec FINAL hermes/plans/012-live-receipt.md
+   (base = this tick's pushed HEAD; both output sha pins inline).
+   Payload ~/.hermes/cache/scratch/musafir-task-012.json (validated
+   model/role/content), response file musafir-task-012-response.json,
+   branch hermes/task-012-live-receipt (musafir's own clone, base =
+   this tick's pushed HEAD). Scope: Bot API transport port (stdlib
+   urllib only), channel_post → SourceObservation field-by-field
+   mapping, shared normalize_text extraction (both sha pins must
+   hold), settings telegram_bot_token, fake-transport tests incl.
+   export parity. NO loop/CLI/persistence (task 013, Part B).
+3. [OWNER ACTIONS for the task-013 live smoke, flag at next owner
+   touchpoint] ANALYST_TELEGRAM_BOT_TOKEN (env, never repo) for a
+   bot added as ADMIN to an owner-controlled TEST channel.
+4. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md
+   O1-O13a + reading points (8936 2.4 unclamped, 9274, 8794, 9090,
+   entry_resend execution_type rendering, 8779 ambiguity, 9227
+   fact-level-only stop fill, event-level flag dedup).
+5. [QUEUED] task 013 spec after 012 lands (loop + delta emission +
+   `analyst live` CLI + real smoke); product Phases 8-9 (acceptance,
+   transfer prep).

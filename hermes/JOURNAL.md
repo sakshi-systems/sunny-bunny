@@ -889,3 +889,48 @@ Run card (provenance, keep current):
   test channel) flagged in STATE.
 - This tick's commits on hermes/build: spec 012 draft + STATE +
   this journal entry (docs only; gates re-run before the commit).
+
+## 22:37 driver tick — task 011 integrated + verified (1531f6a); spec 012 finalized; task 012 dispatched
+
+- Concurrency check first (the overlap rule): origin/hermes/build
+  unchanged at 382393d (no commits this session did not make), no
+  live dispatch curl, no new response files (task-011's response
+  file was the curl-death artifact, deleted by the 22:11 tick) — no
+  concurrent driver; this tick owns the cycle.
+- Task 011 DELIVERED via the branch push
+  hermes/task-011-ocr-composition @ bcbb319 (pushed 22:34:54; the
+  004–010 curl-death pattern — the 21:47 dispatch curl died
+  client-side, no response file ever arrived). Cherry-picked linear
+  (author Musafir preserved) → **1531f6a** on hermes/build.
+- Gates (worktree /tmp/wt011, fresh uv sync): pyright "0 errors, 0
+  warnings, 0 informations", ruff "All checks passed!", pytest
+  **"253 passed in 15.60s"** (14 new tests; test_ocr_composition.py).
+- Independent verification (scratch check_task011.py, 22/22 ALL
+  PASS; the first run scored 18/22 — all four fails were my check's
+  or the spec's recording artifacts, the delivery is correct):
+  default path 576 lines, sha256 10bc3932… byte-identical; full
+  `--charts` CLI run over the corpus (~9 min, single pass): 576
+  lines, **final sha256 pinned
+  aaf9399a0b71ca8e18939dd91cc773611128cb3546812c2c56f10deae0a7d85b**
+  (recorded in NOTES-ocr-composition.md). B1 reproduced EXACTLY vs
+  the manager's probe file: 294 changed lines, event-key deltas
+  290/296/78, every changed line has ≥1 filled level; B2 delta
+  final-vs-probe: 62 lines, ONLY local.notes, 74 gained notes, all
+  closed-set doubt flags verbatim; invariance: 689 events, kind and
+  no-signal tallies identical, one-of everywhere, bulk closures
+  8712→2 / 9277→82; spot checks 8700 (deferred_entry "0.006244",
+  signal_price_none retired), 8779 (two cyan candidates verbatim,
+  extra_buy price stays None), takes 8756/8757/8795/8931.
+- Adjudication notes recorded in NOTES-ocr-composition.md: the
+  grounding notes' 212/78 sub-buckets corrected to the honest
+  78/215/1 split; "stop 9227 715.1" is a fact-level fill invisible
+  in the serialized output (007 projection design — that exit class
+  carries no levels); fact-flag counts 87/20/4 hold at fact level
+  (code identity: profiles/, channel/, chart_ocr, export_html
+  byte-identical 4be22f7→1531f6a), event-level dedup yields
+  50/20/4. Two reading points added for the owner at acceptance.
+- Product roadmap Phase 5 (chart evidence) COMPLETE — the composed
+  local path reads text + charts end-to-end through the CLI.
+- Manager chunk: spec 012 finalized (hermes/plans/012-live-receipt.md
+  → FINAL, base sha pinned) and task 012 (live Telegram receipt
+  Part A) dispatched to musafir — see STATE.
