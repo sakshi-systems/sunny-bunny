@@ -552,7 +552,7 @@ the skill: musafir payload messages MUST carry "role": "user".
    correction: 8779 carries MORE than the two cyan lines; candidates
    only, color-role alignment handles them. Spike venvs
    workspace-local; repo untouched.
-3. [DISPATCHED 21:0x] **task 010 — real OCR provider (Part A)**: spec
+3. [DISPATCHED 21:07] **task 010 — real OCR provider (Part A)**: spec
    FINAL hermes/plans/010-ocr-provider.md. Payload
    ~/.hermes/cache/scratch/musafir-task-010.json (validated), response
    file musafir-task-010-response.json, branch
