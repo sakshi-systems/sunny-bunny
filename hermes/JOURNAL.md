@@ -813,3 +813,28 @@ Run card (provenance, keep current):
   wiring; the profile stays path-agnostic). Corpus-wide run with
   resolved paths launched by this tick — numbers land in the 011
   spec (hermes/plans/011-ocr-composition.md) when it completes.
+
+## 21:27 driver tick, chunk 2 — corpus run done; spec 011 final
+
+- Corpus-wide run with the REAL reader and resolved photo paths
+  (scratch task011_corpus_run_real.py, ~8 min, 384 photos OCR'd):
+  294 of 576 serialized lines change — every one has ≥1 filled chart
+  level (212 price-slot-only, 78 price + retired gap notes, 0
+  note-only); event keys: signal_price 290, local 296, wire_notes 78.
+  Invariants held: 689 events with identical kind tallies, ledger
+  190/174 closed/16 open identical. Fact flags: level_on_chart
+  425 → 130, chart_price 297 fills (8700 entry 0.006244; 8756/8757
+  take pairs; 9227 stop 715.1), no_chart_candidate 87,
+  chart_ambiguous_candidates 20, chart_alignment_by_price_order 4.
+  Readings: 1278 candidate lines (purple 375 / green 637 / red 252 /
+  cyan 14), 20 price=None, 0 image notes, 0 empty charts.
+- Provenance + grounding versioned: hermes/NOTES-ocr-composition.md
+  (method, all numbers, both contracts: default path sha
+  10bc3932… re-verified, probe B1 sha 00f1830a… saved to scratch).
+- Design decision (the 009-carried visibility question): B2 appends
+  the fact's chart-doubt flags verbatim to event local.notes — local
+  extension only, wire shape and default path untouched; 8779's two
+  cyan candidates become visible in its line.
+- Spec FINAL: hermes/plans/011-ocr-composition.md (B1 path resolution
+  + --charts CLI wiring; B2 doubt notes; B3 tests; hard non-goals;
+  integrator checks). Dispatch to musafir follows this commit.

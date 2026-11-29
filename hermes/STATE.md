@@ -584,21 +584,16 @@ the skill: musafir payload messages MUST carry "role": "user".
    pinned 10bc3932… byte-identical (576 lines); 8700/8779 read exactly
    the spike tables, decoys dropped, band-merge ghost handled,
    determinism, blank image → empty reading. Details in JOURNAL 21:27.
-2. [IN PROGRESS 21:27, manager] **task 011 spec — OCR composition
-   (spec 010 Part B)**: corpus-wide run with the real reader LAUNCHED
-   by this tick (background, log
-   ~/.hermes/cache/scratch/task011-corpus-run.log). **Guard for a
-   waking tick: do NOT restart or duplicate this run — check the log
-   file's mtime and the `python … task011_corpus_run_real.py`
-   process first; if a run is live, yield (this cycle is owned).**
-   Grounding
-   finding (measured this tick): photo_paths are export-relative
-   hrefs; parse_all passes them unresolved — through the CLI every
-   read fails silently (empty reading, "unreadable image:
-   FileNotFoundError", 384 photo messages, output byte-identical).
-   Part B must resolve hrefs against the export dir at the CLI
-   boundary. Spec hermes/plans/011-ocr-composition.md lands when the
-   run completes; then dispatch to musafir (musafir is FREE).
+2. [SPEC FINAL 21:27, manager; DISPATCH FOLLOWS] **task 011 — OCR
+   composition (spec 010 Part B)**: corpus run DONE (294-line fill
+   delta, invariants held — hermes/NOTES-ocr-composition.md is the
+   measured grounding + provenance; probe B1 sha
+   00f1830a1c5c7f9f0ce16dbecfc752181eadf7fdccb00673645ffea9908481b3).
+   Spec hermes/plans/011-ocr-composition.md: B1 path resolution
+   (export-relative hrefs resolve at the CLI boundary — the measured
+   silent-failure finding) + `--charts` CLI wiring; B2 chart-doubt
+   flags → event local.notes (verbatim, no wire-shape change); B3
+   tests. Dispatch record appended after the push.
 3. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md
    O1-O13a + reading points (8936 2.4 unclamped, 9274, 8794, 9090,
    entry_resend execution_type rendering, 8779 ambiguity).
