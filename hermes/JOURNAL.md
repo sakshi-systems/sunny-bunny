@@ -34,3 +34,20 @@ Run card (provenance, keep current):
   760df95, core 1aa1e99) — contract reading queued.
 - No engine code written yet: waiting for the Phase-1 example markup loop
   with the owner before any implementation.
+
+### 2026-11-29 — access model change (owner's word)
+- Musafir granted full repo access from the same host: all four keypairs
+  (testlab + tradeoxy analyst/broker/core) staged in /tmp/musafir-key-transfer
+  (ACL read for hermes-musafir; manager has no sudo — sandboxed); musafir
+  installs them into its own ~/.ssh with the same ssh aliases.
+- Filesystem: hermes-musafir gets x on /home/hermes4 (traverse only),
+  rwx + default ACL on ~/projects/testlab (works directly in the shared
+  clone even without keys), rX on tradeoxy clones (read-only contracts).
+  ~/.hermes of this agent stays 700.
+- Musafir's workflow rules (sent to its session, queued behind task 001):
+  task branches `hermes/task-NNN-<slug>` cut from hermes/build, pushed by
+  musafir itself; never commits to hermes/build or master; repo-local
+  identity "Musafir (hermes-musafir) <hermes4@users.noreply.github.com>".
+  Manager (this agent) integrates, runs gates, pushes hermes/build.
+- /tmp/musafir-key-transfer to be removed after musafir confirms ls-remote
+  on all four remotes.
