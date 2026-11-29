@@ -619,3 +619,11 @@ Run card (provenance, keep current):
   pyright "0 errors, 0 warnings, 0 informations"; ruff "All checks
   passed!"; pytest "162 passed in 1.19s".
 - Commit: this entry + STATE pushed on hermes/build.
+- Dispatch correction (same tick, 20:00): the FIRST task-008 curl
+  died instantly with API error "No user message found in messages" —
+  the payload's messages[0] lacked "role": "user" (task-007's payload
+  had it; reconstruction dropped it). Error file deleted, payload
+  fixed + re-validated, re-dispatched 20:00 — curl alive (task
+  accepted). Pitfall: musafir payload messages MUST carry
+  "role": "user"; an instant tiny response body is an API error, not
+  musafir's delivery.

@@ -463,3 +463,11 @@ or dispatching anything; a mid-loop wake never trusts its own memory.
    entry_resend execution_type rendering.
 4. [QUEUED] product Phases 4-9 (chart OCR Phase 5 after 008).
 
+Dispatch correction (19:55 tick, 20:00): the FIRST task-008 dispatch
+curl returned instantly with
+{"error": "No user message found in messages"} — the payload's
+messages[0] was missing "role": "user" (task-007's payload had it; my
+reconstruction dropped it). Error-response file deleted per the house
+rule, payload fixed + re-validated, re-dispatched at 20:00 — curl
+alive >10s (task accepted, musafir working). New pitfall recorded in
+the skill: musafir payload messages MUST carry "role": "user".
