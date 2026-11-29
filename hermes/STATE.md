@@ -71,3 +71,16 @@ implementer). Owner accepts the result when the roadmap is done. Push
   origin).
 - Musafir pending setup: ~/.ssh/config write confirmation sent; verify with
   alias ls-remote when its response arrives.
+
+## Standing rule — sensitive actions (added 2026-11-29 after musafir block)
+
+- Musafir task specs NEVER contain sensitive writes (~/.ssh, secrets,
+  other users' configs). If a task hits an approval wall: no retry, no
+  timeout wait — return `BLOCKED:<reason>` at once; the manager redesigns
+  the task around the wall (e.g. git push via core.sshCommand + explicit
+  URL instead of ~/.ssh/config aliases).
+- Musafir's normal lane (no approvals): code in ~/projects/testlab,
+  commits, task-branch pushes (explicit-URL recipe above), tests, gates.
+- Owner-visible knobs if stalls ever recur: musafir's gateway approval
+  mode for API sessions (fail-fast deny beats blanket approve), but the
+  design goal is zero sensitive ops in the implementer lane at all.
