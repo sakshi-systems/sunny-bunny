@@ -191,3 +191,13 @@ Run card (provenance, keep current):
   musafir migrates. Gates before commit: pyright "0 errors, 0
   warnings, 0 informations"; ruff "All checks passed!"; pytest
   "47 passed in 0.66s".
+
+### 2026-11-29 — migration complete; driver delivered 005
+- Musafir migrated to its own clone ~/projects/testlab-musafir (identity
+  set, no alias/config, push-recipe lane); shared clone cleaned by it,
+  main tree restored and synced to origin/hermes/build (47 tests green,
+  tree clean, /tmp worktree removed).
+- Driver tick delivered 005: hermes/CONTRACTS.md — tradeoxy wire contracts
+  at pinned revisions; 002 independently verified by the tick.
+- Queue: 003 (profile completions spec) is next; 004 awaits owner answers
+  (EXAMPLE-SET.md Q1-Q11).
