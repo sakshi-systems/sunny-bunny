@@ -471,3 +471,43 @@ reconstruction dropped it). Error-response file deleted per the house
 rule, payload fixed + re-validated, re-dispatched at 20:00 — curl
 alive >10s (task accepted, musafir working). New pitfall recorded in
 the skill: musafir payload messages MUST carry "role": "user".
+## Queue update (2026-11-29 20:23, by the 20:23 tick)
+
+1. [INTEGRATED + INDEPENDENTLY VERIFIED 20:23] **task 008 — wire adapter
+   + CLI composition (spec 007 Parts D+E)**: delivery via the branch
+   push hermes/task-008-wire-adapter @ 67047e4 (20:15:26; no response
+   file — the 004–007 curl-death pattern). Gates in /tmp/wt008: pyright
+   "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
+   pytest "197 passed in 1.38s". Independent verification (scratch
+   check_task008.py, 62 checks ALL PASS): wire support carried 412 /
+   degraded 187 / uncarryable 90 exactly at spec; percent strings via
+   repr never rounded (8936 "2.4" unclamped — reading point surfaced,
+   not rounded); execution_type explicit everywhere; None-blockers
+   noted; bulk closures 8712/2 + 9277/82; CLI end-to-end 576 JSON
+   lines, --limit caps output only. Cherry-picked (author preserved) →
+   **48ac708** on hermes/build, pushed. Product roadmap Phase 6 local
+   path is COMPLETE; Phase 3's output contract complete.
+2. [DISPATCHED 20:23] **task 009 — chart evidence seam (product Phase 5,
+   part 1)**: spec FINAL hermes/plans/009-chart-evidence.md (chart
+   census + visual survey grounding; ChartReader port + per-role
+   alignment rules; NO real OCR — task 010). Payload
+   ~/.hermes/cache/scratch/musafir-task-009.json (validated),
+   response file musafir-task-009-response.json, branch
+   hermes/task-009-chart-evidence (base = this tick's pushed HEAD).
+   Curl alive 19s post-dispatch — accepted. Default-path regression
+   pinned: analyst-events output sha256
+   10bc39327b0ede429d0c9eae420c42aa932e2e2e58298f1936235313ac88b78a
+   (on 48ac708) — byte-identical or reject at integration.
+3. [NEXT, manager] **task 010 spec — the REAL OCR provider**: manager
+   stack spike first (RapidOCR/onnxruntime + Pillow/numpy on sample
+   charts 8700/8779; record choice + provenance), then spec: color-line
+   detection, price-label OCR, decoy rejection (dotted pivot R/S,
+   current-price+timer, curved bands), corpus run + per-message delta
+   (price fills + notes only), CLI wiring. After 009 lands.
+4. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1-O13a
+   (reading points unchanged: 8936 2.4 unclamped, 9274, 8794, 9090,
+   entry_resend execution_type rendering; +8779 blue-zone ambiguity —
+   surfaced by the 009 spec as chart_ambiguous_candidates when the
+   real provider lands).
+5. [QUEUED] product Phases 7-9 (live Telegram receipt, acceptance,
+   transfer prep) after Phase 5 completes.

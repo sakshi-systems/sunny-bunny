@@ -627,3 +627,71 @@ Run card (provenance, keep current):
   accepted). Pitfall: musafir payload messages MUST carry
   "role": "user"; an instant tiny response body is an API error, not
   musafir's delivery.
+
+### 2026-11-29 20:23 driver tick — task 008 integrated + independently verified (48ac708); spec 009 drafted from chart census; task 009 dispatched
+
+- Delivery detection: NO response file, dispatch curl gone (the
+  004–007 client-side death pattern) — delivery via the branch push
+  `hermes/task-008-wire-adapter` @ **67047e4** (single commit 20:15:26,
+  "Task 008: wire adapter + CLI composition (Parts D+E)", base 918dd30;
+  musafir verifiably alive: pyright-langserver under hermes-musafir
+  since 20:10, gateway 8643 up). origin/hermes/build was unchanged
+  (8509b61 = local) — no concurrent driver owned the cycle.
+- Gates (worktree /tmp/wt008, uv sync fresh): pyright "0 errors, 0
+  warnings, 0 informations"; ruff "All checks passed!"; pytest **"197
+  passed in 1.38s"** (162 base + 35 new).
+- Independent verification (scratch check_task008.py against the real
+  corpus, **62 checks ALL PASS**): 576 MessageResults, one-of
+  invariant; 689 events with the exact kind tallies; no-signal 2/1/51/4;
+  **wire support carried 412 / degraded 187 / uncarryable 90** —
+  exactly the spec's integrator table; percent always a string via
+  repr (8936 "2.4" unclamped, 8702 "0.6666666666666666", 8882/8947
+  "0.5", 8741/8941/9093/9226/9274 "1.0"); execution_type an explicit
+  key on every event (108 entries "market", 80 deferred "limit",
+  resends None render with a wire note and stay carried); None-blockers
+  (created_at / deferred signal_price / 9015-9118 no_source_binding)
+  always produce wire notes; 8712 → 2 exits, 9277 → 82 exits all "1.0";
+  9274 reading point rides wire_notes; local sub-object exact; matrix
+  module is DATA (dataclass rows walked by classify/wire_notes); CLI
+  end-to-end: exit 0, 576 JSON lines, line 1/576 == serialize()
+  records, `--limit 5` == first 5 of the full run (limit caps output,
+  never input).
+- Integration: cherry-picked linear (author Musafir preserved,
+  committer Hermes) → **48ac708** on hermes/build, pushed; gates
+  re-run on the staged tree before the commit: pyright 0/0/0, ruff
+  clean, "197 passed in 0.60s".
+- Manager chunk (this tick): Phase-5 chart census — 470 photo
+  observations, ALL also text (1:1 pairing, one photo each); 412
+  messages nominate 431 on-chart levels (entry 310 / stop 94 / take 25
+  / extra_buy 2), 388 with photos, 82 photo messages without
+  nominations; per-role alignment 1:1 everywhere except the two
+  extra_buy messages (8779 «по голубым линиям»: TWO cyan lines
+  706.70/510.80 vs one fact → ambiguity). Visual survey (8700, 8779):
+  bold horizontal lines end in COLORED price-label boxes on the right
+  axis (purple entry / green TP / red SL / cyan extra-buy) — the price
+  is on the line's own label; decoys for the real provider: faint
+  dotted pivot R/S lines, dotted current-price + countdown timer,
+  curved indicator bands, navy channels; symbol/timeframe are NOT in
+  the image (text carries them).
+- Spec FINAL hermes/plans/009-chart-evidence.md: the chart-evidence
+  SEAM only — ChartColor/ChartLine/ChartReading + ChartReader port,
+  parse_all(chart_reader=None backward-compatible) with per-role
+  alignment rules (1:1 fill + chart_price note; ambiguous stays None
+  with candidates listed; no-candidate; unreadable; n==m>1 pairwise by
+  price order; fact role beats color), projection consumes settled
+  prices (deferred signal_price, entry/stop prices, level_on_chart note
+  only when unsettled), tallies/classes UNCHANGED. Hard non-goals: no
+  image decoding, no new deps, no real OCR (task 010 + manager stack
+  spike), no second lifecycle, no CLI flag. Default-path regression
+  contract pinned: `analyst events` output sha256
+  10bc39327b0ede429d0c9eae420c42aa932e2e2e58298f1936235313ac88b78a
+  (576 lines, computed on 48ac708) — byte-identical or reject.
+- Task 009 DISPATCHED to musafir (payload
+  ~/.hermes/cache/scratch/musafir-task-009.json, validated
+  model/role/content; response file musafir-task-009-response.json;
+  branch hermes/task-009-chart-evidence). Curl alive 19s after
+  dispatch, no error body — task accepted.
+- Gates on the working tree (docs only, code = 48ac708): pyright "0
+  errors, 0 warnings, 0 informations"; ruff "All checks passed!";
+  pytest "197 passed in 0.60s".
+- Commit: this entry + STATE + the spec pushed on hermes/build.
