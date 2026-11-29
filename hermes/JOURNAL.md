@@ -69,3 +69,17 @@ Run card (provenance, keep current):
 - Musafir keys verified by ls-remote on all four remotes; ~/.ssh/config
   write blocked by its approval hook — manager confirmation sent; staging
   dir /tmp/musafir-key-transfer removed after key landing.
+
+### 2026-11-29 — autonomy loop built (owner's directive: team runs unattended)
+- Miss acknowledged: musafir's task-001 curl was launched without
+  completion notification; result noticed only on owner's ping.
+- Fixed structurally: (1) every musafir API call now goes background with
+  notify_on_complete=true (event-driven wake); (2) hermes/STATE.md is the
+  single coordination point (queue, rules, endpoints) for ANY waking
+  session; (3) cron heartbeat "testlab-mission-driver" (id 7831f3e5bc5f,
+  every 20m, deliver local, continuity, sakshi-testlab-repo skill,
+  workdir = this clone) drives the loop: integrates musafir deliveries,
+  dispatches next queued task when a spec is ready, does manager work
+  otherwise, stops itself on MISSION COMPLETE.
+- Text-grammar corpus survey launched (background subagent) → feeds spec
+  002 (first-channel text profile).

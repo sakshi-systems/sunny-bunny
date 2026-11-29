@@ -1,0 +1,73 @@
+# STATE — mission coordination point (any waking session reads THIS first)
+
+Mission: execute the testlab product roadmap (Telegram signal engine) to a
+finished solution, autonomously, as a team (hermes4 manager + musafir
+implementer). Owner accepts the result when the roadmap is done. Push
+`hermes/build` regularly; the owner pulls and watches.
+
+## Standing rules (never violate)
+
+- master is frozen; nothing merges into it, ever. Only `hermes/build` and
+  `hermes/task-NNN-*` branches exist. Push after every integration.
+- Gates green before every commit: `uv run pyright`, `uv run ruff check .`,
+  `uv run pytest` (quote the last pytest line in JOURNAL verbatim).
+- Musafir: one task at a time; it works in the shared clone on
+  `hermes/task-NNN-*` branches (or /tmp handoff), never on hermes/build;
+  signs commits per-commit as `Musafir (hermes-musafir)
+  <hermes4@users.noreply.github.com>`.
+- The oracle stays independent: agent tests are regression only; acceptance
+  is the owner's markup (Phase-1 example set — see queue).
+- OCR: fully Python, in-service, no external vision APIs.
+- Repo as memory: JOURNAL.md append-only; plans in hermes/plans/NNN-*.md.
+
+## Team endpoints
+
+- musafir API: http://127.0.0.1:8643/v1/chat/completions, Bearer key at
+  ~/projects/.secrets/musafir-api.key, model hermes-agent.
+  Call pattern: background curl with the JSON payload written to
+  ~/.hermes/cache/scratch/musafir-task-NNN.json, response to
+  musafir-task-NNN-response.json, ALWAYS notify_on_complete=true.
+- Repos: ~/projects/testlab (write), ~/projects/tradeoxy_{analyst,broker,core}
+  (read-only contracts).
+- Corpus: ~/inbox/corpus/ChatExport_2026-11-02_sample (576 observations).
+
+## Queue (top = current; update statuses here, date every change)
+
+1. [IN PROGRESS 2026-11-29] **002 — first-channel text profile**: spec being
+   written by manager from corpus analysis (subagent survey running).
+   Corpus facts so far: 188 messages start with 📌 (deal announcements);
+   per-deal hashtag `{TICKER}_l_{N}` groups a deal's messages (top: enj_l_3,
+   ordi_l_4, strk_l_2, inj_l_6, btc_l_22); markers seen: Отложка 75, БУ 103,
+   треть 40, тейк 50, СП 22, стоп 9, СТ 3, ТП 5, ГП 1; no WD/ЛС/МДС/малину
+   in this sample. Deliverable: hermes/plans/002-text-profile.md, then
+   dispatch to musafir.
+2. [NEXT] **002a** — musafir implements the text profile per spec, tests.
+3. [QUEUED] **003 — bounded example set for owner markup** (Phase 1 of the
+   product roadmap): ~30-50 representative observations (entries, pendings,
+   takes, stops, no-signal, joined continuations) laid out with the
+   manager's reading, delivered to the owner for confirmation. Needed for
+   acceptance later; runs in parallel with build work.
+4. [QUEUED] **004 — tradeoxy contract notes**: read pinned revisions
+   (analyst f956328, broker 760df95, core 1aa1e99): signal_contract.proto,
+   signal.proto (SignalIngressService), order-execution-model.md (Signal
+   contract, stops), Analyst conventions → hermes/CONTRACTS.md. Blocks any
+   wire-facing adapter (product Phases 6-7), not the text profile.
+5. [QUEUED] **005+ — product Phases 3-9** per .ai-factory/roadmaps/
+   trickster77777.md (temporal deal engine, chart OCR, composed path, live
+   receipt, acceptance, transfer prep). Each phase gets a plan file + musafir
+   task(s).
+
+## Driver notes (for the cron heartbeat and any waking turn)
+
+- Check ~/.hermes/cache/scratch/musafir-*-response.json for NEW responses
+  (compare with what JOURNAL already recorded). Process, integrate, push.
+- If musafir is idle and the current queue item has a ready spec file —
+  dispatch it (endpoints above), notify_on_complete=true.
+- Do the manager's own work (spec writing, analysis, contract notes) if
+  queue top needs it.
+- Update this file and JOURNAL.md after every action; commit both together.
+- If STATE says MISSION COMPLETE — stop the heartbeat (delete this cron job
+  via cronjob_manage) and send the final report to the owner (telegram
+  origin).
+- Musafir pending setup: ~/.ssh/config write confirmation sent; verify with
+  alias ls-remote when its response arrives.
