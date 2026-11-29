@@ -254,3 +254,16 @@ contracts) — mapping recorded per entry above.
 3. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1-O11;
    Q12/Q13 to be added at the next owner touchpoint.
 4. [QUEUED] **task 007** — unchanged.
+
+
+## Ruling update (2026-11-29, evening)
+
+- Q12/Q13 ANSWERED → ORACLE O12/O13: size default = 1 СП (9015 is
+  SIZE_OVERRIDE, not commentary); equal TP shares are of the WHOLE
+  POSITION, not the rung's share.
+- **IN-FLIGHT task 005 warning**: its Part A share scope was written
+  rung-relative (spec 006's interim default). On landing, the integrator
+  review MUST recheck/fix the share math to position-relative per O13,
+  or a fix task follows immediately.
+- Spec 006 (defect analysis) is unblocked by O12/O13 — dispatchable
+  after 005 lands.

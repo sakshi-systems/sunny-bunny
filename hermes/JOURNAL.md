@@ -362,3 +362,9 @@ Run card (provenance, keep current):
   0.34s".
 - hermes/plans/006-profile-defects.md (DRAFT) landed; dispatch deferred
   until task 005 integrates (integrator table recomputed on its HEAD).
+
+### 2026-11-29 — Q12/Q13 ruled (O12/O13): size default 1 СП; TP shares position-relative
+- O12: non-standard size text defaults to 1 СП; 9015 → SIZE_OVERRIDE 1.
+- O13: equal takes = equal shares of the whole position (1/2+1/2), NOT
+  rung-relative. In-flight task 005 flagged: share math to be corrected
+  at review.

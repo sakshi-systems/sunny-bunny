@@ -81,3 +81,21 @@ Rule: COMMENTARY.
 Owner: not an entry trigger in this channel; accompanying information,
 ignored.
 Rule: no facts from voice observations.
+
+## O12 — «на всю малину» and the size default (2026-11-29, Q12)
+Owner: «это означает - 1СП, одна стандартная позиция. Вообще, если не
+указано иначе - любой нестандартный текст = 1СП.»
+Rule: size directives default to 1 СП (one standard position) unless the
+message states otherwise. Msg 9015 / «на всю малину»-context lines are
+SIZE_OVERRIDE with size = 1 СП — NOT commentary. (Revises spec 006's
+E37 reading.)
+
+## O13 — equal TP shares are shares of the POSITION (2026-11-29, Q13)
+Owner: «при любом нестандартном тексте - все тэйки берут равные доли от
+позиции. В данном случае "выставил 2 равных тейка" - два тейка с равными
+долями.»
+Rule: equal takes split equal shares of the WHOLE POSITION («выставил 2
+равных тейка» → 1/2 + 1/2 of the position), not of the split rung's
+share. **Spec 006's rung-relative engine default is WRONG — engine share
+math must be position-relative.** Affects in-flight task 005 Part A:
+integrator review must correct it on landing.
