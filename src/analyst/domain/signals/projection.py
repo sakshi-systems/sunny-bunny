@@ -1,0 +1,586 @@
+"""Projection: (observations, facts, ledger) → MessageResults (007 B+C).
+
+``project`` is a PURE function — computed on demand, nothing stored
+between calls (ARCHITECTURE anti-pattern: no second emitted-signal
+history). Every observation id gets exactly one ``MessageResult``;
+facts map to events per the Part A table; bulk exits resolve from the
+LEDGER's deal states, never the applications log (one app per FACT
+there — 9277's single app covers 82 deals): every deal whose
+``closed[1]`` is the message and whose closer is ``exit_bulk`` or
+``bulk_keep`` emits ONE exit event, keep-members emit nothing.
+
+Decisions where the spec leaves room (recorded, never guessed):
+
+- Event order inside a message: fact-level events in fact order (the
+  profile's emission order), then the ledger-resolved bulk exits
+  sorted by deal_id. No corpus message mixes both families.
+- ``voice`` vs ``no_facts`` for a fact-less observation: the
+  observation model carries no media type — a text-less observation
+  is voice-class (O11; the two corpus cases 8787/9284 are voice
+  messages), a text one is ``no_facts``.
+- No-signal precedence for messages whose facts emit nothing:
+  UNPROCESSED > all-negated (``negated_only``) > COMMENTARY >
+  CHANNEL_META; the residual fallback (non-negated bulk facts that
+  resolved to no ledger closure, no informational fact beside them)
+  reads as ``commentary`` — the message carries no signal; 0 corpus
+  cases after 006 (the 9293 false positives died with fix 3).
+- ``entry_resend`` carries NO execution_type: the ENTRY_CHANGE fact
+  contract states none — the corpus mixes pending revisions («поменял
+  отложку»), cancel-plus-market entries («убрал отложку, зашел по
+  текущим», 8908) and manual activation («активировал вручную», 8755);
+  guessing limit would mislabel the market entries, guessing market
+  the pendings. Part D decides the wire rendering; ``signal_price``
+  comes from the fact's levels, on-chart noted.
+- An announcement with no mode (0 in this corpus) still emits an
+  ``entry`` — with ``execution_type=None`` and a ``mode_unclear``
+  note: never default the wire's market reading into the domain.
+- Percent of what remains (Part C): exit_final/all_remainder/bulk →
+  1.0 (a stated full close closes everything that remains — knowable
+  without the absolute remainder); of_remainder → the share itself;
+  original → share / remaining_before with remaining_before =
+  1 − Σ consumed takes strictly before this message. Guards: any
+  prior consumed None → percent None + ``unknown_fraction``
+  (the unknown chain); remaining_before ≤ 0 → None + ``overclose``
+  (the §3 oversell guard). The literal formula has NO >1 clamp: a
+  reopened deal's take history (btc_l_22: closed 8741, reopened 8804)
+  can make share exceed the remaining fraction — 8936 (0.8 over 1/3)
+  resolves to 2.4 and stands, a recorded reading point.
+- ``never_announced_deal`` rides every exit event whose deal is a
+  ledger stub — fact-level and bulk-resolved alike (wlfi_l_1 at 8712,
+  sber_l_10 at 9277).
+- «Без БУ»/«Стоп в БУ пока что НЕ» (O3): a message's fact-level exit
+  events carry ``auto_bu_suppression_requested_not_carryable`` when
+  the same message holds a negated STOP_SET (the stop-stays fact) —
+  the take is made, the automatic post-take BU move is requested but
+  not carryable (contract readiness). The negated fact itself emits
+  nothing. Bulk closures never pair with a stop-stays fact — no note.
+- 9274 «вышла в ноль» (owner reading point, unresolved): the note
+  ``reading_point_exit_at_breakeven_vs_price_returned`` fires on the
+  FEMININE verb form — the deal itself reached breakeven (the price
+  returned), vs the owner-action forms («вышел/закрыл в ноль», 5 more
+  corpus messages) that are plain deliberate full closes. The
+  discriminator is the verbatim phrase on the exit fact's evidence —
+  a note decision, never a structured value.
+- ``stop_kind`` keeps CHANNEL-RULES distinctness: BREAKEVEN_MOVE →
+  ``БУ`` (ГП is БУ per O4); STOP_SET «fixed at averaged entry» →
+  ``БУ``; a СТ/СЛ/МДС/ЛС level note → the token verbatim;
+  ``stop deferred`` → ``None`` (no level exists yet).
+- ``level_on_chart`` notes ride every event whose order level price
+  is None because it lives on the chart image (entries, resends,
+  take levels, stop statements alike — one honesty carrier).
+- SIZE_REPORT events (informational deal-size statements the ledger
+  already consumed as denominators) carry the ``size_kind_report``
+  note; SIZE_OVERRIDE stays the directive form, unmarked.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable
+from datetime import datetime
+from typing import Final
+
+from analyst.domain.channel.facts import (
+    LEVEL_ON_CHART,
+    MODE_UNCLEAR,
+    FactKind,
+    InterpretedFact,
+    Level,
+)
+from analyst.domain.channel.observation import SourceObservation
+from analyst.domain.engine import DealLedger
+from analyst.domain.engine.state import DealState
+from analyst.domain.signals.result import (
+    EventKind,
+    MessageResult,
+    NoSignal,
+    SignalEvent,
+)
+
+# Ledger closer vocabulary (DealState.closed[0]): only these two close
+# whole deals through bulk statements — exit_final/stop_out closures
+# belong to their own fact-level events.
+_BULK_CLOSERS: Final = frozenset({"exit_bulk", "bulk_keep"})
+
+# O2 share scopes the projection reads (profile-defined vocabulary).
+_SCOPE_ALL_REMAINDER: Final = "all_remainder"
+_SCOPE_OF_REMAINDER: Final = "of_remainder"
+
+# Note names (the honesty carriers of Part B).
+NOTE_HEDGE_SHORT: Final = "hedge_short"
+NOTE_TRIGGERED_SEMANTICS_DEGRADED_TO_LIMIT: Final = (
+    "triggered_semantics_degraded_to_limit"
+)
+NOTE_CANCEL_PLUS_PLACE: Final = "cancel_plus_place"
+NOTE_FULL_CLOSE_IS_CANCEL_THEN_EXIT_100: Final = (
+    "full_close_is_cancel_then_exit_100"
+)
+NOTE_NEVER_ANNOUNCED_DEAL: Final = "never_announced_deal"
+NOTE_NO_SOURCE_BINDING: Final = "no_source_binding"
+NOTE_AUTO_BU_SUPPRESSION_REQUESTED_NOT_CARRYABLE: Final = (
+    "auto_bu_suppression_requested_not_carryable"
+)
+NOTE_READING_POINT_EXIT_AT_BREAKEVEN_VS_PRICE_RETURNED: Final = (
+    "reading_point_exit_at_breakeven_vs_price_returned"
+)
+NOTE_UNKNOWN_FRACTION: Final = "unknown_fraction"
+NOTE_OVERCLOSE: Final = "overclose"
+NOTE_SIZE_KIND_REPORT: Final = "size_kind_report"
+NOTE_CORRECTION_NO_RETROACTIVE_REWRITE: Final = (
+    "correction_no_retroactive_rewrite"
+)
+
+# 9274: «вышла в ноль» — the deal reached breakeven (price returned);
+# a short gap between the feminine verb and «в ноль» is allowed.
+_BREAKEVEN_EXIT_RE: Final = re.compile(
+    r"\bвышла\b[^\n]{0,30}?\bв\s+ноль\b", re.IGNORECASE
+)
+
+# Stop-kind tokens the level note can carry verbatim (CHANNEL-RULES).
+_STOP_KIND_TOKENS: Final = frozenset({"СТ", "СЛ", "МДС", "ЛС"})
+_NOTE_FIXED_AT_AVERAGED_ENTRY: Final = "fixed at averaged entry"
+
+
+def project(
+    observations: Iterable[SourceObservation],
+    facts: Iterable[InterpretedFact],
+    ledger: DealLedger,
+) -> tuple[MessageResult, ...]:
+    """One MessageResult per observation, in source order.
+
+    The projection is pure: no state survives the call. Facts are
+    grouped by message_id in source order; negated facts and the
+    never-emitting kinds (EXIT_BULK, COMMENTARY, CHANNEL_META,
+    UNPROCESSED) yield nothing at fact level — bulk exits come from
+    the ledger's deal states instead.
+    """
+    facts_by_message: dict[int, list[InterpretedFact]] = {}
+    for fact in facts:
+        facts_by_message.setdefault(fact.message_id, []).append(fact)
+    closures = _bulk_closures(ledger)
+    results: list[MessageResult] = []
+    for observation in observations:
+        message_facts = facts_by_message.get(observation.message_id, ())
+        message_closures = closures.get(observation.message_id, ())
+        results.append(
+            _message_result(observation, message_facts, message_closures, ledger)
+        )
+    return tuple(results)
+
+
+# -- message level ------------------------------------------------------
+
+
+def _bulk_closures(ledger: DealLedger) -> dict[int, tuple[DealState, ...]]:
+    """Deals closed by a bulk statement, grouped by closure message.
+
+    Only ``exit_bulk``/``bulk_keep`` closers participate (the spec's
+    rule); the deals of one message are sorted by deal_id so the
+    emitted stream is deterministic.
+    """
+    grouped: dict[int, list[DealState]] = {}
+    for state in ledger.deals.values():
+        closed = state.closed
+        if closed is None or closed[0] not in _BULK_CLOSERS:
+            continue
+        grouped.setdefault(closed[1], []).append(state)
+    return {
+        message_id: tuple(sorted(states, key=lambda state: state.deal_id))
+        for message_id, states in grouped.items()
+    }
+
+
+def _message_result(
+    observation: SourceObservation,
+    facts: tuple[InterpretedFact, ...] | list[InterpretedFact],
+    closure_deals: tuple[DealState, ...],
+    ledger: DealLedger,
+) -> MessageResult:
+    bu_suppressed = any(
+        fact.kind is FactKind.STOP_SET and fact.negated for fact in facts
+    )
+    events: list[SignalEvent] = []
+    for fact in facts:
+        events.extend(_fact_events(fact, ledger, bu_suppressed))
+    for state in closure_deals:
+        events.append(_bulk_exit_event(state))
+    time = facts[0].time if facts else observation.time
+    if events:
+        return MessageResult(
+            message_id=observation.message_id,
+            time=time,
+            events=tuple(events),
+        )
+    return MessageResult(
+        message_id=observation.message_id,
+        time=time,
+        no_signal=_no_signal(observation, tuple(facts)),
+    )
+
+
+def _no_signal(
+    observation: SourceObservation, facts: tuple[InterpretedFact, ...]
+) -> str:
+    """The closed-set reason for a message that emitted nothing."""
+    if not facts:
+        # No media type on the observation model: a text-less
+        # observation is a voice message (O11) in this channel.
+        if observation.text is None:
+            return NoSignal.VOICE
+        return NoSignal.NO_FACTS
+    kinds = {fact.kind for fact in facts}
+    if FactKind.UNPROCESSED in kinds:
+        return NoSignal.UNPROCESSED
+    if all(fact.negated for fact in facts):
+        return NoSignal.NEGATED_ONLY
+    if FactKind.COMMENTARY in kinds:
+        return NoSignal.COMMENTARY
+    if FactKind.CHANNEL_META in kinds:
+        return NoSignal.CHANNEL_META
+    # Non-negated bulk facts that resolved to no ledger closure (and
+    # no informational fact beside them): the message carries no
+    # signal — informational class, 0 corpus cases.
+    return NoSignal.COMMENTARY
+
+
+# -- fact level ---------------------------------------------------------
+
+
+def _fact_events(
+    fact: InterpretedFact, ledger: DealLedger, bu_suppressed: bool
+) -> list[SignalEvent]:
+    """The Part A table, one row per kind; negated facts never emit."""
+    if fact.negated:
+        return []
+    kind = fact.kind
+    if kind is FactKind.DEAL_ANNOUNCED:
+        return [_entry_event(fact)]
+    if kind is FactKind.ENTRY_CHANGE:
+        return [_resend_event(fact)]
+    if kind in (FactKind.EXIT_PARTIAL, FactKind.EXIT_FINAL):
+        return [_exit_event(fact, ledger, bu_suppressed)]
+    if kind is FactKind.STOP_OUT:
+        return [_stop_out_event(fact)]
+    if kind is FactKind.TP_CHANGE:
+        return [_take_level_event(fact)]
+    if kind in (FactKind.STOP_SET, FactKind.BREAKEVEN_MOVE):
+        return [_stop_statement_event(fact)]
+    if kind in (FactKind.SIZE_OVERRIDE, FactKind.SIZE_REPORT):
+        return [_size_event(fact)]
+    if kind is FactKind.CORRECTION:
+        return [_correction_event(fact)]
+    return []
+
+
+def _entry_event(fact: InterpretedFact) -> SignalEvent:
+    """DEAL_ANNOUNCED → entry / deferred_entry (mode decides)."""
+    notes: list[str] = []
+    if fact.mode == "pending":
+        execution_type: str | None = "limit"
+        notes.append(NOTE_TRIGGERED_SEMANTICS_DEGRADED_TO_LIMIT)
+    elif fact.mode in ("current", "hedge_short"):
+        execution_type = "market"
+        if fact.mode == "hedge_short":
+            notes.append(NOTE_HEDGE_SHORT)
+    else:
+        execution_type = None
+        notes.append(MODE_UNCLEAR)
+    entry_level = _level(fact, "entry")
+    stop_level = _level(fact, "stop")
+    signal_price, on_chart = _level_price(entry_level)
+    stop_price, stop_on_chart = _level_price(stop_level)
+    if on_chart:
+        notes.append(LEVEL_ON_CHART)
+    if stop_on_chart:
+        notes.append(LEVEL_ON_CHART)
+    return SignalEvent(
+        message_id=fact.message_id,
+        created_at=_unix_seconds(fact.time),
+        kind=EventKind.DEFERRED_ENTRY
+        if fact.mode == "pending"
+        else EventKind.ENTRY,
+        strategy_source_id=fact.deal_id,
+        direction=fact.side,
+        signal_price=signal_price,
+        execution_type=execution_type,
+        stop_price=stop_price,
+        levels=fact.levels,
+        size_sp=fact.size_sp,
+        stop_kind=_stop_kind(fact),
+        notes=tuple(notes),
+    )
+
+
+def _resend_event(fact: InterpretedFact) -> SignalEvent:
+    """ENTRY_CHANGE → entry_resend (stateless correlation, §3)."""
+    notes: list[str] = [NOTE_CANCEL_PLUS_PLACE]
+    entry_level = _level(fact, "entry")
+    signal_price, on_chart = _level_price(entry_level)
+    if on_chart:
+        notes.append(LEVEL_ON_CHART)
+    if fact.deal_id is None:
+        notes.append(NOTE_NO_SOURCE_BINDING)
+    return SignalEvent(
+        message_id=fact.message_id,
+        created_at=_unix_seconds(fact.time),
+        kind=EventKind.ENTRY_RESEND,
+        strategy_source_id=fact.deal_id,
+        direction=fact.side,
+        signal_price=signal_price,
+        levels=fact.levels,
+        notes=tuple(notes),
+    )
+
+
+def _exit_event(
+    fact: InterpretedFact, ledger: DealLedger, bu_suppressed: bool
+) -> SignalEvent:
+    """EXIT_PARTIAL / EXIT_FINAL → exit, percent per Part C."""
+    notes: list[str] = []
+    deal_state = ledger.deals.get(fact.deal_id) if fact.deal_id else None
+    percent, percent_notes = _exit_percent(fact, deal_state)
+    notes.extend(percent_notes)
+    if fact.kind is FactKind.EXIT_FINAL:
+        notes.append(NOTE_FULL_CLOSE_IS_CANCEL_THEN_EXIT_100)
+    if fact.deal_id is None:
+        notes.append(NOTE_NO_SOURCE_BINDING)
+    elif deal_state is not None and deal_state.never_announced:
+        notes.append(NOTE_NEVER_ANNOUNCED_DEAL)
+    if bu_suppressed:
+        notes.append(NOTE_AUTO_BU_SUPPRESSION_REQUESTED_NOT_CARRYABLE)
+    if any(_BREAKEVEN_EXIT_RE.search(line) for line in fact.evidence):
+        notes.append(NOTE_READING_POINT_EXIT_AT_BREAKEVEN_VS_PRICE_RETURNED)
+    return SignalEvent(
+        message_id=fact.message_id,
+        created_at=_unix_seconds(fact.time),
+        kind=EventKind.EXIT,
+        strategy_source_id=fact.deal_id,
+        direction=fact.side,
+        percent=percent,
+        share=fact.share,
+        share_scope=fact.share_scope,
+        levels=fact.levels,
+        notes=tuple(notes),
+    )
+
+
+def _exit_percent(
+    fact: InterpretedFact, deal_state: DealState | None
+) -> tuple[float | None, tuple[str, ...]]:
+    """Part C: the fraction of the FREE volume the exit closes."""
+    if fact.kind is FactKind.EXIT_FINAL:
+        # A stated full close closes everything that remains — the
+        # share names the remainder's size, still 100% OF the remainder.
+        return 1.0, ()
+    share = fact.share
+    if share is None:
+        return None, (NOTE_UNKNOWN_FRACTION,)
+    if fact.share_scope == _SCOPE_ALL_REMAINDER:
+        return 1.0, ()
+    if fact.share_scope == _SCOPE_OF_REMAINDER:
+        # A fraction OF what remains — knowable without the ledger.
+        return share, ()
+    # "original": share of the original allocation → convert against
+    # the free volume: 1 − Σ consumed takes strictly before this
+    # message (the ledger appends takes in processing order).
+    if deal_state is None:
+        return None, (NOTE_UNKNOWN_FRACTION,)
+    consumed: list[float] = []
+    for take in deal_state.takes:
+        if take.message_id >= fact.message_id:
+            continue
+        if take.consumed is None:
+            return None, (NOTE_UNKNOWN_FRACTION,)
+        consumed.append(take.consumed)
+    remaining_before = 1.0 - sum(consumed)
+    if remaining_before <= 0.0:
+        return None, (NOTE_OVERCLOSE,)
+    return share / remaining_before, ()
+
+
+def _stop_out_event(fact: InterpretedFact) -> SignalEvent:
+    """STOP_OUT → stop_out (a broker-side execution report)."""
+    notes: list[str] = []
+    if fact.deal_id is None:
+        notes.append(NOTE_NO_SOURCE_BINDING)
+    return SignalEvent(
+        message_id=fact.message_id,
+        created_at=_unix_seconds(fact.time),
+        kind=EventKind.STOP_OUT,
+        strategy_source_id=fact.deal_id,
+        direction=fact.side,
+        levels=fact.levels,
+        notes=tuple(notes),
+    )
+
+
+def _take_level_event(fact: InterpretedFact) -> SignalEvent:
+    """TP_CHANGE → take_level (no per-level wire carrier, §6.5)."""
+    notes: list[str] = []
+    if any(
+        level.price is None and level.on_chart for level in fact.levels
+    ):
+        notes.append(LEVEL_ON_CHART)
+    if fact.deal_id is None:
+        notes.append(NOTE_NO_SOURCE_BINDING)
+    return SignalEvent(
+        message_id=fact.message_id,
+        created_at=_unix_seconds(fact.time),
+        kind=EventKind.TAKE_LEVEL,
+        strategy_source_id=fact.deal_id,
+        direction=fact.side,
+        share=fact.share,
+        share_scope=fact.share_scope,
+        levels=fact.levels,
+        notes=tuple(notes),
+    )
+
+
+def _stop_statement_event(fact: InterpretedFact) -> SignalEvent:
+    """STOP_SET / BREAKEVEN_MOVE → stop_statement (uncarryable)."""
+    notes: list[str] = []
+    stop_level = _level(fact, "stop")
+    stop_price, on_chart = _level_price(stop_level)
+    if on_chart:
+        notes.append(LEVEL_ON_CHART)
+    if fact.deal_id is None:
+        notes.append(NOTE_NO_SOURCE_BINDING)
+    return SignalEvent(
+        message_id=fact.message_id,
+        created_at=_unix_seconds(fact.time),
+        kind=EventKind.STOP_STATEMENT,
+        strategy_source_id=fact.deal_id,
+        direction=fact.side,
+        stop_price=stop_price,
+        stop_kind=_stop_kind(fact),
+        levels=fact.levels,
+        notes=tuple(notes),
+    )
+
+
+def _size_event(fact: InterpretedFact) -> SignalEvent:
+    """SIZE_OVERRIDE / SIZE_REPORT → size (source-relative, uncarryable)."""
+    notes: list[str] = []
+    if fact.kind is FactKind.SIZE_REPORT:
+        notes.append(NOTE_SIZE_KIND_REPORT)
+    if fact.deal_id is None:
+        notes.append(NOTE_NO_SOURCE_BINDING)
+    return SignalEvent(
+        message_id=fact.message_id,
+        created_at=_unix_seconds(fact.time),
+        kind=EventKind.SIZE,
+        strategy_source_id=fact.deal_id,
+        direction=fact.side,
+        size_sp=fact.size_sp,
+        levels=fact.levels,
+        notes=tuple(notes),
+    )
+
+
+def _correction_event(fact: InterpretedFact) -> SignalEvent:
+    """CORRECTION → correction (local note; the re-send is re-stated)."""
+    notes: list[str] = [NOTE_CORRECTION_NO_RETROACTIVE_REWRITE]
+    if fact.deal_id is None:
+        notes.append(NOTE_NO_SOURCE_BINDING)
+    return SignalEvent(
+        message_id=fact.message_id,
+        created_at=_unix_seconds(fact.time),
+        kind=EventKind.CORRECTION,
+        strategy_source_id=fact.deal_id,
+        direction=fact.side,
+        levels=fact.levels,
+        notes=tuple(notes),
+    )
+
+
+# -- bulk level ---------------------------------------------------------
+
+
+def _bulk_exit_event(state: DealState) -> SignalEvent:
+    """One exit per deal closed by a bulk statement (Part B).
+
+    From the deal STATE, not the applications log: the applications
+    log records one app per fact — 9277's single app covers 82 deals.
+    """
+    closed = state.closed
+    assert closed is not None  # grouped by closure in _bulk_closures
+    notes: list[str] = [NOTE_FULL_CLOSE_IS_CANCEL_THEN_EXIT_100]
+    if state.never_announced:
+        notes.append(NOTE_NEVER_ANNOUNCED_DEAL)
+    return SignalEvent(
+        message_id=closed[1],
+        created_at=_unix_seconds(closed[2]),
+        kind=EventKind.EXIT,
+        strategy_source_id=state.deal_id,
+        direction=state.side,
+        percent=1.0,
+        notes=tuple(notes),
+    )
+
+
+# -- helpers ------------------------------------------------------------
+
+
+def _unix_seconds(time: datetime | None) -> int | None:
+    """Unix seconds from a tz-aware datetime; None stays None.
+
+    Export timestamps are timezone-aware, so ``.timestamp()`` is exact
+    (CONTRACTS §4); a pre-head continuation keeps ``None`` — never
+    invented.
+    """
+    if time is None:
+        return None
+    return int(time.timestamp())
+
+
+def _level(fact: InterpretedFact, role: str) -> Level | None:
+    """The fact's first level of the role, or None."""
+    for level in fact.levels:
+        if level.role == role:
+            return level
+    return None
+
+
+def _level_price(level: Level | None) -> tuple[float | None, bool]:
+    """(price, on-chart) of a level; (None, False) when absent."""
+    if level is None:
+        return None, False
+    if level.price is not None:
+        return level.price, False
+    return None, level.on_chart
+
+
+def _stop_kind(fact: InterpretedFact) -> str | None:
+    """СЛ/СТ/МДС/ЛС/БУ stay distinct (CHANNEL-RULES), never folded."""
+    if fact.kind is FactKind.BREAKEVEN_MOVE:
+        return "БУ"
+    level = _level(fact, "stop")
+    if level is None or level.note is None:
+        return None
+    if level.note == _NOTE_FIXED_AT_AVERAGED_ENTRY:
+        return "БУ"
+    if level.note in _STOP_KIND_TOKENS:
+        return level.note
+    return None
+
+
+# Note names re-exported for consumers (tests; the 008 wire adapter).
+__all__ = [
+    "NOTE_AUTO_BU_SUPPRESSION_REQUESTED_NOT_CARRYABLE",
+    "NOTE_CANCEL_PLUS_PLACE",
+    "NOTE_CORRECTION_NO_RETROACTIVE_REWRITE",
+    "NOTE_FULL_CLOSE_IS_CANCEL_THEN_EXIT_100",
+    "NOTE_HEDGE_SHORT",
+    "NOTE_NEVER_ANNOUNCED_DEAL",
+    "NOTE_NO_SOURCE_BINDING",
+    "NOTE_OVERCLOSE",
+    "NOTE_READING_POINT_EXIT_AT_BREAKEVEN_VS_PRICE_RETURNED",
+    "NOTE_SIZE_KIND_REPORT",
+    "NOTE_TRIGGERED_SEMANTICS_DEGRADED_TO_LIMIT",
+    "NOTE_UNKNOWN_FRACTION",
+    "EventKind",
+    "MessageResult",
+    "NoSignal",
+    "SignalEvent",
+    "project",
+]
