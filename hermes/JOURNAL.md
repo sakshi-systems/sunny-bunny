@@ -93,3 +93,18 @@ Run card (provenance, keep current):
   verification requested from musafir.
 - Standing rule added to STATE.md: no sensitive writes in implementer
   specs; BLOCKED:<reason> protocol instead of waiting out timeouts.
+
+### 2026-11-29 — grammar survey landed; spec 002 written; task 002 dispatched
+- Subagent survey (753s, 24 api calls) classified all 574 texts into 17
+  classes; deal identity = #TICKER_{l|s}_{N} hashtag + linear reply chains;
+  announcements never carry prices (levels live on charts); 116 messages
+  stack >=2 actions; pinned msg 9280 is the channel's own semantic
+  dictionary (BU default after first TP, Стоп в БУ fixed). Notes:
+  hermes/NOTES-text-grammar.md (438 lines).
+- Spec 002 (text profile backbone): contract InterpretedFact/FactKind/Level,
+  two-pass deal resolution, marker table (single dominant action per
+  message; stacking deferred to 003). hermes/plans/002-text-profile-
+  backbone.md.
+- Task 002 dispatched to musafir (reads spec+notes from the shared clone;
+  branch hermes/task-002-text-profile; no-config push recipe). Awaiting
+  probe-push + confirm + noconfig responses (session serial).

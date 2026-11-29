@@ -84,3 +84,20 @@ implementer). Owner accepts the result when the roadmap is done. Push
 - Owner-visible knobs if stalls ever recur: musafir's gateway approval
   mode for API sessions (fail-fast deny beats blanket approve), but the
   design goal is zero sensitive ops in the implementer lane at all.
+
+## Queue update (2026-11-29 ~15:00)
+
+1. [DISPATCHED] **002 — text profile backbone**: spec at
+   hermes/plans/002-text-profile-backbone.md; musafir task sent (response
+   file musafir-task-002-response.json). Survey notes landed:
+   hermes/NOTES-text-grammar.md (17 classes, deal hashtag convention,
+   verbatim examples).
+2. [NEXT] **003 — profile completions**: stacked actions per message,
+   negation scopes, bulk-exit lists, corrections (spec after 002 review).
+3. [QUEUED] **004 — bounded example set for owner markup** (product
+   Phase 1): ~30-50 representative facts with manager's reading; owner
+   answers resolve the survey's open ambiguities (hedge pairing, retired
+   vocabulary, negation scope, bulk targets).
+4. [QUEUED] **005 — tradeoxy contract notes** (read-only sources) →
+   hermes/CONTRACTS.md; blocks wire-facing adapter, not the profile.
+5. [QUEUED] **006+ — product Phases 3-9** per the product roadmap.
