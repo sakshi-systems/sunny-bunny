@@ -300,3 +300,17 @@ contracts) — mapping recorded per entry above.
    same-message stop_out+exit_final closer label.
 4. [QUEUED] **task 007 — broker-shaped events + no-signal output**
    (per CONTRACTS.md §6 wire-honesty marks), then product Phases 4-9.
+
+## Watchdog (manager, 2026-11-29 18:50)
+
+- Task 005 in flight since 17:13 (longest so far; 001-003 were 20-40 min).
+  If musafir-task-005-response.json is still absent by 20:00 — mark STALLED
+  in this file, let the driver tick note it; the manager stops relying on
+  the in-flight turn and re-dispatches 005 decomposed (A: share scope per
+  O13/O13a; B: deal ledger) as fresh tasks.
+- Task-size cap adopted: musafir tasks target 45-60 min max; anything
+  bigger must be decomposed in the spec before dispatch.
+- Reminder for the 005 review: O13/O13a landed AFTER dispatch — the
+  in-flight build may carry the obsolete rung-relative default; both
+  branches («выставил» = position-relative, «разделил» = split-take
+  relative) must be enforced at review.
