@@ -934,3 +934,33 @@ Run card (provenance, keep current):
 - Manager chunk: spec 012 finalized (hermes/plans/012-live-receipt.md
   → FINAL, base sha pinned) and task 012 (live Telegram receipt
   Part A) dispatched to musafir — see STATE.
+
+## 23:14 driver tick — task 012 in flight (musafir alive); spec 013 drafted
+
+- Concurrency check first (the overlap rule): origin/hermes/build
+  unchanged at 70ea382 — no commits this session did not make; no live
+  dispatch curls (the 22:37 one died client-side, the 004–011
+  pattern); scratch holds only the already-recorded response files
+  (001/002/003/migrate/noconfig/setup). No concurrent driver; this
+  tick owns the cycle.
+- New musafir deliveries: NONE — no task-012 response file, no
+  `hermes/task-012-*` on origin.
+- Task 012 IN FLIGHT, musafir verifiably working: pyright-langserver
+  under hermes-musafir since 23:05; its corpus
+  `analyst events … --charts` verification run live since 23:09 (the
+  spec's sha-pin re-check, ~9 min). ~37 min in flight — under the
+  45–60 min cap, no stall action. Watchdog set: delivery still absent
+  by ~23:37 (2× cap) on a later tick → STALLED + decomposed
+  re-dispatch (recorded in STATE).
+- Manager chunk (one per tick): spec 013 DRAFTED —
+  hermes/plans/013-live-loop.md (live receipt Part B: `LiveSession`
+  in new `src/analyst/app/` — buffer latest-revision-per-id, full
+  recompute, serialized deep-diff deltas, no-second-history honesty
+  notes, 24 h Bot API window as documented live boundary;
+  `analyst live` CLI with CachingChartReader keyed (path, mtime,
+  size) so edited photos re-read, backoff loop, clean signal exits;
+  fake-transport tests incl. export-parity end-to-end; owner-gated
+  real-smoke procedure). Finalize on the landed 012 HEAD before
+  dispatch — one musafir task at a time.
+- This tick's commits on hermes/build: spec 013 draft + STATE + this
+  journal entry (docs only; gates re-run before the commit).

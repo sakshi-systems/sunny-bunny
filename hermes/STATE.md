@@ -686,3 +686,39 @@ the skill: musafir payload messages MUST carry "role": "user".
 5. [QUEUED] task 013 spec after 012 lands (loop + delta emission +
    `analyst live` CLI + real smoke); product Phases 8-9 (acceptance,
    transfer prep).
+
+## Queue update (2026-11-29 23:14, by the 23:14 tick)
+
+1. [IN FLIGHT] **task 012 — live Telegram receipt Part A**: no response
+   file, no `hermes/task-012-*` on origin, dispatch curl gone
+   client-side (the 004–011 pattern). Musafir verifiably ALIVE and
+   working: pyright-langserver under hermes-musafir since 23:05, and
+   its corpus verification run `analyst events … --charts` live since
+   23:09 (the spec's sha-pin re-verification, ~9 min). ~37 min in
+   flight — under the 45–60 min cap. Watchdog: delivery still absent
+   by ~23:37 (2× cap) on a later tick → mark STALLED, re-dispatch
+   decomposed. Detection stays response-file-or-branch-push.
+2. [DRAFTED 23:14, manager chunk] **task 013 — live receipt Part B
+   (session loop, delta emission, `analyst live` CLI)**: spec DRAFT
+   hermes/plans/013-live-loop.md. Scope: `LiveSession` in new
+   `src/analyst/app/` (buffer latest-revision-per-message-id + full
+   recompute + serialized deep-diff delta; the emission map is a
+   transient delta basis only — no second history; the 24 h Bot API
+   window documented as the live boundary), `analyst live` CLI
+   (`--charts`/`--polls`/`--media-dir`; CachingChartReader keyed
+   (path, mtime, size) so edited-photo re-downloads re-read; backoff
+   1→60 s on transport errors; SIGINT/SIGTERM exit 0; config errors
+   exit 2), fake-transport test set incl. export-parity end-to-end.
+   NOT dispatched: one musafir task at a time; finalize on the landed
+   012 HEAD (verify the delivered TelegramLiveSource API, pin base
+   sha, re-verify both output sha pins).
+3. [OWNER ACTIONS for the task-013 real smoke, unchanged]
+   ANALYST_TELEGRAM_BOT_TOKEN (env, never repo) for a bot as ADMIN on
+   an owner-controlled TEST channel; procedure in spec 013 § Real
+   smoke.
+4. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1–O13a +
+   reading points (unchanged: 8936 2.4 unclamped, 9274, 8794, 9090,
+   entry_resend execution_type rendering, 8779 ambiguity, 9227
+   fact-level-only stop fill, event-level flag dedup).
+5. [QUEUED] product Phases 8–9 (acceptance, transfer prep) after
+   Phase 7 completes (013 is its last part).
