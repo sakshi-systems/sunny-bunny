@@ -848,3 +848,44 @@ Run card (provenance, keep current):
   cherry-pick, author Musafir), 036d288 + 1bac5d2 (docs/state),
   3f550f2 (spec 011 + provenance notes), dispatch-record commit
   (this one).
+
+## 22:11 driver tick — 011 watched, curl artifact cleaned, 012 spec drafted
+
+- Concurrency check first (the overlap rule): origin/hermes/build
+  unchanged at 9da997d (no commits this session did not make), no
+  live dispatch curl, no task-011 branch on origin → no concurrent
+  driver; this tick owns the cycle.
+- Task 011 status: musafir verifiably working — its B1 probe
+  (`analyst events --charts` over the corpus) live ~5.5 min at
+  22:11, pyright-langserver up since ~21:58. The
+  musafir-task-011-response.json file was the dispatch-curl death
+  artifact `curl exit: 143` (15 bytes, mtime 21:51 — commit
+  timeline shows the 21:27 tick's dispatch landed 21:47–21:50; its
+  journal's "22:04" was commit-time, not dispatch-time) — deleted
+  per the house rule so the next tick cannot misread it. Delivery
+  detection stays response-file-or-branch-push.
+- Manager chunk (this tick): **task 012 spec DRAFT — live Telegram
+  receipt Part A (product Phase 7)** at
+  hermes/plans/012-live-receipt.md. Grounded in the architecture
+  (live receipt = second SourceObservation input adapter; the
+  `source_mode="telegram"` + `channel_id` settings seam already
+  exists and is test-protected), the export reader's field contract
+  and text-normalization behavior, and the current composition
+  shape (read → parse_all → DealLedger.build → project →
+  serialize). Scope: Bot API transport port + stdlib urllib
+  implementation (no new deps, token redacted from repr/errors),
+  channel_post→SourceObservation field-by-field contract (UTC
+  original time, caption-as-text, largest photo size downloaded
+  once to media_dir, thumb_paths empty, source_page pinned
+  "telegram_live", total mapping over all media kinds), shared
+  normalize_text extraction from export_html (default path stays
+  byte-identical — pinned sha re-verified at finalize),
+  telegram_bot_token setting required in live mode,
+  fake-transport test set incl. export-parity and
+  token-absence scan. Wire-honesty gap recorded: Bot API sends no
+  channel-post delete events. Part B (loop, delta emission,
+  `analyst live` CLI, real smoke) = task 013; owner actions for
+  the smoke (bot token via env, bot as admin on an owner-controlled
+  test channel) flagged in STATE.
+- This tick's commits on hermes/build: spec 012 draft + STATE +
+  this journal entry (docs only; gates re-run before the commit).

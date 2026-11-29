@@ -605,3 +605,40 @@ the skill: musafir payload messages MUST carry "role": "user".
    entry_resend execution_type rendering, 8779 ambiguity).
 4. [QUEUED] product Phases 7-9 (live Telegram receipt, acceptance,
    transfer prep) after Phase 5 completes (011 is its last part).
+
+## Queue update (2026-11-29 22:11, by the 22:11 tick)
+
+1. [IN FLIGHT] **task 011 — OCR composition**: musafir verifiably
+   working (its B1 probe `analyst events --charts` on the corpus
+   live ~5.5 min at 22:11; pyright-langserver up since ~21:58). No
+   response file — the 15-byte one was the dispatch-curl death
+   artifact `curl exit: 143` (mtime 21:51; the 004–010 pattern,
+   commit-timeline correction: the 21:27 tick's dispatch actually
+   landed 21:47–21:50, its "22:04" note was written at commit time)
+   — DELETED per the house rule. No `hermes/task-011-*` branch on
+   origin yet. Detection stays response-file-or-branch-push (next
+   tick).
+2. [DRAFTED 22:11, manager chunk] **task 012 — live Telegram receipt
+   Part A (product Phase 7)**: spec DRAFT
+   hermes/plans/012-live-receipt.md. Scope: Bot API transport port +
+   stdlib implementation (NO new deps), channel_post →
+   SourceObservation mapping (field-by-field contract incl.
+   caption-as-text, photo download to media_dir, pinned
+   source_page "telegram_live", shared normalize_text helper
+   extracted from export_html), settings gains telegram_bot_token
+   (required when source_mode=telegram), fake-transport tests incl.
+   export-parity. Part B (loop + `analyst live` CLI + real smoke) =
+   task 013, spec after 012 lands. Finalize on the landed 011 HEAD:
+   pin base sha + re-verify the default/`--charts` output sha pins
+   against the 011 integration record. Wire-honesty gap recorded in
+   spec: Bot API sends no channel-post delete events.
+3. [OWNER ACTIONS for the task-013 live smoke, flag at next owner
+   touchpoint] provide ANALYST_TELEGRAM_BOT_TOKEN (env, never repo)
+   for a bot added as ADMIN to an owner-controlled TEST channel —
+   the real Traders channel is the author's; the smoke posts
+   corpus-like messages to a channel we control. No delete events
+   exist on that wire either.
+4. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md
+   O1-O13a + reading points (unchanged).
+5. [QUEUED] task 013 spec after 012 lands; product Phases 8-9
+   (acceptance, transfer prep).
