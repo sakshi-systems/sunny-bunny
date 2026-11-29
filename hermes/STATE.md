@@ -371,3 +371,54 @@ detection stays response-file-or-branch-push). Rule for any woken
 session: re-read STATE and ls-remote origin BEFORE writing a watchdog
 or dispatching anything; a mid-loop wake never trusts its own memory.
 
+## Queue update (2026-11-29 19:18, by the 19:18 tick)
+
+1. [INTEGRATED + VERIFIED 19:18] **task 006 — profile defects + engine
+   coordination**: delivery detected via the branch push
+   hermes/task-006-profile-defects @ b6071ab (curl dead client-side —
+   the 004/005 pattern; response file never arrived). Rebased linear
+   onto c127551 → **1575f5d** on hermes/build; main checkout resynced.
+   Gates (worktree /tmp/wt006): pyright "0 errors, 0 warnings, 0
+   informations", ruff "All checks passed!", pytest "119 passed in
+   0.92s". Full independent verification (scratch check_task006.py, 93
+   checks ALL PASS): 719 facts, of_remainder 8 / all_remainder 7 /
+   of_rung 10, scope invariant; ledger 190/174/16 (bulk_keep 84,
+   exit_bulk 17, exit_final 71, stop_out 2), untargeted 10,
+   unknown-remaining 10, UNPROCESSED 9165; eth_l_20 closes 9226;
+   ena_l_6/inj_l_8 close 9093/9232; xag_l_1/aave_l_17/chz_l_5 keep
+   8891/8963/9018 (no reopen); btc_l_22 8941/reopened; 8793 2×0.5
+   position-relative; per-message diff = the 18 audited ids + 8948
+   (level-detail-aware dump; see JOURNAL for the dump-tooling fix).
+   Musafir's two honest flags verified correct: bulk_keep 84 (spec's
+   "expected 86" guess was wrong, its own reclassification note says
+   why) and +8948 (fix-item 8 mandates the Level.note ordinal).
+   Musafir-recorded gaps carried forward: instrumental «закрытием» and
+   bare-infinitive phantom exit readings (outside the audited set,
+   unchanged by 006) — candidates for the next defect sweep.
+2. [DISPATCHED 19:18] **task 007 — broker-shaped events, Part A+B+C
+   only** (product Phase 3 output contract): spec FINAL
+   hermes/plans/007-broker-events.md (tallies recomputed on 1575f5d).
+   Scope: the domain result form + projection + percent rules (Parts
+   A/B/C); the wire adapter + CLI (Parts D/E) are task 008 on the same
+   spec — decomposed per the 45-60 min task-size cap. Payload
+   ~/.hermes/cache/scratch/musafir-task-007.json, response file
+   musafir-task-007-response.json, branch
+   hermes/task-007-broker-events (musafir's own clone, base 1575f5d).
+   Expected: 689 events over 576 MessageResults (entry 108 /
+   deferred 80 / resend 123 / exit 288 / take 24 / stop_out 3 /
+   stop_stmt 53 / size 8 / correction 2), no-signal 51 commentary +
+   4 channel_meta + 2 voice + 1 unprocessed, exit percents 181 × 1.0 /
+   95 fractional / 12 None (the wire carried/degraded/uncarryable
+   tallies 412/187/90 move to task 008 with the adapter). Spec
+   corrections vs the 18:50 draft (grounded in CONTRACTS §3 + corpus
+   probes): exit_final → percent 1.0; bulk exits resolve from deal
+   STATES (8712 → 2, 9277 → 82 events from all-negated keep-lists);
+   hedge_short → entry SHORT.
+3. [QUEUED] **task 008 — spec 007 Parts D+E**: wire adapter
+   (serialize, classification matrix as data, wire_notes), CLI
+   `analyst events`, wire-support tallies 412/187/90. Dispatch after
+   007 lands.
+4. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1-O13a
+   (reading points unchanged: 9274, 8794, 9090).
+5. [QUEUED] product Phases 4-9 (chart OCR Phase 5 after 008).
+

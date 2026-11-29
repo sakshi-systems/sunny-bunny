@@ -481,3 +481,80 @@ Run card (provenance, keep current):
   4fa4cfa lineage): pyright "0 errors, 0 warnings, 0 informations";
   ruff "All checks passed!"; pytest -q "96 passed in 0.32s".
 - Commit: this entry + STATE + spec 007 pushed on hermes/build.
+
+### 2026-11-29 19:18 driver tick — 006 integrated + independently verified; spec 007 finalized on 1575f5d; task 007 dispatched
+
+- Overlap check first (the standing rule): no live curls, no other
+  driver processes, origin/hermes/build = c127551 (the 18:50 tick's
+  push) — this tick owned the cycle. Musafir idle (gateway only).
+- Task 006 delivery detected via the branch push
+  hermes/task-006-profile-defects @ b6071ab (single commit on 318aca8;
+  the dispatch curl died client-side — the 004/005 pattern; response
+  file never arrived). Integrated by rebasing linearly onto c127551 →
+  1575f5d, pushed hermes/build (c127551..1575f5d, fast-forward); main
+  checkout resynced via the detach/fetch/checkout dance.
+- Gates on 1575f5d (clean worktree /tmp/wt006): pyright "0 errors, 0
+  warnings, 0 informations", ruff "All checks passed!", pytest "119
+  passed in 0.92s".
+- Independent verification (scratch check_task006.py on the worktree,
+  93 checks, ALL PASS, baseline re-dumped from the 005 code at c127551
+  with the same scripts): 719 facts; of_remainder 8 / all_remainder 7 /
+  of_rung 10; scope invariant None-iff-share-None; ledger 190 deals
+  (184 announced + 6 stubs), closed 174 (bulk_keep 84, exit_bulk 17,
+  exit_final 71, stop_out 2), open 16, untargeted 10, unknown-remaining
+  10, UNPROCESSED 9165; eth_l_20 closes at 9226; ena_l_6/inj_l_8 close
+  at 9093/9232 (bulk_keep −2 / exit_final +3, exactly the spec's
+  reclassification); xag_l_1/aave_l_17/chz_l_5 keep closures
+  8891/8963/9018 with no reopen; btc_l_22 8941/reopened; 8793 fresh
+  placement 2 × share=0.5 position-relative; 9277 keep-list closes
+  longs only, no bulk_side_unclear; the 5 split messages → 2 tp_change
+  each (share 0.5, of_rung, level note 'split') with the
+  unstructured-split application flag.
+- Per-message facts diff (baseline vs new): exactly 8756 8757 8763
+  8791 8792 8882 8916 8947 8948 9007 9015 9093 9118 9176 9226 9232
+  9277 9283 9293 — the 18 audited ids + 8948. Musafir's two honest
+  flags both verified correct: (a) bulk_keep 84, not the spec's
+  "verify" guess 86 — the spec's own ena_l_6/inj_l_8 note shifts them
+  to exit_final; (b) the diff includes 8948 — the spec's fix-item 8
+  mandates the Level.note ordinal carrier, the id-list missed it.
+- Dump-tooling fix found and applied during verification: the scratch
+  dump script's `isinstance(val, list)` missed `Fact.levels` being a
+  TUPLE and rendered every level as `Level(value=None)` — the diff was
+  level-blind (8948's note change was invisible). dump2_facts.py now
+  handles tuples and prints price/on_chart/role/note; both sides
+  re-dumped and re-diffed. Note for future ticks: the level-blind
+  dump was also used for earlier per-message diffs (005-era); those
+  verdicts stand at kind/share/scope granularity.
+- Musafir-recorded gaps carried forward (outside the audited set,
+  unchanged by 006, candidates for the next defect sweep): the
+  instrumental «закрытием» and bare-infinitive exit readings.
+- Manager chunk: spec 007 FINALIZED on 1575f5d —
+  hermes/plans/007-broker-events.md (draft corrections grounded in
+  CONTRACTS §3 text and corpus probes on the worktree): (a) EXIT_FINAL
+  → percent 1.0 — a stated full close is 100% of the free volume; the
+  fraction is knowable when the absolute size is not (the draft's
+  blanket "share None → percent None" would have degraded 72 full
+  closes); (b) bulk-resolved exits read the ledger's DEAL STATES, not
+  the applications log — 9277's single application covers 82 deals;
+  the all-negated keep-lists 8712/9277 emit 2/82 exit events (so
+  "negated_only" stays empty: 0 in this corpus); (c) hedge_short mode
+  mapped: entry, direction SHORT, local note (6 announcements);
+  (d) original-scope percents = share/remaining_before with
+  unknown-chain and overclose guards. Tallies recomputed exactly:
+  576 results (518 event messages, 51 commentary-only, 4
+  channel_meta-only, 2 voice, 1 unprocessed); 689 events; exit
+  percents 181 × 1.0 / 95 fractional / 12 None; wire carried 412 /
+  degraded 187 / uncarryable 90.
+- Task 007 DISPATCHED to musafir (scoped to Parts A+B+C — the spec's
+  whole surface was ~100 min of estimated work, over the 45-60 min
+  task-size cap, so Parts D+E become task 008 on the same spec):
+  payload ~/.hermes/cache/scratch/musafir-task-007.json, response file
+  musafir-task-007-response.json, branch hermes/task-007-broker-events
+  (musafir's own clone, base 1575f5d), background curl with
+  notify_on_complete. Detection on the next tick: response file OR
+  branch push (the 004/005/006 pattern — a dead curl is NOT musafir
+  being idle).
+- Gates on the working tree (manager docs only, code = 1575f5d):
+  pyright "0 errors, 0 warnings, 0 informations"; ruff "All checks
+  passed!"; pytest "119 passed in 0.61s".
+- Commit: this entry + STATE + spec 007 pushed on hermes/build.
