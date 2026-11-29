@@ -267,3 +267,36 @@ contracts) — mapping recorded per entry above.
   or a fix task follows immediately.
 - Spec 006 (defect analysis) is unblocked by O12/O13 — dispatchable
   after 005 lands.
+
+## Queue update (2026-11-29 18:16, by the 18:16 tick)
+
+1. [INTEGRATED + VERIFIED 18:16] **task 005 — deal engine backbone**:
+   musafir 3a42554 (hermes/task-005-deal-engine) → rebased 4fa4cfa on
+   hermes/build (linear, no merge). Gates on 4fa4cfa: pyright
+   "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
+   pytest -q "96 passed in 1.01s". Facts byte-identical to 004 +
+   share_scope. Spec-005 numeric deltas adjudicated (JOURNAL 18:16):
+   the engine follows the rules literally; the spec numbers came from
+   a first-close-wins simulation. Corrected baseline = task 006's
+   baseline: 716 facts, 190 deals (184 + 6 stubs), 173 closed
+   (bulk_keep 86, exit_bulk 17, exit_final 68, stop_out 2), 17 open,
+   13 untargeted, 10 unknown-remaining, UNPROCESSED 9165;
+   of_remainder 8, all_remainder 7. The 005 share-math warning is
+   RESOLVED: takes are position-relative (O13); fresh placement
+   position-relative (O13a branch 1, verified on 8793); split
+   substitution (branch 2) deferred to task 006 — all 5 split
+   messages have empty ladders (input defect, no data to substitute).
+2. [DISPATCHED 18:16] **task 006 — profile defects + engine
+   coordination**: spec FINAL hermes/plans/006-profile-defects.md
+   (O12/O13/O13a folded in; expectations recomputed on 4fa4cfa).
+   Payload ~/.hermes/cache/scratch/musafir-task-006.json, response file
+   musafir-task-006-response.json, branch
+   hermes/task-006-profile-defects. Expected after fix: 719 facts,
+   eth_l_20 closes at 9226 (closed 174, open 16), untargeted 10,
+   of_rung 10, per-message diff = the 18 audited ids only.
+3. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1-O13a.
+   Open reading points: 9274 «вышла в ноль» (exit-at-breakeven vs
+   price-returned), 8794 entry-change-after-exit reopen, 9090
+   same-message stop_out+exit_final closer label.
+4. [QUEUED] **task 007 — broker-shaped events + no-signal output**
+   (per CONTRACTS.md §6 wire-honesty marks), then product Phases 4-9.

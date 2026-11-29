@@ -375,3 +375,60 @@ Run card (provenance, keep current):
   two, each 1/2 of the split take's own share (rung-relative).
 - Task 005 review now requires both branches + take-identity on split
   facts (ledger substitution).
+
+### 2026-11-29 18:16 driver tick — task 005 integrated (4fa4cfa); spec 006 final; task 006 dispatched
+- Delivery: response curl died client-side again (task-004 pattern); the
+  branch push hermes/task-005-deal-engine @ 3a42554 carried it. One
+  commit, +1582 lines (engine/ledger.py 628, engine/state.py 136,
+  facts.py share_scope, profile scope matcher, 27 new tests).
+- Integration: build had moved +3 manager commits since dispatch →
+  musafir's commit rebased onto ea987c9 in a clean /tmp worktree,
+  landed as 4fa4cfa on hermes/build (linear, no merge); pushed; main
+  checkout resynced.
+- Gates on 4fa4cfa: pyright "0 errors, 0 warnings, 0 informations";
+  ruff "All checks passed!"; pytest -q "96 passed in 1.01s".
+- Facts stream byte-identical to 004 (per-message dump diff empty);
+  scope invariant holds (scope None iff share None).
+- O13/O13a review: take accounting position-relative (remaining from
+  1.0; of_remainder × remaining, all_remainder = all remaining); fresh
+  placement verified live (8793 sol_l_24 → 2 × 0.5 position rungs).
+  O13a branch 2 (split substitution) NOT yet supported: all 5 split
+  messages (8756 8757 8763 8791 8792) have EMPTY ladders — takes never
+  structured (recorded input defect); ledger invents nothing meanwhile.
+  Deferred to task 006 (of_rung fact scope + engine substitution).
+- Spec-005 expectation deltas adjudicated — every delta is the spec's
+  first-close-wins simulation vs the engine's literal rules, each
+  corpus-verified; engine correct:
+  - of_remainder 8 (not 5): +8882/8916/9007 «закрыл половину
+    остатка/оставшегося» — genuine O2 (17:47 journal concurs).
+  - all_remainder 7 (not 4): +8758 «оставшуюся треть», 8834
+    «оставшуюся половину», 9045 «вторую половину» — genuine.
+  - deals 190 (not 186): +4 stubs bnb_l_19/sber_l_10/sol_l_23/wlfi_l_1
+    — never-announced action facts per spec rule 1 taken generally
+    (manager's simulation tracked only announced deals).
+  - closed 173 (not 172) / stop_out 2 (not 3) / exit_final 68 (not 69):
+    9090 dusk_l_7 «оставшаяся треть вылетела в БУ … сделка закрыта» —
+    same-message stop_out + exit_final, last-closer stands
+    (exit_final). 8794 eth_l_19 «здесь вышел … Поменяю отложку» —
+    entry_change reopens the just-closed deal → open at end (spec's
+    "stub closed via exit_final" was the simulation's first close).
+    eth_l_20 closes only after 006's 9226 reclassification.
+  - Matched exactly: untargeted 13/13 (ids+ kinds), unknown-remaining
+    10/10, btc_l_22 8741 → 8804 reopen → 8941 final close, re-announced
+    4, UNPROCESSED 9165, open list contains all 14 spec ids.
+- Corrected integrator baseline (now task 006's baseline): 716 facts,
+  190 deals (184 + 6 stubs), 173 closed (bulk_keep 86, exit_bulk 17,
+  exit_final 68, stop_out 2), 17 open, 13 untargeted, 10
+  unknown-remaining; of_remainder 8, all_remainder 7.
+- Reading points for the owner (next touchpoint): 9274 «вышла в ноль»
+  (exit-at-breakeven vs price-returned); 8794 entry-change-after-exit
+  reopen semantics; 9090 same-message stop_out+exit_final closer label.
+- Spec 006 finalized on 4fa4cfa (hermes/plans/006-profile-defects.md):
+  O12 size default folded (9015/9118 → SIZE_OVERRIDE size 1), O13a
+  split scope "of_rung" + engine substitution items, 9093/9232 added to
+  the final-class fixes, expectations recomputed (719 facts, eth_l_20
+  closes at 9226 → closed 174 / open 16, untargeted 10, of_rung 10,
+  per-message diff = the 18 audited ids only). Task 006 DISPATCHED to
+  musafir: payload ~/.hermes/cache/scratch/musafir-task-006.json,
+  response file musafir-task-006-response.json, branch
+  hermes/task-006-profile-defects.

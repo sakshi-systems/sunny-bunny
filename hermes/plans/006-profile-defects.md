@@ -1,122 +1,153 @@
-# Plan 006 — profile defect fixes (DRAFT, spec-writing tick 17:47)
+# Plan 006 — profile defect fixes + engine coordination (FINAL, on 4fa4cfa)
 
 Sixth task. Fixes the profile defects recorded in spec 005 § known input
-defects, plus new classes found by the 17:47 corpus analysis. Executor:
-musafir, branch `hermes/task-006-profile-defects` cut from the landed
-task-005 HEAD. **Status: DRAFT — the integrator corpus check and the
-engine-coordination items must be recomputed against the landed task-005
-output before dispatch; do not dispatch until task 005 is integrated.**
+defects plus the classes found by the 17:47 corpus analysis, folded with
+oracle rulings O12/O13/O13a, and patches the task-005 engine where those
+rulings demand it. Executor: musafir, branch
+`hermes/task-006-profile-defects` cut from `origin/hermes/build` @ 4fa4cfa.
+Read `hermes/ORACLE.md` O12/O13/O13a first — they outrank this spec.
 
-## Corpus analysis — root causes (all verified against 004/fc6088f facts)
+## Corpus analysis — root causes (verified against the 005-landed facts)
 
 | id | text shape | current fact | root cause | correct reading |
 |----|-----------|--------------|-----------|-----------------|
-| 9293 | market prose, «…сроках до закрытия потока» | exit_bulk INJ + BTC (untargeted, ambiguous_ticker) | `_EXIT_VERB_RE` `закры\w+` matches the verbal NOUN «закрытия»; bare-ticker pickup scans the whole message zone | no exit fact (commentary) |
-| 9176 | «оба поставленных ранее ТП актуальны» | tp_change, destroys the ladder under replace semantics | `_TP_HIT_RE` status suppression only knows «тейк…актуальны», not the «ТП» abbreviation; the TP-set trigger accepts the participle «поставленных» | no fact (commentary) |
-| 8947 | «каплю не достало до верхнего ТП на байбите» | spurious tp_change alongside the correct exit_partial | same «ТП»-abbreviation gap in `_TP_HIT_RE` (miss-verbs + ТП) | exit_partial only |
-| 9274 | «наконец-то вышла в ноль … Оба ранее поставленных тейка актуальны» | exit_final (ada_l_18) | «вышла» matches `_EXIT_VERB_RE`, «в ноль» `_WEAK_FINAL_RE` | READING POINT (below) — not auto-fixed |
-| 8882 | «закрыл половину остатка, верхний ТП без изменений» | exit_final share=0.5 | final-vs-partial decided by the «ещё» adverb (present on 8947/8948/9017/9233/9262, absent here) | exit_partial + of_remainder |
-| 8916 | «закрыл половину оставшегося» (+ real TP move line) | exit_final share=0.5 | same «ещё» heuristic | exit_partial + of_remainder; keep the tp_change |
-| 9007 | «закрыл половину остатка» (+ real TP move line) | exit_final share=0.5 | same | exit_partial + of_remainder; keep the tp_change |
-| 9226 | «закрыл вторую половину этого лонга … Сделка … закрыта» | exit_partial | «вторую половину» (the remainder itself, all_remainder carrier) treated as a plain partial | exit_final + all_remainder |
-| 9015/9118 | «Сократился в позах» / «чуть сократился» | size_override, no deal, no size | `_SIZE_ACTION_RE` «сократ\w*» fires with no target and no amount | commentary (E37 tension noted below) |
-| 9283 | «мы будем откупать альту … поставим лимитки» | exit_partial, untargeted | `_EXIT_VERB_RE` matches the future infinitive «откупать»; no future guard for exits (004 added one for entries) | no fact (commentary) |
-| 8756/8757/8763/8791/8792 | «разделил/разбил тейк пополам» | one tp_change, share=None, no split shape | split vocabulary not shaped (cf. 8793's two share=0.5 facts) | two tp_change facts, share=None, sv=«пополам», note='split' |
-| 8948 | «Последний ТП поднял повыше» | tp_change, no which-rung carrier | ordinal («последний») not carried in structure | Level.note carries the ordinal (see item 7) |
-| 9277 | «Закрыл все оставшиеся лонги, КРОМЕ: …» | keep-facts side=None | side word «лонгов» lives in evidence only | side=long on the bulk facts (see item 8) |
+| 9293 | market prose, «…сроках до закрытия потока» | exit_bulk INJ + BTC (untargeted) | `_EXIT_VERB_RE` `закры\w+` matches the verbal NOUN «закрытия»; bare-ticker pickup scans the whole zone | COMMENTARY (no exit fact) |
+| 9176 | «оба поставленных ранее ТП актуальны» | tp_change, destroys the 2-level ladder | status suppression only knows «тейк…актуальны», not «ТП»; TP-set trigger accepts the participle | COMMENTARY |
+| 8947 | «каплю не достало до верхнего ТП на байбите» | spurious tp_change beside the correct exit_partial | same «ТП» gap | exit_partial only |
+| 8882 | «закрыл половину остатка, верхний ТП без изменений» | exit_final share=0.5 | final-vs-partial decided by the «ещё» adverb | exit_partial + of_remainder (scope already right) |
+| 8916 | «закрыл половину оставшегося» (+ real TP move) | exit_final share=0.5 | same | exit_partial + of_remainder; keep the tp_change |
+| 9007 | «закрыл половину остатка» (+ real TP move) | exit_final share=0.5 | same | exit_partial + of_remainder; keep the tp_change |
+| 9226 | «закрыл вторую половину этого лонга … Сделка … закрыта» | exit_partial share=0.5 | «вторую половину» names the remainder itself | exit_final + all_remainder (scope already right) |
+| 9093 | «закрыл последнюю треть … Сделка закрыта ✔️» | exit_partial share=1/3 | same — «последнюю треть» names the remainder | exit_final + all_remainder |
+| 9232 | «закрыл последнюю треть … Сделка полностью закрыта ✔️» | exit_partial share=1/3 | same | exit_final + all_remainder |
+| 9015/9118 | «Сократился в позах» / «чуть сократился» | size_override, size_sp=None, no deal | `_SIZE_ACTION_RE` fires with no target and no amount | SIZE_OVERRIDE with size_sp=1 (O12: non-standard size text defaults to 1 СП — NOT commentary); still untargeted (no deal) |
+| 9283 | «мы будем откупать альту … поставим лимитки» | exit_partial, untargeted | exit verbs match the future infinitive; no future guard for exits | COMMENTARY |
+| 8756/8757/8763/8791/8792 | «разделил/разбил тейк пополам», «разделил на 2 тейка» | one tp_change, share=None | split vocabulary not shaped | two tp_change facts per O13a (below) |
+| 8948 | «Последний ТП поднял повыше» | tp_change, no which-rung carrier | ordinal not carried in structure | Level.note carries «последний» |
+| 9277 | «Закрыл все оставшиеся лонги, КРОМЕ: …» | keep-facts side=None | side word lives in evidence only | side=long on the bulk facts |
+
+9274 «вышла в ноль … тейка актуальны» stays exit_final — READING POINT
+for the owner (exit-at-breakeven vs price-returned-to-entry), not
+auto-fixed. E37 and E38 are RESOLVED by O12/O13a — no longer open.
 
 ## Fix items (profile side)
 
-1. **Exit verb finiteness.** `_EXIT_VERB_RE` must match finite
-   first-person action forms only (закрыл/закрыла/закрыли/закрываю/
-   выхожу/вышел/вышли/выкупил…), excluding verbal nouns
-   (закрыти\w+: «до закрытия потока») and future intent. The
-   corpus exit verbs are: закрыл(-а/-и), закрылась? no — see audit:
-   closed-forms only; «закрывается/закроется» (market 3rd person) never
-   appears as an exit in this corpus — keep them out.
+1. **Exit verb finiteness.** `_EXIT_VERB_RE` matches finite
+   first-person forms only (закрыл/закрыла/закрыли/закрываю/вышел/
+   вышли/вышла/выкупил…), excluding verbal nouns (закрыти\w+) and
+   3rd-person market prose (закрывается/закроется — never an exit here).
 2. **Future/intent guard for exits.** «будем|буду|собира\w*|планир\w*»
-   within the same line before an exit-verb infinitive (9283 «будем
-   откупать») suppresses the exit fact (mirror of the 004 entry guard).
+   in the same line before an exit-verb infinitive (9283) suppresses
+   the exit fact (mirror of the 004 entry guard).
 3. **Bare-ticker bulk scoping.** `_bare_tickers` pickup only from the
-   exit-verb's own line and its immediately following list lines (9277
-   shape), not the whole message zone (9293: INJ/BTC in prose far from
-   the noun).
-4. **TP status/hit suppression extended to the «ТП» abbreviation.**
-   `_TP_HIT_RE` (and the TP-set trigger) must treat «ТП» and «тейк\w*» as
-   the same token: «оба … ТП актуальны» (9176), «не достало до верхнего
-   ТП» (8947), «верхний ТП без изменений» (8882) emit no TP fact; status
-   words: актуальн\*, «без изменений». TP-set triggers require a finite
-   verb (поставил), not the participle (поставленных).
+   exit-verb's own line and its immediately following list lines, not
+   the whole message zone (9293: INJ/BTC in prose far from the noun).
+4. **TP status/hit suppression extended to «ТП».** «ТП» and «тейк\w*»
+   are the same token for `_TP_HIT_RE` and the TP-set trigger; status
+   words: актуальн\*, «без изменений» (8882's «верхний ТП без
+   изменений» emits no TP fact). TP-set triggers require a finite verb
+   (поставил), not the participle (поставленных).
 5. **Final-vs-partial remainder rule (replaces the «ещё» heuristic).**
    What is closed decides the kind, not the adverb:
-   - «оставшуюся|оставшийся|вторую|второй|последнюю|последний + fraction»
-     (the fraction NAMES the remainder) → EXIT_FINAL, all_remainder
-     (8741, 8758, 8834, 9045 stay; 9226 joins).
+   - «оставшуюся|оставшийся|вторую|второй|последнюю|последний +
+     fraction» (the fraction NAMES the remainder) → EXIT_FINAL,
+     all_remainder. 8741, 8758, 8834, 9045 stay; 9226, 9093, 9232 join.
    - «fraction + остатк\w*|оставш\w*» (a fraction OF the remainder) →
-     EXIT_PARTIAL, of_remainder (8947, 8948, 9017, 9233, 9262 stay;
-     8882, 8916, 9007 join — with or without «ещё»).
-   Spec 005 Part-A corpus expectation shifts: of_remainder 5 → 8
-     (+8882, +8916, +9007), all_remainder 4 → 5 (+9226; recheck 9093
-     against the rule), exit_final 67 → shifts (xag_l_1, aave_l_17,
-     chz_l_5 close later or stay open; eth_l_20 closes at 9226).
-     Recompute the full ledger expectation table on landed task-005
-     HEAD before dispatch.
-6. **size_override target/amount requirement.** A size action without a
-   deal target (tag or reply) AND without «на N СП» in the line →
-   COMMENTARY (9015, 9118). 8774 (deal present, «увеличил объем добора
-   до 3 СП», size_sp=None) stays as recorded gap — minor.
-7. **Split shaping.** «разделил|разбил|поделил … пополам» and
+     EXIT_PARTIAL, of_remainder. 8947, 8948, 9017, 9233, 9262 stay;
+     8882, 8916, 9007 join — with or without «ещё».
+   The scope MATCHER is already correct at 005 HEAD (of_remainder 8:
+   8882 8916 8947 8948 9007 9017 9233 9262; all_remainder 7: 8741 8758
+   8834 9045 9093 9226 9232) — only the KINDS change. Do not touch the
+   scope regexes.
+6. **Size default per O12.** A size action with no «на N СП» in the
+   line gets size_sp=1 (9015, 9118). With no deal target they stay
+   untargeted at engine level — the value, not the target, is the fix.
+   8774 (deal present, size_sp=None) stays a recorded gap.
+7. **Split shaping per O13a.** «разделил|разбил|поделил … пополам» and
    «разделил на N тейка» → N TP_CHANGE facts (N=2 in the corpus), each
-   share=None, share_verbatim=«пополам», Level(price=None, on_chart=True,
-   note='split'). Engine-side resolution (rung vs position) is a
-   coordination item; E38's «share 0.5 each» reading is a reading point.
-8. **Which-TP ordinal carrier.** A TP-move line with an explicit ordinal
-   («Последний ТП», «верхний ТП») writes it into Level.note verbatim
-   («последний», «верхний»). 8948, 8916, 9007. The engine's
-   replace-ladder rule must not destroy multi-rung ladders on single-rung
-   moves — coordination item.
+   share=1/N, share_verbatim=«пополам» («на 2 тейка» → «2»),
+   share_scope=**"of_rung"** (NEW scope value: the share is a fraction
+   of the SPLIT TAKE's own share — O13a rung-relative), each level
+   Level(price=None, on_chart=True, role="take", note='split'). Extend
+   the `share_scope` doc in facts.py with "of_rung". Scope invariant
+   holds: None iff share is None.
+8. **Which-TP ordinal carrier.** A TP-move line with an explicit
+   ordinal («Последний ТП», «верхний ТП») writes it verbatim into
+   Level.note («последний», «верхний»). 8948; the 8916/9007 «верхний
+   ТП без изменений» lines are suppressed by item 4.
 9. **Keep-list side word.** «все|всех лонг\*|шорт\*» in the bulk verb
-   line stamps side on that message's bulk facts (9277 → long). 8712
-   already carries side via tags — semantics unchanged there.
+   line stamps side on that message's bulk facts (9277 → side=long).
+   8712 semantics unchanged (side already via tags).
 
 ## Engine coordination items (patch task-005 code, same branch)
 
-- Rule 3 (tp_change replaces ladder): a single-rung MOVE (move verb:
-  поднял/опустил/перенёс/поставил повыше + ordinal note) revises that
-  rung only; a split pair (note='split') re-shapes the resolved rung
-  into halves (rung share × ½ each; multi-rung «тейк» singular → flag,
-  recorded gap).
-- Rule 9 side filter consumes the new side stamp (9277 no longer
-  bulk_side_unclear).
-- 9226 exit_final closes eth_l_20; 8882/8916/9007 partials keep
-  xag_l_1/aave_l_17/chz_l_5 open past those messages — verify against
-  their later closures (8891 closes xag_l_1; chz_l_5's 9018
-  «закрыл в оставшийся профит» still closes it).
+- **Split substitution (O13a).** A same-message tp_change group whose
+  levels all carry note='split' is NOT a plain ladder replace:
+  - ladder has exactly ONE rung → replace that rung with the N split
+    rungs, each share = rung.share × (1/N) (None propagates — never
+    invented); other rungs (none here) would stay.
+  - ladder EMPTY (all five corpus cases — takes were never structured)
+    → install the N split rungs with their fact shares; application
+    note flags 'split of an unstructured take (base share unknown)'.
+  - ladder has ≥2 rungs and the split names no ordinal → leave the
+    ladder, flag 'split_target_unclear' (recorded gap; corpus: none).
+- **Ordinal single-rung move.** A single-level tp_change whose
+  Level.note carries an ordinal revises that rung only:
+  «последний» → the last rung; «верхний» → the highest-price rung,
+  flag 'ordinal_price_unknown' when prices are None. A single-level
+  tp_change WITHOUT ordinal and WITHOUT split keeps today's
+  replace-semantics (rule 3).
+- **Rule 9 side filter.** Consume the new side stamp: 9277's keep-list
+  closes only long-side open deals; the `bulk_side_unclear` note is
+  gone. 8712 unchanged.
 
-## New reading points for the owner (next owner touchpoint)
+## Integrator corpus check (recomputed on the landed 4fa4cfa baseline)
 
-- **9274** «вышла в ноль … Оба ранее поставленных тейка актуальны» —
-  exit at breakeven (deal closed) vs price returned to entry (deal
-  open, TPs still valid). Engine consequence: ada_l_18 closed at 9274
-  (current) vs open at end. Propose Q12 with both readings.
-- **E37 tension**: EXAMPLE-SET E37 read 9015 as portfolio-wide
-  SIZE_OVERRIDE; this spec makes it COMMENTARY (no deal target, no
-  amount — nothing engine-actionable). Owner's word settles it.
-- **E38 split halves**: halves of the POSITION (0.5 each) vs halves of
-  the split RUNG's share. Propose Q13; engine uses rung-relative until
-  ruled.
+Baseline (005 landed, engine-verified): 716 facts; 190 deals (184
+announced + 6 stubs bnb_l_19/btc_l_22/eth_l_19/sber_l_10/sol_l_23/
+wlfi_l_1); 173 closed (bulk_keep 86, exit_bulk 17, exit_final 68,
+stop_out 2); 17 open; untargeted 13; unknown-remaining 10; UNPROCESSED
+9165. of_remainder 8, all_remainder 7 (ids above).
 
-## Integrator corpus check
+After this task, per-message diff shows ONLY these messages changing:
+8882 8916 8947 9007 9015 9093 9118 9176 9226 9232 9277 9283 9293 8756
+8757 8763 8791 8792.
 
-Recompute on landed task-005 HEAD after it integrates (expected shape:
-716 facts stay 716 ± the suppressed spurious facts — 9293 loses 2,
-9176 loses 1, 8947 loses 1, 9283 loses 1, 9015/9118 lose 1 each →
-~709; splits add +5; exits reclassified 4). Exact table in the dispatch
-payload; per-message diff must show only the audited messages changing.
+- Fact total: 719 (716 − 2 [9293 exit_bulk] + 1 [9293 commentary] − 1
+  [9176 tp_change] + 1 [9176 commentary] − 1 [8947 tp_change] − 1
+  [9283 exit_partial] + 1 [9283 commentary] + 5 [split halves]).
+- Kinds: exit_final −3 +3 (net 0 fact-count, membership shifts);
+  exit_partial −4 (8882/8916/9007 flip out, 9226/9093/9232 flip in,
+  9283 suppressed); exit_bulk −2; tp_change −2 +5; commentary +3.
+- Scopes: of_remainder 8 and all_remainder 7 (unchanged sets); of_rung
+  10 (2 × 5 split messages); invariant None-iff-share-None holds.
+- Ledger: deals 190 unchanged; eth_l_20 CLOSES at 9226 (exit_final) →
+  closed 174, open 16 (eth_l_20 leaves the open list); untargeted 10
+  (9293 ×2 and 9283 leave; 9015/9118 stay — no deal); ena_l_6/inj_l_8
+  close at 9093/9232 instead of their current path — terminal state
+  unchanged (closed), only the closure message/closer shifts;
+  xag_l_1/aave_l_17/chz_l_5 keep their later closures (8891/8963/9018)
+  with no reopen cycle — remaining trajectories change, terminals do
+  not; unknown-remaining 10 unchanged; UNPROCESSED 9165.
+- bulk_keep: recompute with the 9277 long-only filter — expected same
+  86 (no open shorts at 9277; btc_s_6 enters after), VERIFY and report.
+- 8793 fresh placement stays 2 × share=0.5 position-relative (O13a
+  branch 1) — regression-guard it.
+
+## Tests (constructed fixtures only — corpus files are not fixtures)
+
+Per fix item: exit-verb finiteness (verbal noun, future, 3rd person);
+ТП-abbreviation suppression; final-vs-partial both remainder rules;
+O12 size default; split shaping (2 facts, of_rung, note); ordinal
+carrier; side stamp. Engine: split substitution single-rung (share
+halving), empty-ladder split (flag), multi-rung unclear (flag, ladder
+untouched), ordinal move revises one rung, side-filtered keep-list,
+9277-style no bulk_side_unclear. Keep every existing test green.
 
 ## Constraints
 
 Same as 002–005: stdlib only, pyright strict, ruff, no new deps, no
-invented values. Gates green before the push; explicit-URL push recipe
-from musafir's own clone; constructed fixtures only (corpus files are
-not fixtures).
+invented values. Gates green before the push; branch
+`hermes/task-006-profile-defects` pushed from musafir's own clone with
+the explicit-URL recipe; report with the per-message diff, decisions,
+pytest last line verbatim, commit hash.
