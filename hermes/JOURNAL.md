@@ -558,3 +558,64 @@ Run card (provenance, keep current):
   pyright "0 errors, 0 warnings, 0 informations"; ruff "All checks
   passed!"; pytest "119 passed in 0.61s".
 - Commit: this entry + STATE + spec 007 pushed on hermes/build.
+
+### 2026-11-29 19:55 driver tick — task 007 integrated + independently verified (93c2de1); task 008 dispatched
+
+- Delivery detection: response file musafir-task-007-response.json held
+  only "curl exit: 143" — the dispatch curl's client-side death at
+  19:35 (the 004/005/006 pattern; error-marker file DELETED per the
+  house rule so no later tick misreads it). The real delivery is the
+  branch push hermes/task-007-broker-events @ f063a87, one commit
+  "Task 007: signal result form + projection (Parts A-C)" (+1629
+  lines: domain/signals/{result,projection}.py, __init__.py,
+  tests/test_signals.py), pushed 19:51:51.
+- Integration: cherry-picked linear onto 7897f30 → **93c2de1** on
+  hermes/build (author Musafir preserved, committer Hermes); main
+  checkout resynced (detach → fetch → checkout). Worktree /tmp/wt007.
+- Gates (/tmp/wt007, uv sync fresh): pyright "0 errors, 0 warnings, 0
+  informations"; ruff "All checks passed!"; pytest **"162 passed in
+  1.19s"** (119 base + 43 new).
+- Independent verification (scratch check_task007.py against the real
+  corpus export, 44 checks ALL PASS — exactly at spec 007's integrator
+  table): 576 MessageResults, one per observation; one-of invariant
+  holds on every record; no-signal voice 2 (8787/9284) / unprocessed 1
+  (9165) / commentary 51 / channel_meta 4 / no_facts 0 / negated_only
+  0; event messages 518; 689 events — entry 108 (incl. 6 hedge_short
+  all SHORT: 8808, 8809, 8833 ×3, 8835, hedge_short note), deferred 80
+  (limit + triggered_semantics_degraded_to_limit note), resend 123
+  (execution_type honestly None — see below), exit 288 (108 partial +
+  79 final + 101 bulk-resolved), take_level 24, stop_out 3 (8723,
+  8871, 9090), stop_statement 53, size 8, correction 2; exit percents
+  181 × 1.0 / 95 fractional / 12 None; spot ids all verified: 8702
+  2/3, 8882 0.5, 8947 0.5, 8741/8941/9093/9226/9274 1.0, 8756/8757/
+  8763/8791/8792 two take_level each, 8793 two take_level share 0.5
+  original, 9015/9118 size events source_id None + no_source_binding,
+  8712 exactly 2 exits (1000pepe_l_25, wlfi_l_1), 9277 exactly 82
+  exits all 1.0, 9293/9176/9283 commentary-only; ledger consistency:
+  all 174 closed deals have a terminal event at their closure message,
+  16 open deals have none, UNPROCESSED exactly [9165].
+- Recorded decisions verified as spec-consistent (musafir's honest
+  notes in the projection docstring): (a) **8936 → percent 2.4
+  unclamped** — share 0.8 over remaining 1/3 on the REOPENED btc_l_22
+  (closed 8741, reopened 8804); spec Part C mandates the overclose
+  guard only for remaining_before ≤ 0, so the literal share/remaining
+  stands and rides as a recorded reading point for the owner at
+  acceptance (wire adapter task 008 must surface it, never round it);
+  (b) **entry_resend execution_type None** — the corpus mixes pending
+  revisions, market cancel-plus-entries and manual activation in
+  ENTRY_CHANGE; guessing limit or market would mislabel real entries;
+  Part D decides the wire rendering; (c) no-mode announcements (0 in
+  corpus) would emit entry with execution_type None + mode_unclear
+  note.
+- Task 008 DISPATCHED to musafir (spec 007 Parts D+E — the wire
+  adapter + CLI composition left over by the 007 scope split): payload
+  ~/.hermes/cache/scratch/musafir-task-008.json, response file
+  musafir-task-008-response.json, branch hermes/task-008-wire-adapter
+  (musafir's own clone, base 93c2de1 + this docs commit), background
+  curl with notify_on_complete. Expected (spec, computed on the 007
+  projection): wire support carried 412 / degraded 187 / uncarryable
+  90.
+- Gates on the working tree (manager docs only, code = 93c2de1):
+  pyright "0 errors, 0 warnings, 0 informations"; ruff "All checks
+  passed!"; pytest "162 passed in 1.19s".
+- Commit: this entry + STATE pushed on hermes/build.

@@ -422,3 +422,44 @@ or dispatching anything; a mid-loop wake never trusts its own memory.
    (reading points unchanged: 9274, 8794, 9090).
 5. [QUEUED] product Phases 4-9 (chart OCR Phase 5 after 008).
 
+## Queue update (2026-11-29 19:55, by the 19:55 tick)
+
+1. [INTEGRATED + VERIFIED 19:55] **task 007 — broker-shaped events,
+   Parts A+B+C**: delivery via the branch push
+   hermes/task-007-broker-events @ f063a87 (pushed 19:51:51; the
+   dispatch curl died client-side at 19:35 — response file held only
+   "curl exit: 143", error marker deleted). Cherry-picked linear onto
+   7897f30 → **93c2de1** on hermes/build; main checkout resynced.
+   Gates (worktree /tmp/wt007): pyright "0 errors, 0 warnings, 0
+   informations", ruff "All checks passed!", pytest "162 passed in
+   1.19s". Independent verification (scratch check_task007.py, 44
+   checks ALL PASS): 576 MessageResults one-per-observation, one-of
+   invariant everywhere; no-signal voice 2 / unprocessed 1 /
+   commentary 51 / channel_meta 4 / no_facts 0 / negated_only 0;
+   689 events (entry 108 incl. 6 hedge_short SHORT / deferred 80 /
+   resend 123 / exit 288 = 108+79+101 bulk / take 24 / stop_out 3 /
+   stop_stmt 53 / size 8 / correction 2); exit percents 181 × 1.0 /
+   95 fractional / 12 None; all spec spot ids verified; ledger
+   consistent (174 closed all terminal, 16 open, UNPROCESSED 9165).
+   Reading points carried to acceptance: 8936 percent 2.4 unclamped
+   (reopened btc_l_22 — literal share/remaining, no invented clamp);
+   entry_resend execution_type None (corpus mixes limit/market/manual
+   — Part D decides wire rendering); 9274/8794/9090 unchanged.
+2. [DISPATCHED 19:55] **task 008 — spec 007 Parts D+E (wire adapter
+   + CLI)**: payload ~/.hermes/cache/scratch/musafir-task-008.json,
+   response file musafir-task-008-response.json, branch
+   hermes/task-008-wire-adapter (musafir's own clone, base = this
+   tick's hermes/build HEAD). Scope: serialize(result) → JSON dict
+   with the pinned proto's wire names + kind + wire_support +
+   wire_notes + local sub-object; classification matrix as data;
+   explicit execution_type on entries; percent as string, no silent
+   rounding (2.4 stays 2.4); None-blocking wire notes; CLI
+   `analyst events <export_dir> [--limit N]` composing export →
+   profile → ledger → projection → serialize → JSON lines. Expected
+   wire tallies (computed on the 007 projection): carried 412 /
+   degraded 187 / uncarryable 90.
+3. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md
+   O1-O13a + reading points 8936 (2.4 unclamped), 9274, 8794, 9090,
+   entry_resend execution_type rendering.
+4. [QUEUED] product Phases 4-9 (chart OCR Phase 5 after 008).
+
