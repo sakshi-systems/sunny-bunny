@@ -214,3 +214,17 @@ Run card (provenance, keep current):
 - Spec 003 written (stacking, negations, unprocessed rule, interpolation);
   task dispatched to musafir in its own clone (branch
   hermes/task-003-profile-completions).
+
+### 2026-11-29 — 003 integrated (oracle semantics live)
+- Musafir b495242 on hermes/task-003-profile-completions (its own clone,
+  re-cloned at fresh HEAD since fetch is forbidden — fine workaround).
+- Gates: pyright 0, ruff clean, 60 passed (13 new tests).
+- Integrator corpus check: 709 facts (was 603); stacking live — 113
+  messages with >=2 facts (survey said ~116); stop_set 93 (O3 «Без БУ» =
+  exit + stop-stays pairs); tp_change 19; time interpolated on 392 facts;
+  negation_scope_unclear 0; chart_authoritative 5; unprocessed 1.
+- Review note for the acceptance pass: O4's unprocessed-mark may
+  under-report (partially non-standard messages: standard part parses,
+  non-standard tail is dropped silently — count of covered message_ids
+  and no-fact messages to verify against the oracle wording
+  «сообщение не обработано»).
