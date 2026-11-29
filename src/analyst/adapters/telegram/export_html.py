@@ -44,6 +44,19 @@ _REQUIRED_BLOCK_CLASSES = frozenset({"message", "default", "clearfix"})
 _EDITED_MARKER = "edited"
 
 
+def normalize_text(raw: str) -> str | None:
+    """Collapse horizontal whitespace to single spaces; empty becomes ``None``.
+
+    Shared text semantics of the input adapters: the HTML export reader
+    (where ``<br>`` has already become a newline) and the Bot API live
+    source (where newlines arrive as real newlines in the API text)
+    reduce the same message to the same plain-text form. Newlines are
+    preserved; only horizontal whitespace runs are collapsed.
+    """
+    collapsed = _HORIZONTAL_WHITESPACE_RE.sub(" ", raw).strip()
+    return collapsed or None
+
+
 def _attr_value(attrs: list[tuple[str, str | None]], name: str) -> str | None:
     for attr_name, value in attrs:
         if attr_name == name:
@@ -210,16 +223,12 @@ class _ExportPageParser(HTMLParser):
 
     def _close_text(self) -> None:
         assert self._text_parts is not None
-        raw = "".join(self._text_parts)
-        collapsed = _HORIZONTAL_WHITESPACE_RE.sub(" ", raw).strip()
-        self._text = collapsed or None
+        self._text = normalize_text("".join(self._text_parts))
         self._text_parts = None
 
     def _close_from_name(self) -> None:
         assert self._from_name_parts is not None
-        raw = "".join(self._from_name_parts)
-        collapsed = _HORIZONTAL_WHITESPACE_RE.sub(" ", raw).strip()
-        self._from_name = collapsed or None
+        self._from_name = normalize_text("".join(self._from_name_parts))
         self._from_name_parts = None
 
     def _close_block(self) -> None:
