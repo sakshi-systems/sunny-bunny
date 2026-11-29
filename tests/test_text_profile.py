@@ -211,6 +211,7 @@ def _expected(
     levels: tuple[Level, ...] = (),
     share: float | None = None,
     share_verbatim: str | None = None,
+    share_scope: str | None = None,
     size_sp: int | None = None,
     negated: bool = False,
     uncertainty: tuple[str, ...] = (),
@@ -231,6 +232,7 @@ def _expected(
         levels=levels,
         share=share,
         share_verbatim=share_verbatim,
+        share_scope=share_scope,
         size_sp=size_sp,
         negated=negated,
         uncertainty=uncertainty,
@@ -441,6 +443,7 @@ def test_stacked_message_three_actions() -> None:
             side=Side.LONG,
             share=2 / 3,
             share_verbatim="2/3",
+            share_scope="original",
             evidence=("#btc_l_22 - по 97000$ закрыл 2/3 позы",),
         ),
         _expected(
@@ -482,6 +485,7 @@ def test_stacked_message_prices_from_own_lines() -> None:
             side=Side.LONG,
             share=0.80,
             share_verbatim="80%",
+            share_scope="original",
             evidence=("#btc_l_22 - по этой покупке на 3 СП закрываю 80% позы",),
         ),
         _expected(
@@ -541,6 +545,7 @@ def test_stop_in_bu_not_yet_two_facts() -> None:
             side=Side.LONG,
             share=1 / 3,
             share_verbatim="треть",
+            share_scope="original",
             evidence=("#ton_l_9 - закрыл треть",),
         ),
         _expected(
@@ -627,6 +632,7 @@ def test_exit_partial_third_bez_bu() -> None:
             side=Side.LONG,
             share=1 / 3,
             share_verbatim="треть",
+            share_scope="original",
             evidence=("#aero_l_3 - зафиксировал треть",),
         ),
         _expected(
@@ -704,6 +710,7 @@ def test_equal_tp_two_halves() -> None:
             side=Side.LONG,
             levels=(Level(None, True, "take"),),
             share=1 / 2,
+            share_scope="original",
             uncertainty=(LEVEL_ON_CHART,),
             evidence=("#sol_l_24 - выставил 2 равных тейка",),
         ),
@@ -716,6 +723,7 @@ def test_equal_tp_two_halves() -> None:
             side=Side.LONG,
             levels=(Level(None, True, "take"),),
             share=1 / 2,
+            share_scope="original",
             uncertainty=(LEVEL_ON_CHART,),
             evidence=("#sol_l_24 - выставил 2 равных тейка",),
         ),
@@ -1277,6 +1285,7 @@ def test_remainder_line_rides_exit_evidence() -> None:
             side=Side.LONG,
             share=1 / 3,
             share_verbatim="треть",
+            share_scope="original",
             evidence=("#dusk_l_7 - закрыл еще треть", "на руках осталась 1/3 позы"),
         ),
         _expected(
@@ -1329,3 +1338,52 @@ def test_true_bulk_verb_line_with_tag_list() -> None:
         (9092, "algo_l_11"),
         (9092, "near_l_6"),
     ]
+
+
+# 005 — O2 share scopes: the remainder semantics live in the line, beside
+# the share token. Corpus lines verbatim (E40 8948, E24 8741, 9093).
+SHARE_SCOPE_OF_REMAINDER_8948 = (
+    "#aero_l_1 - закрыл ещё половину остатка\n\nПоследний ТП поднял повыше (см. скрин)"
+)
+SHARE_SCOPE_ALL_REMAINDER_8741 = (
+    "#btc_l_22 - закрыл оставшуюся 1/3 лонга от 86230, по текущей цене (~87900$)"
+)
+SHARE_SCOPE_ALL_REMAINDER_9093 = (
+    "#ena_l_6 - закрыл последнюю треть в текущий профит\n\nСделка закрыта ✔️"
+)
+
+
+def test_share_scope_of_remainder() -> None:
+    # E40 (8948): «половину остатка» — the fraction applies to what
+    # remains, not to the original position.
+    facts = _parse(_observation(8948, SHARE_SCOPE_OF_REMAINDER_8948))
+    exit_fact = facts[0]
+    assert exit_fact.kind is FactKind.EXIT_PARTIAL
+    assert exit_fact.share == 0.5
+    assert exit_fact.share_scope == "of_remainder"
+
+
+def test_share_scope_all_remainder() -> None:
+    # E24 (8741) «оставшуюся 1/3» and 9093 «последнюю треть»: the fraction
+    # names the remaining amount itself — consumed is all of it.
+    fact_8741 = _parse(_observation(8741, SHARE_SCOPE_ALL_REMAINDER_8741))[0]
+    assert fact_8741.share == 1 / 3
+    assert fact_8741.share_scope == "all_remainder"
+    fact_9093 = _parse(_observation(9093, SHARE_SCOPE_ALL_REMAINDER_9093))[0]
+    assert fact_9093.share == 1 / 3
+    assert fact_9093.share_scope == "all_remainder"
+
+
+def test_share_scope_plain_share_is_original() -> None:
+    # 9077: «на руках осталась 1/3 позы» states the remaining amount, but
+    # the share token itself («еще треть») names a plain fraction of the
+    # original allocation — no remainder pattern sits beside the token.
+    facts = _parse(
+        _observation(
+            9077,
+            "#dusk_l_7 - закрыл еще треть\n\n"
+            "на руках осталась 1/3 позы\n\nСтоп в БУ",
+        )
+    )
+    assert facts[0].share == 1 / 3
+    assert facts[0].share_scope == "original"

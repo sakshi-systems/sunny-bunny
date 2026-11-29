@@ -123,6 +123,15 @@ Readings where the spec/oracle leave room (documented decisions):
   joins the exit's evidence (no computed share — the stated one
   stands); a keep-list exception line beside a pending-cancel
   («* Кроме товарки», 9001) joins the entry's evidence.
+- O2 share scopes (005): the remainder semantics are matched in the
+  same zone the share token came from — «половину остатка» /
+  «половину оставшегося» → ``share_scope="of_remainder"`` (the fraction
+  applies to what remains); «оставшуюся 1/3», «последнюю треть»,
+  «вторую половину» → ``"all_remainder"`` (the fraction names the
+  remaining amount itself — consumed is all of it). Any other share
+  token → ``"original"`` (plain fraction of the original allocation);
+  no share → scope ``None``. The engine must not read evidence, so the
+  scope decision lives here, beside the token.
 """
 
 from __future__ import annotations
@@ -208,6 +217,20 @@ _TP_INDEX_RE = re.compile(r"\b(?:первый|второй)\s+тейк\w*", re.I
 _SHARE_WORD_RE = re.compile(r"\b(?:трет[ьиь]\w*|половин\w*|четверт\w*)\b")
 _SHARE_FRACTION_RE = re.compile(r"\b(\d+)\s*/\s*(\d+)\b")
 _SHARE_PERCENT_RE = re.compile(r"\b(\d+(?:\.\d+)?)\s?%\s*поз", re.IGNORECASE)
+# O2 share scopes (005): the remainder semantics live in the line, beside
+# the share token. ``of_remainder`` — the share token itself followed by
+# a remainder word («половину остатка», «половину оставшегося»);
+# ``all_remainder`` — a remainder-designating word immediately before the
+# share token («оставшуюся 1/3», «последнюю треть», «вторую половину»).
+_SHARE_TOKEN = r"\b(?:трет[ьиь]\w*|половин\w*|четверт\w*|\d+\s*/\s*\d+)"
+_OF_REMAINDER_RE = re.compile(
+    rf"{_SHARE_TOKEN}\s+(?:остат\w*|оставш\w*)", re.IGNORECASE
+)
+_ALL_REMAINDER_RE = re.compile(
+    r"\b(?:оставшую\w*|оставший\w*|последн\w*|втор\w*)\s+"
+    rf"{_SHARE_TOKEN}",
+    re.IGNORECASE,
+)
 _TP_TOKEN_RE = re.compile(r"\bтейк\w*|\bТП\b", re.IGNORECASE)
 # «Стоп … в БУ» with words between («Стоп сразу в БУ», «Стоп стоит в БУ»)
 # is still the fixed-stop statement; a motion verb between («стоп
@@ -411,6 +434,22 @@ def _share(zone: str) -> tuple[float, str] | None:
     percent = _SHARE_PERCENT_RE.search(zone)
     if percent is not None:
         return float(percent.group(1)) / 100, percent.group(1) + "%"
+    return None
+
+
+def _share_scope(zone: str) -> str | None:
+    """O2 remainder semantics of the share token in this zone (005).
+
+    ``"of_remainder"`` («половину остатка») / ``"all_remainder"``
+    («оставшуюся 1/3», «последнюю треть», «вторую половину»); ``None``
+    when no remainder pattern sits beside the share token (the plain
+    original-allocation fraction). Called on the same text the share was
+    extracted from.
+    """
+    if _OF_REMAINDER_RE.search(zone) is not None:
+        return "of_remainder"
+    if _ALL_REMAINDER_RE.search(zone) is not None:
+        return "all_remainder"
     return None
 
 
@@ -926,6 +965,11 @@ class TradersTeamTextProfile:
                         share_verbatim=(
                             share_pair[1] if share_pair is not None else None
                         ),
+                        share_scope=(
+                            _share_scope(message.zone)
+                            if share_pair is not None
+                            else None
+                        ),
                         evidence=lines,
                     )
                 )
@@ -1088,6 +1132,7 @@ class TradersTeamTextProfile:
             for line in indicator_lines
         )
         share_pair = _share(indicator_text)
+        share_scope = _share_scope(indicator_text)
         buyback = re.search(r"\bоткуп\w*", indicator_text) is not None
         partial_index = _TP_INDEX_RE.search(indicator_text) is not None
         keep_list = _KEEP_LIST_RE.search(message.zone) is not None
@@ -1167,6 +1212,9 @@ class TradersTeamTextProfile:
                 deal_by_reply_only=by_reply,
                 share=share_value,
                 share_verbatim=share_verbatim,
+                share_scope=(
+                    share_scope if share_pair is not None else None
+                ),
                 evidence=evidence,
             )
         ]
@@ -1210,6 +1258,7 @@ class TradersTeamTextProfile:
         levels: tuple[Level, ...] = (),
         share: float | None = None,
         share_verbatim: str | None = None,
+        share_scope: str | None = None,
         size_sp: int | None = None,
         negated: bool = False,
         uncertainty: tuple[str, ...] = (),
@@ -1240,6 +1289,11 @@ class TradersTeamTextProfile:
                 flags.append(CHART_AUTHORITATIVE)
         if message.interpolated and TIME_INTERPOLATED not in flags:
             flags.append(TIME_INTERPOLATED)
+        # O2 (005): the scope exists exactly when a share exists; no
+        # remainder pattern beside the token means the plain fraction of
+        # the original allocation.
+        if share is not None and share_scope is None:
+            share_scope = "original"
         return InterpretedFact(
             message_id=message.observation.message_id,
             time=message.time,
@@ -1254,6 +1308,7 @@ class TradersTeamTextProfile:
             levels=levels,
             share=share,
             share_verbatim=share_verbatim,
+            share_scope=share_scope,
             size_sp=size_sp,
             negated=negated,
             uncertainty=tuple(flags),

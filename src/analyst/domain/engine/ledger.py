@@ -1,0 +1,628 @@
+"""Temporal deal ledger: applies interpreted facts to deal state (005 B).
+
+``DealLedger.build`` runs ONE pass over the facts in source order — the
+profile's yield order, never re-sorted (O6 interpolation is already
+ordered; a ``time=None`` fact keeps its position). Same-message groups
+(a message's tp_change facts form one ladder revision; a keep-list
+message's negated exit_bulk facts form one keep-set) are collected by a
+pre-pass INDEX over the list — grouping, not sorting: facts are applied
+exactly in the order given.
+
+Decisions where the spec leaves room (recorded, not guessed):
+
+- O7 bare-ticker resolution is gated on the fact's ``ambiguous_ticker``
+  uncertainty: the profile marks every bare-ticker bulk list with it
+  (the flag means the target deal is unclear), so a flagged fact is
+  recorded untargeted instead of being resolved positionally — exactly
+  the spec's recorded outcome for the 9293 market-prose false
+  positives. A clean bare ticker resolves to the latest-open deal per
+  ticker (tie → greater announcement message id); no open deal →
+  untargeted, never silently dropped.
+- A keep-list message (negated exit_bulk facts) closes all open deals
+  except keep-members — deals named by the negated facts' ``deal_id``
+  and every deal of a negated fact's bare ticker (case-insensitive) —
+  when the keep-set's side is uniform (8712: long); side absent or
+  mixed (9277: bare tickers) closes every open deal regardless of side
+  and flags ``bulk_side_unclear`` in the application note. The first
+  negated fact of the message fires the close; the others mark
+  keep-members (an orphan keep-member reference creates a stub).
+- Only stop_out and exit_final set ``remaining_share`` to 0.0 — the
+  spec's close rules name those two closers only; an exit_bulk or
+  bulk-keep close leaves the remaining share as it stood.
+- A closure is (closer, message_id, time) of the LAST closure — a
+  post-close engine action reopens first (status ACTIVE, reopened,
+  remaining unknown), so the multi-episode flows keep the final
+  closure (btc_l_22: closed 8741, reopened 8804, closed 8941).
+- Any action fact whose deal was never announced creates a stub
+  (``announced=None``, ``never_announced=True``) and applies — the
+  corpus's pre-window deals (btc_l_22, eth_l_19) enter the ledger this
+  way. A stub never holds ANNOUNCED: its creating fact applies against
+  it, so it starts ACTIVE.
+- ``unknown_remaining`` in the summary counts deals that took a
+  share=None take (the remaining share became unknown at that point) —
+  a later exit_final/stop_out close still zeroes the field; the take
+  history, not the end value, is the honest metric.
+- The applications log is derived and in-memory only: the ledger is
+  recomputed from observations per run, no second history is persisted.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from enum import StrEnum
+
+from analyst.domain.channel.facts import (
+    AMBIGUOUS_TICKER,
+    FactKind,
+    InterpretedFact,
+    Level,
+    Side,
+)
+from analyst.domain.engine.state import (
+    DealState,
+    DealStatus,
+    LedgerSummary,
+    StopState,
+    TakeRecord,
+    TpLevel,
+)
+
+# Rank floor for announcement-less states in the O7 latest-open pick.
+_MIN_TIME = datetime.min.replace(tzinfo=timezone.utc)
+
+_CLOSERS = frozenset(
+    {FactKind.STOP_OUT, FactKind.EXIT_FINAL, FactKind.EXIT_BULK}
+)
+
+
+class DealAction(StrEnum):
+    """What one fact did to the ledger."""
+
+    CREATE = "create"
+    REVISE = "revise"
+    CLOSE = "close"
+    REOPEN = "reopen"
+    NO_OP = "no-op"
+    UNTARGETED = "untargeted"
+
+
+@dataclass(frozen=True)
+class FactApplication:
+    """One application log entry, one per input fact."""
+
+    message_id: int
+    kind: FactKind
+    deal_id: str | None
+    action: DealAction
+    note: str | None = None
+
+
+@dataclass
+class DealLedger:
+    """Per-deal state and the application log, built from facts."""
+
+    deals: Mapping[str, DealState]
+    applications: tuple[FactApplication, ...] = ()
+    untargeted: tuple[FactApplication, ...] = ()
+
+    @classmethod
+    def build(cls, facts: Iterable[InterpretedFact]) -> DealLedger:
+        """Single pass over the facts in source order (never re-sorted)."""
+        fact_list = list(facts)
+        engine = _Engine(fact_list)
+        engine.run()
+        return cls(
+            deals=engine.deals,
+            applications=tuple(engine.applications),
+            untargeted=tuple(
+                application
+                for application in engine.applications
+                if application.action is DealAction.UNTARGETED
+            ),
+        )
+
+    def summary(self) -> LedgerSummary:
+        """The integrator corpus-check counts, computed from the state."""
+        closures = [
+            state.closed
+            for state in self.deals.values()
+            if state.status is DealStatus.CLOSED and state.closed is not None
+        ]
+        by_closer = Counter(closure[0] for closure in closures)
+        return LedgerSummary(
+            deals_total=len(self.deals),
+            announced_deals=sum(
+                1 for state in self.deals.values() if not state.never_announced
+            ),
+            never_announced_deals=sum(
+                1 for state in self.deals.values() if state.never_announced
+            ),
+            re_announced_deals=sum(
+                1 for state in self.deals.values() if state.re_announced
+            ),
+            closed_total=len(closures),
+            closed_bulk_keep=by_closer.get("bulk_keep", 0),
+            closed_exit_bulk=by_closer.get("exit_bulk", 0),
+            closed_exit_final=by_closer.get("exit_final", 0),
+            closed_stop_out=by_closer.get("stop_out", 0),
+            open_deal_ids=tuple(
+                sorted(
+                    state.deal_id
+                    for state in self.deals.values()
+                    if state.status is not DealStatus.CLOSED
+                )
+            ),
+            untargeted_count=len(self.untargeted),
+            unknown_remaining_deal_ids=tuple(
+                sorted(
+                    state.deal_id
+                    for state in self.deals.values()
+                    if any(take.share is None for take in state.takes)
+                )
+            ),
+            unprocessed_message_ids=tuple(
+                sorted(
+                    {
+                        application.message_id
+                        for application in self.applications
+                        if application.kind is FactKind.UNPROCESSED
+                    }
+                )
+            ),
+        )
+
+
+def _state_ticker(fact: InterpretedFact) -> str:
+    """Lower-cased matching ticker: the fact's own, else the deal tag's."""
+    if fact.ticker is not None:
+        return fact.ticker.lower()
+    return fact.deal_id.partition("_")[0].lower() if fact.deal_id else ""
+
+
+def _announce_key(state: DealState) -> tuple[bool, datetime, int]:
+    """O7 rank: latest announcement time, tie → greater message id.
+
+    A stub (never announced) or a ``time=None`` announcement ranks below
+    every dated announcement; among them the first in ledger order wins.
+    """
+    if state.announced is None:
+        return (False, _MIN_TIME, 0)
+    announced_time = state.announced[1]
+    if announced_time is None:
+        return (False, _MIN_TIME, state.announced[0])
+    return (True, announced_time, state.announced[0])
+
+
+def _announcement_levels(
+    fact: InterpretedFact,
+) -> tuple[tuple[Level, ...], tuple[TpLevel, ...], bool]:
+    """(entry levels, ladder, deferred) from an announcement's levels."""
+    entry = tuple(level for level in fact.levels if level.role == "entry")
+    ladder: list[TpLevel] = []
+    deferred = False
+    for level in fact.levels:
+        if level.role != "take":
+            continue
+        if level.note is not None and "deferred" in level.note:
+            deferred = True
+            continue
+        ladder.append(TpLevel(level, fact.share, fact.share_verbatim))
+    return entry, tuple(ladder), deferred
+
+
+class _Engine:
+    """The single-pass builder (internal; see the module docstring)."""
+
+    def __init__(self, facts: list[InterpretedFact]) -> None:
+        self.facts = facts
+        self.deals: dict[str, DealState] = {}
+        self.applications: list[FactApplication] = []
+
+    def run(self) -> None:
+        tp_groups: dict[tuple[int, str | None], list[int]] = {}
+        keep_groups: dict[int, list[int]] = {}
+        for index, fact in enumerate(self.facts):
+            if fact.kind is FactKind.TP_CHANGE and not fact.negated:
+                tp_groups.setdefault((fact.message_id, fact.deal_id), []).append(
+                    index
+                )
+            elif fact.kind is FactKind.EXIT_BULK and fact.negated:
+                keep_groups.setdefault(fact.message_id, []).append(index)
+        fired_keep: set[int] = set()
+        for index, fact in enumerate(self.facts):
+            self._apply(fact, index, tp_groups, keep_groups, fired_keep)
+
+    # -- dispatch ---------------------------------------------------------
+
+    def _apply(
+        self,
+        fact: InterpretedFact,
+        index: int,
+        tp_groups: dict[tuple[int, str | None], list[int]],
+        keep_groups: dict[int, list[int]],
+        fired_keep: set[int],
+    ) -> None:
+        kind = fact.kind
+        if kind is FactKind.DEAL_ANNOUNCED:
+            self._announce(fact)
+        elif kind in (FactKind.COMMENTARY, FactKind.CHANNEL_META, FactKind.UNPROCESSED):
+            note = "unparsed message (O4)" if kind is FactKind.UNPROCESSED else None
+            self._record(fact, DealAction.NO_OP, note)
+        elif kind is FactKind.EXIT_BULK and fact.negated:
+            self._keep_list(fact, keep_groups, fired_keep)
+        elif fact.deal_id is None:
+            if kind is FactKind.EXIT_BULK:
+                self._o7_resolve(fact)
+            elif fact.negated:
+                self._record(fact, DealAction.NO_OP, "negated: no deal")
+            else:
+                self._record(fact, DealAction.UNTARGETED, None)
+        else:
+            self._action(fact, index, tp_groups)
+
+    # -- announcements ----------------------------------------------------
+
+    def _announce(self, fact: InterpretedFact) -> None:
+        if fact.deal_id is None:
+            self._record(fact, DealAction.NO_OP, "announcement without a deal id")
+            return
+        state = self.deals.get(fact.deal_id)
+        if state is None:
+            state = DealState(
+                deal_id=fact.deal_id,
+                ticker=_state_ticker(fact),
+                side=fact.side,
+                timeframe=fact.timeframe,
+                mode=fact.mode,
+                status=DealStatus.ANNOUNCED,
+                announced=(fact.message_id, fact.time),
+            )
+            state.entry_levels, state.tp_ladder, state.tp_deferred = (
+                _announcement_levels(fact)
+            )
+            self.deals[fact.deal_id] = state
+            self._record(fact, DealAction.CREATE, None)
+            return
+        if state.never_announced:
+            # A stub's first real announcement becomes the first
+            # announcement; the already-applied facts stay applied.
+            state.announced = (fact.message_id, fact.time)
+            state.never_announced = False
+            state.entry_levels, state.tp_ladder, state.tp_deferred = (
+                _announcement_levels(fact)
+            )
+            if fact.mode is not None:
+                state.mode = fact.mode
+            if fact.timeframe is not None:
+                state.timeframe = fact.timeframe
+            self._record(
+                fact, DealAction.CREATE, "announcement of a never-announced stub"
+            )
+            return
+        # Re-announce: recorded, flagged; no state reset.
+        state.re_announced = True
+        if fact.mode is not None:
+            state.mode = fact.mode
+        if fact.timeframe is not None:
+            state.timeframe = fact.timeframe
+        self._record(fact, DealAction.REVISE, "re-announce")
+
+    # -- action facts -----------------------------------------------------
+
+    def _action(
+        self,
+        fact: InterpretedFact,
+        index: int,
+        tp_groups: dict[tuple[int, str | None], list[int]],
+    ) -> None:
+        state = self.deals.get(fact.deal_id or "")
+        created = False
+        if state is None:
+            state = self._stub(fact)
+            created = True
+        if fact.negated:
+            # O3: a negated stop fact records the stay; a negated exit
+            # is a keep-list member — no take, no state change.
+            note = (
+                "stop stays (no BU move)"
+                if fact.kind is FactKind.STOP_SET
+                else "negated: no application"
+            )
+            self._record(fact, DealAction.CREATE if created else DealAction.NO_OP, note)
+            return
+        notes: list[str] = []
+        if created:
+            notes.append("never-announced stub")
+        reopened = False
+        if state.status is DealStatus.CLOSED:
+            # Post-close engine action: reopen, then apply.
+            state.status = DealStatus.ACTIVE
+            state.reopened = True
+            state.remaining_share = None
+            reopened = True
+            notes.append("reopened (remaining unknown)")
+        kind = fact.kind
+        action = DealAction.REVISE
+        if kind is FactKind.TP_CHANGE:
+            self._tp_revision(fact, index, state, tp_groups, notes)
+        elif kind is FactKind.ENTRY_CHANGE:
+            new_levels = tuple(level for level in fact.levels if level.role == "entry")
+            if state.entry_levels and new_levels:
+                notes.append(f"supersedes {len(state.entry_levels)} pending level(s)")
+            state.entry_levels = new_levels
+            self._activate(state)
+        elif kind is FactKind.BREAKEVEN_MOVE:
+            level = fact.levels[0] if fact.levels else None
+            if level is None:
+                # Never invent a price: the chart carries the level.
+                level = Level(price=None, on_chart=True, role="stop", note="бу")
+            state.stop = StopState(
+                level=level, deferred=state.stop.deferred, breakeven=True
+            )
+            self._activate(state)
+        elif kind is FactKind.STOP_SET:
+            level = next(
+                (item for item in fact.levels if item.role == "stop"),
+                fact.levels[0] if fact.levels else None,
+            )
+            if level is not None:
+                # «stop deferred» note (004): no level exists yet — the
+                # note is the honesty carrier; a real stop clears it.
+                deferred = level.note is not None and "deferred" in level.note
+                state.stop = StopState(
+                    level=level,
+                    deferred=deferred,
+                    breakeven=state.stop.breakeven,
+                )
+            self._activate(state)
+        elif kind is FactKind.STOP_OUT:
+            self._close(state, "stop_out", fact)
+            state.remaining_share = 0.0
+            action = DealAction.CLOSE
+        elif kind is FactKind.EXIT_PARTIAL:
+            self._take(fact, state, notes)
+        elif kind is FactKind.EXIT_FINAL:
+            self._close(state, "exit_final", fact)
+            state.remaining_share = 0.0
+            action = DealAction.CLOSE
+        elif kind is FactKind.EXIT_BULK:
+            self._close(state, "exit_bulk", fact)
+            action = DealAction.CLOSE
+        elif kind is FactKind.SIZE_OVERRIDE:
+            if fact.size_sp is not None:
+                state.size_directive = fact.size_sp
+            else:
+                notes.append("size directive recorded without a value")
+            self._activate(state)
+        elif kind is FactKind.SIZE_REPORT:
+            if fact.size_sp is not None:
+                state.size_report = fact.size_sp
+            else:
+                notes.append("size report recorded without a value")
+            self._activate(state)
+        elif kind is FactKind.CORRECTION:
+            state.corrected = True
+            notes.append("correction recorded (no retroactive rewrite)")
+            self._activate(state)
+        if reopened and action is not DealAction.CLOSE:
+            action = DealAction.REOPEN
+        if created and action is not DealAction.CLOSE:
+            # The fact brought a never-announced deal into the ledger.
+            action = DealAction.CREATE
+        self._record(fact, action, "; ".join(notes) if notes else None)
+
+    def _tp_revision(
+        self,
+        fact: InterpretedFact,
+        index: int,
+        state: DealState,
+        tp_groups: dict[tuple[int, str | None], list[int]],
+        notes: list[str],
+    ) -> None:
+        """All tp_change facts of one message form ONE ladder revision."""
+        group_indices = tp_groups.get((fact.message_id, fact.deal_id), [index])
+        if group_indices[0] != index:
+            notes.append("same-message ladder revision")
+            return
+        plain: list[TpLevel] = []
+        deferred = False
+        cancels = 0
+        for group_index in group_indices:
+            group_fact = self.facts[group_index]
+            for level in group_fact.levels:
+                if level.note is not None and "tp deferred" in level.note:
+                    deferred = True
+                elif level.note is not None and "tp level cancelled" in level.note:
+                    cancels += 1
+                else:
+                    plain.append(
+                        TpLevel(level, group_fact.share, group_fact.share_verbatim)
+                    )
+        old_ladder = state.tp_ladder
+        if deferred:
+            # O3 «без тейка»/«tp deferred»: no level exists yet.
+            state.tp_ladder = ()
+            state.tp_deferred = True
+            notes.append("tp deferred")
+        elif plain:
+            state.tp_ladder = tuple(plain)
+            state.tp_deferred = False
+            if old_ladder:
+                notes.append(f"supersedes {len(old_ladder)}-level ladder")
+        elif cancels:
+            # O9: the closed level is cancelled — remove the FIRST
+            # ladder level per cancellation fact.
+            removed = 0
+            for _ in range(cancels):
+                if state.tp_ladder:
+                    state.tp_ladder = state.tp_ladder[1:]
+                    removed += 1
+            if removed == 0:
+                notes.append("no ladder level to cancel (O9)")
+            elif removed == 1:
+                notes.append("cancelled first ladder level (O9)")
+            else:
+                notes.append(f"cancelled first {removed} ladder levels (O9)")
+        else:
+            state.tp_ladder = ()
+            if old_ladder:
+                notes.append(f"supersedes {len(old_ladder)}-level ladder")
+        self._activate(state)
+
+    def _take(self, fact: InterpretedFact, state: DealState, notes: list[str]) -> None:
+        """A take with the O2 accounting (rule 7)."""
+        old = state.remaining_share
+        scope = fact.share_scope
+        if fact.share is None:
+            consumed = None
+            state.remaining_share = None
+            notes.append("take without a share: remaining unknown")
+        else:
+            if scope == "of_remainder":
+                consumed = None if old is None else old * fact.share
+            elif scope == "all_remainder":
+                consumed = old
+            else:
+                consumed = fact.share
+            if old is None:
+                # No math on unknown; the take still stands recorded.
+                state.remaining_share = None
+                notes.append("remaining unknown: no math")
+            else:
+                leftover = old - (consumed if consumed is not None else old)
+                if leftover < 0:
+                    state.remaining_share = 0.0
+                    notes.append("over_closed: remaining clamped at 0")
+                else:
+                    state.remaining_share = leftover
+        state.takes = state.takes + (
+            TakeRecord(
+                message_id=fact.message_id,
+                time=fact.time,
+                share=fact.share,
+                share_verbatim=fact.share_verbatim,
+                share_scope=scope,
+                consumed=consumed,
+            ),
+        )
+        self._activate(state)
+
+    # -- bulk exits -------------------------------------------------------
+
+    def _o7_resolve(self, fact: InterpretedFact) -> None:
+        """Bare-ticker bulk exit → latest-open deal per ticker (O7)."""
+        if AMBIGUOUS_TICKER in fact.uncertainty:
+            # The profile flagged the target deal unclear (every
+            # bare-ticker list of this channel carries the flag): the
+            # fact is recorded untargeted, never positionally resolved.
+            self._record(
+                fact, DealAction.UNTARGETED, "bulk ticker flagged ambiguous"
+            )
+            return
+        ticker = (fact.ticker or "").lower()
+        candidates = [
+            state
+            for state in self.deals.values()
+            if state.ticker == ticker and state.status is not DealStatus.CLOSED
+        ]
+        if not candidates:
+            self._record(fact, DealAction.UNTARGETED, "no open deal for ticker")
+            return
+        target = max(candidates, key=_announce_key)
+        self._close(target, "exit_bulk", fact)
+        self._record(fact, DealAction.CLOSE, "O7 latest-open resolution by ticker")
+
+    def _keep_list(
+        self,
+        fact: InterpretedFact,
+        keep_groups: dict[int, list[int]],
+        fired_keep: set[int],
+    ) -> None:
+        """«Вышел из всех, кроме …» — close all open deals but the keeps."""
+        message_id = fact.message_id
+        group_facts = [self.facts[i] for i in keep_groups[message_id]]
+        if message_id not in fired_keep:
+            fired_keep.add(message_id)
+            keep_deals = {
+                group_fact.deal_id
+                for group_fact in group_facts
+                if group_fact.deal_id is not None
+            }
+            keep_tickers = {
+                (group_fact.ticker or "").lower()
+                for group_fact in group_facts
+                if group_fact.ticker is not None
+            }
+            sides = [group_fact.side for group_fact in group_facts]
+            uniform_side: Side | None = None
+            if sides and all(side is not None and side == sides[0] for side in sides):
+                uniform_side = sides[0]
+            closed_count = 0
+            for state in self.deals.values():
+                if state.status is DealStatus.CLOSED:
+                    continue
+                if state.deal_id in keep_deals or state.ticker in keep_tickers:
+                    continue
+                if uniform_side is not None and state.side != uniform_side:
+                    continue
+                self._close(state, "bulk_keep", fact)
+                closed_count += 1
+            notes = [f"keep-list: closed {closed_count} open deal(s)"]
+            if uniform_side is None:
+                notes.append("bulk_side_unclear: closed regardless of side")
+            if fact.deal_id is not None and fact.deal_id not in self.deals:
+                # The triggering keep-member itself may be an orphan —
+                # it is kept, never closed by its own keep-list.
+                self._stub(fact)
+                notes.append("never-announced stub (keep-member)")
+            self._record(fact, DealAction.CLOSE, "; ".join(notes))
+            return
+        if fact.deal_id is not None and fact.deal_id not in self.deals:
+            self._stub(fact)
+            self._record(
+                fact, DealAction.CREATE, "never-announced stub (keep-list member)"
+            )
+            return
+        self._record(fact, DealAction.NO_OP, "keep-list member")
+
+    # -- helpers ----------------------------------------------------------
+
+    def _stub(self, fact: InterpretedFact) -> DealState:
+        """A never-announced deal referenced by an action fact."""
+        state = DealState(
+            deal_id=fact.deal_id or "",
+            ticker=_state_ticker(fact),
+            side=fact.side,
+            timeframe=fact.timeframe,
+            status=DealStatus.ACTIVE,
+            never_announced=True,
+        )
+        self.deals[state.deal_id] = state
+        return state
+
+    def _activate(self, state: DealState) -> None:
+        """ANNOUNCED → ACTIVE: a post-announcement fact was applied."""
+        if state.status is DealStatus.ANNOUNCED:
+            state.status = DealStatus.ACTIVE
+
+    def _close(
+        self, state: DealState, closer: str, fact: InterpretedFact
+    ) -> None:
+        state.closed = (closer, fact.message_id, fact.time)
+        state.status = DealStatus.CLOSED
+
+    def _record(
+        self, fact: InterpretedFact, action: DealAction, note: str | None
+    ) -> None:
+        self.applications.append(
+            FactApplication(
+                message_id=fact.message_id,
+                kind=fact.kind,
+                deal_id=fact.deal_id,
+                action=action,
+                note=note,
+            )
+        )
