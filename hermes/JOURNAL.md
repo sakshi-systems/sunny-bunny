@@ -2211,3 +2211,8 @@ Run card (provenance, keep current):
   arbitrates them); chart noise is a parse-quality issue (filter the
   decoys, flag the rest). Q17 closed; two follow-up fixes queued:
   level-binding for text cancels, OCR decoy-filter extension.
+
+### 2026-11-30 — O25 ruled: engine scope boundary
+- We build what the channel gives; wire is a reference, adapter under
+  future gaps is NOT our build; multi-zone renders fully (first level
+  in the slot, both + split in local, nothing dropped). Q18 closed.

@@ -295,3 +295,18 @@ Owner's ruling (refines the Q17 framing — two truths were being mixed):
 - Acceptance Q17 CLOSED. Follow-up fix tasks: (a) level-binding for
   text cancels against the deal's blueprint; (b) OCR decoy-filter
   extension for timer/axis leaks.
+
+## O25 — we build what the channel gives; the wire is a reference (2026-11-30, Q18)
+Owner's ruling:
+- **We build what the CHANNEL gives.** The engine's task is to be the
+  truthful machine for THIS TG channel; multi-zone pendings render
+  fully: `signal_price` carries the best single representative (first
+  level ascending), BOTH levels and the split live in local — the
+  second zone is NEVER dropped. The wire shrinks nothing.
+- **The wire is a reference (ориентир), not a constraint.** If engine
+  output and wire diverge later, an ADAPTER is built under that gap —
+  and building that adapter is NOT our task. Our scope: the engine of
+  this TG channel. Engine | adapter | wire are separate owners.
+- The local block is the engine's true output surface; the serialized
+  event is a degraded projection of it (marked, never narrowing).
+- Acceptance Q18 CLOSED.
