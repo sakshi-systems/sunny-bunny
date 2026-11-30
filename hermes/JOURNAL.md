@@ -2139,3 +2139,14 @@ Run card (provenance, keep current):
 - Gates this tick (docs-only, code tree e92e863): pyright "0 errors,
   0 warnings, 0 informations", ruff "All checks passed!", pytest "401
   passed in 40.55s".
+
+## 2026-11-30 14:55 — delivery reactor: cycle open (task 020 delivered)
+
+- Task 020 DELIVERED via the branch push
+  hermes/task-020-chart-doubt-count @ 347ad53 on origin (monitor diff =
+  the new branch, no response file — the 004–019 curl-death pattern;
+  musafir idle since, gateway only). Reactor owns the cycle:
+  verification → integration → re-pin → final Phase-8 tallies →
+  owner-gate. Yield marker pushed first per the overlap rule; the
+  14:36 watchdog (~16:30) is MOOT. Marker is docs-only (gates = the
+  14:36 tick's on the same code tree e92e863, "401 passed in 40.55s").

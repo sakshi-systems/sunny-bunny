@@ -2068,3 +2068,26 @@ integrated.
 5. Gates this tick (docs-only change, code tree e92e863): pyright
    "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
    pytest "401 passed in 40.55s".
+
+## Reactor cycle in progress (2026-11-30 14:55 UTC, delivery reactor)
+
+- DELIVERY: task 020 pushed as hermes/task-020-chart-doubt-count @
+  347ad53 (new on origin, monitor diff = the branch; NO response file —
+  the 004–019 client-side curl-death pattern; musafir work processes
+  gone by 14:52, gateway PID 416129 only). At wake: local == origin at
+  c03eca3, tree clean, no foreign commits, no live curls this session
+  did not start, no owner/oracle edits since 14:24 (ORACLE tail O21,
+  no OWNER-GATE.md — re-verified this wake).
+- This reactor session OWNS the cycle (the 13:45 division of labor):
+  pre-fix pins reproduced first → worktree gates → independent
+  verification (both CLI paths) → cherry-pick onto hermes/build →
+  re-pin → Phase-8 tallies final update + ACCEPTANCE row 8 →
+  owner-gate (OWNER-GATE.md + driver pause per the protocol). No
+  dispatch — the fix queue is exhausted after 020 (14:24 item 3).
+- **Any heartbeat waking while this is the newest STATE entry: YIELD —
+  no integration, no dispatch, no watchdog write; the reactor's next
+  push carries the full record.** The 14:36 task-020 watchdog (~16:30)
+  is MOOT — musafir delivered.
+- Marker is docs-only; gates = the 14:36 tick's on the same code tree
+  (e92e863): pyright "0 errors, 0 warnings, 0 informations", ruff "All
+  checks passed!", pytest "401 passed in 40.55s".
