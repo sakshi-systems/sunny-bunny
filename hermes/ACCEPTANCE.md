@@ -5,11 +5,11 @@
 > acceptance authority. Rulings you give here extend the oracle as new
 > O-numbers, verbatim.
 
-## Status of the build (hermes/build @ 9fd517e + this docs commit, 2026-11-30 05:47)
+## Status of the build (hermes/build @ 42bc16f + this docs commit, 2026-11-30 06:24)
 
 | Roadmap phase | State | Where |
 |---|---|---|
-| 1 — input facts, oracle | Landed: EXAMPLE-SET.md (51 observations), ORACLE.md O1–O13a | hermes/ |
+| 1 — input facts, oracle | Landed: EXAMPLE-SET.md (51 observations), ORACLE.md O1–O19 | hermes/ |
 | 2 — saved-export reader + CLI | Landed (task 002) | `analyst observations` |
 | 3 — temporal deal engine | Landed (tasks 005–007): ledger + projection + result form | src/analyst/ |
 | 4 — first-channel text profile | Landed (tasks 002–006): 719 facts, 574/574 text covered | src/analyst/ |
@@ -17,10 +17,12 @@
 | 6 — composed local path + wire adapter | Landed (task 008) | `analyst events` |
 | 7 — live Telegram receipt | Landed (tasks 012+013): transport + mapping + live loop + `analyst live` CLI | src/analyst/ |
 
-Gates at HEAD: pyright 0/0/0, ruff clean, pytest **305 passed** (05:47
-tick on 9fd517e, the main checkout; +25 O14 continuation tests).
-Oracle fix landed since 00:45: **O14** (task 014 — add-on accounting,
-tag-reuse continuation, whole-position shares).
+Gates at HEAD: pyright 0/0/0, ruff clean, pytest **305 passed** (06:24
+tick, docs-only tree over 9fd517e; +25 O14 continuation tests).
+Oracle fixes since 00:45: **O14** (task 014 — landed, 9fd517e);
+**O15–O19 ruled** — task 015 (breakeven stop-out + auto-BU default)
+spec FINAL and dispatched 06:24 (branch hermes/task-015-bu-default);
+tasks 016/017/018/019 queued (dedicated, one at a time).
 
 ## How to verify locally (re-verified this tick on the integrated HEAD)
 
@@ -72,12 +74,12 @@ boundaries, including uncertain and currently unsupported outcomes**.
 | # | Point | What the product currently does |
 |---|---|---|
 | 1 | 8936, exit percent 2.4 | **CLOSED by O14 — landed (task 014, 9fd517e)**: percent resolves to 0.8 of the 6 СП accumulated position via the continuation's clean take history; verified at integration. |
-| 2 | 9274 «вышла в ноль» | **CLOSED by O15**: stop_out with stop_kind=БУ (breakeven stop hit; the engine records the outcome); fix task 015 spec drafted. |
+| 2 | 9274 «вышла в ноль» | **CLOSED by O15**: stop_out with stop_kind=БУ (breakeven stop hit; the engine records the outcome); fix task 015 spec FINAL (42bc16f), dispatched 06:24 — branch hermes/task-015-bu-default. |
 | 3 | 8794 | **CLOSED by O14 — landed (task 014)**: a late message under a closed tag continues the economic position — eth_l_19 stays closed at 8794, the отложка change is the next deal's business. |
 | 4 | 9090 | **CLOSED by O16**: retrospective framing → COMMENTARY (the false exit 1.0 vanishes); the single stop_out is the closer; `ledger_redundant_close` local note when remaining=0 at emission. Fix = dedicated task 016 (spec on the landed 014 HEAD next). |
 | 5 | entry_resend execution_type | **CLOSED by O17**: «поменял отложку» = cancel + place, execution_type LIMIT (a pending order is a limit by definition — derivation, not invention; the `6.4`/`execution_type_none` gap notes fall away for отложка resends, non-отложка resends keep null); «снял отложку» = cancel-only, a distinct event shape. Direction: the signal side builds the full LIMIT/cancel surface even where today's wire cannot carry it. Fix = task 017. |
 | 6 | 8779 blue zone (with --charts) | **CLOSED by O18**: the chart is the structural truth when a screenshot is present — two cyan lines = two pendings (две отложки), the entry splits equally; the message supplies size, default 1 СП. 8779: two add-on pendings 706.70 / 510.80, 2 СП split 1+1. Fix = task 018. |
-| 7 | 9227 stop fill 715.1 | Fact-level only; invisible in the serialized event by the 007 projection design. Surface it in wire/local notes, or keep fact-level? |
+| 7 | 9227 stop fill 715.1 | **CLOSED by O19 (mirror-and-law)**: the engine mirrors the channel honestly and marked — the suppression note carries the stop reference it concerns (`stop_ref: 715.1`) plus the divergence marker «channel: no BU after this take; broker law: auto-BU — BU WILL be applied»; deals without any stop emit as-is (`no_stop_in_channel` + wire-side `broker_requires_stop`, uncarryable) — no stop is ever invented, fills come only from settings with an explicit source. Broker stays the law; divergences are countable markers with behavior predictions; no-stop and suppressed-BU counts join the acceptance tallies. Fix = dedicated task 019. |
 | 8 | chart-doubt flag dedup | Event-level flags 50/20/4 vs fact-level 87/20/4 (an event with several flagged facts emits one note). |
 | 9 | Zero-exit phrase boundary (Q14, spec 015) | 12 near-zero-exit messages stay market exits (8807/9014/9020/9045 trader-subject «вышел/закрыл в ноль»; 8766/8794/8863/8870×3/8967/9103/9104 «около ноля»/«микро-»). O15 covers the position-subject form only; rule the boundary — the manager recommends they stay exits. |
 

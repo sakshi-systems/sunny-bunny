@@ -1376,3 +1376,14 @@ Run card (provenance, keep current):
 - Event-level dedup + chart_doubt_count. O14-O20 complete; fix tasks
   014 (profile) and 015 (engine) queued; then re-checks, tallies, live
   smoke, final verdict.
+
+### 2026-11-30 — "го" executing; driver self-organized the fix queue
+- Owner closed all 8 points (O14-O20) and said go. The driver had
+  already dispatched its own 014 (O14 ledger, scope-guarded to 7
+  message ids) — resolved with gates 305 passed; its 015 (O15
+  breakeven stop-out + auto-BU ledger state) dispatched 06:24, in
+  flight at musafir.
+- Manager's parallel spec retracted from the numbering: kept as
+  hermes/plans/draft-remaining-oracle-profile-fixes.md (O16/O17/O18
+  profile sides) for the driver's 016+ sequencing. One queue owner —
+  the driver; the manager does not collide numbers again.

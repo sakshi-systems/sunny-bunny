@@ -1094,9 +1094,10 @@ integrated.
   fix tasks 014 (profile layer) + 015 (engine layer), corpus re-checks,
   tallies update, live smoke (owner's bot token for a TEST channel),
   owner's final verdict.
-- Queue: **014 profile-layer oracle fixes** (spec
-  hermes/plans/014-profile-oracle-fixes.md; dispatch to musafir);
-  **015 engine-layer oracle fixes** (spec after 014 lands: ledger
-  add-ons/whole-position shares, auto-BU default, LIMIT resends,
-  cancel-only events, divergence markers, chart_doubt_count; control
-  check: 8936 → 0.8 of 6 СП).
+- Driver owns the fix sequencing: its 014 (ledger O14) integrated
+  (gates 305 passed); its 015 (O15 breakeven + auto-BU) dispatched and
+  in flight. Manager draft for the REMAINING profile rulings (O16
+  retrospective, O17 cancel-only, O18 size default):
+  hermes/plans/draft-remaining-oracle-profile-fixes.md — the driver
+  sequences them as 016+; O17 LIMIT rendering, O19 divergence markers
+  and O20 chart_doubt_count are engine/event-layer and queue after.

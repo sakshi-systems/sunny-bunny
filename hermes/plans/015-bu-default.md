@@ -248,3 +248,23 @@ exit −1 from 9274 / stop_out +1). The 014 scope-guard property of
 9090 (byte-identical after 014) is 014-scoped and pre-O16 — measure
 each task's delta on its own baseline. O16's `ledger_redundant_close`
 note does not touch 9274 (its exit IS the closure, not redundant).
+
+## O19 interaction (ruled mid-tick 06:29, commit 2283083 — AFTER this
+spec's numbers were finalized; reconciliation by the 06:24 tick)
+
+O19 (mirror-and-law: divergence markers, no invented stops) does NOT
+change this task's scope or expectations:
+
+- None of {8723, 8871, 9090, 9274} carries an auto-BU suppression note
+  or gains a stop-less-deal marker within 015 — the per-message diff
+  set stays EXACTLY the four ids.
+- A2's at-breakeven level carries `price=None` — no stop price is
+  invented; O19-B's "never invent a stop" holds by construction.
+- B3's wording about `auto_bu_suppression_requested_not_carryable`
+  ("keeps its exact current meaning") stays TRUE for THIS task: O19-A's
+  extension of that note (stop_ref + the divergence marker «channel:
+  no BU after this take; broker law: auto-BU — BU WILL be applied»)
+  lands as DEDICATED task 019 on its own baseline (43 suppression
+  notes, stop-less deals incl. the B2 six — `no_stop_in_channel` +
+  `broker_requires_stop`, uncarryable; acceptance tallies for both
+  counts). 015 must not preempt that surface.
