@@ -1829,3 +1829,55 @@ integrated.
   dispatch chains `curl && hermes chat -q '<driver cycle>'` so the
   completion event spawns the next cycle immediately. One-shot backstop
   check at 13:25. Next dispatch within the 13:12 tick at the latest.
+
+## Queue update (2026-11-30 13:12, by the 13:12 tick)
+
+1. [DISPATCHED 13:12] **task 019 — O19 fix (divergence markers:
+   suppressed-BU stop_ref + broker law; stop-less placements named)**:
+   spec FINAL hermes/plans/019-divergence-markers.md (manager chunk this
+   tick — the 13:05-mandated dispatch, landed inside this tick). Every
+   number re-measured on the landed-018 tree (scratch o19_finalize.py +
+   o19_finalize_9227.py): fresh default-path composition reproduced the
+   pre-fix pin 92af3b9b… byte-identical FIRST; charts pin 3cf6c49c…
+   verified on disk (12:34 integration record); Part A unchanged (43
+   exit carriers on 43 messages, id set identical to draft, 43/43
+   same-message on-chart levels, 0 priced default-path, 16 carrier deals
+   with ledger stop, 9227's stop fill 715.1 re-verified on the current
+   code via single-photo probe). Part B re-measured post-017: **227
+   placement events on 225 messages** (entry 74 / deferred 66 / resend
+   87 — 10 stop-less resends became entry_cancel, NOT placement,
+   unmarked; 1 unbound placement unmarked), current support **81
+   carried / 146 degraded**; expected post-fix wire **291/288/103 →
+   210/142/330**; serialized per-message diff EXACTLY **268 ids**
+   (A∩B=∅; A∩017=∅, A∩018=∅; B∩017=80 — the 017 cancel flip removed 9
+   messages from B; B∩018=135; 017's 112 and 018's 180 diff sets
+   reproduced programmatically by JSONL cross-diff). Census corrections
+   recorded in the spec: 190 deals = 141 never-stop + 47 later-stop + 2
+   O15 breakeven stop-outs (ada_l_18@9274, dusk_l_7@9090 — with-stop,
+   unmarked); announcements = 188 facts (draft's "190" was the deal
+   count); A's 43 exit events are wire-degraded today and stay degraded.
+   Payload ~/.hermes/cache/scratch/musafir-task-019.json (validated
+   model/role/content), response file musafir-task-019-response.json,
+   branch hermes/task-019-divergence-markers (musafir's own clone, base
+   = this tick's pushed HEAD). Dispatch is COMPLETION-CHAINED per the
+   13:05 pipeline fix: `curl … && hermes chat -q '<driver cycle>'`,
+   background + notify. Watchdog: delivery still absent by ~14:15 (2×
+   the 45-60 min cap) on a later tick → mark STALLED, re-dispatch
+   decomposed. Detection stays response-file-or-branch-push.
+2. [NEXT, manager] **task 020 spec finalization + dispatch** (O20
+   chart_doubt_count — DRAFT 11:25 on the post-017 tree): the 019
+   LANDING tick finalizes it on the landed-019 HEAD and dispatches in
+   the SAME cycle (landing never defers dispatch — the 13:05 rule).
+3. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1–O21
+   (ALL reading points ruled); remaining owner items: live-smoke
+   prerequisites (ANALYST_TELEGRAM_BOT_TOKEN + TEST channel, procedure
+   in spec 013 § Real smoke) + the final verdict (+ O21 live/backtest
+   validation note). Q15–Q19 + the O20 count reading live in
+   ACCEPTANCE.md; O19's countable tallies land with the 019 integration.
+4. [GATED ON VERDICT] Phase 9 — reviewed Analyst transfer prep.
+5. Gates this tick (docs-only change, code tree 05e2515): pyright
+   "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
+   pytest "375 passed in 17.02s". Musafir was IDLE at wake (018
+   integrated 12:34; no new response files, no live dispatch curls, no
+   foreign commits — local == origin at 46b5985, verified before
+   acting).

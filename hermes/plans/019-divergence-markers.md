@@ -1,17 +1,20 @@
 # Task 019 — O19 fix: divergence markers (suppressed-BU stop_ref + broker
 law; stop-less placements named)
 
-STATUS: **DRAFT** (2026-11-30 10:17 driver tick). Base: `49ccfa9` (code tree
-`ffef14e` — task 016 integrated; task 017 in flight but provider-quota-stalled
-until 17:58:12 UTC, its rev2 payload READY at
-`~/.hermes/cache/scratch/musafir-task-017.json`; task 018 spec DRAFTED at
-`hermes/plans/018-chart-structure-and-size-default.md`). Every number below
-MEASURED on ffef14e this tick (scratch probes o19_probe1–7; the --charts
-composition reproduced the pinned output byte-identically, sha
-`58058a9bea9d0397ed1c226c8538067199044277374feac14674bcc788921dbf`, 576
-lines — the grounding is the exact current tree). FINALIZE on the
-landed-017+018 HEAD (re-measure the shift table, pin base sha, re-verify
-both CLI pins) — the 006/012/013/015/016/017 pattern.
+STATUS: **FINAL** (2026-11-30 13:12 driver tick; drafted 10:17 on ffef14e).
+Base: the driver-pushed HEAD at dispatch (code tree `05e2515` = task 018
+integrated — tasks 014–018 all landed and independently verified; gates
+"375 passed"). Every number below RE-MEASURED on the landed tree this tick
+(scratch o19_finalize.py + o19_finalize_9227.py): the fresh default-path
+composition reproduced the pre-fix pin byte-identically
+(`92af3b9b147eee04568222e1fe9b097ad329ab30aab68bf1f1bcb311e1461e83`, 576
+lines); the --charts pre-fix pin
+(`3cf6c49c91c62da98ca07dd138fad45028f4cea7a64304c19c8e7ae5cdf1a8da`)
+verified on disk from the 12:34 integration record; 9227's stop fill
+715.1 re-verified on the CURRENT code via a single-photo probe. The 017
+(112-id) and 018 (180-id) diff sets were reproduced programmatically by
+JSONL cross-diff. Dispatch: this tick, completion-chained
+(`curl && hermes chat -q` driver cycle) per the 13:05 pipeline fix.
 
 ## Ruling (ORACLE O19, verbatim essence — mirror-and-law)
 
@@ -34,21 +37,25 @@ both CLI pins) — the 006/012/013/015/016/017 pattern.
 - No-stop and suppressed-BU counts belong in the acceptance tallies.
 - Acceptance reading point 7 CLOSED. Fix = this task.
 
-## Corpus grounding (measured on ffef14e, 2026-11-30 10:17 tick)
+## Corpus grounding (re-measured on the landed-018 tree, 2026-11-30 13:12)
 
 ### Structural census — where stops live in this channel
 
-- **Announcements NEVER carry stop levels**: 0 of 190 announcements have a
-  `role="stop"` level (announcement level roles: entry 188, take 3). The
-  stop is never part of the 📌 message — verbatim 8700 «📌 1000PEPE / USDT
-  - 1D | Отложка | #1000pepe_l_25», 8795 «📌 ETH / USDT - 1D | Новая
-  отложка, на 3 СП, пока без тейка | #eth_l_20».
-- **190 deals = 141 never-stop + 47 later-stop.** The 47 get their stop
-  level only via a LATER `stop_set` statement, always after the
+- **Announcements NEVER carry stop levels**: 0 of 188 announcement facts
+  have a `role="stop"` level (announcement level roles: entry 188, take 3;
+  the draft's "190" was the DEAL count, corrected). The stop is never part
+  of the 📌 message — verbatim 8700 «📌 1000PEPE / USDT - 1D | Отложка |
+  #1000pepe_l_25», 8795 «📌 ETH / USDT - 1D | Новая отложка, на 3 СП, пока
+  без тейка | #eth_l_20».
+- **190 deals = 141 never-stop + 47 later-stop + 2 priced.** The 47 get
+  their stop level only via a LATER `stop_set` statement, always after the
   announcement (measured first-stop message ≠ announcement message for
   every one of the 47; examples: xmr_l_2 8707→8713 «#xmr_l_2 - закрыл 75%
   позы | Стоп в БУ», eth_l_20 8795→9199 «… | Стоп в БУ здесь»). The
   later-stop family is dominated by «Стоп в БУ» statements after takes.
+  The 2 priced-stop deals are the O15 breakeven stop-outs (ada_l_18@9274,
+  dusk_l_7@9090) — engine-recorded at-breakeven outcomes with no stop_set
+  fact; they are WITH-stop deals, outside 019's never-stop set.
 - The stop-less criterion (ledger `stop.level is None`) is
   **path-independent**: level EXISTENCE is profile-determined; the chart
   reader only fills prices of existing levels, never creates one. 141
@@ -82,10 +89,13 @@ Stop-reference availability (measured, both CLI paths):
 
 ### Part B — stop-less placements
 
-- **237 placement events on 234 distinct messages** (entry 74 /
-  deferred_entry 66 / entry_resend 97) whose deal is in the 141-deal
+- **227 placement events on 225 distinct messages** (entry 74 /
+  deferred_entry 66 / entry_resend 87) whose deal is in the 141-deal
   never-stop set. Current wire support of exactly those events:
-  **carried 171, degraded 66**.
+  **carried 81, degraded 146**. (Post-017 shift: 10 stop-less resends
+  became `entry_cancel` — resend 97→87; cancels place nothing and stay
+  UNMARKED, measured 10 entry_cancel events on stop-less deals; 1 further
+  placement event is unbound (`no_source_binding`) and unmarked.)
 - Non-placement events of stop-less deals (take_level / exit /
   stop_statement / size / correction) are NOT marked — the ruling names
   **the failed placement**; the channel's outcome observations stay as
@@ -93,14 +103,14 @@ Stop-reference availability (measured, both CLI paths):
 
 ### Diff-set interactions (per-task-baseline rule)
 
-- Part A ∩ task-017 diff (112 ids) = **∅**; Part A ∩ task-018 diff (180
-  ids) = **∅**.
-- Part B ∩ task-017 = **89 ids** (resends on stop-less deals are in the
-  отложка family); Part B ∩ task-018 = **135 ids** (size-less
-  announcements). Expected and handled: 017 and 018 land first, 019
-  finalizes and re-measures on their HEAD; each task's delta is measured
-  on its own baseline — never blame 017/018 for 019's movement or the
-  reverse.
+- Part A ∩ task-017 diff (112 ids, reproduced by cross-diff) = **∅**;
+  Part A ∩ task-018 diff (180 ids, reproduced) = **∅**.
+- Part B ∩ task-017 = **80 ids** (was 89 at draft: the 017
+  resend→entry_cancel flip removed 10 stop-less resends, 9 messages left
+  B); Part B ∩ task-018 = **135 ids** (size-less announcements — those
+  messages now carry BOTH the 018 size_source note and the 019 marker).
+  Each task's delta is measured on its own baseline — never blame
+  017/018 for 019's movement or the reverse.
 
 ## Design
 
@@ -177,37 +187,43 @@ Unit tests (extend the projection/matrix test modules):
   census note, not a marker — O19's ruling covers suppressed-BU and
   no-stop, and the 9202 subordinate clause is neither).
 
-## Expected numbers (on ffef14e; FINALIZE re-measures on the landed
-017+018 HEAD)
+## Expected numbers (re-measured on the landed-018 tree, 13:12 tick)
 
 - facts 718, event count 682, event kinds, no_signal tallies, ledger:
   ALL unchanged (019 changes notes and wire classification only — no
   new facts, no new events, no ledger state).
-- wire support: **404/187/91 → 233/121/328** (−171 carried, −66
-  degraded, +237 uncarryable — the Part B flip).
-- serialized per-message diff EXACTLY **277 ids** = 43 (Part A) + 234
+- wire support: **291/288/103 → 210/142/330** (−81 carried, −146
+  degraded, +227 uncarryable — the Part B flip).
+- serialized per-message diff EXACTLY **268 ids** = 43 (Part A) + 225
   (Part B), disjoint (measured A∩B=∅). Part A messages: note-only
-  changes (`local.notes` + `wire_notes` gain the markers). Part B
-  messages: placement events gain `no_stop_in_channel` (local) +
-  `broker_requires_stop` (wire) + support flip; every other event in
-  those messages byte-identical.
-- --charts path: same 277-id diff; 9227's exit gains `stop_ref_715.1`
-  (the only OCR-readable reference); the 011 invariant holds
-  (chart-vs-default deltas confined to price/notes slots).
-- Both CLI pins move by design (pre-fix pins on this tree:
-  default `f0986f772836de7775333d23be35b3a05b4eddc054d5e4e7f9624a1c2222ff79`,
-  --charts `58058a9bea9d0397ed1c226c8538067199044277374feac14674bcc788921dbf`);
+  changes (`local.notes` + `wire_notes` gain the markers; all 43 exit
+  events are wire-DEGRADED today and STAY degraded — markers never
+  classify). Part B messages: placement events gain `no_stop_in_channel`
+  (local) + `broker_requires_stop` (wire) + support flip; every other
+  event in those messages byte-identical.
+- --charts path: same 268-id diff; 9227's exit gains `stop_ref_715.1`
+  (the only OCR-readable reference — re-verified on the current tree);
+  the 011 invariant holds (chart-vs-default deltas confined to
+  price/notes slots).
+- Both CLI pins move by design (pre-fix pins on this tree, verified
+  byte-identical: default
+  `92af3b9b147eee04568222e1fe9b097ad329ab30aab68bf1f1bcb311e1461e83`,
+  --charts
+  `3cf6c49c91c62da98ca07dd138fad45028f4cea7a64304c19c8e7ae5cdf1a8da`);
   the integrator re-pins after verification.
-- Shift table at finalize: after 017, entry_resend 123→111 + entry_cancel
-  12 (the stop-less resend subset re-counts; the CANCEL family on
-  stop-less deals is NOT placement — cancels place nothing — and stays
-  unmarked); 018 changes no counts; wire flip re-derives from the
-  landed-tree placement census.
+- Post-017/018 shift (already folded into the numbers above): stop-less
+  resends re-count 97→87 (10 became entry_cancel — NOT placement,
+  unmarked); 018 changes no counts; the 2 O15 breakeven stop-out deals
+  are with-stop, unmarked.
+- Guards: 9202 byte-identical; the 47 later-stop deals' placement events
+  (69 measured) unmarked; chart-stop and priced-stop deals unmarked.
 
-## Acceptance tallies (deliverable — O19's "countable surfaces")
+## Acceptance tallies (O19's "countable surfaces")
 
-Update `hermes/ACCEPTANCE.md` tallies with the measured counts:
-**never-stop deals 141; no-stop placement events 237 (uncarryable,
+At integration the DRIVER updates `hermes/ACCEPTANCE.md` tallies with the
+measured counts (musafir's deliverable is code + tests + report — the
+docs surface rides the integration commit):
+**never-stop deals 141; no-stop placement events 227 (uncarryable,
 `broker_requires_stop`); suppressed-BU events 43 (divergence markers,
 `stop_ref` 1 chart-readable — 9227/715.1 — 42 on-chart, 0 unknown on
 this corpus).**
@@ -232,8 +248,8 @@ is the owner's to rule at acceptance.
   or ledger state; `strategy_source_id` untouched.
 - stdlib only; pyright strict; ruff; no new deps; corpus files are not
   fixtures; gates green before commit.
-- Integrator (driver) runs the corpus check after landing: the 277-id
-  diff, the 233/121/328 tallies, both CLI pins, the 011 invariant, the
+- Integrator (driver) runs the corpus check after landing: the 268-id
+  diff, the 210/142/330 tallies, both CLI pins, the 011 invariant, the
   guards (9202; the 47 later-stop entries; chart-stop deals).
 
 ## Deliverable

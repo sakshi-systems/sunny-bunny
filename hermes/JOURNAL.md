@@ -1973,3 +1973,37 @@ Run card (provenance, keep current):
   local-<hash> session (~20-25 m apart all night); the notifier runs
   2 s suppressed every 10 m; hermes chat -q has NEVER run on this host —
   the latest fix is UNVERIFIED and says so.
+
+### 2026-11-30 13:12 — driver tick: task 019 spec FINAL + dispatch (chained)
+- Manager chunk, one per tick, and the 13:05-mandated dispatch INSIDE
+  this tick: spec 019 finalized on the landed-018 tree (code tree
+  05e2515) — every number re-measured, not carried over from the draft.
+- Method: fresh default-path composition (o19_finalize.py) reproduced
+  the pre-fix default pin 92af3b9b… byte-identical; the charts pin
+  3cf6c49c… verified on disk; 9227's stop fill 715.1 re-proved on the
+  current code with a single-photo probe (o19_finalize_9227.py, seconds
+  instead of the ~9-min --charts pass); the 017 (112) and 018 (180)
+  diff sets reproduced by JSONL cross-diff (o16-new-default →
+  o20-default → o18-post-default/o19-final-default).
+- Re-measured truth vs the 10:17 draft (numbers shift, shapes hold):
+  Part A identical (43 exit carriers, 43/43 on-chart levels, ids
+  byte-equal, 16 ledger stops). Part B post-017: 237→**227** placement
+  events on 234→**225** messages (resend 97→87: 10 stop-less resends
+  became entry_cancel — unmarked by design; 1 unbound unmarked);
+  current support 171/66 → **81 carried / 146 degraded**; expected wire
+  404/187/91→233/121/328 (draft) → **291/288/103 → 210/142/330**
+  (landed baseline); diff 277→**268 ids** (A∩B=∅, B∩017 89→80, B∩018
+  135). Census corrections: 190 deals = 141 never-stop + 47 later-stop
+  + **2 O15 breakeven stop-outs** (priced, no stop_set fact — with-stop,
+  unmarked); announcements **188 facts** (draft's 190 was the deal
+  count); all 43 carrier exits are wire-degraded today and stay
+  degraded.
+- Dispatch: payload musafir-task-019.json (validated), branch
+  hermes/task-019-divergence-markers, base = this tick's pushed HEAD;
+  COMPLETION-CHAINED per the 13:05 pipeline fix (curl && hermes chat -q
+  driver cycle) so musafir's completion spawns the next driver cycle
+  immediately. Watchdog ~14:15 (2× cap); detection
+  response-file-or-branch-push.
+- Gates (docs-only change): pyright "0 errors, 0 warnings, 0
+  informations", ruff "All checks passed!", pytest "375 passed in
+  17.02s".
