@@ -1578,6 +1578,54 @@ FUTURE_INTENT_EXIT_9283 = (
     "В другом случае, мы будем откупать альту на дальнейшем падении, "
     "примерно в диапазоне 75-77к $ за 1 BTC"
 )
+# O16 (016) — вербатимные строки корпуса: рамки не-действия (exit из
+# них не рождается) и контрольные строки легитимных семей.
+RETROSPECTIVE_9090_LINE = (
+    "Тем не менее, бОльшая часть сделка закрыта с профитом ✔️"
+)
+STOP_OUT_9090 = (
+    "#dusk_l_7 - оставшаяся треть вылетела в БУ\n\n"
+    "Тем не менее, бОльшая часть сделка закрыта с профитом ✔️"
+)
+MODAL_CLOSE_8855 = (
+    "Если будет расти - будет сильный рост, если падать - с неохотой, "
+    "поэтому часть сделок можно будет закрыть с небольшим убытком в "
+    "случае негатива. А вот в случае позитива. профит будет прямо хорош"
+)
+GAP_OBJECT_8710 = (
+    "Быстро сейчас вряд ли что-то будет, нужно ждать откатов и "
+    "консолидаций. Но единичные альты начали закрывать разрыв от 10 "
+    "октября, а это прокси будущего, более широкого ретеста"
+)
+QUOTED_STATE_8955 = (
+    "Ормузский пролив снова закрыли и все чуть пролилось, сейчас так и "
+    "будем прыгать от \"открыто\" к \"закрыто\" и обратно, но по другому "
+    "никак ... )"
+)
+INSTRUMENTAL_9167 = (
+    "Я вот про это. Неудачно конечно получилось с ранним закрытием, но "
+    "здесь не угадаешь, и по сути там мало что меняется, т.к. вернулся "
+    "тем же объемом что оставался в сделке, может только с разницей в "
+    "1-2% от быстрого скачка + комиссии"
+)
+FUTURE_WEEK_9301 = (
+    "Засада конечно вышла с этим взломом Бинанс (надеюсь у вас все в "
+    "порядке) и на цену это не могло не повлиять. Хотя, на удивление, "
+    "обвал не был сильным. Сейчас буду смотреть как закроется неделя "
+    "(уже пошли выплаты пострадавшим) и по итогу приму дальнейшее "
+    "решение - закрыть РИСК-позиции или пока что оставить"
+)
+# Контроль: связанное пассивное эхо (9049) и «готово» с размышлением
+# (8941) — легитимные exit-семьи, байт-в-байт.
+BOUND_ECHO_9049 = "#ar_l_7 - прошил финальный тейк\n\nСделка закрыта ✅"
+READY_WITH_MUSING_8941 = (
+    "#btc_l_22 - готово, можно было и подождать, буквально через пол "
+    "часа Ормуз был открыт, но разница небольшая"
+)
+ASSET_TAKE_8891 = "#xag_l_1 - серебро закрыло последний тейк"
+# Конструированная строка формы корпуса: негация exit-глагола рядом с
+# новыми стражами (порядок проверок не меняется).
+NEGATED_EXIT_LINE = "#near_l_9 - шорты пока не закрываю"
 TP_STATUS_ABBREV_9176 = (
     "#sol_l_24 - солана снова оживает, оба поставленных ранее ТП актуальны"
 )
@@ -1620,6 +1668,77 @@ def test_exit_verb_finiteness_third_person_market_prose() -> None:
     # (3rd person) are intent/prose, not exits — the whole message is
     # commentary (fix 1 + fix 2).
     facts = _parse(_observation(9283, FUTURE_INTENT_EXIT_9283))
+    assert [fact.kind for fact in facts] == [FactKind.COMMENTARY]
+
+
+# -- O16 (016): non-action exit framing ----------------------------------
+
+
+def test_retrospective_frame_yields_no_exit_fact() -> None:
+    # 9090's second line — «тем не менее, бОльшая часть … закрыта»:
+    # a retrospective summary, not an action. Standalone the line is
+    # commentary; over the stop-out line NO second fact is born (the
+    # dominant action already stands).
+    standalone = _parse(_observation(9091, RETROSPECTIVE_9090_LINE))
+    assert [fact.kind for fact in standalone] == [FactKind.COMMENTARY]
+    stacked = _parse(_observation(9090, STOP_OUT_9090))
+    assert [fact.kind for fact in stacked] == [FactKind.STOP_OUT]
+
+
+def test_modal_conditional_close_is_commentary() -> None:
+    # 8855: «можно будет закрыть» — a possibility, not a close.
+    facts = _parse(_observation(8855, MODAL_CLOSE_8855))
+    assert [fact.kind for fact in facts] == [FactKind.COMMENTARY]
+
+
+def test_gap_object_close_is_commentary() -> None:
+    # 8710: «закрывать разрыв» — the PRICE closes the gap, not the
+    # position; the asset-subject take line stays a real exit.
+    facts = _parse(_observation(8710, GAP_OBJECT_8710))
+    assert [fact.kind for fact in facts] == [FactKind.COMMENTARY]
+    control = _parse(_observation(8891, ASSET_TAKE_8891))
+    assert [fact.kind for fact in control] == [FactKind.EXIT_FINAL]
+
+
+def test_instrumental_verbal_noun_is_commentary() -> None:
+    # 9167: «с ранним закрытием» — the instrumental verbal noun joins
+    # the 006 genitive rule (9293's «до закрытия»): never an exit.
+    facts = _parse(_observation(9167, INSTRUMENTAL_9167))
+    assert [fact.kind for fact in facts] == [FactKind.COMMENTARY]
+
+
+def test_future_reflexive_week_is_commentary() -> None:
+    # 9301: «закроется неделя» — a week closes, not a position (the
+    # line's «вышла» is «засада вышла», an impersonal mishap).
+    facts = _parse(_observation(9301, FUTURE_WEEK_9301))
+    assert [fact.kind for fact in facts] == [FactKind.COMMENTARY]
+
+
+def test_quoted_state_words_are_commentary() -> None:
+    # 8955: «от "открыто" к "закрыто"» — the strait's state words in
+    # quotes (the line's «закрыли» is the strait too).
+    facts = _parse(_observation(8955, QUOTED_STATE_8955))
+    assert [fact.kind for fact in facts] == [FactKind.COMMENTARY]
+
+
+def test_bound_passive_echo_stays_exit() -> None:
+    # Control 9049: the channel's completion-report style — «Сделка
+    # закрыта ✅» bound to a deal is a REAL final close.
+    facts = _parse(_observation(9049, BOUND_ECHO_9049))
+    assert [fact.kind for fact in facts] == [FactKind.EXIT_FINAL]
+    assert facts[0].deal_id == "ar_l_7"
+
+
+def test_ready_final_with_musing_stays_exit() -> None:
+    # Control 8941: «готово» carries the exit; the trailing musing
+    # «можно было и подождать» never suppresses it.
+    facts = _parse(_observation(8941, READY_WITH_MUSING_8941))
+    assert [fact.kind for fact in facts] == [FactKind.EXIT_FINAL]
+
+
+def test_negated_exit_verb_still_suppresses_the_exit() -> None:
+    # The negation guard keeps its place beside the O16 line guards.
+    facts = _parse(_observation(8812, NEGATED_EXIT_LINE))
     assert [fact.kind for fact in facts] == [FactKind.COMMENTARY]
 
 

@@ -286,9 +286,11 @@ def test_corpus_population_and_ada_l_18_closure() -> None:
     assert ada.closed[1] == 9274
     assert ada.remaining_share == 0.0
     assert ada.takes == ()
+    # 016: 9090's exit fact is gone — dusk_l_7 closes by its stop_out
+    # (exit_final 73→72, stop_out 3→4); nothing else moves.
     assert summary.closed_total == 176
-    assert summary.closed_exit_final == 73
-    assert summary.closed_stop_out == 3
+    assert summary.closed_exit_final == 72
+    assert summary.closed_stop_out == 4
     assert summary.closed_bulk_keep == 83
     assert summary.closed_exit_bulk == 17
     assert len(summary.open_deal_ids) == 14
@@ -296,27 +298,29 @@ def test_corpus_population_and_ada_l_18_closure() -> None:
 
 @requires_corpus
 def test_corpus_default_path_counts_tallies_and_notes() -> None:
-    # The integrator tallies of the default path (015 C4): facts 719,
-    # events 688 (exit 286 / stop_out 4), wire 410/187/91, the note
-    # closed sets unchanged (the retired reading-point note nowhere).
+    # The integrator tallies of the default path (015 C4, re-pinned to
+    # the 016 truth): facts 718 (the six non-action exit facts gone,
+    # five commentaries born), events 682 (exit 280 / stop_out 4),
+    # wire 404/187/91, the note closed sets as shipped + the one new
+    # O16 local note (the retired reading-point note still nowhere).
     observations = tuple(read_export(_CORPUS))
     facts = tuple(TradersTeamTextProfile().parse_all(observations))
     ledger = DealLedger.build(facts)
     results = project(observations, facts, ledger)
     records = [cast(dict[str, Any], serialize(result)) for result in results]
-    assert len(facts) == 719
+    assert len(facts) == 718
     events = [
         event
         for record in records
         for event in cast(list[dict[str, Any]], record["events"])
     ]
     kinds = Counter(event["kind"] for event in events)
-    assert len(events) == 688
-    assert kinds["exit"] == 286
+    assert len(events) == 682
+    assert kinds["exit"] == 280
     assert kinds["stop_out"] == 4
     support = Counter(event["wire_support"] for event in events)
     assert support == Counter(
-        {"carried": 410, "degraded": 187, "uncarryable": 91}
+        {"carried": 404, "degraded": 187, "uncarryable": 91}
     )
     local_notes = {
         note
@@ -326,13 +330,15 @@ def test_corpus_default_path_counts_tallies_and_notes() -> None:
     wire_notes_seen = {
         note for event in events for note in cast(list[str], event["wire_notes"])
     }
-    # No new note kinds (the closed sets, exactly as shipped).
+    # No new note kinds (the closed sets, exactly as shipped; 016 adds
+    # ledger_redundant_close as a LOCAL note only).
     assert local_notes == {
         "auto_bu_suppression_requested_not_carryable",
         "cancel_plus_place",
         "correction_no_retroactive_rewrite",
         "full_close_is_cancel_then_exit_100",
         "hedge_short",
+        "ledger_redundant_close",
         "level_on_chart",
         "never_announced_deal",
         "no_source_binding",

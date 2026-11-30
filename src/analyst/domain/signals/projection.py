@@ -97,11 +97,22 @@ Decisions where the spec leaves room (recorded, never guessed):
   fact gains ``o14_post_close_no_reopen``. Local notes only — never
   wire_notes, and ``strategy_source_id`` keeps the channel's own tag
   (the binding is never rewritten; the continuation rides the note).
+- O16 (016) redundant closes: EMIT + ANNOTATE, never suppress. A
+  close event for an already-closed position is a normal outcome —
+  the consumer treats the broker's "nothing to close" error as
+  CONFIRMATION of closure — so the event always stands. When the
+  ledger's own math says ``remaining == 0.0`` at emission (the
+  application log's ``remaining_share_before`` for fact-level exits,
+  ``redundant_close_keys`` for bulk-resolved ones), the exit event
+  gains ``ledger_redundant_close`` in local notes: visible,
+  informational, non-suppressing. ``wire_support`` and ``wire_notes``
+  are untouched (the note is local-only); stop_out events never carry
+  it (broker-side execution reports, not close requests).
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from datetime import datetime
 from typing import Final
@@ -162,6 +173,16 @@ NOTE_CORRECTION_NO_RETROACTIVE_REWRITE: Final = (
 # continuation rides the note).
 NOTE_O14_CONTINUATION_TO: Final = "o14_continuation_to"
 NOTE_O14_POST_CLOSE_NO_REOPEN: Final = "o14_post_close_no_reopen"
+# O16 (016): redundant close — закрытие пришло, когда математика
+# леджера уже говорила remaining == 0.0. Информационная пометка в
+# local.notes: потребитель читает «нечего закрывать» как подтверждение
+# закрытия, событие остаётся как есть (wire_support/wire_notes не
+# меняются — пометка локальная); stop_out события её не несут.
+NOTE_LEDGER_REDUNDANT_CLOSE: Final = "ledger_redundant_close"
+
+# O16 (016): ключ применения факта в журнале леджера —
+# (сообщение, вид факта, источник-тег).
+_FactKey = tuple[int, str, str | None]
 
 # Stop-kind tokens the level note can carry verbatim (CHANNEL-RULES).
 _STOP_KIND_TOKENS: Final = frozenset({"СТ", "СЛ", "МДС", "ЛС"})
@@ -199,13 +220,33 @@ def project(
     facts_by_message: dict[int, list[InterpretedFact]] = {}
     for fact in facts:
         facts_by_message.setdefault(fact.message_id, []).append(fact)
+    # O16 (016): индекс применений по ключу факта — доля остатка
+    # ПРИМЕНЁННОЙ сделки до факта (первое применение ключа выигрывает;
+    # ключи exit-семейства в корпусе не повторяются). Реплея нет:
+    # состояние префикса едет журналом применений.
+    remaining_before: dict[_FactKey, float | None] = {}
+    for application in ledger.applications:
+        remaining_before.setdefault(
+            (
+                application.message_id,
+                application.kind.value,
+                application.deal_id,
+            ),
+            application.remaining_share_before,
+        )
     closures = _bulk_closures(ledger)
     results: list[MessageResult] = []
     for observation in observations:
         message_facts = facts_by_message.get(observation.message_id, ())
         message_closures = closures.get(observation.message_id, ())
         results.append(
-            _message_result(observation, message_facts, message_closures, ledger)
+            _message_result(
+                observation,
+                message_facts,
+                message_closures,
+                ledger,
+                remaining_before,
+            )
         )
     return tuple(results)
 
@@ -237,15 +278,16 @@ def _message_result(
     facts: tuple[InterpretedFact, ...] | list[InterpretedFact],
     closure_deals: tuple[DealState, ...],
     ledger: DealLedger,
+    remaining_before: Mapping[_FactKey, float | None],
 ) -> MessageResult:
     bu_suppressed = any(
         fact.kind is FactKind.STOP_SET and fact.negated for fact in facts
     )
     events: list[SignalEvent] = []
     for fact in facts:
-        events.extend(_fact_events(fact, ledger, bu_suppressed))
+        events.extend(_fact_events(fact, ledger, bu_suppressed, remaining_before))
     for state in closure_deals:
-        events.append(_bulk_exit_event(state))
+        events.append(_bulk_exit_event(state, ledger))
     time = facts[0].time if facts else observation.time
     if events:
         return MessageResult(
@@ -289,7 +331,10 @@ def _no_signal(
 
 
 def _fact_events(
-    fact: InterpretedFact, ledger: DealLedger, bu_suppressed: bool
+    fact: InterpretedFact,
+    ledger: DealLedger,
+    bu_suppressed: bool,
+    remaining_before: Mapping[_FactKey, float | None],
 ) -> list[SignalEvent]:
     """The Part A table, one row per kind; negated facts never emit.
 
@@ -307,7 +352,7 @@ def _fact_events(
     elif kind is FactKind.ENTRY_CHANGE:
         events = [_resend_event(fact)]
     elif kind in (FactKind.EXIT_PARTIAL, FactKind.EXIT_FINAL):
-        events = [_exit_event(fact, ledger, bu_suppressed)]
+        events = [_exit_event(fact, ledger, bu_suppressed, remaining_before)]
     elif kind is FactKind.STOP_OUT:
         events = [_stop_out_event(fact)]
     elif kind is FactKind.TP_CHANGE:
@@ -385,7 +430,10 @@ def _resend_event(fact: InterpretedFact) -> SignalEvent:
 
 
 def _exit_event(
-    fact: InterpretedFact, ledger: DealLedger, bu_suppressed: bool
+    fact: InterpretedFact,
+    ledger: DealLedger,
+    bu_suppressed: bool,
+    remaining_before: Mapping[_FactKey, float | None],
 ) -> SignalEvent:
     """EXIT_PARTIAL / EXIT_FINAL → exit, percent per Part C.
 
@@ -395,6 +443,11 @@ def _exit_event(
     ``never_announced_deal`` note keeps the SOURCE deal's state (the
     tag the channel carried — 8936/8941 keep the stub note on
     btc_l_22).
+
+    O16 (016): если математика леджера на момент эмиссии уже говорила
+    remaining == 0.0 (индекс применений), событие несёт
+    ``ledger_redundant_close`` — информационно: событие остаётся как
+    есть, wire_support/wire_notes не меняются.
     """
     notes: list[str] = []
     source_state = ledger.deals.get(fact.deal_id) if fact.deal_id else None
@@ -412,6 +465,11 @@ def _exit_event(
         notes.append(NOTE_NEVER_ANNOUNCED_DEAL)
     if bu_suppressed:
         notes.append(NOTE_AUTO_BU_SUPPRESSION_REQUESTED_NOT_CARRYABLE)
+    if (
+        remaining_before.get((fact.message_id, fact.kind.value, fact.deal_id))
+        == 0.0
+    ):
+        notes.append(NOTE_LEDGER_REDUNDANT_CLOSE)
     return SignalEvent(
         message_id=fact.message_id,
         created_at=_unix_seconds(fact.time),
@@ -572,17 +630,24 @@ def _correction_event(fact: InterpretedFact) -> SignalEvent:
 # -- bulk level ---------------------------------------------------------
 
 
-def _bulk_exit_event(state: DealState) -> SignalEvent:
+def _bulk_exit_event(state: DealState, ledger: DealLedger) -> SignalEvent:
     """One exit per deal closed by a bulk statement (Part B).
 
     From the deal STATE, not the applications log: the applications
     log records one app per fact — 9277's single app covers 82 deals.
+    O16 (016): если закрытие применено, когда математика сделки уже
+    говорила remaining == 0.0 (``redundant_close_keys`` — keep-list
+    применяет одну запись ко многим сделкам, доля каждой едет ключом),
+    событие несёт ``ledger_redundant_close`` — той же информационной
+    пометкой, что и фактовые выходы.
     """
     closed = state.closed
     assert closed is not None  # grouped by closure in _bulk_closures
     notes: list[str] = [NOTE_FULL_CLOSE_IS_CANCEL_THEN_EXIT_100]
     if state.never_announced:
         notes.append(NOTE_NEVER_ANNOUNCED_DEAL)
+    if (closed[1], state.deal_id) in ledger.redundant_close_keys:
+        notes.append(NOTE_LEDGER_REDUNDANT_CLOSE)
     return SignalEvent(
         message_id=closed[1],
         created_at=_unix_seconds(closed[2]),
@@ -719,6 +784,7 @@ __all__ = [
     "NOTE_CORRECTION_NO_RETROACTIVE_REWRITE",
     "NOTE_FULL_CLOSE_IS_CANCEL_THEN_EXIT_100",
     "NOTE_HEDGE_SHORT",
+    "NOTE_LEDGER_REDUNDANT_CLOSE",
     "NOTE_NEVER_ANNOUNCED_DEAL",
     "NOTE_NO_SOURCE_BINDING",
     "NOTE_O14_CONTINUATION_TO",

@@ -90,6 +90,17 @@ Decisions where the spec leaves room (recorded, not guessed):
   summary's ``auto_breakeven_default_deal_ids`` read the pair —
   nothing here reaches project/serialize: the broker's auto-BU is not
   signal-side action (CONTRACTS §6 explicit-unsupported).
+- O16 (016) — redundant closes: ANNOTATE, never suppress. A close for
+  an already-closed position is a normal outcome (the consumer treats
+  the broker's "nothing to close" as confirmation); the ledger is a
+  reconstruction that can drift (O14's lesson), so it may only mark.
+  Two carriers, both informational: ``FactApplication
+  .remaining_share_before`` (the applied deal's math at emission —
+  fact-level exits read it in the projection) and
+  ``redundant_close_keys`` ((message, deal) of every closure applied
+  while the math already said ``remaining == 0.0`` — the bulk-resolved
+  exits read it). Nothing gates, drops or rewrites on either; the
+  ledger's state math is untouched by the annotation.
 - The applications log is derived and in-memory only: the ledger is
   recomputed from observations per run, no second history is persisted.
 """
@@ -166,6 +177,15 @@ class FactApplication:
     ``applied_deal_id`` (O14, 014) names the deal the fact was APPLIED
     to when that differs from the source tag — the routed continuation
     target. ``None`` for every non-routed application.
+
+    ``remaining_share_before`` (O16, 016): the APPLIED deal's remaining
+    share as the ledger's math held it BEFORE this fact applied — the
+    state at emission: after continuation routing, before any mutation
+    (the fact's own reopen sets ``None``, its close sets ``0.0``, both
+    AFTER the capture). ``None`` when no single deal was applied (a
+    fresh announcement, a keep-list's multi-deal close, an untargeted
+    or no-op record). Annotation source only: nothing gates, drops or
+    rewrites on it.
     """
 
     message_id: int
@@ -174,6 +194,7 @@ class FactApplication:
     action: DealAction
     note: str | None = None
     applied_deal_id: str | None = None
+    remaining_share_before: float | None = None
 
 
 @dataclass
@@ -198,6 +219,12 @@ class DealLedger:
         default_factory=_empty_targets
     )
     post_close_noop_facts: frozenset[_FactKey] = frozenset()
+    # O16 (016): (message_id, deal_id) каждого закрытия, применённого
+    # к сделке, чья математика уже говорила remaining_share == 0.0
+    # (закрывающий факт здесь сам её ещё не обнулял) — источник пометки
+    # ledger_redundant_close для bulk-выходов (фактовые читают поле
+    # применения). Только аннотация: леджер не гейтит и не подавляет.
+    redundant_close_keys: frozenset[tuple[int, str]] = frozenset()
 
     @classmethod
     def build(cls, facts: Iterable[InterpretedFact]) -> DealLedger:
@@ -215,6 +242,7 @@ class DealLedger:
             ),
             continuation_targets=dict(engine.continuation_targets),
             post_close_noop_facts=frozenset(engine.post_close_noop_keys),
+            redundant_close_keys=frozenset(engine.redundant_close_keys),
         )
 
     def summary(self) -> LedgerSummary:
@@ -329,6 +357,10 @@ class _Engine:
         self.continuation_targets: dict[tuple[int, str, str | None], str] = {}
         # Keys of the closing-pair no-op'd facts (case 3 of the routing).
         self.post_close_noop_keys: set[tuple[int, str, str | None]] = set()
+        # (message_id, deal_id) of every closure applied while the
+        # applied deal's own math already said remaining == 0.0 (O16,
+        # 016 — the redundant-close annotation source).
+        self.redundant_close_keys: set[tuple[int, str]] = set()
         # (message_id, deal_id) of every closure, in processing order —
         # the closing-pair check reads it AFTER the closing fact ran.
         self._closed_in_message: set[tuple[int, str]] = set()
@@ -416,7 +448,10 @@ class _Engine:
             if fact.timeframe is not None:
                 state.timeframe = fact.timeframe
             self._record(
-                fact, DealAction.CREATE, "announcement of a never-announced stub"
+                fact,
+                DealAction.CREATE,
+                "announcement of a never-announced stub",
+                remaining_share_before=state.remaining_share,
             )
             return
         # Re-announce: recorded, flagged; no state reset.
@@ -425,7 +460,12 @@ class _Engine:
             state.mode = fact.mode
         if fact.timeframe is not None:
             state.timeframe = fact.timeframe
-        self._record(fact, DealAction.REVISE, "re-announce")
+        self._record(
+            fact,
+            DealAction.REVISE,
+            "re-announce",
+            remaining_share_before=state.remaining_share,
+        )
 
     # -- action facts -----------------------------------------------------
 
@@ -453,7 +493,12 @@ class _Engine:
                 if fact.kind is FactKind.STOP_SET
                 else "negated: no application"
             )
-            self._record(fact, DealAction.CREATE if created else DealAction.NO_OP, note)
+            self._record(
+                fact,
+                DealAction.CREATE if created else DealAction.NO_OP,
+                note,
+                remaining_share_before=state.remaining_share,
+            )
             return
         notes: list[str] = []
         if created:
@@ -481,6 +526,10 @@ class _Engine:
                     (fact.message_id, fact.kind.value, fact.deal_id)
                 ] = routed_to
                 state = target
+        # O16 (016): доля остатка ПРИМЕНЁННОЙ сделки до факта —
+        # после роутинга (у преемника своя математика), до мутаций:
+        # reopen обнулит её в None, закрытие — в 0.0, оба после снятия.
+        remaining_before = state.remaining_share
         reopened = False
         if state.status is DealStatus.CLOSED:
             # Post-close engine action: reopen, then apply.
@@ -576,7 +625,10 @@ class _Engine:
         if created and action is not DealAction.CLOSE:
             # The fact brought a never-announced deal into the ledger.
             action = DealAction.CREATE
-        self._record(fact, action, "; ".join(notes) if notes else None, routed_to)
+        self._record(
+            fact, action, "; ".join(notes) if notes else None, routed_to,
+            remaining_before,
+        )
 
     def _post_close_route(
         self,
@@ -907,8 +959,15 @@ class _Engine:
             self._record(fact, DealAction.UNTARGETED, "no open deal for ticker")
             return
         target = max(candidates, key=_announce_key)
+        # O16 (016): доля остатка выбранной сделки до закрытия.
+        remaining_before = target.remaining_share
         self._close(target, "exit_bulk", fact)
-        self._record(fact, DealAction.CLOSE, "O7 latest-open resolution by ticker")
+        self._record(
+            fact,
+            DealAction.CLOSE,
+            "O7 latest-open resolution by ticker",
+            remaining_share_before=remaining_before,
+        )
 
     def _keep_list(
         self,
@@ -986,6 +1045,12 @@ class _Engine:
     def _close(
         self, state: DealState, closer: str, fact: InterpretedFact
     ) -> None:
+        # O16 (016): закрытие применено, когда математика сделки уже
+        # говорила ноль — источник пометки redundant close. Здесь
+        # remaining ещё «до»: exit_final/stop_out обнуляют его ПОСЛЕ
+        # _close, bulk-закрытия не трогают вовсе.
+        if state.remaining_share == 0.0:
+            self.redundant_close_keys.add((fact.message_id, state.deal_id))
         state.closed = (closer, fact.message_id, fact.time)
         state.status = DealStatus.CLOSED
         # O14: the closing-pair check reads this — a LEVEL fact of the
@@ -999,6 +1064,7 @@ class _Engine:
         action: DealAction,
         note: str | None,
         applied_deal_id: str | None = None,
+        remaining_share_before: float | None = None,
     ) -> None:
         self.applications.append(
             FactApplication(
@@ -1008,5 +1074,6 @@ class _Engine:
                 action=action,
                 note=note,
                 applied_deal_id=applied_deal_id,
+                remaining_share_before=remaining_share_before,
             )
         )

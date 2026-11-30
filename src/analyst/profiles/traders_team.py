@@ -103,6 +103,19 @@ Readings where the spec/oracle leave room (documented decisions):
   breakeven outcome («в БУ», «в ноль») carries one
   ``Level(None, False, "stop", note="at breakeven")`` — the outcome
   form, never a price.
+- O16 (016): ретроспективная рамка — комментарий, не действие. Строка
+  не-действия не рождает exit-факта: «тем не менее» / «большая часть …
+  закрыта» (итоговый пересказ), «можно (было|будет|бы) …
+  закрыть/закрываться» (возможность), закр/откр-глагол с предметом
+  «разрыв» (цена закрывает разрыв), будущее возвратное
+  «закроется/закроются» (закрывается неделя/день/свеча), слова-
+  состояния «"открыто"/"закрыто"» в кавычках, а также творительный
+  «закрытием» (продолжение 006-правила про отглагольные существительные).
+  Легитимные семьи не тронуты: связанное пассивное эхо «Сделка
+  закрыта», «готово», действие автора и предмет позиции (тейк,
+  остаток) остаются exit-действиями. Пять несвязанных строк
+  не-действия падают в комментарий (fallthrough); строка пересказа
+  поверх стоп-аута факта не даёт — доминантное действие уже есть.
 - Vocabulary kept actionable per O4/CHANNEL-RULES: ГП = БУ →
   BREAKEVEN_MOVE; СЛ → STOP_SET; «на всю малину» → SIZE_OVERRIDE with
   size 1 СП. A size action with NO stated size at all gets
@@ -328,15 +341,16 @@ _NEG_INTENT_RE = re.compile(
 _NO_FIX_RE = re.compile(r"\bбез\s+фиксаци\w*", re.IGNORECASE)
 # Finite exit verbs (006 fix 1): verbal nouns («закрытия», 9293) and
 # 3rd-person market prose («закрывается», 9283) are not exits — the
-# negative lookahead subtracts the nominative verbal noun and the
-# reflexive 3rd-person present from the «закры» family. The instrumental
-# «закрытием» (9167) stays a recorded gap: its phantom untargeted
-# exit_final survives this task (the integrator diff keeps the message
-# unchanged). Infinitives («закрывать», «закрыть», «откупать») still
-# match — 8710/8855 keep their phantom facts; a future/intent word
-# before one suppresses it instead (fix 2, _future_exit).
+# negative lookahead subtracts the nominal forms and the reflexive
+# 3rd-person present from the «закры» family; O16 (016) adds the
+# instrumental «закрытием» («с ранним закрытием» — the verbal noun,
+# never an action; «открытием» never matched the family at all). The
+# infinitives («закрывать», «закрыть», «откупать») still match — a
+# future/intent word before one suppresses it (fix 2, _future_exit);
+# the O16 line guards below (_NON_ACTION_EXIT_LINE_RES) carry the rest
+# of the non-action frames.
 _EXIT_VERB_RE = re.compile(
-    r"\bзакры(?!(?:ти[еяию]\b|вается\b|ваются\b))\w+"
+    r"\bзакры(?!(?:ти[еяию]\b|тием\b|вается\b|ваются\b))\w+"
     r"|\b(?:зафиксировал\w*|зафиксиру\w*|вышел\w*|вышла\w*|выхож\w*|откуп\w*)\b",
     re.IGNORECASE,
 )
@@ -355,6 +369,30 @@ _EXIT_INFINITIVE_RE = re.compile(
 _STRONG_FINAL_RE = re.compile(
     r"Well\s+Done|Готово|Сделка\s+закрыта|^\W*Готов\b",
     re.IGNORECASE,
+)
+# O16 (016): не-действие не рождает exit-факта — негативные стражи по
+# измеренным грамматикам, на строку целиком (действие — автор-деятель
+# либо связанное пассивное эхо «Сделка закрыта»; остальное — пересказ,
+# возможность, чужой предмет или состояние):
+# - уступительно-ретроспективная рамка («тем не менее», «большая
+#   часть … закрыта») — итоговый пересказ сделки, не действие;
+# - модально-условное «можно (было|будет|бы) … закрыть/закрываться» —
+#   возможность, не закрытие («готово» рядом всё равно несёт факт);
+# - предмет «разрыв» при закр/откр-глаголе — цена закрывает разрыв,
+#   не позицию (тейк/остаток — предмет позиции, остаётся действием);
+# - будущее возвратное «закроется/закроются» — закрывается
+#   неделя/день/свеча, не позиция;
+# - слова-состояния «"открыто"/"закрыто"» в кавычках — состояние
+#   пролива, не позиция.
+_NON_ACTION_EXIT_LINE_RES = (
+    re.compile(r"\bтем\s+не\s+менее\b", re.IGNORECASE),
+    re.compile(r"\bб[оо]льш\w*\s+часть\b[^.\n]{0,80}\bзакрыт\w*", re.IGNORECASE),
+    re.compile(
+        r"\bможно\b[^.\n]{0,60}?\b(?:закрыть|закрываться)\b", re.IGNORECASE
+    ),
+    re.compile(r"\b(?:закр|откр)\w+\b[^.\n]{0,40}?\bразрыв\w*", re.IGNORECASE),
+    re.compile(r"\bзакроет\w*\b", re.IGNORECASE),
+    re.compile(r"[\"«']\s*(?:открыто|закрыто)\s*[\"»']", re.IGNORECASE),
 )
 # 006 fix 5 replaced the «ещё» weak-final heuristic: WHAT is closed now
 # decides the kind (the remainder rule in _exit_action) — a share-less
@@ -678,13 +716,20 @@ def _tp_marker(text: str) -> re.Match[str] | None:
 
 
 def _exit_marker(line: str) -> bool:
-    """A live exit marker on the line (006 fixes 1 + 2).
+    """A live exit marker on the line (006 fixes 1 + 2, O16 guards).
 
     The exit-verb family matches finite forms AND infinitives; an
     infinitive preceded by a future/intent word («будем|буду|собира…|
     планир…», 9283 «мы будем откупать») is intent, not an exit — the
-    004 entry guard's mirror. Strong-final markers always count.
+    004 entry guard's mirror. Strong-final markers always count. O16
+    (016): a non-action line (retrospective frame, modal possibility,
+    a gap object, a future week, quoted state words) never carries a
+    live marker — no exit fact is born from it.
     """
+    if any(
+        pattern.search(line) is not None for pattern in _NON_ACTION_EXIT_LINE_RES
+    ):
+        return False
     if _STRONG_FINAL_RE.search(line) is not None:
         return True
     for match in _EXIT_VERB_RE.finditer(line):
