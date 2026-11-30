@@ -1287,3 +1287,46 @@ Run card (provenance, keep current):
   = two pendings, equal split); message supplies size, default 1 СП.
   Grammar no longer arbitrates zone counts. Point 6 closed; open: 7, 8.
   Fix 014 scope grows with O18.
+
+### 2026-11-30 05:47 driver tick — task 014 integrated; O17/O18 catch-up
+- **Task 014 (O14 fix) INTEGRATED**: delivery via the branch push
+  hermes/task-014-addon-accounting @ 9108a35 (no response file — the
+  004–013 curl-death pattern). Cherry-picked linear (author Musafir
+  preserved) → **9fd517e** on hermes/build.
+- Gates: /tmp/wt014 (fresh sync) pyright "0 errors, 0 warnings, 0
+  informations", ruff "All checks passed!", pytest "305 passed in
+  15.76s"; integrated main checkout "305 passed in 14.83s".
+- Independent verification (scratch o14_check.py, 87 checks ALL PASS):
+  per-message diff vs the pre-014 tree EXACTLY the 7 spec messages
+  {8774, 8794, 8804, 8936, 8941, 9166, 9277}, field-level exactly at
+  spec (percent(8936) "2.4"→"0.8"; continuation/noop notes exact; 9277
+  82→81 events, icp_l_4 exit gone, set-equal otherwise; wire_support /
+  wire_notes untouched). B3 ledger table exact (btc_l_22 closed@8741 no
+  reopen; btc_l_23 closed@8941 takes [8936 0.8] position_size_sp 6.0 tp
+  77690.0 stop 64330.0; eth_l_19 closed@8794; icp_l_4 closed@9166);
+  guards + all other deals byte-identical; summary 176/74/83/17/2, open
+  14 exact; facts 719 (only 8774 gains size_sp=3 + set_to; 8779/8804
+  increment marks); events 688 (exit 287), percents 180×"1.0"/95/12,
+  wire 411/187/90; continuation_targets 5 → btc_l_23; noop facts 3; no
+  note leakage; no_signal tallies unchanged. In-flight-014 interaction
+  notes adjudicated: {8723, 8871, 9090, 9274} untouched (diff-set
+  disjointness proven; no StopState collisions).
+- CLI pins re-pinned (both moved by design): default
+  586c6c1d8dd33833d50c3530a54e5e87b98e0222d533f2938d10ab42998257ae
+  (pre-014 tree reproduced 10bc3932… byte-identical first); --charts
+  6d9da89d40e1ff00418e9985938e3da7c187a34fa0b04fd7c6f561f42ea9f84d
+  (688 events there too; 8936 = 0.8 + O14 note on the charts path;
+  chart-vs-default deltas confined to price/notes slots — the 011
+  invariant held; 8804's chart_ambiguous_candidates note coexists with
+  the continuation note).
+- **O17/O18 STATE/ACCEPTANCE catch-up** (ruled by prior oracle sessions
+  7b0e00d/5ba588a after the 05:12 tick): points 5 and 6 CLOSED;
+  ACCEPTANCE rows 1/3/4/5/6 updated (row 4 fix path decided). Open
+  reading points: 7, 8, 9 (Q14).
+- **Fix path DECIDED** (STATE 05:12 item 4): O15/O16/O17/O18 land as
+  DEDICATED musafir tasks 015/016/017/018 (no integration-commit
+  rides) — per-task baselines demand isolated diffs. Next tick:
+  finalize spec 015 on 9fd517e (recompute on the 688-event baseline)
+  and dispatch; musafir IDLE.
+- This tick's commits on hermes/build: 9fd517e (task 014 cherry-pick)
+  + this docs commit (STATE/ACCEPTANCE/JOURNAL).

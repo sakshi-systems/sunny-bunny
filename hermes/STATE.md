@@ -964,3 +964,84 @@ integrated.
 6. [GATED ON VERDICT] Phase 9 — reviewed Analyst transfer prep.
 7. [QUEUED] further fix tasks per the owner's next rulings.
 
+## Queue update (2026-11-30 05:47, by the 05:47 tick)
+
+1. [INTEGRATED + INDEPENDENTLY VERIFIED 05:47] **task 014 — O14 fix
+   (add-on accounting, tag-reuse continuation, whole-position shares)**:
+   delivery via the branch push
+   hermes/task-014-addon-accounting @ 9108a35 (no response file — the
+   004–013 client-side curl-death pattern). Cherry-picked linear
+   (author Musafir preserved) → **9fd517e** on hermes/build; gates in
+   worktree /tmp/wt014 (fresh sync): pyright "0 errors, 0 warnings, 0
+   informations", ruff "All checks passed!", pytest "305 passed in
+   15.76s" (280→305: +25 O14 tests); integrated main checkout:
+   "305 passed in 14.83s". Independent verification (scratch
+   o14_check.py, 87 checks ALL PASS): serialized per-message diff vs the
+   pre-014 tree EXACTLY the 7 spec messages {8774, 8794, 8804, 8936,
+   8941, 9166, 9277}, field-level exactly at spec (8774 size_sp null→3;
+   8794 entry_resend +o14_post_close_no_reopen; 8804 size
+   +o14_continuation_to_btc_l_23; 8936 percent "2.4"→"0.8" + the
+   continuation note on exit/take_level/stop_statement with
+   wire_support/wire_notes UNCHANGED — degraded, 6.1,
+   never_announced_deal kept; 8941 exit +note; 9166 take_level +
+   stop_statement +noop notes; 9277 82→81 events, icp_l_4 exit gone,
+   set-equal otherwise). Facts 719 (only 8774 size_sp + semantics, plus
+   8779/8804 increment marks); B3 ledger table exact incl.
+   position_size_sp (btc_l_23 6.0, eth_l_20 3.0, sol_l_24 2.0, stubs
+   None); guards chz_l_4/axs_l_2/dusk_l_4/dusk_l_7 + all other deals
+   byte-identical; summary 190/184/6/4, closed 176 (exit_final 74,
+   bulk_keep 83, exit_bulk 17, stop_out 2), open 14 exact list,
+   untargeted 10, UNPROCESSED 9165; events 688 (exit 287), exit
+   percents 180×"1.0"/95 fractional/12 None, wire support 411/187/90;
+   continuation_targets 5 keys → btc_l_23, post_close_noop 3 keys; no
+   o14 note leakage; no_signal tallies unchanged. The in-flight-014
+   interaction notes adjudicated: O15/O16's {8723, 8871, 9090, 9274} are
+   untouched by 014 (the exact diff set proves disjointness; no
+   StopState slot collisions). CLI pins re-pinned: default
+   586c6c1d8dd33833d50c3530a54e5e87b98e0222d533f2938d10ab42998257ae
+   (the pre-014 tree reproduced 10bc3932… byte-identical FIRST);
+   --charts
+   6d9da89d40e1ff00418e9985938e3da7c187a34fa0b04fd7c6f561f42ea9f84d
+   (688 events there too; 8936 = 0.8 + O14 note on the charts path;
+   chart-vs-default deltas confined to price/notes slots — the 011
+   invariant; 8804's chart_ambiguous_candidates note coexists with the
+   continuation note).
+2. [RECONCILED 05:47] **O17/O18 rulings** (7b0e00d / 5ba588a, prior
+   oracle sessions ~05:20–05:40, JOURNAL+ORACLE+STATE-fix-block only):
+   O17 — «поменял отложку» = cancel+place LIMIT (pending = limit by
+   definition), «снял отложку» = cancel-only distinct shape, full
+   LIMIT/cancel surface built signal-side, marked unsupported on
+   today's wire; point 5 closed. O18 — chart = structural truth (two
+   cyan = two pendings, equal split), size default 1 СП; point 6
+   closed. ACCEPTANCE rows 5/6 updated this tick; rows 1/3 marked
+   landed (014), row 4 fix path decided. Open reading points: 7, 8,
+   9 (Q14).
+3. [DECIDED 05:47 — the STATE 05:12 item-4 decision] **Fix path for
+   O15/O16/O17/O18: DEDICATED musafir tasks, no integration-commit
+   rides.** Each ruling has its own measurable blast radius; the
+   per-task-baseline rule (O16's own wording) demands isolated diffs.
+   Task list: **015** (O15 — spec draft exists; finalize on 9fd517e:
+   recompute on the 688-event/411-carried baseline; Part A
+   position-subject «вышла в ноль» → STOP_OUT@БУ + at-breakeven note,
+   Part B auto-BU ledger state only, Part C tests), **016** (O16 —
+   redundant closes: emit+annotate never suppress, 9090's false exit
+   vanishes, retrospective → COMMENTARY, ledger_redundant_close note),
+   **017** (O17 — resend LIMIT for the отложка family, cancel-only
+   distinct shape for «снял отложку», отложка-resend gap notes fall
+   away), **018** (O18 — chart line count arbitrates zone count: 8779
+   two cyan = two pendings, 2 СП split 1+1; size default 1 СП general
+   rule). One at a time, 45–60 min each.
+4. [NEXT, manager] **task 015 spec finalization + dispatch** (next
+   tick's chunk): recompute O15's integrator numbers on 9fd517e
+   (draft numbers were on 8fb3193: events exit 288→287 / stop_out
+   3→4, wire 412→411 / 90→91, diff {8723, 8871, 9090, 9274} — now
+   exit 287→286 expected, 411→410 carried; verify by probe), then
+   dispatch to musafir (IDLE since the 014 integration).
+5. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1–O18;
+   open reading points 7, 8, 9 (Q14 zero-exit phrase boundary — the
+   manager recommends they stay market exits).
+6. [GATED ON VERDICT] Phase 9 — reviewed Analyst transfer prep.
+7. Musafir IDLE; no response files pending; MISSION COMPLETE not
+   declared (acceptance is the owner's).
+
+

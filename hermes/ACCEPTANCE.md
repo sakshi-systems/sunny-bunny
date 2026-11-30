@@ -1,11 +1,11 @@
 # ACCEPTANCE — product Phase 8 brief for the owner
 
 > One page of facts for the acceptance decision. The oracle is yours
-> (ORACLE.md O1–O13a); agent tests are regression only, never the
+> (ORACLE.md O1–O18); agent tests are regression only, never the
 > acceptance authority. Rulings you give here extend the oracle as new
 > O-numbers, verbatim.
 
-## Status of the build (hermes/build @ 1c5c843 + this docs commit, 2026-11-30 00:45)
+## Status of the build (hermes/build @ 9fd517e + this docs commit, 2026-11-30 05:47)
 
 | Roadmap phase | State | Where |
 |---|---|---|
@@ -17,8 +17,10 @@
 | 6 — composed local path + wire adapter | Landed (task 008) | `analyst events` |
 | 7 — live Telegram receipt | Landed (tasks 012+013): transport + mapping + live loop + `analyst live` CLI | src/analyst/ |
 
-Gates at HEAD: pyright 0/0/0, ruff clean, pytest **280 passed** (00:45
-tick on 1c5c843, the main checkout; 10 new live-loop tests).
+Gates at HEAD: pyright 0/0/0, ruff clean, pytest **305 passed** (05:47
+tick on 9fd517e, the main checkout; +25 O14 continuation tests).
+Oracle fix landed since 00:45: **O14** (task 014 — add-on accounting,
+tag-reuse continuation, whole-position shares).
 
 ## How to verify locally (re-verified this tick on the integrated HEAD)
 
@@ -31,20 +33,23 @@ uv run analyst events ~/inbox/corpus/ChatExport_2026-11-02_sample --charts   # ~
 Both print 576 JSON lines — one record per observation, each either
 `events` or a `no_signal` reason. Output contracts (byte-stable pins):
 
-- default path sha256 `10bc39327b0ede429d0c9eae420c42aa932e2e2e58298f1936235313ac88b78a` (re-run this tick: identical)
-- `--charts` sha256 `aaf9399a0b71ca8e18939dd91cc773611128cb3546812c2c56f10deae0a7d85b` (pinned at 011 integration; 013's spec holds both pins as hard contract)
+- default path sha256 `586c6c1d8dd33833d50c3530a54e5e87b98e0222d533f2938d10ab42998257ae` (re-pinned 05:47 on 9fd517e; the pre-014 tree reproduced `10bc3932…` byte-identical first)
+- `--charts` sha256 `6d9da89d40e1ff00418e9985938e3da7c187a34fa0b04fd7c6f561f42ea9f84d` (re-pinned 05:47 on 9fd517e; O14 moved both pins by design — its 7 text messages change identically on both paths, chart deltas stay confined to price/notes slots)
 
 Measured content on the sample corpus:
 
-- 689 events: exit 288, entry_resend 123, entry 108 (incl. 6 hedge SHORT),
+- 688 events: exit 287, entry_resend 123, entry 108 (incl. 6 hedge SHORT),
   deferred_entry 80, stop_statement 53, take_level 24, size 8, stop_out 3,
   correction 2
 - no-signal 58: commentary 51, channel_meta 4, voice 2, unprocessed 1
-- exit percent: 181 × "1.0", 95 fractional, 12 null (unknown remainder —
-  never invented)
-- wire support: carried 412 / degraded 187 / uncarryable 90
-- deal ledger: 190 deals — 174 closed, 16 open, 10 untargeted, 10
-  unknown-remaining
+- exit percent: 180 × "1.0", 95 fractional, 12 null (unknown remainder —
+  never invented); O14: 8936 resolves to 0.8 of the 6 СП accumulated
+  position (was 2.4 on the closed deal's stale take history)
+- wire support: carried 411 / degraded 187 / uncarryable 90
+- deal ledger: 190 deals — 176 closed, 14 open, 10 untargeted, 10
+  unknown-remaining (O14: btc_l_22 / eth_l_19 / icp_l_4 each close once at
+  their true closer, no reopen; add-ons accumulate position_size_sp,
+  engine state only, never serialized)
 
 ## What Phase 8 acceptance needs from you
 
@@ -66,12 +71,12 @@ boundaries, including uncertain and currently unsupported outcomes**.
 
 | # | Point | What the product currently does |
 |---|---|---|
-| 1 | 8936, exit percent 2.4 | **CLOSED by O14**: add-on accounting — percent resolves to 0.8 of 6 СП via the continuation's clean take history; fix task 014 in flight. |
+| 1 | 8936, exit percent 2.4 | **CLOSED by O14 — landed (task 014, 9fd517e)**: percent resolves to 0.8 of the 6 СП accumulated position via the continuation's clean take history; verified at integration. |
 | 2 | 9274 «вышла в ноль» | **CLOSED by O15**: stop_out with stop_kind=БУ (breakeven stop hit; the engine records the outcome); fix task 015 spec drafted. |
-| 3 | 8794 | **CLOSED by O14**: a late message under a closed tag continues the economic position — not a reopen question. |
-| 4 | 9090 | **CLOSED by O16**: retrospective framing → COMMENTARY (the false exit 1.0 vanishes); the single stop_out is the closer; `ledger_redundant_close` local note when remaining=0 at emission. Fix rides with the 014 landing or task 016. |
-| 5 | entry_resend execution_type | All 123 resends render `execution_type: null` with wire notes `6.4` + `execution_type_none` — the corpus mixes limit/market/manual and no default is invented. Rule a default or accept null. |
-| 6 | 8779 blue zone (with --charts) | Two cyan candidates on the chart, neither picked; both carried verbatim in fact uncertainty. |
+| 3 | 8794 | **CLOSED by O14 — landed (task 014)**: a late message under a closed tag continues the economic position — eth_l_19 stays closed at 8794, the отложка change is the next deal's business. |
+| 4 | 9090 | **CLOSED by O16**: retrospective framing → COMMENTARY (the false exit 1.0 vanishes); the single stop_out is the closer; `ledger_redundant_close` local note when remaining=0 at emission. Fix = dedicated task 016 (spec on the landed 014 HEAD next). |
+| 5 | entry_resend execution_type | **CLOSED by O17**: «поменял отложку» = cancel + place, execution_type LIMIT (a pending order is a limit by definition — derivation, not invention; the `6.4`/`execution_type_none` gap notes fall away for отложка resends, non-отложка resends keep null); «снял отложку» = cancel-only, a distinct event shape. Direction: the signal side builds the full LIMIT/cancel surface even where today's wire cannot carry it. Fix = task 017. |
+| 6 | 8779 blue zone (with --charts) | **CLOSED by O18**: the chart is the structural truth when a screenshot is present — two cyan lines = two pendings (две отложки), the entry splits equally; the message supplies size, default 1 СП. 8779: two add-on pendings 706.70 / 510.80, 2 СП split 1+1. Fix = task 018. |
 | 7 | 9227 stop fill 715.1 | Fact-level only; invisible in the serialized event by the 007 projection design. Surface it in wire/local notes, or keep fact-level? |
 | 8 | chart-doubt flag dedup | Event-level flags 50/20/4 vs fact-level 87/20/4 (an event with several flagged facts emits one note). |
 | 9 | Zero-exit phrase boundary (Q14, spec 015) | 12 near-zero-exit messages stay market exits (8807/9014/9020/9045 trader-subject «вышел/закрыл в ноль»; 8766/8794/8863/8870×3/8967/9103/9104 «около ноля»/«микро-»). O15 covers the position-subject form only; rule the boundary — the manager recommends they stay exits. |
