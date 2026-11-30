@@ -278,7 +278,8 @@ def test_announcement_market() -> None:
             timeframe="1D",
             mode="current",
             levels=(Level(None, True, "entry"),),
-            uncertainty=(LEVEL_ON_CHART,),
+            size_sp=1,  # O18: the visible default (no size stated)
+            uncertainty=("size_source: default", LEVEL_ON_CHART),
             evidence=("📌 ZEN / USDT - 1D", "С текущих"),
         )
     ]
@@ -326,7 +327,8 @@ def test_announcement_embedded_reference_single_fact() -> None:
             timeframe="1D",
             mode="current",
             levels=(Level(None, True, "entry"),),
-            uncertainty=(LEVEL_ON_CHART,),
+            size_sp=1,  # O18: the visible default (no size stated)
+            uncertainty=("size_source: default", LEVEL_ON_CHART),
             evidence=(
                 "📌 LTC / USDT - 1D",
                 "С текущих (т.к. прошлый #ltc_l_7 выбил последнюю треть в БУ)",
@@ -1033,7 +1035,8 @@ def test_stop_out_with_inline_announcement() -> None:
             side=Side.LONG,
             mode="pending",
             levels=(Level(None, True, "entry"),),
-            uncertainty=(LEVEL_ON_CHART,),
+            size_sp=1,
+            uncertainty=("size_source: default", LEVEL_ON_CHART),
             evidence=("Поставил новую отложку по дневке", "#xmr_l_3"),
         ),
         _expected(
@@ -2023,3 +2026,44 @@ def test_bulk_verb_line_stamps_side() -> None:
         assert fact.kind is FactKind.EXIT_BULK
         assert fact.side is Side.LONG
         assert fact.negated is True
+
+
+# -- O18 (018): the visible size default --------------------------------
+
+
+O12_REDUCTION_9015 = (
+    "Сократился в позах, т.к. прошлая 4H-свеча в BTC спорная, плюс "
+    "коррекции на фонде уже давно не было, а проблема с Ормузом по "
+    "факту не решена"
+)  # 9015, verbatim
+O12_REDUCTION_9118 = "В целом, чуть сократился из-за этого"  # 9118, verbatim
+HEDGE_FRACTIONAL_8835 = (
+    "📌 Открыл еще один хэдж-шорт по BNB на 1.5 СП\n\n#bnb_s_6"  # 8835
+)
+
+
+def test_o12_default_sites_carry_the_source_flag() -> None:
+    # 9015/9118: the O12 default (size 1, no stated size text) becomes
+    # VISIBLE — the flag names the source; deal is unbound.
+    for message_id, text in (
+        (9015, O12_REDUCTION_9015),
+        (9118, O12_REDUCTION_9118),
+    ):
+        (fact,) = _parse(_observation(message_id, text))
+        assert fact.kind is FactKind.SIZE_OVERRIDE
+        assert fact.size_sp == 1
+        assert fact.deal_id is None
+        assert fact.uncertainty == ("size_source: default",)
+
+
+def test_hedge_fractional_size_gets_the_visible_default() -> None:
+    # 8835: the stated size is FRACTIONAL («на 1.5 СП») — the int field
+    # does not carry it (002 contract; the verbatim stays in evidence),
+    # so the operational size is the visible default 1, exactly the
+    # value the ledger already silently assumed (1.0).
+    (fact,) = _parse(_observation(8835, HEDGE_FRACTIONAL_8835))
+    assert fact.kind is FactKind.DEAL_ANNOUNCED
+    assert fact.mode == "hedge_short"
+    assert fact.size_sp == 1
+    assert "size_source: default" in fact.uncertainty
+    assert "на 1.5 СП" in " ".join(fact.evidence)

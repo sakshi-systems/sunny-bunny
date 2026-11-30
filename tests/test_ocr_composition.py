@@ -210,9 +210,12 @@ def test_cli_charts_constructs_reader_and_reads_resolved_paths(
     assert event["signal_price"] == "0.008815"
     # The fill retires the signal_price_none gap note.
     assert event["wire_notes"] == ["6.2"]
+    # 018: the size-less announcement's visible default rides the
+    # local notes (after the provenance note).
     assert event["local"]["notes"] == [
         "triggered_semantics_degraded_to_limit",
         "chart_price",
+        "size_source: default",
     ]
 
 
@@ -272,9 +275,14 @@ def test_cli_charts_missing_photo_delegates_the_original_href(
     assert _FakeOcrReader.instances[0].paths == [Path("photos/photo_8779.jpg")]
     size_event, take_event = records[0]["events"]
     assert size_event["kind"] == "size"
-    assert size_event["local"]["notes"] == [
-        "chart_ambiguous_candidates: 706.70, 510.80"
+    # O18: the chart's two cyan lines WIN — the zone level expands to
+    # two (ascending), the stated 2 СП splits 1+1 (the ambiguous
+    # note is gone).
+    assert [level["price"] for level in size_event["local"]["levels"]] == [
+        510.80,
+        706.70,
     ]
+    assert size_event["local"]["notes"] == ["chart_zone_split: 1+1"]
     assert take_event["kind"] == "take_level"
     assert take_event["local"]["notes"] == ["level_on_chart", "no_chart_candidate"]
 
@@ -444,10 +452,10 @@ def test_two_listings_with_different_payloads_both_ride() -> None:
 
 
 def test_8779_doubt_notes_reach_the_serialized_events() -> None:
-    # Two cyan candidates against one extra_buy level: the profile
-    # refuses to pick, and the doubt rides the events' local.notes —
-    # the corpus spot check, on a constructed observation with the
-    # verbatim text.
+    # Two cyan candidates against one extra_buy level: O18 — the
+    # chart's line count arbitrates, the level expands and the split
+    # rides the events' local.notes — the corpus spot check, on a
+    # constructed observation with the verbatim text.
     reader = _RecordingReader(_cyan_pair())
     observation = _obs(
         8779,
@@ -463,8 +471,17 @@ def test_8779_doubt_notes_reach_the_serialized_events() -> None:
     events = cast(list[dict[str, Any]], record["events"])
     size_event, take_event = events
     assert size_event["kind"] == "size"
-    assert size_event["local"]["notes"] == [
-        "chart_ambiguous_candidates: 706.70, 510.80"
+    assert [level["price"] for level in size_event["local"]["levels"]] == [
+        510.80,
+        706.70,
     ]
+    assert [level["role"] for level in size_event["local"]["levels"]] == [
+        "extra_buy",
+        "extra_buy",
+    ]
+    assert [
+        level["note"] for level in size_event["local"]["levels"]
+    ] == ["по голубым линиям", "по голубым линиям"]
+    assert size_event["local"]["notes"] == ["chart_zone_split: 1+1"]
     assert take_event["kind"] == "take_level"
     assert take_event["local"]["notes"] == ["level_on_chart", "no_chart_candidate"]

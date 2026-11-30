@@ -102,6 +102,15 @@ Decisions where the spec leaves room (recorded, never guessed):
 - SIZE_REPORT events (informational deal-size statements the ledger
   already consumed as denominators) carry the ``size_kind_report``
   note; SIZE_OVERRIDE stays the directive form, unmarked.
+- O18 (018): два новых локальных носителя едут через тот же
+  факт-флаг→ноты проход: ``size_source: default`` (видимый дефолт
+  1 СП — O12-дефолт стал общим правилом; инъекция с явным источником)
+  и ``chart_zone_split: <per>+<per>`` (равный сплит заявленного
+  размера по зонам семейства, когда график арбитрирует их количество).
+  Локально только: ``wire_notes`` и ``wire_support`` не тронуты —
+  ``size_sp`` локальное поле; 8742-пендинг теряет wire-ноту
+  ``signal_price_none`` только потому, что цена появилась
+  (классификация остаётся degraded 6.2).
 - O14 (014) continuation visibility: every event whose fact ROUTED
   gains the local note ``o14_continuation_to_<deal>`` (the successor
   the engine applied it to); every event of a closing-pair no-op'd
@@ -133,9 +142,11 @@ from analyst.domain.channel.facts import (
     CHART_AMBIGUOUS_CANDIDATES,
     CHART_PRICE,
     CHART_PRICE_UNREADABLE,
+    CHART_ZONE_SPLIT,
     LEVEL_ON_CHART,
     MODE_UNCLEAR,
     NO_CHART_CANDIDATE,
+    SIZE_SOURCE,
     FactKind,
     InterpretedFact,
     Level,
@@ -213,6 +224,13 @@ _CHART_DOUBT_FLAGS: Final = (
     CHART_PRICE_UNREADABLE,
     CHART_ALIGNMENT_BY_PRICE_ORDER,
 )
+
+# O18 (018): флаги факта, чьи значения едет local.notes события —
+# видимый дефолт размера (``size_source: default``) и равный сплит зон
+# (``chart_zone_split: <per>+<per>``); payload после ": ". Локально
+# только: ``wire_notes`` держит свой закрытый набор (``size_sp`` —
+# локальное поле), ``wire_support`` классификацию не меняет.
+_O18_FLAGS: Final = (SIZE_SOURCE, CHART_ZONE_SPLIT)
 
 
 def project(
@@ -352,7 +370,9 @@ def _fact_events(
     011 B2: every event built from a fact carries the fact's
     chart-doubt flags appended to its notes (see
     ``_with_chart_doubt_notes``); bulk-resolved events have no fact
-    and carry none.
+    and carry none. O18 (018): за ними едет проход флагов размера и
+    сплита зон (``_with_o18_notes``), затем O14 — тот же порядок
+    локальных расширений.
     """
     if fact.negated:
         return []
@@ -379,6 +399,7 @@ def _fact_events(
     else:
         return []
     noted = [_with_chart_doubt_notes(event, fact) for event in events]
+    noted = [_with_o18_notes(event, fact) for event in noted]
     return [_with_o14_notes(event, fact, ledger) for event in noted]
 
 
@@ -732,6 +753,36 @@ def _with_chart_doubt_notes(
     notes = list(event.notes)
     notes.extend(flag for flag in doubt if flag not in notes)
     return replace(event, notes=tuple(notes))
+
+
+def _with_o18_notes(event: SignalEvent, fact: InterpretedFact) -> SignalEvent:
+    """O18 (018): append the size-default / zone-split flags, local only.
+
+    The fact's ``size_source: default`` (the visible 1-СП default) and
+    ``chart_zone_split: <per>+<per>`` (the zone family's equal split)
+    ride the event's notes verbatim, in fact order, deduped — a local
+    extension only: ``wire_notes`` matches its own closed set, the
+    wire shape and ``wire_support`` are untouched (``size_sp`` is a
+    local field). An event whose fact carries none comes back
+    unchanged.
+    """
+    flags = [
+        flag
+        for flag in fact.uncertainty
+        if _is_o18_flag(flag) and flag not in event.notes
+    ]
+    if not flags:
+        return event
+    notes = list(event.notes)
+    notes.extend(flags)
+    return replace(event, notes=tuple(notes))
+
+
+def _is_o18_flag(flag: str) -> bool:
+    for name in _O18_FLAGS:
+        if flag == name or flag.startswith(f"{name}: "):
+            return True
+    return False
 
 
 def _with_o14_notes(

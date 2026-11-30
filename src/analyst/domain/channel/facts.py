@@ -77,6 +77,18 @@ class FactKind(StrEnum):
 # - chart_price_unreadable (009): the matched candidate's price text
 #   was unreadable — the payload after ": " is the provider's per-line
 #   note verbatim (the flag rides bare when the provider stated none).
+# - size_source (O18, 018): provenance of a size the message did NOT
+#   state — ``size_source: default`` names the 1-СП default injection
+#   (O12's default made a general rule): the default is an injection
+#   with an explicit source, never a guess; a stated size never
+#   carries it.
+# - chart_zone_split (O18, 018): the zone family's equal split —
+#   ``chart_zone_split: <per>+<per>`` rides a fact whose zone levels
+#   were expanded to the chart's cyan-line count (the chart arbitrates
+#   the zone count, m > n); the payload after ": " joins the per-zone
+#   value of the STATED total (int-if-integral, else decimal) with
+#   "+". The fact's ``size_sp`` stays the stated TOTAL — the split is
+#   per-zone structure, never a new size field.
 LEVEL_ON_CHART: Final = "level_on_chart"
 CHART_AUTHORITATIVE: Final = "chart_authoritative"
 TIME_INTERPOLATED: Final = "time_interpolated"
@@ -89,6 +101,8 @@ CHART_ALIGNMENT_BY_PRICE_ORDER: Final = "chart_alignment_by_price_order"
 CHART_AMBIGUOUS_CANDIDATES: Final = "chart_ambiguous_candidates"
 NO_CHART_CANDIDATE: Final = "no_chart_candidate"
 CHART_PRICE_UNREADABLE: Final = "chart_price_unreadable"
+SIZE_SOURCE: Final = "size_source"
+CHART_ZONE_SPLIT: Final = "chart_zone_split"
 
 
 @dataclass(frozen=True)

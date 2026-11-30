@@ -136,6 +136,14 @@ Readings where the spec/oracle leave room (documented decisions):
   ``size_sp=1`` (O12, 006: «Сократился в позах», 9015/9118 — NOT
   commentary); a stated size the matcher does not cover («увеличил
   объем добора до 3 СП», 8774) stays None — the recorded gap.
+- O18 (018): дефолт размера 1 СП — видимое правило. Анонс сделки
+  (``DEAL_ANNOUNCED``) без заявленного размера получает ``size_sp=1`` и
+  флаг ``size_source: default``; сайты O12 (9015/9118) несут тот же
+  флаг (их размер уже 1). Заявленные размеры флага не несят никогда —
+  их источник это дословная цитата. Дробный заявленный размер
+  («на 1.5 СП», 8835) полем не владеет по контракту (002): вербатим
+  остаётся в evidence, оперативный размер — видимый дефолт 1, как
+  леджер и раньше считал его 1.0 молча.
 - An announcement's deals are the tags on BARE tag lines only: a tag
   quoted inside a mode line («прошлый #ltc_l_7 выбил…», 9202) is
   context, not an announced deal — the announcement emits one fact.
@@ -234,6 +242,19 @@ leaves room:
   the candidate prices verbatim after ": ". The same no-pick default
   governs the shapes the spec's enumeration does not name (n > 1
   against m ≠ n).
+- O18 (018): зонное семейство («(по|на) (голуб|желт)… лини…» в note
+  уровня ИЛИ роль ``extra_buy``) выравнивается по CYAN-кандидатам, а
+  не по цвету роли, и КОЛИЧЕСТВО линий графика арбитрирует: при m > n
+  уровни семейства факта РАСШИРЯЮТСЯ до одного уровня на кандидат
+  (цена заполнена, ``on_chart=True``, role/note сохранены, цены по
+  возрастанию), равный сплит заявленного размера едет флагом
+  ``chart_zone_split: <per>+<per>`` (только при заявленном размере);
+  ``chart_ambiguous_candidates`` для этого класса исчезает. m == n —
+  прежнее 1:1 заполнение, m < n — прежний never-pick. ПРОЧИЕ роли
+  (take/stop/вход вне семейства) держат правила 009 без изменений —
+  график не надёжный источник количества для них (неснятые линии
+  8776, таймер-протечки в кандидатах 8763/8792/9111); генерализации
+  арбитража количества за пределы семейства нет.
 - The alignment outcome notes ride the fact's ``uncertainty`` flags
   (the honesty-note home of this profile — the same place
   ``level_on_chart``/``chart_authoritative`` live), the two listing
@@ -280,9 +301,11 @@ from analyst.domain.channel.facts import (
     CHART_AUTHORITATIVE,
     CHART_PRICE,
     CHART_PRICE_UNREADABLE,
+    CHART_ZONE_SPLIT,
     LEVEL_ON_CHART,
     MODE_UNCLEAR,
     NO_CHART_CANDIDATE,
+    SIZE_SOURCE,
     TIME_INTERPOLATED,
     FactKind,
     InterpretedFact,
@@ -913,6 +936,21 @@ _ROLE_COLOR: Final[dict[str, ChartColor]] = {
     "extra_buy": ChartColor.CYAN,
 }
 
+# O18 (018): видимый дефолт размера — значение флага, которым профиль
+# помечает факт с размером, который сообщение НЕ заявляло (1 СП; дефолт
+# O12 стал общим правилом — инъекция с явным источником, не догадка).
+_SIZE_SOURCE_DEFAULT: Final = f"{SIZE_SOURCE}: default"
+
+
+def _is_zone_family_level(level: Level) -> bool:
+    """O18 (018): уровень зонного семейства — note «(по|на) (голуб|желт)…
+    лини…» или роль ``extra_buy``; выравнивается по CYAN-кандидатам."""
+    if level.role == "extra_buy":
+        return True
+    return (
+        level.note is not None and _ZONE_LINE_RE.search(level.note) is not None
+    )
+
 
 def _candidate_price_text(line: ChartLine) -> str:
     """A candidate's price in its verbatim form, for listing notes."""
@@ -1004,18 +1042,27 @@ class TradersTeamTextProfile:
         counting the grounding uses). The message's (single) photo is
         read once, then the levels align PER ROLE against the
         candidates of the role's color; a role nobody nominated never
-        reads, a color nobody nominated never fills.
+        reads, a color nobody nominated never fills. O18 (018): уровни
+        зонного семейства выведены из цветовых групп — их арбитраж
+        отдельный (``_align_zone_family``).
         """
         if not observation.photo_paths:
             return facts
         spots: dict[str, list[tuple[int, int]]] = {}
+        # O18 (018): уровни зонного семейства выходят из цветовых групп
+        # ролей — они выравниваются по CYAN-кандидатам (зона голубого
+        # блока), количество линий арбитрирует.
+        zone_spots: list[tuple[int, int]] = []
         for fact_index, fact in enumerate(facts):
             for level_index, level in enumerate(fact.levels):
                 if level.on_chart and level.price is None:
-                    spots.setdefault(level.role, []).append(
-                        (fact_index, level_index)
-                    )
-        if not spots:
+                    if _is_zone_family_level(level):
+                        zone_spots.append((fact_index, level_index))
+                    else:
+                        spots.setdefault(level.role, []).append(
+                            (fact_index, level_index)
+                        )
+        if not spots and not zone_spots:
             # No on-chart level: the reader is never called.
             return facts
         photo = observation.photo_paths[0]
@@ -1077,6 +1124,10 @@ class TradersTeamTextProfile:
                     levels[fact_index][level_index], price=line.price
                 )
                 filled.add((fact_index, level_index))
+        if zone_spots:
+            self._align_zone_family(
+                facts, zone_spots, reading, levels, notes, filled
+            )
         enriched: list[InterpretedFact] = []
         for fact_index, fact in enumerate(facts):
             if not notes[fact_index] and not any(
@@ -1104,6 +1155,125 @@ class TradersTeamTextProfile:
                 replace(fact, levels=new_levels, uncertainty=tuple(flags))
             )
         return tuple(enriched)
+
+    def _align_zone_family(
+        self,
+        facts: tuple[InterpretedFact, ...],
+        zone_spots: list[tuple[int, int]],
+        reading: ChartReading,
+        levels: list[list[Level]],
+        notes: list[list[str]],
+        filled: set[tuple[int, int]],
+    ) -> None:
+        """O18 (018): зонное семейство — количество линий графика арбитрирует.
+
+        Уровни семейства (note «(по|на) (голуб|желт)… лини…» или роль
+        ``extra_buy``) выравниваются по CYAN-кандидатам, а не по цвету
+        роли. Счёт ведётся по сообщению в целом, как в ролевых группах
+        009 (n — все уровни семейства сообщения, m — линии графика):
+        m > n — уровни РАСШИРЯЮТСЯ до одного уровня на кандидат (цена
+        заполнена, ``on_chart=True``, role/note сохранены, цены по
+        возрастанию), равный сплит заявленного размера едет флагом
+        ``chart_zone_split``; m == n — прежнее 1:1 заполнение 009;
+        m < n — прежний never-pick. Take/stop уровни сюда не попадают:
+        для них график не надёжный источник количества (Q17).
+        """
+        candidates = [
+            line for line in reading.lines if line.color is ChartColor.CYAN
+        ]
+        if not candidates:
+            for fact_index, _ in zone_spots:
+                notes[fact_index].append(NO_CHART_CANDIDATE)
+            return
+        candidates = sorted(
+            candidates, key=lambda line: _price_sort_key(line.price)
+        )
+        m = len(candidates)
+        n = len(zone_spots)
+        if m < n:
+            # Never-pick 009: кандидаты перечислены дословно.
+            listing = ", ".join(
+                _candidate_price_text(line) for line in candidates
+            )
+            for fact_index, _ in zone_spots:
+                notes[fact_index].append(
+                    f"{CHART_AMBIGUOUS_CANDIDATES}: {listing}"
+                )
+            return
+        if m == n:
+            if n > 1:
+                for fact_index, _ in zone_spots:
+                    notes[fact_index].append(CHART_ALIGNMENT_BY_PRICE_ORDER)
+            for (fact_index, level_index), line in zip(
+                zone_spots, candidates, strict=True
+            ):
+                if line.price is None:
+                    notes[fact_index].append(
+                        f"{CHART_PRICE_UNREADABLE}: {line.note}"
+                        if line.note is not None
+                        else CHART_PRICE_UNREADABLE
+                    )
+                    continue
+                levels[fact_index][level_index] = replace(
+                    levels[fact_index][level_index], price=line.price
+                )
+                filled.add((fact_index, level_index))
+            return
+        # m > n: количество линий графика побеждает. Расширение по
+        # факту (в корпусе семейство всегда в одном факте): уровни
+        # семейства факта становятся по одному уровню на кандидат;
+        # role/note — с уровня-шаблона, первого уровня семейства факта.
+        # Многофактный m > n (уровни семейства в разных фактах) в
+        # корпусе и парсере не встречается — каждый факт расширяется
+        # независимо, граница задокументирована.
+        per_fact: dict[int, list[int]] = {}
+        for fact_index, level_index in zone_spots:
+            per_fact.setdefault(fact_index, []).append(level_index)
+        for fact_index, level_indexes in per_fact.items():
+            fact = facts[fact_index]
+            template = levels[fact_index][level_indexes[0]]
+            expanded = [
+                Level(line.price, True, template.role, note=template.note)
+                for line in candidates
+            ]
+            if any(level.price is not None for level in expanded):
+                # (fact_index, -1): после расширения индексы уровней
+                # сдвигаются — финальный проход читает только fact_index.
+                filled.add((fact_index, -1))
+            for line in candidates:
+                if line.price is None:
+                    notes[fact_index].append(
+                        f"{CHART_PRICE_UNREADABLE}: {line.note}"
+                        if line.note is not None
+                        else CHART_PRICE_UNREADABLE
+                    )
+            drop = set(level_indexes)
+            new_levels: list[Level] = []
+            for index, level in enumerate(levels[fact_index]):
+                if index == level_indexes[0]:
+                    new_levels.extend(expanded)
+                elif index in drop:
+                    continue
+                else:
+                    new_levels.append(level)
+            levels[fact_index] = new_levels
+            # Равный сплит ЗАЯВЛЕННОГО размера по зонам — только при
+            # заявленном размере (дефолтный помечен size_source и
+            # сплит не несёт); size_sp остаётся заявленным ИТОГОМ.
+            if fact.size_sp is not None and not any(
+                flag == _SIZE_SOURCE_DEFAULT
+                or flag.startswith(f"{SIZE_SOURCE}: ")
+                for flag in fact.uncertainty
+            ):
+                per_zone = fact.size_sp / m
+                per_zone_text = (
+                    str(int(per_zone))
+                    if per_zone == int(per_zone)
+                    else str(per_zone)
+                )
+                notes[fact_index].append(
+                    f"{CHART_ZONE_SPLIT}: {'+'.join([per_zone_text] * m)}"
+                )
 
     def _interpolated_times(
         self, observations: list[SourceObservation]
@@ -1279,6 +1449,11 @@ class TradersTeamTextProfile:
             side = Side.SHORT if mode == "hedge_short" else _deal_side(deal)
             numbered = sizes.get(tag_ticker)
             size = numbered[0] if numbered is not None else zone_size
+            # O18 (018): размер не заявлен — видимый дефолт 1 СП с
+            # флагом источника; заявленный размер флага не несёт.
+            size_default = size is None
+            if size is None:
+                size = 1
             evidence = list(base_evidence)
             if numbered is not None:
                 evidence.append(numbered[1])
@@ -1293,7 +1468,11 @@ class TradersTeamTextProfile:
                 mode=mode,
                 levels=tuple(levels),
                 size_sp=size,
-                uncertainty=uncertainty,
+                uncertainty=(
+                    uncertainty + (_SIZE_SOURCE_DEFAULT,)
+                    if size_default
+                    else uncertainty
+                ),
                 evidence=tuple(evidence),
             )
 
@@ -1350,7 +1529,10 @@ class TradersTeamTextProfile:
                     timeframe=timeframe,
                     mode=mode,
                     levels=tuple(levels),
-                    uncertainty=uncertainty,
+                    # O18 (018): инлайн-анонс размера не заявляет —
+                    # видимый дефолт 1 СП (флаг источника).
+                    size_sp=1,
+                    uncertainty=uncertainty + (_SIZE_SOURCE_DEFAULT,),
                     evidence=tuple(evidence),
                 )
             )
@@ -1635,11 +1817,14 @@ class TradersTeamTextProfile:
             # not cover stays None, never overwritten with the default.
             # O14 (014): «добор(а) … до N СП» разбирается целью объёма
             # добора (8774); смысл строки размечается для движка.
+            # O18 (018): сам дефолт теперь видимый — флаг источника.
             size = _size_sp(message.zone)
             if size is None:
                 size = _addon_target_sp(message.zone)
+            size_default = False
             if size is None and _ANY_SIZE_TEXT_RE.search(message.zone) is None:
                 size = 1
+                size_default = True
             return (
                 self._fact(
                     message,
@@ -1647,6 +1832,9 @@ class TradersTeamTextProfile:
                     levels=levels,
                     size_sp=size,
                     size_semantics=_addon_semantics(message.zone),
+                    uncertainty=(
+                        (_SIZE_SOURCE_DEFAULT,) if size_default else ()
+                    ),
                     evidence=lines,
                 ),
             )

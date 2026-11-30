@@ -572,7 +572,9 @@ def test_cli_events_json_lines(
     assert entry["direction"] == "LONG"
     assert entry["execution_type"] == "market"
     assert entry["created_at"] == _EPOCH_SECONDS
-    assert entry["local"]["notes"] == ["level_on_chart"]
+    # O18: the visible size default rides the local notes.
+    assert entry["local"]["size_sp"] == 1
+    assert entry["local"]["notes"] == ["level_on_chart", "size_source: default"]
 
     deferred = records[1]["events"][0]
     assert deferred["kind"] == "deferred_entry"

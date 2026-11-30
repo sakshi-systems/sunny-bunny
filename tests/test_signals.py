@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from analyst.adapters.output.matrix import classify, wire_notes
 from analyst.domain.channel.facts import (
     FactKind,
     InterpretedFact,
@@ -82,6 +83,7 @@ def _fact(
     size_sp: int | None = None,
     negated: bool = False,
     evidence: tuple[str, ...] = (),
+    uncertainty: tuple[str, ...] = (),
 ) -> InterpretedFact:
     return InterpretedFact(
         message_id=message_id,
@@ -100,7 +102,7 @@ def _fact(
         share_scope=share_scope,
         size_sp=size_sp,
         negated=negated,
-        uncertainty=(),
+        uncertainty=uncertainty,
         evidence=evidence,
     )
 
@@ -982,3 +984,66 @@ def test_unresolved_bulk_falls_back_to_commentary() -> None:
         [_fact(1, FactKind.EXIT_BULK, deal_id=None, ticker="none")],
     )
     assert results[0].no_signal == NoSignal.COMMENTARY
+
+
+# -- O18 (018): the size-default / zone-split note carriers ------------
+
+
+def test_o18_zone_split_note_order_on_deferred_entry() -> None:
+    # The 8742 post-fix shape, hand-built: the fact's doubt flag
+    # (the unsettled take's no_chart_candidate) rides BEFORE the
+    # zone-split note — the pass order doubt → O18 → O14 pins the
+    # serialized local.notes order; the signal level's chart_price
+    # comes from the level state in the constructor.
+    fact = _fact(
+        8742,
+        FactKind.DEAL_ANNOUNCED,
+        deal_id="btc_l_23",
+        ticker="BTC",
+        mode="pending",
+        size_sp=3,
+        levels=(
+            Level(71560.0, True, "entry", note="по голубым линиям"),
+            Level(84090.0, True, "entry", note="по голубым линиям"),
+            Level(None, True, "take", note="tp deferred"),
+        ),
+        uncertainty=(
+            "level_on_chart",
+            "chart_price",
+            "no_chart_candidate",
+            "chart_zone_split: 1.5+1.5",
+        ),
+    )
+    (result,) = _project([_obs(8742)], [fact])
+    (event,) = result.events
+    assert event.kind is EventKind.DEFERRED_ENTRY
+    assert event.signal_price == 71560.0  # first entry level ascending
+    assert event.notes == (
+        "triggered_semantics_degraded_to_limit",
+        "chart_price",
+        "no_chart_candidate",
+        "chart_zone_split: 1.5+1.5",
+    )
+    assert event.size_sp == 3
+
+
+def test_o18_size_default_flag_is_local_not_wire() -> None:
+    # The 9015 shape, hand-built: the visible default rides local.notes
+    # (after no_source_binding), while wire_notes keep their own closed
+    # set — size_source never leaks into the wire.
+    fact = _fact(
+        9015,
+        FactKind.SIZE_OVERRIDE,
+        deal_id=None,
+        ticker=None,
+        side=None,
+        size_sp=1,
+        uncertainty=("size_source: default",),
+    )
+    (result,) = _project([_obs(9015)], [fact])
+    (event,) = result.events
+    assert event.kind is EventKind.SIZE
+    assert event.notes == ("no_source_binding", "size_source: default")
+    row = classify(event)
+    assert row.support.value == "uncarryable"
+    assert wire_notes(event, row) == ("source_relative_size", "no_source_binding")

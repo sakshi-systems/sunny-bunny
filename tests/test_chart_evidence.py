@@ -128,9 +128,10 @@ def test_one_to_one_fill_gains_chart_price_note() -> None:
 
 
 def test_ambiguous_candidates_never_pick() -> None:
-    # 8779: two cyan lines against one extra_buy level — stays None,
-    # the note lists the candidate prices verbatim; the deferred take
-    # finds no green line (no_chart_candidate).
+    # 8779, O18: two cyan lines against one extra_buy level — the
+    # chart's count WINS now: the level expands to two (ascending),
+    # the stated 2 СП splits 1+1, the ambiguous note is gone. The
+    # deferred take finds no green line (no_chart_candidate).
     reader = _FixtureReader(
         {
             "photos/shot.jpg": _reading(
@@ -142,10 +143,16 @@ def test_ambiguous_candidates_never_pick() -> None:
     facts = _parse((_obs(8779, _EXTRA_BUY_LINES),), reader)
     by_kind = {fact.kind.value: fact for fact in facts}
     extra = by_kind["size_override"]
-    assert extra.levels[0].role == "extra_buy"
-    assert extra.levels[0].price is None  # NEVER pick
+    assert [(level.price, level.role) for level in extra.levels] == [
+        (510.80, "extra_buy"),
+        (706.70, "extra_buy"),
+    ]
     assert extra.levels[0].note == "по голубым линиям"
-    assert "chart_ambiguous_candidates: 706.70, 510.80" in extra.uncertainty
+    assert extra.levels[1].note == "по голубым линиям"
+    assert "chart_zone_split: 1+1" in extra.uncertainty
+    assert "chart_ambiguous_candidates: 706.70, 510.80" not in extra.uncertainty
+    assert CHART_PRICE in extra.uncertainty  # fully settled
+    assert LEVEL_ON_CHART not in extra.uncertainty
     take = by_kind["tp_change"]
     assert take.levels[0].price is None
     assert NO_CHART_CANDIDATE in take.uncertainty
@@ -153,6 +160,50 @@ def test_ambiguous_candidates_never_pick() -> None:
     # level_on_chart — the note is the honesty carrier there.
     assert LEVEL_ON_CHART not in take.uncertainty
     assert len(reader.calls) == 1  # one photo, one read
+
+
+def test_zone_family_fewer_candidates_never_pick() -> None:
+    # The family's m < n boundary (no corpus site): a multi-deal zone
+    # announcement pools its two entry levels against ONE cyan
+    # candidate — never-pick stands, the candidates listed verbatim
+    # (009's rule, kept); both facts' entries stay None.
+    reader = _FixtureReader(
+        {"photos/shot.jpg": _reading(_line(ChartColor.CYAN, 706.70, "706.70"))}
+    )
+    text = (
+        "📌 BTC / USDT - 1D\n\nНовая отложка по голубым линиям, без тейка"
+        "\n\n#btc_l_23\n#eth_l_24"
+    )
+    facts = _parse((_obs(8742, text),), reader)
+    announced = [fact for fact in facts if fact.kind.value == "deal_announced"]
+    assert len(announced) == 2
+    for fact in announced:
+        assert fact.levels[0].price is None
+        assert "chart_ambiguous_candidates: 706.70" in fact.uncertainty
+        assert CHART_PRICE not in fact.uncertainty
+
+
+def test_non_family_count_mismatch_stays_ambiguous() -> None:
+    # 8793-style takes against three green candidates (no corpus site
+    # for takes, the shape is the m ≠ n never-pick): the zone family
+    # arbitration never leaks into other roles (Q17).
+    reader = _FixtureReader(
+        {
+            "photos/shot.jpg": _reading(
+                _line(ChartColor.GREEN, 140.30, "140.30"),
+                _line(ChartColor.GREEN, 121.49, "121.49"),
+                _line(ChartColor.GREEN, 105.18, "105.18"),
+            )
+        }
+    )
+    facts = _parse((_obs(8793, _EQUAL_TAKES),), reader)
+    assert [fact.levels[0].price for fact in facts] == [None, None]
+    for fact in facts:
+        assert "chart_ambiguous_candidates: 140.30, 121.49, 105.18" in (
+            fact.uncertainty
+        )
+        assert CHART_PRICE not in fact.uncertainty
+        assert LEVEL_ON_CHART in fact.uncertainty
 
 
 def test_no_chart_candidate() -> None:
@@ -412,3 +463,157 @@ def test_take_level_local_price_visible() -> None:
     assert [
         event["local"]["levels"][0]["price"] for event in take_records
     ] == [0.052, 0.061]
+
+
+# -- O18 (018): the zone family — the chart arbitrates the count -------
+
+
+_ANNOUNCE_ZONE_8742 = (
+    "📌 BTC / USDT - 1D\n\nНовая отложка на 3 СП по голубым линиям, без тейка"
+    "\n\n#btc_l_23"
+)  # 8742, verbatim («голубым» as exported)
+_ADDON_ZONE_8804 = (
+    "#btc_l_22 - по желтым линиям доберу BTC еще на 3 СП, если даст"  # 8804
+)
+
+
+def test_zone_split_8742_cyan_expansion() -> None:
+    # 8742: the entry note «по голубым линиям» re-colors to CYAN (the
+    # purple alignment and its no_chart_candidate for the ENTRY are
+    # gone); two cyan lines WIN — the entry expands to two levels
+    # ascending, the stated 3 СП splits 1.5+1.5, the deferred take
+    # stays unsettled (level_on_chart kept, its own no_chart_candidate
+    # stays — no green line on the fixture).
+    reader = _FixtureReader(
+        {
+            "photos/shot.jpg": _reading(
+                _line(ChartColor.CYAN, 84090.0, "84,090.0"),
+                _line(ChartColor.CYAN, 71560.0, "71,560.0"),
+            )
+        }
+    )
+    (fact,) = _parse((_obs(8742, _ANNOUNCE_ZONE_8742),), reader)
+    assert fact.size_sp == 3  # the stated TOTAL stays
+    assert [(level.price, level.role) for level in fact.levels] == [
+        (71560.0, "entry"),
+        (84090.0, "entry"),
+        (None, "take"),
+    ]
+    assert [level.note for level in fact.levels] == [
+        "по голубым линиям",
+        "по голубым линиям",
+        "tp deferred",
+    ]
+    assert fact.uncertainty == (
+        "level_on_chart",
+        "chart_price",
+        "no_chart_candidate",
+        "chart_zone_split: 1.5+1.5",
+    )
+    assert not any(flag.startswith("size_source") for flag in fact.uncertainty)
+    # The projected deferred_entry: the FIRST entry level ascending is
+    # the single wire slot; signal_price_none retires, 6.2 stays.
+    result = _results((_obs(8742, _ANNOUNCE_ZONE_8742),), reader)[0]
+    (event,) = result.events
+    assert event.kind.value == "deferred_entry"
+    assert event.signal_price == 71560.0
+    record = _serialized(result)
+    (event_record,) = _event_records(record)
+    assert event_record["wire_notes"] == ["6.2"]
+    assert event_record["signal_price"] == "71560.0"
+    assert event_record["local"]["size_sp"] == 3
+    assert event_record["local"]["notes"] == [
+        "triggered_semantics_degraded_to_limit",
+        "chart_price",
+        "no_chart_candidate",
+        "chart_zone_split: 1.5+1.5",
+    ]
+
+
+def test_zone_split_8804_half_split() -> None:
+    # 8804: the same family on the yellow-zone note («по желтым
+    # линиям»), stated 3 СП → 1.5+1.5; the extra_buy role was already
+    # cyan — the expansion is the only change.
+    reader = _FixtureReader(
+        {
+            "photos/shot.jpg": _reading(
+                _line(ChartColor.CYAN, 81770.0, "81,770.0"),
+                _line(ChartColor.CYAN, 69240.0, "69,240.0"),
+            )
+        }
+    )
+    (fact,) = _parse((_obs(8804, _ADDON_ZONE_8804),), reader)
+    assert fact.size_sp == 3
+    assert [(level.price, level.role) for level in fact.levels] == [
+        (69240.0, "extra_buy"),
+        (81770.0, "extra_buy"),
+    ]
+    assert [level.note for level in fact.levels] == [
+        "по желтым линиям",
+        "по желтым линиям",
+    ]
+    assert "chart_zone_split: 1.5+1.5" in fact.uncertainty
+    assert CHART_PRICE in fact.uncertainty
+    assert LEVEL_ON_CHART not in fact.uncertainty  # fully settled
+
+
+def test_zone_family_equal_counts_one_to_one() -> None:
+    # The family's m == n boundary (no corpus site): a multi-deal zone
+    # announcement pools its two entry levels against two cyan
+    # candidates — the 009 1:1 fill, pairwise ascending, the ordering
+    # assumption stated; no expansion, no split flag.
+    reader = _FixtureReader(
+        {
+            "photos/shot.jpg": _reading(
+                _line(ChartColor.CYAN, 706.70, "706.70"),
+                _line(ChartColor.CYAN, 510.80, "510.80"),
+            )
+        }
+    )
+    text = (
+        "📌 BTC / USDT - 1D\n\nНовая отложка по голубым линиям, без тейка"
+        "\n\n#btc_l_23\n#eth_l_24"
+    )
+    facts = _parse((_obs(8742, text),), reader)
+    announced = [fact for fact in facts if fact.kind.value == "deal_announced"]
+    assert len(announced) == 2
+    assert [fact.levels[0].price for fact in announced] == [510.80, 706.70]
+    for fact in announced:
+        assert fact.levels[0].note == "по голубым линиям"
+        assert CHART_ALIGNMENT_BY_PRICE_ORDER in fact.uncertainty
+        assert not any(
+            flag.startswith("chart_zone_split") for flag in fact.uncertainty
+        )
+
+
+def test_zone_family_default_path_no_reader() -> None:
+    # Part B is reader-independent: without a reader 8779's fact keeps
+    # ONE level (no expansion, no split note, no alignment flags), and
+    # the size default still applies to a size-less announcement.
+    observations = (
+        _obs(8779, _EXTRA_BUY_LINES),
+        _obs(8704, _CURRENT_ANNOUNCE),
+    )
+    facts = _parse(observations)
+    extra = next(
+        fact
+        for fact in facts
+        if fact.message_id == 8779 and fact.kind.value == "size_override"
+    )
+    assert [(level.price, level.role) for level in extra.levels] == [
+        (None, "extra_buy")
+    ]
+    assert extra.size_sp == 2  # stated — no default
+    assert not any(
+        flag.startswith("chart_zone_split") for flag in extra.uncertainty
+    )
+    assert not any(
+        flag.startswith("chart_ambiguous") for flag in extra.uncertainty
+    )
+    announced = next(
+        fact
+        for fact in facts
+        if fact.message_id == 8704 and fact.kind.value == "deal_announced"
+    )
+    assert announced.size_sp == 1
+    assert "size_source: default" in announced.uncertainty

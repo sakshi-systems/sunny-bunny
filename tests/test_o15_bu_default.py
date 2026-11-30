@@ -334,7 +334,8 @@ def test_corpus_default_path_counts_tallies_and_notes() -> None:
         note for event in events for note in cast(list[str], event["wire_notes"])
     }
     # No new note kinds (the closed sets, exactly as shipped; 016 adds
-    # ledger_redundant_close as a LOCAL note only).
+    # ledger_redundant_close, 018 adds size_source: default — LOCAL
+    # notes only, the wire set is untouched).
     assert local_notes == {
         "auto_bu_suppression_requested_not_carryable",
         "cancel_plus_place",
@@ -348,6 +349,7 @@ def test_corpus_default_path_counts_tallies_and_notes() -> None:
         "o14_continuation_to_btc_l_23",
         "o14_post_close_no_reopen",
         "size_kind_report",
+        "size_source: default",
         "triggered_semantics_degraded_to_limit",
         "unknown_fraction",
     }
