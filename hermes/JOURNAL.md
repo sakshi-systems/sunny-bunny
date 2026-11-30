@@ -1030,3 +1030,36 @@ Run card (provenance, keep current):
   STATE.
 - This tick's commits on hermes/build: 8aa7175 (musafir's task 012,
   cherry-picked) + this docs commit (spec 013 FINAL, STATE, JOURNAL).
+
+## 00:20 driver tick (2026-11-30) — 013 still in flight (musafir verifiably working); Phase 8 acceptance brief drafted
+
+- Pre-act checks: no new musafir response files (001–003 already recorded;
+  no musafir-task-013-response.json), no `hermes/task-013-*` on origin, no
+  live dispatch curl (the 004–012 client-side-death pattern), and
+  origin/hermes/build HEAD 294b293 = exactly the 23:40 tick's recorded
+  commits — no unrecorded concurrent driver; this tick owns the cycle.
+- Task 013 remains IN FLIGHT, musafir verifiably working:
+  pyright-langserver under hermes-musafir since 00:07, and its
+  sha-pin verification run `analyst events … --charts` on the corpus
+  live since 00:16 (~9 min job, 176% CPU). 40 min in flight — under the
+  ~00:40 stall marker; watchdog decision deferred to the next tick.
+- Manager chunk: **Phase 8 acceptance brief** —
+  hermes/ACCEPTANCE.md (new, owner-facing one-pager): phase-status
+  table (Phases 1–6 landed, 7 Part A landed / Part B in flight), the
+  two verify-locally commands, measured tallies, the 8 open reading
+  points (with what the product currently does per point), owner
+  actions (live-smoke bot token + TEST channel), the explicit
+  unsupported wire outcomes (Contract readiness §6 — never silently
+  substituted), the live boundary, and Phase 9 next.
+- Facts in the brief re-verified THIS tick on 294b293, not copied:
+  default-path run reproduced 576 lines, sha
+  10bc39327b0ede429d0c9eae420c42aa932e2e2e58298f1936235313ac88b78a
+  byte-identical to the pin; tallies extracted from that dump: 689
+  events (exit 288 / resend 123 / entry 108 / deferred 80 / stop_stmt
+  53 / take 24 / size 8 / stop_out 3 / correction 2), no-signal 58
+  (commentary 51 / channel_meta 4 / voice 2 / unprocessed 1), exit
+  percents 181×"1.0" / 95 fractional / 12 null, wire support
+  412/187/90; entry_resend reading point made precise: ALL 123 resends
+  render execution_type null with wire_notes 6.4 + execution_type_none.
+- This tick's commit on hermes/build: this docs commit (ACCEPTANCE.md,
+  STATE, JOURNAL).

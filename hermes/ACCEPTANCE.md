@@ -1,0 +1,99 @@
+# ACCEPTANCE — product Phase 8 brief for the owner
+
+> One page of facts for the acceptance decision. The oracle is yours
+> (ORACLE.md O1–O13a); agent tests are regression only, never the
+> acceptance authority. Rulings you give here extend the oracle as new
+> O-numbers, verbatim.
+
+## Status of the build (hermes/build @ 294b293, 2026-11-30)
+
+| Roadmap phase | State | Where |
+|---|---|---|
+| 1 — input facts, oracle | Landed: EXAMPLE-SET.md (51 observations), ORACLE.md O1–O13a | hermes/ |
+| 2 — saved-export reader + CLI | Landed (task 002) | `analyst observations` |
+| 3 — temporal deal engine | Landed (tasks 005–007): ledger + projection + result form | src/analyst/ |
+| 4 — first-channel text profile | Landed (tasks 002–006): 719 facts, 574/574 text covered | src/analyst/ |
+| 5 — chart evidence (real OCR) | Landed (tasks 009–011): RapidOCR, in-service, Python-only | src/analyst/ |
+| 6 — composed local path + wire adapter | Landed (task 008) | `analyst events` |
+| 7 — live Telegram receipt | Part A landed (task 012, transport + mapping); Part B (loop, `analyst live` CLI) in flight as task 013 | src/analyst/ |
+
+Gates at HEAD: pyright 0/0/0, ruff clean, pytest **270 passed** (23:40
+tick on 8aa7175; only hermes/ docs commits since).
+
+## How to verify locally (re-verified this tick on 294b293)
+
+```bash
+cd ~/projects/testlab && export PATH="$HOME/.local/bin:$PATH"
+uv run analyst events ~/inbox/corpus/ChatExport_2026-11-02_sample            # ~seconds
+uv run analyst events ~/inbox/corpus/ChatExport_2026-11-02_sample --charts   # ~9 min (OCR over the photos)
+```
+
+Both print 576 JSON lines — one record per observation, each either
+`events` or a `no_signal` reason. Output contracts (byte-stable pins):
+
+- default path sha256 `10bc39327b0ede429d0c9eae420c42aa932e2e2e58298f1936235313ac88b78a` (re-run this tick: identical)
+- `--charts` sha256 `aaf9399a0b71ca8e18939dd91cc773611128cb3546812c2c56f10deae0a7d85b` (pinned at 011 integration; 013's spec holds both pins as hard contract)
+
+Measured content on the sample corpus:
+
+- 689 events: exit 288, entry_resend 123, entry 108 (incl. 6 hedge SHORT),
+  deferred_entry 80, stop_statement 53, take_level 24, size 8, stop_out 3,
+  correction 2
+- no-signal 58: commentary 51, channel_meta 4, voice 2, unprocessed 1
+- exit percent: 181 × "1.0", 95 fractional, 12 null (unknown remainder —
+  never invented)
+- wire support: carried 412 / degraded 187 / uncarryable 90
+- deal ledger: 190 deals — 174 closed, 16 open, 10 untargeted, 10
+  unknown-remaining
+
+## What Phase 8 acceptance needs from you
+
+Per the roadmap: verify the composed product against the agreed action
+classes and independent expected results **across local and live-input
+boundaries, including uncertain and currently unsupported outcomes**.
+
+1. **Rulings on the open reading points** (below) — each becomes an
+   O-number in ORACLE.md, your wording verbatim.
+2. **Live smoke prerequisites** (gates the live-boundary check; procedure
+   in spec 013 § Real smoke): provide `ANALYST_TELEGRAM_BOT_TOKEN` (env,
+   never the repo) for a bot added as ADMIN to an owner-controlled TEST
+   channel. Known wire limit on both test and real channel: the Bot API
+   delivers no channel-post delete events.
+3. **Acceptance verdict**: confirm or correct the composed behavior.
+   Corrections land as fix tasks before Phase 9; nothing self-grades.
+
+## Open reading points (need your ruling)
+
+| # | Point | What the product currently does |
+|---|---|---|
+| 1 | 8936, exit percent 2.4 | Reopened btc_l_22: literal share/remaining — no clamp invented. Accept the unclamped 2.4, or rule a clamp policy? |
+| 2 | 9274 «вышла в ноль» | exit-at-breakeven vs price-returned — which event shape? |
+| 3 | 8794 | Entry change after an exit — deal reopen (current) or a new deal? |
+| 4 | 9090 | Same-message stop_out + exit_final — which is the closer label? |
+| 5 | entry_resend execution_type | All 123 resends render `execution_type: null` with wire notes `6.4` + `execution_type_none` — the corpus mixes limit/market/manual and no default is invented. Rule a default or accept null. |
+| 6 | 8779 blue zone (with --charts) | Two cyan candidates on the chart, neither picked; both carried verbatim in fact uncertainty. |
+| 7 | 9227 stop fill 715.1 | Fact-level only; invisible in the serialized event by the 007 projection design. Surface it in wire/local notes, or keep fact-level? |
+| 8 | chart-doubt flag dedup | Event-level flags 50/20/4 vs fact-level 87/20/4 (an event with several flagged facts emits one note). |
+
+## Explicit unsupported outcomes (acceptance must cover, not excuse)
+
+Per Contract readiness and CONTRACTS.md §6, these stay marked, never
+silently substituted: no source-relative `2 СП` size override on today's
+wire; no suppression of the broker's automatic stop-to-breakeven after
+the first take; no candle-close stop trigger (a price-crossing triggered
+order is not candle-close confirmation); in-place reprice is rendered as
+cancel-plus-place. These account for the 90 uncarryable + 187 degraded
+marks with named gap codes (`6.x`, `unknown_fraction`, …).
+
+## Live boundary (with task 013, in flight)
+
+`analyst live` (fake-transport parity tests + export-parity end-to-end)
+joins the same observation → profile → engine → result path; transient
+session state only, no second history; the 24 h Bot API window is the
+documented live boundary. Real smoke = your item 2 above.
+
+## After acceptance
+
+Phase 9 — prepare the reviewed Analyst transfer patch (source + contract
+provenance, Analyst ownership preserved). Separate from acceptance; not
+started.

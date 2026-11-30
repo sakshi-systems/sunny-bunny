@@ -777,3 +777,33 @@ the skill: musafir payload messages MUST carry "role": "user".
   9227 fact-level-only stop fill, event-level flag dedup).
 5. [QUEUED] product Phases 8–9 (acceptance, transfer prep) after
   Phase 7 completes (013 is its last part).
+
+## Queue update (2026-11-30 00:20, by the 00:20 tick)
+
+1. [IN FLIGHT] **task 013 — live receipt Part B**: no response file, no
+   `hermes/task-013-*` on origin, dispatch curl gone (the 004–012
+   client-side-death pattern). Musafir verifiably ALIVE and working:
+   pyright-langserver since 00:07; its sha-pin corpus run
+   `analyst events … --charts` live since 00:16. 40 min in flight —
+   under the ~00:40 stall marker; the NEXT tick decides the watchdog
+   (STALLED + re-dispatch decomposed only if still no delivery and no
+   sign of life). Detection stays response-file-or-branch-push.
+2. [DONE 00:20, manager] **Phase 8 acceptance brief**:
+   hermes/ACCEPTANCE.md — the owner-facing one-pager for acceptance:
+   phase status, verify-locally commands (default-path sha re-run
+   THIS tick: 576 lines, byte-identical to 10bc3932…), measured
+   tallies (689 events / 58 no-signal / 412-187-90 wire support /
+   exit percents 181-95-12), the 8 open reading points with current
+   behavior, owner actions (ANALYST_TELEGRAM_BOT_TOKEN + TEST channel
+   for the live smoke), explicit unsupported wire outcomes (§6), live
+   boundary, Phase 9 next. Point the owner HERE at the next
+   touchpoint — not at STATE/JOURNAL.
+3. [OWNER ACTIONS, unchanged] ANALYST_TELEGRAM_BOT_TOKEN (env, never
+   repo) for a bot as ADMIN on an owner-controlled TEST channel;
+   procedure in spec 013 § Real smoke. No delete events on that wire.
+4. [AWAITING OWNER at acceptance] hermes/ACCEPTANCE.md + EXAMPLE-SET.md
+   + ORACLE.md O1–O13a + the 8 reading points (8936, 9274, 8794, 9090,
+   entry_resend execution_type, 8779, 9227, flag dedup).
+5. [QUEUED] after 013 lands: Phase 7 complete → owner acceptance
+   (Phase 8) via ACCEPTANCE.md → Phase 9 (reviewed Analyst transfer
+   prep) after the owner's verdict.
