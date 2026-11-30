@@ -25,9 +25,12 @@ mission from here.
 
 ## Needed from you (each answer becomes an O-number in ORACLE.md, verbatim)
 
-1. **Sub-rulings Q15–Q19 + the O20 count reading** — the "Pending
-   sub-rulings" section of hermes/ACCEPTANCE.md; each entry has the
-   live data, the options, and the manager's recommendation.
+1. **Sub-rulings — ANSWERED (O22–O27, 2026-11-30 16:26–16:56).** All
+   ruled: Q15 full-withdrawal terminal (O22), Q16 bulk withdrawal
+   (O23), Q17 text-authority cancels (O24), Q18 channel truth (O25),
+   Q19 time-honesty — question set exhausted (O26), the O20 count
+   reading confirmed (O27). Reconciled in hermes/ACCEPTANCE.md; the
+   rulings' fixes land as tasks 021–023.
 2. **Live-smoke prerequisites** — `ANALYST_TELEGRAM_BOT_TOKEN` (env,
    never the repo) for a bot added as ADMIN to an owner-controlled
    TEST channel; procedure in hermes/plans/013-live-loop.md § Real
@@ -40,3 +43,18 @@ Nothing self-grades: hermes/ORACLE.md is the acceptance authority.
 When you answer, the manager resumes the mission driver
 (cronjob resume) and the queue picks up from your rulings; the
 delivery reactor stays armed meanwhile.
+
+## Update (2026-11-30 ~17:15 — everything answered except smoke + verdict)
+
+- The whole question set is ruled (O14–O27). O27 sets the mission
+  endpoint: **no Analyst transfer — the finished engine in this repo
+  is the product** (Phase 9 void).
+- The queue picks the rulings up: fix tasks **021** (O22+O23
+  WITHDRAWN semantics), **022** (O24a text-cancel level binding),
+  **023** (O24b OCR decoy filters), then the tallies rebuild (incl.
+  the O26 later-stop count) — then the two items that stay yours:
+  **live-smoke prerequisites** and the **final verdict**. On the
+  verdict: MISSION COMPLETE (driver self-removes, FINAL-REPORT.md).
+- The driver heartbeat was resumed by the delivery reactor this
+  cycle, after the reconciliation push; the delivery reactor stays
+  armed.

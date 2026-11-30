@@ -375,3 +375,32 @@
   the reconciliation push, per the owner-gate protocol: the owner's
   rulings created dispatchable work (fix tasks 021–023). Resuming
   before the push would have let a tick read un-reconciled STATE.
+
+## Addendum 7 (2026-11-30 ~17:15) — the burst outlived the quiet window; the O27 sweep
+
+- Addendum 6's "quiet from 16:43" ended at 16:51:52: O26 landed after
+  a 7-minute quiet window, and O27 at 16:56:30. A ruling burst's end
+  cannot be detected by quiet-window heuristics — only the owner's
+  last message ends it (here the rulings' own content signaled it:
+  O26 "question set exhausted", O27 the endpoint). Reactor policy
+  going forward: treat oracle bursts as open-ended; keep the
+  poll-yield loop; batch the catch-up when the rulings' content
+  signals completion or a long quiet window passes.
+- The O27 session's script (`git add hermes/ && git commit && git
+  push`, the observed oracle pattern) SWEPT this reactor's three
+  in-flight uncommitted edits (ACCEPTANCE header, JOURNAL entry,
+  SESSIONS-REPORT addendum 6) into its commit 95b68ba — a
+  mixed-authorship commit. Nothing lost (git show verified all three
+  files' content present; tree clean after); the swept JOURNAL
+  entry's then-accurate claims went stale within minutes (O26/O27
+  landed after it was written) and a completion entry supersedes
+  them. Second recorded sweep instance (06:24 was spec edits →
+  oracle commit; this one reactor edits → oracle commit). Lesson:
+  mid-burst edits WILL be swept by the next oracle commit — either
+  finish-and-commit between pushes or accept the sweep and reconcile;
+  never race the push.
+- The patch tool's "modified since last read" warning fired exactly
+  as the pitfall record predicts (JOURNAL changed under the read:
+  O26's append) — it remains the reliable mid-write detector.
+- No concurrent reactor or heartbeat wakes throughout the ~30-minute
+  burst (driver paused; only this session's cron worker alive in ps).

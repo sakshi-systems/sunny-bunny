@@ -2245,3 +2245,26 @@ Run card (provenance, keep current):
 ### 2026-11-30 — O27: mission endpoint — no transfer, repo is the product
 - Owner: nothing moves to the Analyst; everything finished stays here.
   Phase 9 void. Also 020 landed (e50a6c2): chart_doubt_count pinned.
+
+### 2026-11-30 ~17:15 — delivery reactor: burst completion — O26/O27 reconciled, question set exhausted, driver resumed
+- The 17:05 entry above was committed mid-burst (swept by the O27
+  session's `git add hermes/` into 95b68ba — see STATE); its "driver
+  RESUMED" and "Q19 + O20-count remain" claims are superseded by THIS
+  entry: the resume happens with this commit's push, and O26
+  (f13526e, 16:51:52) closed Q19 with the question set exhausted, O27
+  (95b68ba, 16:56:30) defined the mission endpoint (no Analyst
+  transfer — Phase 9 VOID; the finished engine in this repo is the
+  deliverable) and confirmed 020 landed. Full reconciliation this
+  cycle: ACCEPTANCE sub-rulings ALL CLOSED (Q15 O22 / Q16 O23 / Q17
+  O24 / Q18 O25 / Q19 O26 / O20-count O27) + "needs from you" +
+  After-acceptance updated (Phase 9 VOID); OWNER-GATE narrowed to
+  live-smoke prerequisites + final verdict; STATE carries the fix
+  queue (021 O22+O23 WITHDRAWN, 022 O24a cancel level binding, 023
+  O24b decoy filters) + the O27 endpoint path; driver heartbeat
+  resumed after this push; musafir IDLE (gateway only). Session
+  mechanics: SESSIONS-REPORT addendum 7 (the burst resumed after a
+  7-minute quiet window — O26; the O27 sweep of this reactor's
+  in-flight edits; quiet-window heuristics cannot end a burst, only
+  the owner's last message does). Gates (docs-only, code tree e50a6c2
+  unchanged): pyright "0 errors, 0 warnings, 0 informations", ruff
+  "All checks passed!", pytest "403 passed in 17.50s".

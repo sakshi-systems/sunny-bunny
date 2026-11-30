@@ -2159,3 +2159,79 @@ integrated.
   (chart_doubt_count) + O22/O23/O24 fix tasks + tallies rebuild + live
   smoke + owner's verdict. On the verdict — MISSION COMPLETE
   (driver self-removes, FINAL-REPORT.md).
+
+
+## Queue update (2026-11-30 ~17:15, by the delivery reactor — oracle burst O22–O27 reconciled, driver resumed)
+
+1. [RECONCILED] **Owner oracle burst O22–O27** (six rulings
+   16:26–16:56: f516c4b / 23ea6b9 / 59066f3 / fedd75f / f13526e /
+   95b68ba — the question set is EXHAUSTED per O26, the endpoint
+   defined by O27; the O27 block above records the endpoint):
+   - **O22 (Q15)**: pending = blueprint; cancelling ALL announced
+     entry levels with no activation = terminal WITHDRAWN (trx_l_9
+     8790/8803 out of open); partial cancel keeps open;
+     post-activation cancel = level change (O14). → fix 021.
+   - **O23 (Q16)**: «ВСЕ оставшиеся отложки (пока что) снял»
+     (9001/9046) = every announced-never-activated deal with live
+     levels → WITHDRAWN at that message's time; the LEDGER resolves
+     the set from its own observed state; positions untouched; later
+     re-place on the same tag = new blueprint (O14). → fix 021.
+   - **O24 (Q17)**: text cancels TEXT-AUTHORITATIVE and BINDING —
+     the engine resolves which levels from the deal's own set by the
+     text's reference (первый тейк → next Take per O9; «эти 2
+     лимитки» → the two pendings; 8776 → next-Take; the chart never
+     arbitrates cancels); count arbitration stays the «по … линиям»
+     family (018); chart parse quality separate — OCR timer/axis
+     leaks (8763/8792/9111) → extended decoy filters, what slips
+     stays flagged (chart_doubt), never overrides text. → fixes 022
+     (a) + 023 (b).
+   - **O25 (Q18)**: channel truth, wire = reference; multi-zone
+     renders fully (signal_price = first level ascending, both
+     levels + split in local, nothing dropped); adapter under future
+     gaps NOT our task. NO code change.
+   - **O26 (Q19)**: time-honesty absolute — engine follows time,
+     never leads; export must not use corpus hindsight (the
+     live/export parity invariant); later-stop placements stay
+     unmarked, the count lives in the tallies; temporal stop
+     divergence = adapter territory. NO code change.
+   - **O27**: mission endpoint — no Analyst transfer, Phase 9 VOID;
+     also confirms 020 landed (chart_doubt_count pinned — the O20
+     count reading accepted).
+2. [QUEUED] **Fix tasks** (specs = driver manager chunks, one musafir
+   task at a time, 45–60 min, per-task baselines):
+   - **021 — O22+O23 withdrawal semantics**: terminal WITHDRAWN
+     status; single full-cancel (trx_l_9) + bulk sites (9001/9046)
+     resolve the live-blueprint set; measure blast radius (which of
+     the 14 open deals are announced-never-activated with live levels
+     at each site; both CLI paths serialized-diffed; pre-fix pins
+     default d58cb53d… / --charts b1e8eac6… reproduced first).
+   - **022 — O24(a) text-cancel level binding**: cancels bind to the
+     deal's own levels by text reference. NOTE: 021's "ALL levels
+     cancelled" detection depends on this binding — the specs decide
+     the decomposition.
+   - **023 — O24(b) OCR decoy filters**: timer/axis leaks
+     (8763/8792/9111) caught at the reader; what slips stays flagged.
+   Then: tallies rebuild (incl. the O26 later-stop count), live smoke
+   (owner prerequisites), owner's verdict → MISSION COMPLETE per the
+   O27 block above.
+3. [SWEEP RECORDED] The O27 oracle session's `git add hermes/` swept
+   this reactor's three in-flight edits (ACCEPTANCE header/status,
+   JOURNAL 17:05 entry, SESSIONS-REPORT addendum 6 — written
+   mid-burst) into its commit 95b68ba; verified via git show — no
+   content lost, tree clean after. The 17:05 JOURNAL entry's "driver
+   RESUMED" and "Q19 + O20-count remain" claims were overtaken by
+   O26/O27 minutes later; the JOURNAL completion entry supersedes
+   them. SESSIONS-REPORT addendum 7 records the mechanics.
+4. [DRIVER RESUMED this cycle, after the reconciliation push] per the
+   owner-gate protocol (the owner answered everything): `hermes cron
+   resume testlab-mission-driver`; the next tick drafts the 021 spec
+   from this entry + ORACLE O22–O27. OWNER-GATE.md narrowed to the
+   two remaining owner items: live-smoke prerequisites + final
+   verdict.
+5. Musafir IDLE (gateway PID 416129 only; scratch holds only the
+   journaled 003/017 responses). Detection stays
+   response-file-or-branch-push.
+6. Gates this cycle (docs-only changes; code tree unchanged since
+   e50a6c2 — git diff e50a6c2 95b68ba -- src tests empty, verified):
+   pyright "0 errors, 0 warnings, 0 informations", ruff "All checks
+   passed!", pytest "403 passed in 17.50s".
