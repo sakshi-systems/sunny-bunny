@@ -1,13 +1,21 @@
 # Task 020 — O20 fix: `chart_doubt_count: N` on chart-doubt events
 
-**Status: DRAFT, re-measured post-018 (13:41 tick)** (the event-level basis
-below is measured on the landed-018 tree, code 05e2515, from its pinned
---charts output `3cf6c49c…` byte-identical on disk; the original draft
-numbers 74/62/50-20-4 were pre-018 — task 018's zone-count arbitration
-resolved the two `size`-kind ambiguities, see the delta note. Fact-level
-numbers are still the post-017 measurement; finalization re-measures every
-number on the landed-019 HEAD and pins the base sha + pre-fix CLI pins, the
-006/012/013/015/016/017/018/019 pattern).
+**Status: FINAL (2026-11-30 14:24, delivery reactor — finalized on the
+landed-019 tree, code e92e863, in the same cycle as 019's integration,
+per the no-defer rule).** Every number re-measured on the landed tree:
+event level on the new pinned --charts output `3574d3c2…` (integrator
+probe o19_verify_charts.py); fact level by a fresh full-composition probe
+(o20_probe_facts_post019.py, in the verification worktree); overlap with
+019's landed 268-id diff measured on landed data (see Sequencing — the
+13:41 derived 5-id overlap claim is CORRECTED there). Pre-fix pins
+reproduced byte-identical by the integrator before any change: default
+`d58cb53d65dca62123fa63e7a0ab3fd95f712828d09d49c1c57f39388c47fb15`,
+--charts
+`3574d3c22cda184a8809a31480520df06e48729f0812c52a8bbe6c13a663009b`
+(020 moves ONLY the --charts pin; the default output stays
+byte-identical). History: the original draft numbers 74/62/50-20-4 were
+pre-018 — task 018's zone-count arbitration resolved the two `size`-kind
+ambiguities.
 
 ## Ruling (ORACLE O20, verbatim authority)
 
@@ -104,18 +112,20 @@ alignment counts unchanged.
   9063, 9068, 9071, 9077, 9086, 9111, 9149, 9155, 9156, 9189, 9198, 9199,
   9204, 9212, 9214, 9219, 9225, 9233, 9241, 9242, 9256, 9257, 9262, 9263,
   9297.
-- Fact-level (still the post-017 measurement, probe o20_probe_facts.py):
-  111 facts carried doubt flags — 87 `no_chart_candidate`, 20
-  `chart_ambiguous_candidates`, 4 `chart_alignment_by_price_order`; 37 of
-  them negated (all stop_set, the «без бу» family) never emit. Expected
-  post-018 shift (derived, re-probe at finalization): the two resolved
-  ambiguities were non-negated size facts → 109 facts, ambiguous 18,
-  negated 37 unchanged; doubt fact kinds: stop_set 82, tp_change 20,
-  deal_announced 6, size_override 2, entry_change 1 minus the two size
-  facts → size_override 0.
-- 019 is in flight and does NOT touch doubt flags (its constraint:
-  markers never change facts/kinds/counts) — finalization expects today's
-  72/61/50-18-4 numbers to hold verbatim on the landed-019 tree.
+- Fact-level (RE-MEASURED on the landed-019 tree, probe
+  o20_probe_facts_post019.py, full composition): **109 facts** carry
+  doubt flags — 87 `no_chart_candidate`, 18
+  `chart_ambiguous_candidates`, 4 `chart_alignment_by_price_order`; 37
+  of them negated (all stop_set, the «без бу» family) never emit.
+  Doubt fact kinds: stop_set 82, tp_change 20, deal_announced 6,
+  entry_change 1, size_override 0 (the derived post-018 shift held
+  exactly). No fact carries a flag with multiplicity > 1 (occurrence
+  counts == facts-with-flag counts) — N is the true fold count,
+  uniformly 1 on this corpus.
+- 019 is LANDED (43bf315 → e92e863, verified 14:24) and touched no
+  doubt flags — the 72/61/50-18-4 event numbers held verbatim on the
+  landed-019 tree (re-measured by the integrator on the new pinned
+  output).
 
 ## Part A — the count note (projection, minimal)
 
@@ -156,18 +166,16 @@ alignment counts unchanged.
 
 ## Expected corpus delta (re-measure at finalization)
 
-- Default path: byte-identical (pre-fix pin at finalization = the
-  landed-019 HEAD's default pin; on today's post-018 tree:
-  `92af3b9b147eee04568222e1fe9b097ad329ab30aab68bf1f1bcb311e1461e83` —
-  verified byte-identical on disk, reproduced fresh 13:15; 020 does NOT
-  move the default pin, the doubt surface is charts-only).
+- Default path: byte-identical (pre-fix pin on the landed-019 tree:
+  `d58cb53d65dca62123fa63e7a0ab3fd95f712828d09d49c1c57f39388c47fb15`,
+  reproduced by the integrator on the integrated HEAD e92e863; 020 does
+  NOT move the default pin, the doubt surface is charts-only).
 - `--charts`: exactly the 61 messages above change, note-only
   (local.notes gains `chart_doubt_count: 1` on their 72 doubt events —
   N is uniformly 1 on this corpus, see Interpretation; every other field
-  byte-identical); the pre-fix pin at finalization is the landed-019
-  HEAD's --charts pin (on today's post-018 tree:
-  `3cf6c49c91c62da98ca07dd138fad45028f4cea7a64304c19c8e7ae5cdf1a8da`,
-  verified byte-identical on disk); it moves by design, integrator
+  byte-identical); pre-fix pin on the landed-019 tree:
+  `3574d3c22cda184a8809a31480520df06e48729f0812c52a8bbe6c13a663009b`
+  (reproduced by the integrator); it moves by design, integrator
   re-pins.
 - Sum of N over the 72 events = 72 (each event's fact carries exactly one
   doubt flag occurrence on this corpus).
@@ -178,23 +186,25 @@ alignment counts unchanged.
 
 ## Sequencing / interaction with landed + queued tasks
 
-- Tasks 017 (9561750 → 83a7a99) and 018 (c0ca952 → 05e2515) are LANDED;
-  019 is in flight (dispatched 13:12, completion-chained). One musafir
-  task at a time: 020 dispatches at the 019 LANDING tick, finalized on the
-  landed-019 HEAD (landing never defers dispatch — the 13:05 rule).
-- Overlaps re-measured on the post-018 tree (13:41, data): 020's 61-id
-  set ∩ 019 Part A (43) = **∅**; 020's 61-id set ∩ 019 Part B = exactly
-  **{8742, 8752, 8768, 8769, 8833}** — those five messages' events will
-  carry both a 019 divergence marker and the 020 count note (different
-  strings, both local, no slot collisions). The earlier draft's
-  "{9255, 9258}" overlap claim was VOID — neither id is in the 020 set
-  (both are 019 Part-A carriers; 9256/9257, which ARE in the 020 set,
-  sit in neither 019 set). Part B derived from the pinned default JSONL:
-  never-stop tags = all source tags − the 49 stop-statement deal tags →
-  224 bound messages + the unbound 8973 = the spec's 225; the five
-  overlap ids are all bound. 020's diff is note-only; it never touches
-  what 017/018/019 change beyond coexisting notes. Finalization
-  re-measures the overlap on the real landed-019 baseline.
+- Tasks 017 (9561750 → 83a7a99), 018 (c0ca952 → 05e2515) and 019
+  (43bf315 → e92e863, verified 14:24) are LANDED. One musafir task at a
+  time: 020 dispatches NOW, finalized on the landed-019 HEAD (landing
+  never defers dispatch — the 13:05 rule).
+- Overlaps MEASURED ON THE LANDED-019 DIFF (268 ids = 43 A + 225 B):
+  020's 61-id set ∩ 019 Part A (43) = **∅**; 020's 61-id set ∩ 019
+  Part B = exactly **{8752, 8769, 8833}** — those messages' events
+  carry both a 019 marker and (after 020) the count note (different
+  strings, both local, no slot collisions). CORRECTION of the 13:41
+  derived claim (five ids incl. 8742/8768): that shortcut derived
+  never-stop tags as "all tags − the 49 stop-statement deal tags" and
+  so misclassified btc_l_23 — 8742's and 8768's placement events bind
+  to btc_l_23, a WITH-stop deal (ledger stop 64330.0, «fixed at
+  averaged entry», text-priced; it emits no stop_statement events,
+  which the shortcut keyed on). The landed 019 marking follows the
+  spec's ledger rule (stop.level is None) and leaves 8742/8768
+  unmarked — measured and verified at the 019 integration. 020's diff
+  is note-only; it never touches what 017/018/019 change beyond
+  coexisting notes.
 - Per-task baseline rule (O16's own wording): measure 020's delta on
   020's baseline only.
 

@@ -271,3 +271,40 @@
   client-side; detection rides on the reactor's origin-refs digest).
   The reactor's first REAL wake will be musafir's 019 branch push —
   that verification lands here as addendum 4 when it happens.
+
+## Addendum 4 (2026-11-30 14:24) — the reactor's first real wake: 019 delivered, integrated, next task dispatched, one cycle
+
+- The monitor fired at 14:01 on hermes/build movement + (via fetch) the
+  new branch hermes/task-019-divergence-markers @ 43bf315 (musafir
+  13:52:39) — 9 minutes after musafir's push, with ZERO idle LLM ticks
+  in between (the intermediate 3-m reactor runs were monitor-silent).
+- LESSON (monitor fidelity): the monitor's own snapshot did NOT list
+  the new task-019 branch (its digest ran before the push; the wake
+  diff showed only the build movement). The reactor must ALWAYS fetch
+  and inspect origin itself — the monitor diff is the wake signal,
+  not the source of truth for what moved.
+- Cycle shape (one wake, ~23 min of work): yield-marker push FIRST
+  (f262c84, 14:01) so a concurrent 20-m heartbeat stands down — the
+  STATE wording "the landing cycle (reactor or heartbeat)" made a
+  heartbeat-vs-reactor race on the un-integrated delivery REAL, and
+  the marker closes it; the marker is the standing pattern for any
+  reactor cycle that may cross a heartbeat. Then: detached worktree
+  verification (gates + 30 default checks + 18 charts checks, both
+  pre-fix pins reproduced first), cherry-pick (e92e863, author
+  preserved), integrated gates + pin reproduction, docs (ACCEPTANCE
+  row 7 + tallies + pins + Q19 re-pins), spec 020 finalized on the
+  landed tree (event + fact level re-measured, overlap corrected),
+  payload validated, dispatch — all in the SAME wake (no-defer).
+- Verification lessons recorded for future integrators:
+  (a) post_close_noop_facts is a SET — an unsorted dump byte-cmp fails
+  on hash-iteration order across processes; sort before comparing
+  (semantic equality was the truth; pre==post projection on both
+  trees proved the task mutates nothing);
+  (b) tag-shortcut derivations of ledger predicates drift —
+  "never-stop = all tags − stop-statement tags" misclassified btc_l_23
+  (with-stop, no stop_statement events); landed-data measurement
+  beats derived sets every time (this corrected the 13:41 overlap
+  claim inside spec 020 at finalization).
+- 020's delivery detection: monitor (3 m) + branch push; the
+  completion-chained curl is best-effort only (its client death is the
+  norm, tasks 004–019).

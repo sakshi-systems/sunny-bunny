@@ -1969,3 +1969,68 @@ integrated.
 - Gates this wake on the current tree (marker is docs-only; code tree
   05e2515): pyright "0 errors, 0 warnings, 0 informations", ruff "All
   checks passed!", pytest "375 passed in 16.95s".
+
+## Queue update (2026-11-30 14:24, by the delivery reactor — cycle complete)
+
+1. [INTEGRATED + INDEPENDENTLY VERIFIED 14:24] **task 019 — O19 fix
+   (divergence markers: suppressed-BU stop_ref + broker law; stop-less
+   placements named)**: delivery via the branch push
+   hermes/task-019-divergence-markers @ 43bf315 (13:52:39, single
+   commit on the spec-pinned base 41254e6; no response file — the
+   004–018 client-side curl-death pattern; the reactor caught it 9 min
+   after the push). Cherry-picked linear (author Musafir preserved) →
+   **e92e863** on hermes/build. Gates (worktree /tmp/wt019 + integrated
+   main checkout): pyright "0 errors, 0 warnings, 0 informations",
+   ruff "All checks passed!", pytest "401 passed in 39.17s" / "401
+   passed in 40.66s". Independent verification (scratch
+   o19_verify.py 30 checks + o19_verify_charts.py 18 checks, ALL PASS;
+   1 probe artifact adjudicated — post_close_noop_facts set ordering,
+   state semantically byte-identical, projection mutates nothing):
+   serialized per-message diff EXACTLY 268 ids = 43 A + 225 B on BOTH
+   paths (A note-only, all 43 stay degraded; B 227 placements
+   [entry 74 / deferred 66 / resend 87] gain no_stop_in_channel +
+   broker_requires_stop, flip −81 carried / −146 degraded / +227
+   uncarryable); wire 291/288/103 → 210/142/330; facts 718 + ledger
+   state unchanged; 9202 byte-identical; 9227 stop_ref_715.1 + 42
+   stop_ref_on_chart on --charts; 011 invariant intact (chart-vs-
+   default +{9227} only). Pins re-pinned: default
+   d58cb53d65dca62123fa63e7a0ab3fd95f712828d09d49c1c57f39388c47fb15,
+   --charts
+   3574d3c22cda184a8809a31480520df06e48729f0812c52a8bbe6c13a663009b.
+   ACCEPTANCE row 7 LANDED + O19 tallies (141 never-stop deals / 227
+   no-stop placements uncarryable / 43 suppressed-BU events; stop_ref
+   1 chart-readable + 42 on-chart + 0 unknown); Q19 + the O20 count
+   line re-pinned to landed data.
+2. [DISPATCHED 14:24] **task 020 — O20 fix (chart_doubt_count)**: spec
+   FINAL hermes/plans/020-chart-doubt-count.md — finalized THIS cycle
+   on the landed-019 tree (event numbers re-measured on the new pinned
+   --charts output: 72/61, flags 50/18/4, N=1, kinds st45/tk20/de3/
+   en3/re1; fact-level re-probed: 109 facts 87/18/4, 37 negated,
+   kinds stop_set 82/tp_change 20/deal_announced 6/entry_change 1/
+   size_override 0; overlap with 019's landed diff measured: A ∅,
+   B exactly {8752, 8769, 8833} — the 13:41 derived 5-id claim
+   CORRECTED: 8742/8768's placements bind btc_l_23, a with-stop deal
+   the tag-shortcut missed). Payload
+   ~/.hermes/cache/scratch/musafir-task-020.json (validated
+   model/role/content), response file musafir-task-020-response.json,
+   branch hermes/task-020-chart-doubt-count (musafir's own clone, base
+   = this commit's pushed HEAD). Expected after fix: default path
+   byte-identical (pin d58cb53d… stays); --charts exactly the 61 ids
+   note-only (local.notes gains chart_doubt_count: 1 on the 72 doubt
+   events); the --charts pin moves by design (pre-fix 3574d3c2…);
+   integrator re-pins. Detection stays
+   response-file-or-branch-push (monitor-reactor); watchdog 2× the
+   45–60 min cap from the actual curl-out. DISPATCH NOTE: the curl
+   goes out AFTER this commit is pushed (payload base = this commit's
+   sha).
+3. [NEXT] The 020 landing is the LAST queued fix task; after it:
+   Phase-8 tallies final update, the owner's live-smoke prerequisites
+   (ANALYST_TELEGRAM_BOT_TOKEN + TEST channel, procedure in spec 013
+   § Real smoke), and the final verdict → Phase 9 (gated on verdict).
+4. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1–O21
+   (ALL reading points ruled); Q15–Q19 + the O20 count reading live in
+   ACCEPTANCE.md (Q19 + tallies re-pinned to landed data this cycle).
+5. [GATED ON VERDICT] Phase 9 — reviewed Analyst transfer prep.
+6. Gates this cycle: worktree "401 passed in 39.17s", integrated main
+   "401 passed in 40.66s" (docs ride the integrated tree, code =
+   e92e863).

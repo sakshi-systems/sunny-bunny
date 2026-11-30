@@ -2038,3 +2038,80 @@ Run card (provenance, keep current):
   mid-cycle stands down: the reactor owns this delivery cycle.
 - Gates on the current tree: pyright 0/0/0, ruff clean, "375 passed in
   16.95s".
+
+### 2026-11-30 14:01–14:24 — delivery reactor: task 019 integrated + independently verified; 020 finalized + dispatched (one wake)
+- Wake (14:01, monitor-gated): hermes/build 19e65f4→0944286 was the
+  13:41 heartbeat's own 020-spec manager chunk (verified, not a
+  delivery); the fetch surfaced the REAL change —
+  hermes/task-019-divergence-markers @ 43bf315 (musafir 13:52:39,
+  single commit on the spec-pinned base 41254e6, author preserved; NO
+  response file — the dispatch curl died client-side, the 004–018
+  pattern; musafir idle, gateway only). Yield marker pushed FIRST
+  (f262c84) so any heartbeat waking mid-cycle stands down (the 019
+  watchdog is MOOT — delivered ~33 min in, under cap).
+- Verification (worktree /tmp/wt019 @ 43bf315, fresh uv sync): gates
+  pyright "0 errors, 0 warnings, 0 informations", ruff "All checks
+  passed!", pytest "401 passed in 39.17s" (375 base + 23 new + 3
+  STOP_LESS row params). Baselines reproduced FIRST: fresh default
+  composition on the base tree = pre-fix pin 92af3b9b… byte-identical;
+  on-disk references re-hashed (o19-final-default = 92af3b9b…,
+  o18-post-charts = 3cf6c49c…).
+- Independent verification (scratch o19_verify.py — 30 checks;
+  o19_verify_charts.py — 18 checks; ALL PASS; one probe artifact
+  adjudicated): serialized per-message diff EXACTLY 268 ids on BOTH
+  paths = 43 A + 225 B (A note-only: 43 exit events gain
+  divergence_channel_no_bu_broker_auto_bu in local+wire notes, all
+  stay degraded; B: 227 placement events [entry 74 / deferred 66 /
+  resend 87] gain no_stop_in_channel + broker_requires_stop + support
+  flip −81 carried −146 degraded +227 uncarryable; every other event
+  in those messages byte-identical, diffs confined to
+  wire_support/wire_notes/local.notes); wire 291/288/103 → 210/142/330
+  both paths; events 682, kinds/no_signal identical; FACTS+LEDGER
+  STATE semantically byte-identical (probe artifact:
+  post_close_noop_facts is a SET serialized in hash-iteration order —
+  o19_state_probe.py proved pre==post projection on both trees, i.e.
+  019 mutates nothing; the semantic cmp with sorted sets is identical);
+  9202 byte-identical; never-stop 141; iff rule holds (marked exactly
+  on never-stop placements; 71 later-stop/priced-family placements
+  unmarked — the spec's "69" counted only the 47-deal family, the 2
+  priced deals' placements adjudicated in); --charts: 9227 exit gains
+  stop_ref_715.1 (the only OCR-readable reference) + 42
+  stop_ref_on_chart; 011 invariant: chart-vs-default set 350→351,
+  gained exactly {9227}, deltas confined to price/notes/levels slots.
+  CLI pins re-pinned: default
+  d58cb53d65dca62123fa63e7a0ab3fd95f712828d09d49c1c57f39388c47fb15,
+  --charts
+  3574d3c22cda184a8809a31480520df06e48729f0812c52a8bbe6c13a663009b.
+- Overlap correction on landed data (for spec 020): 020's 61-id set ∩
+  019's landed diff = ∅ A + exactly {8752, 8769, 8833} B. The 13:41
+  derived claim included 8742/8768 — the tag-shortcut (never-stop =
+  all tags − 49 stop-statement deal tags) misclassified btc_l_23
+  (with-stop: ledger stop 64330.0 «fixed at averaged entry»,
+  text-priced, emits no stop_statement events; 8742/8768's placements
+  bind to it). The landed marking follows the spec's ledger rule.
+- Integration: cherry-picked linear (author Musafir preserved) →
+  **e92e863** on hermes/build; code tree byte-identical to the branch
+  tip (git diff e92e863 43bf315 -- src tests = empty); integrated main
+  checkout gates: pyright 0/0/0, ruff clean, "401 passed in 40.66s";
+  integrated default pin reproduced d58cb53d… byte-identical via the
+  CLI. This commit carries STATE + this JOURNAL entry + ACCEPTANCE
+  (row 7 LANDED + tallies/pins/Q19/O20-count re-pins) + SESSIONS-REPORT
+  addendum 4 + spec 020 STATUS: FINAL.
+- 020 finalization (same cycle, no-defer rule): event numbers
+  re-measured on the new pinned --charts output (72 doubt events / 61
+  messages / flags 50/18/4 / N=1 uniformly / kinds st45 tk20 de3 en3
+  re1 — verbatim as the 13:41 re-measure predicted); fact-level
+  re-probed (o20_probe_facts_post019.py, full composition in the
+  worktree): 109 doubt facts (87 ncc / 18 ambiguous / 4 alignment;
+  kinds stop_set 82 / tp_change 20 / deal_announced 6 / entry_change 1
+  / size_override 0), 37 negated (all stop_set, the «без бу» family),
+  no flag multiplicity anywhere. Pre-fix pins for 020: default
+  d58cb53d… (stays), --charts 3574d3c2… (moves by design).
+- DISPATCH (after this push): task 020 to musafir — payload
+  ~/.hermes/cache/scratch/musafir-task-020.json (validated
+  model/role/content), response file musafir-task-020-response.json,
+  branch hermes/task-020-chart-doubt-count (musafir's own clone, base
+  = this commit's pushed HEAD), completion-chained per the 13:05
+  pipeline fix; detection stays response-file-or-branch-push (the
+  monitor-reactor owns it — the chained curl is best-effort).
+  Watchdog: 2× the 45–60 min cap from the actual curl-out.

@@ -5,7 +5,7 @@
 > acceptance authority. Rulings you give here extend the oracle as new
 > O-numbers, verbatim.
 
-## Status of the build (hermes/build @ 83a7a99 code tree + docs commits, 2026-11-30 12:06)
+## Status of the build (hermes/build @ e92e863 code tree, 2026-11-30 14:24, task 019 integrated)
 
 | Roadmap phase | State | Where |
 |---|---|---|
@@ -17,10 +17,10 @@
 | 6 — composed local path + wire adapter | Landed (task 008) | `analyst events` |
 | 7 — live Telegram receipt | Landed (tasks 012+013): transport + mapping + live loop + `analyst live` CLI | src/analyst/ |
 
-Gates at HEAD: pyright 0/0/0, ruff clean, pytest **375 passed** (12:34
-tick, task 018 integrated, 05e2515; +10 O18 tests; independently
-re-verified in a fresh worktree: "375 passed in 21.20s"; integrated main
-checkout: "375 passed in 16.46s").
+Gates at HEAD: pyright 0/0/0, ruff clean, pytest **401 passed** (14:24
+delivery-reactor cycle, task 019 integrated, e92e863; +23 O19 tests + 3
+matrix params; fresh worktree: "401 passed in 39.17s"; integrated main
+checkout: "401 passed in 40.66s").
 Oracle fixes since 00:45: **O14** (task 014 — landed, 9fd517e);
 **O15** (task 015 — landed, 3d5a223: breakeven stop-out + auto-BU
 default as ledger state; 9274 stop_out@БУ, ada_l_18 closes stop_out,
@@ -38,8 +38,13 @@ two lines with the stated size's equal split riding
 `chart_zone_split`; size default 1 СП becomes visible — 178
 announcements `size_source: default`, 9015/9118 join; diff exactly
 180 ids default / 183 charts, tallies and ledger byte-identical,
-verified 12:34); tasks 019/020 queued (dedicated, one at a
-time, drafts measured); **O21 ruled 09:31 — point 9 CLOSED, measured,
+verified 12:34); **O19** (task 019 — **landed, e92e863**:
+divergence markers, mirror-and-law — 43 suppressed-BU exit events gain
+`divergence_channel_no_bu_broker_auto_bu` + `stop_ref` (1 chart-readable
+9227/715.1, 42 on-chart, 0 unknown); 227 stop-less placements →
+uncarryable `broker_requires_stop`; wire 291/288/103 → 210/142/330,
+verified 14:24); task 020 (O20 `chart_doubt_count`) spec FINAL,
+dispatched, in flight; **O21 ruled 09:31 — point 9 CLOSED, measured,
 no code change needed** (see row 9). All nine reading points are now
 ruled.
 
@@ -54,8 +59,8 @@ uv run analyst events ~/inbox/corpus/ChatExport_2026-11-02_sample --charts   # ~
 Both print 576 JSON lines — one record per observation, each either
 `events` or a `no_signal` reason. Output contracts (byte-stable pins):
 
-- default path sha256 `92af3b9b147eee04568222e1fe9b097ad329ab30aab68bf1f1bcb311e1461e83` (re-pinned 12:34 on 05e2515, task 018 integrated; the pre-018 tree reproduced `be898742…` byte-identical first — O18 moved the pin by design: 178 announcements render size 1 + `size_source: default`, 9015/9118 gain the marker)
-- `--charts` sha256 `3cf6c49c91c62da98ca07dd138fad45028f4cea7a64304c19c8e7ae5cdf1a8da` (re-pinned 12:34 on 05e2515; the pre-018 tree reproduced `d682a11c…` byte-identical first — the pin moves by design: the 180 default-path changes plus the 3 cyan-family sites expanding to the chart's line count)
+- default path sha256 `d58cb53d65dca62123fa63e7a0ab3fd95f712828d09d49c1c57f39388c47fb15` (re-pinned 14:24 on e92e863, task 019 integrated; the pre-019 tree reproduced `92af3b9b…` byte-identical first — O19 moved the pin by design: 43 exits gain divergence markers + stop_ref, 227 stop-less placements flip uncarryable)
+- `--charts` sha256 `3574d3c22cda184a8809a31480520df06e48729f0812c52a8bbe6c13a663009b` (re-pinned 14:24 on e92e863; the pre-019 tree reproduced `3cf6c49c…` byte-identical first — moves by design: the same 268-id diff plus 9227's OCR-readable stop reference `stop_ref_715.1`)
 
 Measured content on the sample corpus:
 
@@ -71,9 +76,11 @@ Measured content on the sample corpus:
   9274 becomes stop_out@БУ (percent null — an outcome, not a share);
   O16: 8962's exit carries `ledger_redundant_close` (informational —
   the consumer treats "nothing to close" as confirmation)
-- wire support: carried 291 / degraded 288 / uncarryable 103 (O17:
-  отложка resends → degraded `6.2` execution_type limit; ENTRY_CANCEL
-  → uncarryable `6.4`, no cancel carrier on today's wire)
+- wire support: carried 210 / degraded 142 / uncarryable 330 (O19:
+  stop-less placements → uncarryable `broker_requires_stop` — 227 events
+  on 225 messages of the 141 never-stop deals; O17: отложка resends →
+  degraded `6.2` execution_type limit; ENTRY_CANCEL → uncarryable
+  `6.4`, no cancel carrier on today's wire)
 - deal ledger: 190 deals — 176 closed (exit_final 72, stop_out 4,
   bulk_keep 83, exit_bulk 17), 14 open, 5 untargeted, 10
   unknown-remaining (O14: btc_l_22 / eth_l_19 / icp_l_4 each close once at
@@ -107,7 +114,7 @@ boundaries, including uncertain and currently unsupported outcomes**.
 | 4 | 9090 | **CLOSED by O16 — landed (task 016, ffef14e)**: retrospective framing → COMMENTARY (the false exit 1.0 vanishes); the single stop_out is the closer; `ledger_redundant_close` local note when remaining=0 at emission. Verified at integration 08:38 — 42/42 checks, serialized diff exactly {8710, 8855, 8955, 8962, 9090, 9167, 9301}, 8962 the single note carrier, dusk_l_7 closes stop_out@9090 (reopened False). |
 | 5 | entry_resend execution_type | **CLOSED by O17 — landed (task 017, 9561750/83a7a99)**: «поменял отложку» = cancel + place, execution_type LIMIT (a pending order is a limit by definition — derivation, not invention; the `6.4`/`execution_type_none` gap notes fall away for отложка resends, non-отложка resends keep null); «снял отложку» = cancel-only, a distinct event shape. Direction: the signal side builds the full LIMIT/cancel surface even where today's wire cannot carry it. Verified at integration 11:25 — diff exactly 112 ids on both CLI paths, events 682 (resend 111 = 101 limit + 10 null; entry_cancel 12), wire 291/288/103, ledger summary unchanged. |
 | 6 | 8779 blue zone (with --charts) | **CLOSED by O18 — landed (task 018, 05e2515)**: the chart is the structural truth when a screenshot is present — two cyan lines = two pendings (две отложки), the entry splits equally; the message supplies size, default 1 СП. 8779: two add-on pendings 706.70 / 510.80, 2 СП split 1+1. Verified at integration 12:34 — 8779's size event carries `[extra_buy 510.80, extra_buy 706.70]` + `chart_zone_split: 1+1` (ambiguous marker gone); 8742/8804 split 1.5+1.5; diff exactly 180 ids default / 183 charts; ledger byte-identical. |
-| 7 | 9227 stop fill 715.1 | **CLOSED by O19 (mirror-and-law)**: the engine mirrors the channel honestly and marked — the suppression note carries the stop reference it concerns (`stop_ref: 715.1`) plus the divergence marker «channel: no BU after this take; broker law: auto-BU — BU WILL be applied»; deals without any stop emit as-is (`no_stop_in_channel` + wire-side `broker_requires_stop`, uncarryable) — no stop is ever invented, fills come only from settings with an explicit source. Broker stays the law; divergences are countable markers with behavior predictions; no-stop and suppressed-BU counts join the acceptance tallies. Fix = dedicated task 019. |
+| 7 | 9227 stop fill 715.1 | **CLOSED by O19 (mirror-and-law)**: the engine mirrors the channel honestly and marked — the suppression note carries the stop reference it concerns (`stop_ref: 715.1`) plus the divergence marker «channel: no BU after this take; broker law: auto-BU — BU WILL be applied»; deals without any stop emit as-is (`no_stop_in_channel` + wire-side `broker_requires_stop`, uncarryable) — no stop is ever invented, fills come only from settings with an explicit source. Broker stays the law; divergences are countable markers with behavior predictions; no-stop and suppressed-BU counts join the acceptance tallies. **LANDED (task 019, e92e863) — verified at integration 14:24**: serialized diff exactly 268 ids on BOTH CLI paths (43 note-only carriers, all stay degraded; 225 placement-flip messages), wire 291/288/103 → 210/142/330, facts + ledger state semantically byte-identical, 9202 guard held; tallies: never-stop 141 deals, no-stop placements 227 (entry 74 / deferred 66 / resend 87), suppressed-BU 43 (stop_ref: 1 chart-readable — 9227/715.1 — 42 on-chart, 0 unknown); the 71 later-stop/priced-family placement events measured unmarked, as ruled. |
 | 8 | chart-doubt flag dedup | **CLOSED by O20**: event-level dedup STAYS (one summary note per event, clean wire); the event's local notes gain `chart_doubt_count: N` — the fold is honest: one note, visible count of doubtful facts behind it. Fix = dedicated task 020. |
 | 9 | Zero-exit phrase boundary (Q14, spec 015) | **CLOSED by O21 — measured, no code change needed (09:47 tick)**: trader-subject zero phrases = manual market exit at current price; position-subject = stop_out at breakeven (O15). Measured on the post-016 tree (o16-new-default.jsonl, code ffef14e): all 11 actionable ids already render `exit` events (8807/9014/9020/9045/8794/8863/8870×3/8967/9103/9104 — percent 1.0 on full closes; 8766 «около ноля» keeps percent null + `unknown_fraction`, honest); 9173 stays commentary — future-conditional speculation («возможно, все-таки выйдут хотя бы в ноль»), no asserted outcome. The subject-grammar discriminator O21 demands is exactly O15's implemented boundary. Owner validation note: automatic/manual distinction to be validated on live trades or backtest — recorded as a Phase-8 live-verification item. |
 
@@ -119,8 +126,9 @@ drafted during fix-spec writing (Q15/Q16 in spec 017, Q17/Q18 in spec
 verdict request — each becomes an O-number, your wording verbatim.
 Live data below is from the current build (default path, pin
 `92af3b9b…`, 2026-11-30 12:34); items whose fix is still queued
-(019/020) carry the spec-pinned expectation and get their data
-re-pinned at the fix landing.
+(020) carry the spec-pinned expectation and get their data
+re-pinned at the fix landing (019 landed 14:24 — Q19 and the O20
+count line re-pinned to the landed data).
 
 - **Q15 — never-activated cancel: ledger status (spec 017 § Q15).**
   8790 announces trx_l_9 («Здесь поставил новую отложку» →
@@ -159,7 +167,7 @@ re-pinned at the fix landing.
   keep (the wire cannot carry two prices; the levels carry both)
   vs drop the second level entirely. Manager: keep.
 - **Q19 — later-stop deals carry stop_price None at placement (spec
-  019; fix queued).** Live (default path, current build): 49 deals
+  019; task 019 LANDED e92e863).** Live (default path, current build): 49 deals
   emit stop statements (the 019 census counts 47 later-stop; the
   2-deal edge is the non-later family); every one of them with a
   placement event in the export (48 — btc_l_22's tag-reuse series has
@@ -171,10 +179,10 @@ re-pinned at the fix landing.
   wording is deal-scoped; the temporal surface exists if you want
   entry-time scoping later — blast radius 47 deals' placement events)
   vs scope entries too. Manager: keep out of 019.
-- **O20 count reading (spec 020; fix queued).** `chart_doubt_count: N`
+- **O20 count reading (spec 020; task 020 in flight).** `chart_doubt_count: N`
   = the count of chart-doubt flag occurrences on the fact that
-  produced the event. Measured (post-018, re-measured 13:41 on the
-  pinned --charts output): one event ← one fact, the profile
+  produced the event. Measured (re-measured 14:24 on the landed-019 pinned
+  --charts output `3574d3c2…`): one event ← one fact, the profile
   dedups per fact, so **N=1 on all 72 doubt events (61 messages)** in
   this corpus — task 018's zone arbitration resolved the two size-kind
   ambiguities (8779/8804), which is why this is 72/61 now, not the
@@ -193,8 +201,9 @@ silently substituted: no source-relative `2 СП` size override on today's
 wire; no suppression of the broker's automatic stop-to-breakeven after
 the first take; no candle-close stop trigger (a price-crossing triggered
 order is not candle-close confirmation); in-place reprice is rendered as
-cancel-plus-place. These account for the 90 uncarryable + 187 degraded
-marks with named gap codes (`6.x`, `unknown_fraction`, …).
+cancel-plus-place. These plus O19's stop-less placements account for the
+330 uncarryable + 142 degraded marks with named gap codes (`6.x`,
+`unknown_fraction`, `broker_requires_stop`, …).
 
 ## Live boundary (landed with task 013)
 
