@@ -1417,3 +1417,49 @@ integrated.
 5. [GATED ON VERDICT] Phase 9 — reviewed Analyst transfer prep.
 6. Gates this tick: pyright "0 errors, 0 warnings, 0 informations",
    ruff "All checks passed!", pytest "343 passed in 35.76s".
+
+## Queue update (2026-11-30 09:12, by the 09:12 tick)
+
+1. [IN FLIGHT] **task 017 — O17 fix (LIMIT resends + ENTRY_CANCEL)**:
+   no response file, no `hermes/task-017-*` on origin, dispatch curl
+   gone client-side (the 004–016 pattern). Musafir verifiably ALIVE
+   and working: pyright-langserver under hermes-musafir since 09:05.
+   ~25 min in flight at this tick's wake — under the 45–60 min cap.
+   Watchdog: delivery still absent by ~10:00 (2× cap) on a later tick
+   → mark STALLED, re-dispatch decomposed. Detection stays
+   response-file-or-branch-push.
+2. [DRAFTED 09:12, manager chunk this tick] **task 018 — O18 fix
+   (chart zone-count arbitration + visible size default 1 СП)**: spec
+   DRAFT hermes/plans/018-chart-structure-and-size-default.md — every
+   number measured on 8c01ba9 (code tree ffef14e) via scratch probes
+   (o18_probe1-10, o18_spec_check). Corpus grounding: the «по … линиям»
+   cyan-zone family is EXACTLY 3 sites (8742 announcement 2 cyan lines
+   84,090/71,560; 8779 706.70/510.80; 8804 81,770/69,240 — all m=2 >
+   n=1, the 009 never-pick defect O18 names); the size-default census
+   is 178 size-less deal_announced facts (178 messages; 100 current /
+   75 pending / 3 hedge_short) + the 2 silent O12 sites (9015/9118);
+   the LEDGER already defaults announcements to 1.0 → Part B changes
+   zero ledger values, only visibility (size_source: default).
+   Expected: facts 718 (kinds identical), events 682 (tallies
+   identical), wire tallies identical, ledger byte-identical,
+   serialized diff EXACTLY 180 ids on the default path (178 + 9015 +
+   9118) and 183 on --charts (+8742/8779/8804), both disjoint from
+   in-flight 017's 112 (measured ∅). New reading points Q17 (count
+   arbitration scope: cyan-zone family only — take/stop disagreements
+   keep never-pick; stale lines + timer leaks measured) and Q18
+   (multi-zone pending renders one signal_price, first ascending).
+   NOT dispatched: one musafir task at a time; FINALIZE on the landed
+   017 HEAD (shift tallies onto the 017 baseline, pin base sha +
+   both pre-fix CLI pins) — the 006/012/013/015/016/017 pattern.
+3. [NEXT, manager] task 018 finalization + dispatch on the 017
+   landing; then 019 (O19 divergence markers), 020 (O20
+   chart_doubt_count) — one at a time.
+4. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1–O20;
+   open reading points 9 (Q14 zero-exit phrase boundary) + Q15/Q16
+   (drafted in spec 017) + Q17/Q18 (drafted in spec 018 this tick);
+   plus the live-smoke prerequisites (ANALYST_TELEGRAM_BOT_TOKEN +
+   TEST channel) and the final verdict.
+5. [GATED ON VERDICT] Phase 9 — reviewed Analyst transfer prep.
+6. Musafir was IDLE-at-wake → working on 017 (dispatched by the 08:38
+   tick; verified no live curls, no foreign commits on origin — local
+   == origin at 8c01ba9 before this tick acted).

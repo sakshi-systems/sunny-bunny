@@ -1626,3 +1626,41 @@ Run card (provenance, keep current):
 - This tick's commits on hermes/build: ffef14e (task 016 cherry-pick,
   author Musafir) + this docs commit (spec 017 FINAL, ACCEPTANCE,
   STATE, JOURNAL).
+
+## 09:12 driver tick (2026-11-30) — task 017 in flight (musafir alive); spec 018 DRAFT (O18 surface)
+
+- Concurrency check first (the overlap rule): at wake, no new musafir
+  response files (scratch holds only the journaled ones), no live
+  dispatch curls, no concurrent driver processes (only this cron worker
+  + the two gateways), origin/hermes/build == local 8c01ba9 (the 08:38
+  tick's commit). Musafir verifiably ALIVE: pyright-langserver under
+  hermes-musafir since 09:05. Task 017 ~25 min in flight — under the
+  cap; watchdog ~10:00 stands. Nothing to integrate.
+- Manager chunk — **spec 018 DRAFT**:
+  hermes/plans/018-chart-structure-and-size-default.md (O18: the chart
+  arbitrates zone count; size default 1 СП becomes a visible rule).
+  Grounding measured on 8c01ba9 with scratch probes o18_probe1–10 +
+  o18_spec_check.py: the «по … линиям» cyan-zone family is EXACTLY 3
+  sites (8742/8779/8804, each TWO cyan-bucket lines — real OCR reads:
+  84,090/71,560; 706.70/510.80; 81,770/69,240; today all three render
+  unsettled: 8742's entry seeks purple and finds none, 8779/8804 hit
+  the 009 count-mismatch never-pick); the take-role count
+  disagreements are boundary evidence FOR family-only scope (8776
+  cancelled-take lines stay drawn; 8763/8792/9111 green candidate
+  lists carry leaked timer texts); the size-default census is 178
+  size-less deal_announced facts (100 current / 75 pending / 3
+  hedge_short) + the 2 silent O12 sites (9015/9118); the ledger
+  ALREADY defaults announcements to 1.0, so Part B is visibility only
+  (size_source: default), zero ledger deltas (verified: 8742's
+  entry_levels are rewritten by 8768 anyway; size facts' levels never
+  enter the ledger). Expected: diff EXACTLY 180 ids default path /
+  183 on --charts, facts 718 (kinds identical), events 682 (tallies
+  identical), wire tallies identical, ledger byte-identical, both diff
+  sets DISJOINT from in-flight 017's 112 (measured ∅ both directions).
+  New reading points Q17 (count-arbitration scope) + Q18 (multi-zone
+  signal_price = first ascending). NOT dispatched — finalize on the
+  landed 017 HEAD.
+- Gates (docs-only change, code tree = ffef14e): see the commit
+  message; pytest last line quoted in STATE.
+- This tick's commit on hermes/build: spec 018 DRAFT + STATE + this
+  JOURNAL entry.
