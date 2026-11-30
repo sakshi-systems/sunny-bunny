@@ -1463,3 +1463,11 @@ integrated.
 6. Musafir was IDLE-at-wake → working on 017 (dispatched by the 08:38
    tick; verified no live curls, no foreign commits on origin — local
    == origin at 8c01ba9 before this tick acted).
+
+
+## Point 9 ruled (2026-11-30)
+
+- O21: trader-subject zero-phrases = manual market exit; position-subject
+  = stop_out at breakeven (O15). Live/backtest validation noted by the
+  owner as a Phase-8 verification item. ALL NINE acceptance points ruled
+  (O14-O21). Queue 016-020 continues; then tallies + live smoke.

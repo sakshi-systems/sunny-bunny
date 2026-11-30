@@ -228,3 +228,15 @@ Owner's ruling (accepted the manager's recommendation):
   honest: one note, visible count of doubtful facts behind it.
 - Acceptance reading point 8 CLOSED. All eight reading points are now
   ruled (O14-O20); the fix tasks carry them.
+
+## O21 — zero-exit phrase boundary (2026-11-30, point 9 / Q14)
+Owner's ruling:
+- Trader-subject zero phrases («**я** вышел / закрыл в ноль», «около
+  ноля», «микро-») = **manual market exit at current price** — exit
+  event, market.
+- Position-subject phrases («вышла / вылетела в ноль / в БУ») = stop_out
+  at breakeven (O15). The grammatical subject is the discriminator
+  between automatic (stop) and manual (market) closure.
+- Owner's validation note: the distinction is to be validated on live
+  trades or backtest — recorded as a Phase-8 live-verification item.
+- Acceptance reading point 9 (Q14) CLOSED. All nine points ruled.

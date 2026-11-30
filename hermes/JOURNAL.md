@@ -1664,3 +1664,8 @@ Run card (provenance, keep current):
   message; pytest last line quoted in STATE.
 - This tick's commit on hermes/build: spec 018 DRAFT + STATE + this
   JOURNAL entry.
+
+### 2026-11-30 — O21 ruled: zero-exit boundary; all 9 points closed
+- Trader-subject = manual market exit; position-subject = stop_out at
+  BU; subject is the automatic/manual discriminator; live/backtest
+  validation queued as Phase-8 item. O14-O21 complete.
