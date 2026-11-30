@@ -1,0 +1,216 @@
+# How Hermes sessions actually behaved — full report (owner's request)
+
+> Written 2026-11-30 ~13:10 UTC at the owner's request: «все свои попытки —
+> иди ищи в базе данных, в своей памяти… всё это запишешь в репо. Объяснишь
+> все попытки свои автоматизировать свою работу, потому что до сих пор —
+> ни я ни ты не понимаем как работают твои сессии. Я с клодом буду
+> обсуждать это.» Every claim below is backed by a queryable source; the
+> sources and queries are listed at the end. Honest gaps are marked
+> UNKNOWN / UNVERIFIED.
+
+## 1. The cast — five kinds of "Hermes" that ran this mission
+
+1. **The chat session (this one)** — the owner's Telegram DM. In the
+   session store it is ONE persistent session since 2026-11-13:
+   `20261113_012138_64ba60e1`, key `agent:main:telegram:dm:47921716`.
+   Every owner message is an admission into this session
+   (state.db `session_admissions`, principal
+   `messaging:[null,"telegram","47921716",...]`). Turns run inside the
+   gateway process. It wakes on: owner messages, background-process
+   completion notifications for processes IT started, subagent returns.
+2. **Driver ticks** — the cron job `testlab-mission-driver`
+   (7831f3e5bc5f, every 20 m). Each execution creates a FRESH,
+   throw-away local-DM session (routing rows `agent:main:local:dm:local-<hash>`,
+   ~20–25 m apart all night; admissions `cron:7831f3e5bc5f:<execution-id>`
+   → `local-<hash>`). A tick session lives only for the tick (the long
+   12:34 tick ran 18 minutes and died at 12:52). Its only inheritance is
+   the profile memory, the sakshi-testlab-repo skill, continuity (its own
+   previous output) and STATE.md/JOURNAL.md in the repo.
+3. **Subagents** — children of the chat session
+   (state.db `async_delegations`: the grammar survey `deleg_a2e3ace4`
+   originated `agent:main:telegram:dm:47921716`, ran 753 s, result
+   re-entered the parent session as a message).
+4. **One-shot agent runs (`hermes chat -q`)** — fresh process, fresh
+   session, no chat context. As of this writing NEVER exercised on this
+   host (0 occurrences). The latest pipeline fix depends on it —
+   UNVERIFIED.
+5. **Musafir** — a SEPARATE Hermes instance (own unix user
+   `hermes-musafir`, own gateway, own state.db, own memory, own Telegram
+   channel to the owner). Reached only via its HTTP API
+   (`127.0.0.1:8643/v1`). Its API session is ONE serial conversation
+   that has accumulated the whole task history 001→018 (that is why it
+   re-clones instead of fetching: the no-fetch rule is IN its session
+   history).
+
+## 2. Observed session mechanics (from the databases)
+
+- **Waking the chat session**: gateway log shows `inbound message:
+  platform=telegram … msg='…'` → a turn starts. Async notifications
+  (`[IMPORTANT: Background process … completed]`) arrive BETWEEN turns
+  and start turns of their own.
+- **Background curls** (how musafir is driven): payload file →
+  `curl -m 3000 … -o response.json` in a terminal background process.
+  The response is a FILE, not a message; only the process-completion
+  EVENT wakes a session. Evidence: musafir responses were read by me
+  only after the wake.
+- **Cron sessions**: `deliver=local` writes the job output to files
+  (~/.hermes/cron/…); nothing enters any chat. `no_agent` script-only
+  jobs (the owner-gate notifier) never create a session: executions.db
+  shows the notifier completing in ~2 s every 10 m with
+  `delivery_outcome='suppressed'` (empty stdout ⇒ silence). It has never
+  fired a real announcement yet — the gate has not been reached.
+- **Cron execution history** (executions.db): driver runs are visible
+  with start/finish; the 12:34:29→12:52:18 run is the 018-integration
+  tick (18 minutes — a full cycle: fetch, gates, cherry-pick, pins,
+  push).
+- **Session families by routing**: dozens of `local-<hash>` tick
+  sessions; the telegram DM session is a single long-lived row.
+
+## 3. The automation attempts — intention, belief, reality, lesson
+
+### A. Task 001 dispatch (13:38, Nov 29) — background curl WITHOUT
+### notify_on_complete
+- Belief: "the response file will be there when I look".
+- Reality: musafir finished at 13:58; the file sat unread; I discovered
+  it only when the owner pinged «он работает?» at ~14:20.
+- Lesson: a background process without a completion event is invisible
+  to every session. Fixed by always passing notify_on_complete=true
+  (the tool literally hints this).
+
+### B. notify_on_complete curls FROM the chat session — WORKS
+- All later dispatches I started (noconfig workaround, migration,
+  task-003, task-017 re-dispatch) woke THIS session on completion
+  (`[IMPORTANT: Background process proc_… completed]` in the log).
+- Constraint discovered: the wake goes to the session that STARTED the
+  process. Driver-tick sessions die before musafir finishes ⇒ their
+  completion notifications land nowhere (see I).
+
+### C. STATE.md + JOURNAL.md as cross-session memory — WORKS, this is
+### the backbone
+- Every waking session (chat, tick, subagent, one-shot) reads STATE.md
+  first and continues the queue. Proof: the overnight run — tick
+  sessions I never saw wrote specs 004–013, dispatched, integrated,
+  pushed; the 06:24 tick reconciled rulings that landed mid-flight
+  (O19/O20 catch-up commits) without my involvement.
+- The owner's rulings (ORACLE.md) flow the same way: chat writes them,
+  ticks consume them.
+
+### D. Driver heartbeat (created 14:37, Nov 29, every 20 m) — WORKS,
+### with a cadence flaw
+- Did the entire overnight build: while the owner slept, ticks wrote
+  specs, dispatched musafir, integrated branches, re-pinned outputs,
+  verified independently (JOURNAL 2026-11-29 18:xx → 2026-11-30 12:52;
+  commits 7c22642, 4b387c2, fc6088f, 9133348, … 44f44bb).
+- Flaw 1 (design): "one chunk per tick" — a tick that LANDS a task
+  defers the next DISPATCH to the following tick (+20 m idle per
+  landing).
+- Flaw 2 (consequence of B): musafir completing between ticks wakes
+  nobody; the queue learns at the next tick (+up to 20 m more).
+- Combined effect observed by the owner: 44 minutes of musafir idle
+  (12:15→13:00, Nov 30) after task 018 landed. The owner caught it
+  twice («работа идёт?», «чё ты мне несёшь "на следующий такт"»).
+
+### E. Subagent (grammar survey, 14:35 Nov 29) — WORKS
+- delegate_task spawned a child of the chat session; 24 model calls,
+  753 s; the consolidated result re-entered my session as a message and
+  drove spec 002. async_delegations row exists.
+
+### F. Musafir migration to its own clone (15:0x Nov 29) — WORKS
+- Two unix users in ONE working tree collided (cross-owned untracked
+  files, reflogs, FETCH_HEAD): the 002 integration needed a clean
+  worktree and a reflog deletion. Root cause: file unlink and reflog
+  append are per-file-OWNER operations. Fix: one clone per agent;
+  exactly ONE user fetches; helpers push and ls-remote only; ACLs make
+  the shared clone read-only for the helper. Since then: zero
+  collisions.
+
+### G. Provider-quota stall (09:47–10:37 Nov 30) — WATCHDOG WORKED
+- musafir's zai/glm-5.2 5-hour quota: HTTP 429, retry-after 17:58.
+  The 69-min-no-delivery watchdog in the driver's STATE fired: root
+  cause found (09:54 tick), error-response file deleted (house rule),
+  re-dispatch payload validated and parked. The owner later reported
+  the quota had reset; I probed (HTTP 200) and re-dispatched 017 at
+  10:37 manually — 7 h earlier than the parked plan.
+- Lesson: the watchdog detects stalls correctly; the owner can also
+  shortcut the wait (he has direct eyes on musafir's own channel).
+
+### H. Owner-gate notifier + driver self-pause (07:0x Nov 30) — CREATED,
+### NOT YET EXERCISED
+- Motivation: the owner asked «ни я, ни ты не узнаем, когда
+  закончите?». Mechanism: driver writes OWNER-GATE.md and pauses
+  itself; a script-only cron (every 10 m, deliver=origin) cats the gate
+  file into the owner's Telegram ONCE (sent-flag dedupe; empty stdout
+  sends nothing — executions.db confirms ~2 s suppressed runs).
+- UNVERIFIED: no gate has been reached yet (the fix queue is still
+  running), so the knock has never actually knocked.
+
+### I. The completion-chained cycle fix (13:05 Nov 30) — JUST DEPLOYED,
+### UNVERIFIED
+- Root causes of the 44-min gap (see D). Fix as deployed:
+  1. driver rule: landing never defers dispatch (two chunks per tick
+     allowed when one is a landing);
+  2. every dispatch is now chained:
+     `curl … && hermes chat -q '<one driver cycle reading STATE.md>'`
+     — the completion event itself spawns a fresh one-shot agent run
+     that integrates and dispatches the next task, with no tick wait.
+- **UNKNOWN / TO VERIFY**: (a) whether `hermes chat -q` works at all on
+  this host — it has never run here (0 occurrences in logs); (b) whether
+  a one-shot run has the toolset permissions to push (it runs as
+  hermes4, same as ticks — probably yes); (c) whether the chained run
+  can itself re-chain (the prompt tells it to); (d) collision behavior
+  between a chained cycle, a tick, and the chat session acting at once
+  (the yield protocol exists in STATE and worked once for tick-vs-chat).
+- The first tick carrying the new rules fires at 13:12; a one-shot
+  backstop check fires at 13:25 (job 434d70ece831, once).
+
+## 4. What we still do not understand (for the Claude discussion)
+
+1. Where exactly do notify_on_complete events for processes started by
+   DEAD sessions go? (Observed: nowhere useful. Not observed: whether
+   they error, queue, or drop.)
+2. Does the gateway deliver anything to a finished cron session's
+   "continuity" (its own previous output) — i.e., is tick-to-tick state
+   anything more than the repo files?
+3. `hermes chat -q` semantics on this host: session identity, toolset,
+   permissions, whether it can re-enter the queue correctly.
+4. Overlapping cycles: two agent sessions committing to the same repo
+   branch simultaneously — the yield protocol is a convention, not a
+   lock; no serialization exists below it.
+5. Why tick spacing drifted from 20 m to ~21–25 m (long ticks shift the
+   schedule — executions.db `scheduled_instant` vs `finished_at`).
+
+## 5. Sources (all on this host, for independent verification)
+
+- `~/.hermes/state.db` (191 MB, SQLite): `session_admissions` (every
+  inbound event → target session), `gateway_routing` (session keys,
+  local-<hash> tick rows), `async_delegations` (subagents),
+  `messages` (full transcripts). sqlite3 CLI is absent; use python
+  sqlite3 (read-only URI).
+- `~/.hermes/cron/executions.db`: `executions` (job runs, statuses,
+  delivery outcomes, start/finish), `cron_incidents`.
+- `~/.hermes/logs/gateway.log` (+agent.log, errors.log): inbound
+  messages, turn starts, response-ready lines, adapter events.
+- `~/projects/testlab/hermes/JOURNAL.md` — the mission chronology
+  (who did what, per task, with pytest lines verbatim).
+- `~/projects/testlab/hermes/STATE.md` — the queue/rules coordination
+  file every session reads first.
+- Scratch payloads/responses: `~/.hermes/cache/scratch/musafir-*.json`.
+- Delegation transcripts: `~/.hermes/cache/delegation/live/*/task-*.log`.
+
+## 6. Mission timeline (who, in which session, what)
+
+- Nov 29 12:29–13:10 chat: repo study, deploy keys, corpus, branch
+  hermes/build, repo-as-memory.
+- 13:38 chat→musafir: task 001 dispatched (curl, NO notify) — the miss.
+- 14:20 chat: discovered the completion only on the owner's ping.
+- 14:35 chat→subagent: grammar survey (753 s) → spec 002.
+- 14:37 chat: driver cron created (20 m).
+- ~15:00–18:50 chat + ticks + musafir: tasks 001–003 integrated; the
+  shared-tree collision (F) and migration; oracle Q1–Q11 answered.
+- Nov 29 evening → Nov 30 12:52, mostly TICKS + musafir, chat idle:
+  tasks 004–018, contract notes, example set, 005 engine, OCR, live
+  receipt; 5-h quota stall (G) recovered; O14–O21 rulings written by
+  the chat session as the owner answered.
+- Nov 30 12:15–13:05: the 44-min idle gap the owner caught (I);
+  pipeline fixes deployed 13:05; first verification 13:12/13:25 —
+  PENDING as this document is written.

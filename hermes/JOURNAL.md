@@ -1962,3 +1962,14 @@ Run card (provenance, keep current):
   hermes/build. This tick's commits: 05e2515 (task 018 code) + the
   docs commit carrying STATE + this JOURNAL entry + ACCEPTANCE
   updates.
+
+### 2026-11-30 13:10 — SESSIONS-REPORT.md (owner's request, for Claude)
+- Full report written from the databases (state.db admissions/routing/
+  async_delegations, cron executions.db, gateway log, JOURNAL): the five
+  kinds of sessions, observed mechanics, every automation attempt A–I
+  with belief/reality/lesson, open unknowns, sources, timeline.
+- Key database findings baked in: this Telegram DM is ONE session since
+  Nov 13 (20261113_012138_64ba60e1); every driver tick is a throw-away
+  local-<hash> session (~20-25 m apart all night); the notifier runs
+  2 s suppressed every 10 m; hermes chat -q has NEVER run on this host —
+  the latest fix is UNVERIFIED and says so.
