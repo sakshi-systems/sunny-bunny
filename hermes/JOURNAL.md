@@ -1063,3 +1063,67 @@ Run card (provenance, keep current):
   render execution_type null with wire_notes 6.4 + execution_type_none.
 - This tick's commit on hermes/build: this docs commit (ACCEPTANCE.md,
   STATE, JOURNAL).
+
+## 00:45 driver tick (2026-11-30) — task 013 delivered and integrated; Phase 7 COMPLETE; queue now owner-gated
+
+- Pre-act checks: no new musafir response files (no
+  musafir-task-013-response.json — the 004–012 client-side-curl-death
+  pattern), no live dispatch curl, origin/hermes/build HEAD a6e8280 =
+  exactly the 00:20 tick's commit — this tick owns the cycle. Musafir
+  IDLE (only its API gateway process remains).
+- Delivery detected via the branch push hermes/task-013-live-loop @
+  d0d2d01 (single commit on base 8258412): LiveSession
+  (src/analyst/app/live_session.py), `analyst live` CLI
+  (src/analyst/adapters/cli/live.py), registration, 697-line
+  tests/test_live.py — module diff exactly at spec 013's allowed list.
+- Gates: worktree /tmp/wt013 (fresh sync) — pyright "0 errors, 0
+  warnings, 0 informations", ruff "All checks passed!", pytest "280
+  passed in 16.41s" (10 new live tests); integrated main checkout —
+  pyright 0/0/0, ruff clean, "280 passed in 36.19s" (slower only from
+  the concurrent OCR pin run sharing CPU).
+- Independent verification (scratch check_task013.py, 32/32 ALL PASS;
+  two early FAILs were MY script's inverted one-of boolean
+  (`is None` vs `is not None`) and a wrong TelegramTransportError
+  signature — the delivered code was correct; recorded so a later
+  tick does not misread the stale check log): empty apply returns ()
+  without work; wave deltas exactly per spec; unchanged re-delivery
+  never re-emits; edit supersedes (one buffer entry per id, exactly
+  that id re-emitted); out-of-order arrival → ascending results;
+  emitted keys == buffer keys; one-of no_signal/events in every
+  emitted record; CachingChartReader keyed (path, st_mtime_ns,
+  st_size): unchanged photo read ONCE, overwritten photo re-read
+  (fresh reading), unstattable path passes through uncached without
+  raising; backoff schedule exactly [1.0, 2.0, 1.0] with reset on
+  success, transport errors NEVER exit the loop (5 poll calls through
+  3 errors), LONG_POLL_TIMEOUT=25 on every call; CLI config gate
+  end-to-end via the real console script in both missing-var paths:
+  exit 2, stderr names ANALYST_SOURCE_MODE=telegram /
+  ANALYST_CHANNEL_ID, stdout empty, planted token VALUE absent from
+  all output; `analyst live --help` exit 0, top-level help lists
+  live. Composed-path sanity on live-shaped observations: entry
+  announcement → deferred_entry, take/exit stack message → exit +
+  take_level + stop_statement, one-of everywhere.
+- Sha pins (spec 013 hard contract): default path byte-identical to
+  10bc39327b0ede429d0c9eae420c42aa932e2e2e58298f1936235313ac88b78a on
+  the branch tip AND the integrated HEAD (576 lines); `--charts` run
+  on the branch tip: 576 lines, sha
+  aaf9399a0b71ca8e18939dd91cc773611128cb3546812c2c56f10deae0a7d85b
+  — byte-identical to the pin (finished 00:55, ~9 min, background
+  tracked process).
+- Integration: cherry-picked linear (author Musafir (hermes-musafir)
+  preserved) → **1c5c843** on hermes/build; `git diff d0d2d01 1c5c843
+  -- src tests` is EMPTY (code tree identical, so the branch-tip pin
+  runs are the integrated HEAD's by identity, not inference). Test
+  module greps clean of urllib/http/socket/requests.
+- ACCEPTANCE.md updated this tick: phase table row 7 = landed
+  (012+013), gates line 280 passed, live-boundary section final
+  (`analyst live` flags, delta semantics, 24 h window, no delete
+  events, export-parity as a suite test).
+- **Product roadmap Phase 7 complete — phases 1–7 all landed. The
+  queue is now owner-gated: Phase 8 acceptance (ACCEPTANCE.md is the
+  owner surface: 8 reading-point rulings + live-smoke token/channel +
+  verdict), Phase 9 transfer prep only after the verdict. Musafir
+  idle, nothing dispatchable; MISSION COMPLETE not declared
+  (acceptance is the owner's).**
+- This tick's commits on hermes/build: 1c5c843 (musafir's task 013,
+  cherry-picked) + this docs commit (ACCEPTANCE.md, STATE, JOURNAL).

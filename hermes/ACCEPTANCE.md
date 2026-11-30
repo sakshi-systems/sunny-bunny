@@ -5,7 +5,7 @@
 > acceptance authority. Rulings you give here extend the oracle as new
 > O-numbers, verbatim.
 
-## Status of the build (hermes/build @ 294b293, 2026-11-30)
+## Status of the build (hermes/build @ 1c5c843 + this docs commit, 2026-11-30 00:45)
 
 | Roadmap phase | State | Where |
 |---|---|---|
@@ -15,12 +15,12 @@
 | 4 — first-channel text profile | Landed (tasks 002–006): 719 facts, 574/574 text covered | src/analyst/ |
 | 5 — chart evidence (real OCR) | Landed (tasks 009–011): RapidOCR, in-service, Python-only | src/analyst/ |
 | 6 — composed local path + wire adapter | Landed (task 008) | `analyst events` |
-| 7 — live Telegram receipt | Part A landed (task 012, transport + mapping); Part B (loop, `analyst live` CLI) in flight as task 013 | src/analyst/ |
+| 7 — live Telegram receipt | Landed (tasks 012+013): transport + mapping + live loop + `analyst live` CLI | src/analyst/ |
 
-Gates at HEAD: pyright 0/0/0, ruff clean, pytest **270 passed** (23:40
-tick on 8aa7175; only hermes/ docs commits since).
+Gates at HEAD: pyright 0/0/0, ruff clean, pytest **280 passed** (00:45
+tick on 1c5c843, the main checkout; 10 new live-loop tests).
 
-## How to verify locally (re-verified this tick on 294b293)
+## How to verify locally (re-verified this tick on the integrated HEAD)
 
 ```bash
 cd ~/projects/testlab && export PATH="$HOME/.local/bin:$PATH"
@@ -85,12 +85,18 @@ order is not candle-close confirmation); in-place reprice is rendered as
 cancel-plus-place. These account for the 90 uncarryable + 187 degraded
 marks with named gap codes (`6.x`, `unknown_fraction`, …).
 
-## Live boundary (with task 013, in flight)
+## Live boundary (landed with task 013)
 
-`analyst live` (fake-transport parity tests + export-parity end-to-end)
-joins the same observation → profile → engine → result path; transient
-session state only, no second history; the 24 h Bot API window is the
-documented live boundary. Real smoke = your item 2 above.
+`analyst live [--charts] [--polls N] [--media-dir PATH]` is the live
+half: Bot API long polls → the same observation → profile → engine →
+result path, emitting only CHANGED records (a JSON line per delta —
+new messages, edits, and any later message whose projection the edit
+moved). Transient session state only, no second history; a fresh
+session sees only what the Bot API still delivers — its ~24 h update
+window is the documented live boundary; deletes are unobservable (no
+delete events on that wire). Export-parity is a suite test (live
+update stream vs `analyst events`, field-for-field except
+`source_page`). Real smoke = your item 2 above.
 
 ## After acceptance
 

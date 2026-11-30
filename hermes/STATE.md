@@ -778,7 +778,56 @@ the skill: musafir payload messages MUST carry "role": "user".
 5. [QUEUED] product Phases 8–9 (acceptance, transfer prep) after
   Phase 7 completes (013 is its last part).
 
-## Queue update (2026-11-30 00:20, by the 00:20 tick)
+## Queue update (2026-11-30 00:45, by the 00:45 tick)
+
+1. [INTEGRATED + INDEPENDENTLY VERIFIED 00:45] **task 013 — live
+   receipt Part B (session loop, delta emission, `analyst live`
+   CLI)**: delivery via the branch push
+   hermes/task-013-live-loop @ d0d2d01 (no response file — the
+   004–012 client-side-death pattern). Cherry-picked linear (author
+   Musafir preserved) → **1c5c843** on hermes/build. Gates (worktree
+   /tmp/wt013 + integrated main checkout): pyright "0 errors, 0
+   warnings, 0 informations", ruff "All checks passed!", pytest "280
+   passed in 16.41s" / "280 passed in 36.19s". Independent
+   verification (scratch check_task013.py, 32/32 ALL PASS):
+   LiveSession delta semantics (empty apply, wave deltas, unchanged
+   re-delivery never re-emits, edit supersedes + one buffer entry,
+   out-of-order → ascending, emitted==buffer keys, one-of
+   no_signal/events), CachingChartReader (path, mtime_ns, size) key
+   (unchanged photo read once, overwritten photo re-read, unstattable
+   path passes through), backoff 1→2→1 with reset + loop never exits
+   on transport errors + LONG_POLL_TIMEOUT=25 used, CLI config gate
+   end-to-end via the real console script (exit 2, names missing
+   vars, token VALUE never printed in either gate path), `analyst
+   live --help` + registration. Default-path sha pin
+   10bc3932… byte-identical on the branch tip AND the integrated
+   HEAD; --charts pin aaf9399a… verified on the branch tip whose
+   code tree is byte-identical to the integrated HEAD
+   (`git diff d0d2d01 1c5c843 -- src tests` = empty). Module diff
+   exactly at spec (app/, cli/live.py, cli/__init__.py
+   registration, tests/test_live.py; 10 spec test groups present;
+   zero network imports in the test module). **Product roadmap
+   Phase 7 (live Telegram receipt) COMPLETE — all buildable phases
+   1–7 landed.**
+2. [AWAITING OWNER] **Phase 8 — acceptance**: the queue is now
+   owner-gated; nothing further is dispatchable. Owner surface:
+   hermes/ACCEPTANCE.md (updated this tick: Phase 7 complete, 280
+   passed, live section final). Needed from the owner: rulings on
+   the 8 open reading points, live-smoke prerequisites
+   (ANALYST_TELEGRAM_BOT_TOKEN + TEST channel, procedure in spec
+   013 § Real smoke), acceptance verdict. Corrections land as fix
+   tasks before Phase 9.
+3. [GATED ON VERDICT] **Phase 9 — reviewed Analyst transfer prep**
+   (source + contract provenance, Analyst ownership preserved): not
+   started, starts only after the owner's acceptance verdict.
+4. Musafir: IDLE (its 013 delivery integrated; no task in flight,
+   no response files pending). The driver heartbeat continues
+   idling until the owner acts; MISSION COMPLETE is NOT declared —
+   acceptance is the owner's, per the standing rule.
+5. Driver note for later ticks: with nothing dispatchable, a tick
+   is [SILENT]/idle unless the owner's markup, oracle rulings, or a
+   new owner instruction lands — check STATE/oracle files for owner
+   edits before reporting.
 
 1. [IN FLIGHT] **task 013 — live receipt Part B**: no response file, no
    `hermes/task-013-*` on origin, dispatch curl gone (the 004–012
