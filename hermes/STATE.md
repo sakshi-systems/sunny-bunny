@@ -858,3 +858,44 @@ integrated.
   the btc_l_22/l_23 series (corpus ids 8702-8941). Acceptance points 1
   and 3 are CLOSED by this ruling; open reading points remain: 2, 4, 5,
   6, 7, 8.
+
+## Queue update (2026-11-30 04:31, by the 04:31 tick)
+
+1. [DISPATCHED 04:31] **task 014 — O14 fix: add-on accounting, tag-reuse
+   continuation, whole-position shares**: spec FINAL
+   hermes/plans/014-addon-accounting.md (manager chunk this tick). Corpus
+   grounding: the three reuse families (btc l_22/l_23, eth l_19/20, icp_l_4);
+   the post-close/reopen census found 6 sites — the 3 reuse deals in scope,
+   and 8714/8715/8716 (standalone post-close entry changes, no successor)
+   plus 9090 (post-close exit_final, empty successor window) are SCOPE
+   GUARDS (byte-identical after the fix — O14's measured blast radius is
+   exactly 3 deals); «до N СП» grammar census: exactly one corpus line
+   (8774) — safe to parse; 8936 percent trace: share 0.8 / l_22's stale
+   take history → 2.4; routing to l_23's clean history → 0.8 = O14's
+   4.8/6. Payload ~/.hermes/cache/scratch/musafir-task-014.json
+   (validated model/role/content), response file
+   musafir-task-014-response.json (pending), branch
+   hermes/task-014-addon-accounting (musafir's own clone, base 4b04f81).
+   Dispatch curl alive 21 s post-dispatch — accepted. Expected after fix:
+   ledger closed 174→176 (exit_final 71→74, bulk_keep 84→83) / open 16→14
+   (drop btc_l_23, eth_l_19); events 689→688 (9277: 82→81, icp_l_4 exit
+   event gone); exit percents 180×1.0 / 95 fractional / 12 None; wire
+   support 411/187/90 (8936 stays degraded — fractional percent per the
+   matrix); percent(8936) "0.8"; serialized per-message diff exactly
+   {8774, 8794, 8804, 8936, 8941, 9166, 9277}. Detection stays
+   response-file-or-branch-push; watchdog: delivery still absent by
+   ~06:00 (2× the 45-60 min cap) on a later tick → mark STALLED,
+   re-dispatch decomposed. Both CLI sha pins move by design; integrator
+   re-pins after verification.
+2. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1–O14;
+   open reading points 2, 4, 5, 6, 7, 8 (O14 closed 1 and 3: 8936
+   percent + 8794 reopen). NEW reading point surfaced by the spec
+   (flag at next owner touchpoint): strategy_source_id on continued
+   positions stays the SOURCE tag (e.g. btc_l_22 on 8936) with a local
+   o14_continuation_to_btc_l_23 note — the owner may prefer the wire
+   correlation keyed to the continuation target; the fix never rewrites
+   the channel's own binding.
+3. [GATED ON VERDICT] Phase 9 — reviewed Analyst transfer prep: not
+   started, starts only after the owner's acceptance verdict.
+4. [QUEUED] further fix tasks per the owner's next rulings (points 2,
+   4, 5, 6, 7, 8) — each lands as a task-0NNN fix before Phase 9.

@@ -1157,3 +1157,54 @@ Run card (provenance, keep current):
   (3 blue l_23 + 3 yellow l_22 add-on). O14 records the channel's tag
   bug, the add-on accounting duty, whole-position shares, and resolves
   acceptance reading points 1 and 3. Fix task 014 queued.
+
+## 04:31 driver tick (2026-11-30) — O14 fix spec'd and dispatched (task 014)
+
+- Cycle checks: no new musafir responses (scratch holds only the
+  journaled files), no live dispatch curls at wake, no concurrent driver
+  alive (only this cron worker + the two gateways). Local == origin at
+  4b04f81 — the 04:26 tick recorded the owner's O14 ruling and queued
+  the fix task; its session had ended. Musafir IDLE → the queue top
+  (fix task 014, no spec) was the manager chunk, done this tick.
+- Manager chunk — corpus grounding for the O14 fix (scratch scripts
+  o14_analysis/o14_analysis2/o14_blast/o14_grammar): three tag-reuse
+  families dumped end-to-end (btc l_22/l_23 ids 8702-8941, eth
+  l_19/l_20 8712-9226, icp_l_4 8712-9277); the post-close/reopen
+  census found SIX sites — 8794 entry_change, 8804 size_override, 9166
+  tp_change (the O14 reuse family) PLUS 8714/8715/8716 (standalone
+  post-close entry changes after the 8712 keep-list closed
+  just-announced pendings — no successor in window) and 9090 (post-close
+  exit_final with empty window). O14's measured blast radius is exactly
+  3 deals → the latter four are SCOPE GUARDS, byte-identical after the
+  fix. «до N СП» census: exactly one corpus line (8774, «увеличил объем
+  добора до 3 СП» — value unparsed today). 8936 percent trace: the
+  fraction math divides share 0.8 by l_22's STALE take history
+  (1−2/3=1/3) → 2.4; routing the continuation to l_23's clean history
+  yields 0.8 = O14's 4.8/6 exactly. Size-fact census: 8 SIZE facts — 2
+  increments (8779 bnb +2 open, 8804 btc +3 closed-tag), 1 set_to
+  (8774), 2 O12 reductions (9015/9118, deal=None), 3 reports.
+- Spec FINAL hermes/plans/014-addon-accounting.md: Part A profile
+  (parse «до N СП» after «добор»; new optional fact field
+  size_semantics increment/set_to/None — never serialized); Part B
+  ledger (successor-window continuation routing X→Y incl. a persistent
+  continuation map, closing-pair no-op for level kinds, case-4 keep for
+  the scope guards; position_size_sp/remaining_size_sp per O12 bases
+  and add-on accumulation; FactApplication.applied_deal_id; read-only
+  continuation_targets + post_close_noop_facts); Part C projection
+  (exit percent resolves the APPLIED deal's state — 0.8; local-only
+  o14_continuation_to_<Y> / o14_post_close_no_reopen notes;
+  strategy_source_id never rewritten; never_announced note still keyed
+  to the source tag); Part D tests + the integrator table.
+- Matrix-grounded correction to the draft numbers: ANY fractional
+  percent keeps exit events DEGRADED (§6.1), so 8936's wire_support does
+  NOT flip to carried — only the icp@9277 event loss moves the wire
+  tallies (carried 412→411, degraded 187, uncarryable 90).
+- DISPATCHED task 014 to musafir: payload validated (model hermes-agent,
+  role user, 22 652 chars incl. the full spec), background curl alive
+  21 s post-dispatch — accepted; response file
+  musafir-task-014-response.json pending, branch
+  hermes/task-014-addon-accounting from base 4b04f81 in musafir's clone.
+  Watchdog: delivery absent by ~06:00 → STALLED + decomposed
+  re-dispatch.
+- This tick's commits on hermes/build: this docs commit (spec 014 +
+  STATE + this JOURNAL entry).
