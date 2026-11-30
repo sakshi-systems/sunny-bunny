@@ -1281,3 +1281,9 @@ Run card (provenance, keep current):
   build the full LIMIT/cancel surface signal-side even though today's
   broker places no limits — surface over wire. Point 5 closed; open: 6,
   7, 8.
+
+### 2026-11-30 — O18 ruled: chart = structural truth, size default 1 СП
+- Screenshot present → its colored lines define the structure (two cyan
+  = two pendings, equal split); message supplies size, default 1 СП.
+  Grammar no longer arbitrates zone counts. Point 6 closed; open: 7, 8.
+  Fix 014 scope grows with O18.

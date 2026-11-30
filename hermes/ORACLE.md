@@ -179,3 +179,20 @@ Owner's ruling:
   even where the current wire cannot carry it; never narrow the product
   to the wire.
 - Acceptance reading point 5 CLOSED.
+
+## O18 — the chart is the structural truth; size defaults to 1 СП (2026-11-30, point 6)
+Owner's ruling (simplifies the plural-grammar question away):
+- **When a screenshot is present, the chart is the more reliable source
+  of truth for structure**: the colored lines the chart shows ARE the
+  deal's levels. Two cyan lines = **two pendings (две отложки)**; the
+  entry splits **equally** across them. Grammar (plural «по голубым
+  линиям» vs singular) no longer arbitrates — the chart's line count
+  does.
+- **Size comes from the message** («2 СП»); when the message states no
+  size, the default is **1 СП** (extends O12's default into a general
+  rule).
+- Text keeps owning intent and kind; the chart owns structure and
+  prices (O8), now explicitly including the COUNT of zones.
+- 8779 concretely: two cyan lines 706.70 / 510.80 = two add-on pendings,
+  2 СП split 1+1.
+- Acceptance reading point 6 CLOSED.
