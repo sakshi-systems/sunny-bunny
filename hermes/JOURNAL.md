@@ -1724,3 +1724,40 @@ Run card (provenance, keep current):
   re-sends it as-is; cap/watchdog restart from that re-dispatch. Ticks
   before ~18:00 are detection-only. Second docs commit this tick
   carries this correction (STATE + this entry).
+
+## 10:17 driver tick (2026-11-30) — task 019 spec DRAFTED (O19 divergence markers, fully measured)
+
+- Detection-only tick (the 09:54 quota instruction, 10:17 < 17:58:12):
+  at wake local == origin at 49ccfa9, tree clean, no foreign commits,
+  no new musafir response files, no task-017 branch on origin, no live
+  curls, musafir gateway-only (PID 416129). Task 017 stays
+  quota-stalled; the rev2 payload stays READY — first tick after
+  17:58:12 re-sends it as-is.
+- Manager chunk: **spec DRAFT hermes/plans/019-divergence-markers.md**
+  (task 019, O19 mirror-and-law). Every number measured on the current
+  code tree ffef14e via scratch probes o19_probe1–7; grounding
+  verified by reproducing the pinned --charts CLI output
+  byte-identically (sha 58058a9b…, 576 lines) with the probe
+  composition.
+- Measured core: Part A — exactly 43 suppression-note carriers (all
+  `exit`, 43 messages; the full id list is in the spec); all 43
+  same-message negated STOP_SET levels exist and are on-chart;
+  --charts fills exactly ONE (9227 → 715.1 — O19's named example).
+  Structural census: announcements never carry stop levels (0/190);
+  190 deals = 141 never-stop + 47 later-stop. Part B — 237 placement
+  events on 234 messages flip UNCARRYABLE (local `no_stop_in_channel`
+  + wire gap `broker_requires_stop`): wire 404/187/91 → 233/121/328;
+  serialized diff EXACTLY 277 ids (A∩B=∅; A disjoint from 017/018;
+  B∩017=89, B∩018=135 — per-task baselines; 019 finalizes on the
+  landed-017+018 HEAD). Deliverable includes the O19 acceptance
+  tallies (141 / 237 / 43). Reading point Q19 drafted (47 later-stop
+  deals' entries carry stop_price None at placement; manager
+  recommends out-of-scope — O19-B is deal-scoped). Constraint pinned:
+  no settings stop-injection ever in this task (stop_source:
+  settings_mds is a recorded future surface).
+- Gates this tick (docs-only change, code tree = ffef14e): pyright
+  "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
+  pytest last line verbatim: "343 passed in 15.23s".
+- This tick's commit on hermes/build: spec 019 DRAFT + STATE + this
+  JOURNAL entry.
+

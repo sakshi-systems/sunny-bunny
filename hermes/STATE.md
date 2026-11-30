@@ -1549,3 +1549,57 @@ integrated.
 - No owner gate: the window self-clears at 17:58; nothing for the
   owner to rule. Musafir's gateway itself is healthy (PID 416129,
   127.0.0.1:8643 listening); only the upstream model quota is walled.
+
+## Queue update (2026-11-30 10:17, by the 10:17 tick)
+
+1. [QUOTA-STALED, unchanged] **task 017 — O17 fix (LIMIT resends +
+   ENTRY_CANCEL)**: this tick is detection-only per the 09:54 standing
+   instruction (10:17 < 17:58:12). At wake: local == origin at 49ccfa9
+   (no foreign commits, tree clean), NO new musafir response files
+   (scratch holds none beyond the journaled Nov-29 ones), no
+   `hermes/task-017-*` on origin, no live dispatch curls, musafir
+   gateway-only (PID 416129 — no work processes, the known quota wall).
+   The rev2 payload stays READY at
+   ~/.hermes/cache/scratch/musafir-task-017.json (base 422b84f): the
+   FIRST tick after 17:58:12 re-sends it as-is; cap/watchdog restart
+   from that re-dispatch.
+2. [DRAFTED 10:17, manager chunk this tick] **task 019 — O19 divergence
+   markers**: spec DRAFT hermes/plans/019-divergence-markers.md — every
+   number MEASURED on the current code tree ffef14e (scratch probes
+   o19_probe1–7; the probe composition reproduced the pinned --charts
+   output byte-identically, sha 58058a9b…, 576 lines). Key measurements:
+   Part A = exactly 43 suppression-note carriers (all `exit` kind, 43
+   messages, full id list in the spec); every carrier's same-message
+   negated STOP_SET fact HAS a level (43/43, all on-chart, none
+   text-priced); --charts OCR fills exactly ONE — 9227 → 715.1 (O19's
+   named example is the only readable reference). Structural census:
+   announcements NEVER carry stop levels (0/190; roles entry 188/take
+   3); 190 deals = 141 never-stop + 47 later-stop (stops arrive only as
+   later «Стоп в БУ»-family statements). Part B = 237 placement events
+   (entry 74 / deferred 66 / resend 97) on 234 messages of never-stop
+   deals → local `no_stop_in_channel` + matrix STOP_LESS rows →
+   UNCARRYABLE + wire gap `broker_requires_stop`; wire tallies
+   404/187/91 → 233/121/328; serialized diff EXACTLY 277 ids (A∩B=∅;
+   A disjoint from 017's 112 and 018's 180; B∩017=89, B∩018=135 —
+   per-task baselines, 019 finalizes on the landed-017+018 HEAD).
+   Deliverable includes the O19 acceptance-tally update (141 deals / 237
+   events / 43 carriers). New reading point Q19 drafted (the 47
+   later-stop deals' entries carry stop_price None at placement;
+   manager recommends out-of-scope — the ruling is deal-scoped).
+   Constraints: NO settings stop-injection (stop_source: settings_mds
+   is a recorded future surface, never built here); markers never
+   change facts/kinds/counts/ledger.
+3. [NEXT, manager] **task 020 spec draft** (O20 — chart_doubt_count:
+   event-level dedup stays, local notes gain `chart_doubt_count: N`) —
+   next tick's chunk; then the 017 re-dispatch lands on the first tick
+   after 17:58:12.
+4. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1–O21
+   (ALL reading points ruled); remaining owner items: live-smoke
+   prerequisites (ANALYST_TELEGRAM_BOT_TOKEN + TEST channel, procedure
+   in spec 013 § Real smoke) + the final verdict (+ O21 live/backtest
+   validation note). Q19 joins the surface at the next touchpoint.
+5. [GATED ON VERDICT] Phase 9 — reviewed Analyst transfer prep.
+6. Gates this tick (docs-only change, code tree = ffef14e): pyright
+   "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
+   pytest "343 passed in 15.23s".
+
