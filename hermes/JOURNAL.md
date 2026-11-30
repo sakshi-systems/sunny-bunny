@@ -1767,3 +1767,15 @@ Run card (provenance, keep current):
   live answer). Task 017 (O17: LIMIT resends + cancel-only) re-dispatched
   immediately with the validated rev2 payload instead of waiting for the
   18:00 tick. Probe response file deleted.
+
+### 2026-11-30 ~11:00 — 017 integrated (LIMIT resends + cancel-only)
+- Musafir 9561750 on hermes/task-017-entry-cancels (recovered the crashed
+  08:38 session work, re-cloned, re-applied; only gap found: a stale
+  docstring). Gates: pyright 0, ruff clean, 365 passed (+20 tests).
+- Measured: serialized diff exactly 112 ids; 12 ENTRY_CANCEL facts on 11
+  messages; 101 re-places mode="pending" → execution_type limit, 10
+  family-C resends stay None; wire 404/187/91 → 291/288/103; ledger
+  summary unchanged (190/176). Pins move by design — re-pinning on the
+  next driver verification tick.
+- Integrator corpus check: entry_cancel 12, resend exec_type {limit 101,
+  None 10} — matches the report.
