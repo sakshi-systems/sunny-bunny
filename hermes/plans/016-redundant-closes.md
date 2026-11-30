@@ -1,15 +1,12 @@
 # Task 016 — O16 fix: redundant closes (emit + annotate) and
 non-action exit framing
 
-STATUS: **DRAFT** (2026-11-30 06:58 driver tick — manager chunk while
-task 015 is in flight at musafir). Every number below was MEASURED on
-the current tree `063f50f` (pushed hermes/build HEAD; code tree
-identical to the task-014 integration 9fd517e — 015 is NOT landed:
-engine dump + CLI JSONL + prefix-ledger probes run this tick). Per the
-standing pattern (006/012/013/015): FINALIZE on the landed 015 HEAD —
-recompute the integrator table, pin the base sha, re-verify the
-pre-fix CLI pins — then dispatch. The «In-flight-015 interaction»
-section pins what shifts.
+STATUS: **FINAL** (2026-11-30 07:29 driver tick). Base: `3d5a223` (pushed
+hermes/build HEAD — task 015 INTEGRATED this tick; every number below
+re-measured on the landed-015 tree: CLI JSONL + engine dump + the
+baseline probes listed in the integrator table). The draft's pre-015
+measurements (06:58 tick, on 063f50f) are superseded; the
+in-flight-015 interaction is RESOLVED (section at the end).
 
 ## Ruling (ORACLE O16, verbatim essence)
 
@@ -172,34 +169,54 @@ stacked-action path) and yields NO fact for the retrospective line
    no_signal commentary, 9090 → stop_out only); one-of invariant
    everywhere; no new note kinds beyond `ledger_redundant_close`.
 
-## Integrator expectations (DRAFT — measured on 063f50f; RECOMPUTE on
-the landed 015 HEAD at finalize)
+## Integrator expectations (FINAL — measured on the landed-015 tree
+`3d5a223`, 2026-11-30 07:29 tick)
 
-On the CURRENT (pre-015) tree:
+Baseline probes re-measured this tick on 3d5a223: exit-event percents
+179×"1.0" / 95 fractional / 12 None; dusk_l_7 `closed=("exit_final",
+9090, …)`, `reopened=True`; neo_l_3 `closed=("exit_final", 8962, …)`,
+`reopened=False`; re_announced 4 (incl. dusk_l_7); untargeted 10;
+no_signal commentary 51 / voice 2 / unprocessed 1 / channel_meta 4;
+the 7 sites' serialized shapes exactly as the draft table (9090's
+stop_out now carries `local.stop_kind="БУ"` — baseline, 015).
 
-- Facts: 719 → 713 (exit_final 79 → 73; commentary 51 → 56).
-- Events: 688 → 682 (exit 287 → 281).
+After the fix (on 3d5a223):
+
+- Facts: 719 → 713 (exit_final 78 → 72; commentary 51 → 56).
+- Events: 688 → 682 (exit 286 → 280; stop_out 4 unchanged — 9090's
+  stop_out stays).
 - no_signal: commentary 51 → 56 (voice 2, unprocessed 1, channel_meta
   4 unchanged).
-- Wire: carried 411 → 405; degraded 187; uncarryable 90.
-- Exit percents: 174×"1.0" / 95 fractional / 12 None (was 180/95/12).
-- Ledger: closed 176 (exit_final 74 → 73, stop_out 2 → 3, bulk_keep
-  83, exit_bulk 17); open 14; untargeted 10 → 5; reopened deals 4 → 3
-  (chz_l_4, axs_l_2, dusk_l_4 remain; dusk_l_7 drops out).
+- Wire: carried 410 → 404; degraded 187; uncarryable 91.
+- Exit percents: 173×"1.0" / 95 fractional / 12 None (was 179/95/12).
+- Ledger: closed 176 (exit_final 73 → 72, stop_out 3 → 4, bulk_keep
+  83, exit_bulk 17); open 14; untargeted 10 → 5; re_announced 4 → 3
+  (chz_l_4, axs_l_2, dusk_l_4 remain; dusk_l_7 drops out);
+  dusk_l_7 `closed=("stop_out", 9090, …)`, `reopened=False`,
+  `remaining_share=0.0`; neo_l_3 unchanged.
 - `ledger_redundant_close` events: exactly 1 (8962).
-- Serialized per-message diff: exactly the 7 ids above.
-- Both CLI sha pins move by design; pre-fix pins on this tree = the
-  05:47 task-014 record (default 586c6c1d…, --charts 6d9da89d…); the
-  integrator re-pins after verification.
+- Serialized per-message diff: exactly {8710, 8855, 8955, 8962, 9090,
+  9167, 9301} on BOTH CLI paths; 8962 = note-only; five → no_signal
+  commentary; 9090 → stop_out only (with its БУ stop_kind).
+- Both CLI sha pins move by design; pre-fix pins on this tree (re-pinned
+  at the 015 integration, 07:29 tick): default
+  bc37b6f8925ab9e55a046e5f4b54259028d5e56d3aeb0d1fbfc38b300c53635c,
+  --charts
+  9acde17f9f874802de3523f4ef9d8a2a5b0ec901fc3b5e3e67134b50770d3051;
+  the integrator re-pins both after verification.
 
-On the LANDED 015 tree (015 in flight; its expected state: exit 286,
-stop_out 4, carried 410, exit_final 73, stop_out 3, "1.0"×179):
-shift to exit 280 / carried 404 / exit_final 72 / stop_out 4 /
-"1.0"×173; events 682; the 7-id diff set is UNCHANGED (015's
-stop_kind flips live in the baseline, not in 016's delta).
+## In-flight-015 interaction (RESOLVED at the 07:29 integration)
 
-## In-flight-015 interaction (015 dispatched 06:24, in flight at this
-draft)
+Task 015 LANDED: musafir 71cfb53 → cherry-picked 3d5a223 on
+hermes/build, independently verified by the 07:29 tick (gates "325
+passed in 16.64s" / "325 passed in 36.46s"; 34/34 + charts checks;
+JOURNAL 07:29). Every pin this section required is CONFIRMED on the
+landed tree: the 7-id diff set is disjoint from 015's except the
+shared 9090; 9090's stop_out carries `local.stop_kind="БУ"` (015's
+baseline, not 016's delta — 016's 9090 delta is the exit removal
+ONLY); the fact-count baseline is exit_final 78 / commentary 51
+(9274's fact is a STOP_OUT since 015). The integrator table above is
+measured on 3d5a223.
 
 - 9090 sits in BOTH tasks' blast radius: 015 flips its stop_out's
   `stop_kind` to «БУ»; 016 removes its exit fact. Sequencing is

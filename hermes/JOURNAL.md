@@ -1453,3 +1453,42 @@ Run card (provenance, keep current):
   0 informations"; `uv run ruff check .` → "All checks passed!";
   `uv run pytest -q` → "305 passed in 37.10s".
 - This tick's commit: spec 016 DRAFT + STATE + this JOURNAL entry.
+
+### 2026-11-30 — 07:29 tick: task 015 INTEGRATED + verified; spec 016 finalized + task 016 dispatched
+- Wake check: origin/hermes/build == local 98f9b70 (no foreign commits),
+  no live musafir curls, no response files pending. Delivery: branch
+  push `hermes/task-015-bu-default` @ 71cfb53 (07:08:43; no response
+  file — the 004–014 client-side curl-death pattern).
+- Cherry-picked linear (author Musafir preserved) → **3d5a223** on
+  hermes/build; pushed. Gates: worktree /tmp/wt015 (fresh sync) —
+  pyright "0 errors, 0 warnings, 0 informations", ruff "All checks
+  passed!", pytest "325 passed in 16.64s" (305→325: +20 O15 tests);
+  integrated main checkout: "325 passed in 36.46s".
+- Independent verification (scratch check_task015.py, **34/34 PASS**;
+  check_task015_charts.py ALL PASS): pre-fix references reproduced
+  byte-identical first (default 586c6c1d…, --charts 6d9da89d…);
+  per-message serialized diff EXACTLY {8723, 8871, 9090, 9274} on BOTH
+  paths; 8723/8871/9090 = `local.stop_kind` null→"БУ" ONLY; 9274 =
+  exit→stop_out with `local.stop_kind="БУ"`, percent None, notes (),
+  wire uncarryable + [broker_side_execution_report], both old notes
+  gone; reading_point note absent corpus-wide; facts 719 (9274 fact =
+  STOP_OUT + at-breakeven level; 8723/8871/9090 facts gain the level);
+  events 688 (exit 286, stop_out 4), wire 410/187/91; ledger closed
+  176 (exit_final 73, stop_out 3, bulk_keep 83, exit_bulk 17), open 14;
+  ada_l_18 closed=("stop_out", 9274, time), remaining 0.0, takes ();
+  B2 population exactly the 6 pinned ids
+  (auto_breakeven_default_deal_ids); 9202 byte-identical; note
+  vocabulary: no additions. CLI pins re-pinned: default
+  bc37b6f8925ab9e55a046e5f4b54259028d5e56d3aeb0d1fbfc38b300c53635c,
+  --charts
+  9acde17f9f874802de3523f4ef9d8a2a5b0ec901fc3b5e3e67134b50770d3051.
+  011 invariant intact: 350 charts-vs-default differing messages, all
+  price/notes slots only.
+- Manager chunk: spec 016 FINALIZED on 3d5a223 — every shift-table
+  number re-measured on the landed-015 tree (exit percents
+  179×"1.0"/95/12; dusk_l_7 closed exit_final@9090 reopened=True;
+  neo_l_3 closed exit_final@8962; re_announced 4; untargeted 10; the
+  7 diff sites' shapes; 9090's stop_out БУ as baseline). Task 016
+  dispatched after this commit (payload base = this commit's sha).
+- This tick's commit: task-015 integration + spec 016 FINAL + STATE +
+  this JOURNAL entry.

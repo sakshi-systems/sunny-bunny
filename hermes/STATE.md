@@ -1225,3 +1225,66 @@ integrated.
 6. Gates this tick (docs-only change): pyright "0 errors, 0 warnings,
    0 informations", ruff "All checks passed!", pytest "305 passed in
    37.10s".
+
+## Queue update (2026-11-30 07:29, by the 07:29 tick)
+
+1. [INTEGRATED + INDEPENDENTLY VERIFIED 07:29] **task 015 — O15 fix
+   (breakeven stop-out + auto-BU default)**: delivery via the branch
+   push hermes/task-015-bu-default @ 71cfb53 (07:08:43; no response
+   file — the 004–014 client-side curl-death pattern). Cherry-picked
+   linear (author Musafir preserved) → **3d5a223** on hermes/build;
+   pushed. Gates (worktree /tmp/wt015 + integrated main checkout):
+   pyright "0 errors, 0 warnings, 0 informations", ruff "All checks
+   passed!", pytest "325 passed in 16.64s" / "325 passed in 36.46s".
+   Independent verification (scratch check_task015.py, 34/34 PASS;
+   check_task015_charts.py ALL PASS): serialized per-message diff vs
+   the pre-fix post-014 references EXACTLY {8723, 8871, 9090, 9274} on
+   BOTH CLI paths (8723/8871/9090 = local.stop_kind null→"БУ" only;
+   9274 = exit→stop_out@БУ, percent None, old notes gone, wire
+   uncarryable); events 688 (exit 286, stop_out 4), wire 410/187/91;
+   facts 719; ledger closed 176 (exit_final 73, stop_out 3,
+   bulk_keep 83, exit_bulk 17), open 14; ada_l_18 closed
+   stop_out@9274 remaining 0.0; B2 auto-BU population exactly the 6
+   pinned ids; 9202 byte-identical; 011 invariant intact. CLI pins
+   re-pinned: default
+   bc37b6f8925ab9e55a046e5f4b54259028d5e56d3aeb0d1fbfc38b300c53635c,
+   --charts
+   9acde17f9f874802de3523f4ef9d8a2a5b0ec901fc3b5e3e67134b50770d3051.
+   Acceptance row 2's fix is LANDED.
+2. [DISPATCHED 07:29] **task 016 — O16 fix (redundant closes:
+   emit+annotate; non-action exit framing)**: spec FINAL
+   hermes/plans/016-redundant-closes.md (finalized on 3d5a223 — every
+   number re-measured on the landed-015 tree this tick). Payload
+   ~/.hermes/cache/scratch/musafir-task-016.json (validated
+   model/role/content), response file musafir-task-016-response.json,
+   branch hermes/task-016-redundant-closes (musafir's own clone, base
+   = this tick's pushed HEAD). Scope: Part A profile guards (concessive
+   retrospective / modal-conditional / «разрыв» object / instrumental
+   «закрытием» / future-reflexive «закроется» / quoted state words —
+   corpus diff set exactly {8710, 8855, 8955, 9090, 9167, 9301});
+   Part B ledger_redundant_close note (emit+annotate, never suppress;
+   exactly 1 carrier: 8962); Part C tests. Expected after fix: facts
+   713, events 682 (exit 280), no_signal commentary 56, wire
+   404/187/91, exit percents 173×"1.0"/95/12, ledger closed 176
+   (exit_final 72, stop_out 4, bulk_keep 83, exit_bulk 17), open 14,
+   untargeted 5, re_announced 3 (dusk_l_7 closes via its stop_out,
+   reopened=False), serialized diff exactly the 7 ids (8962 =
+   note-only). Both CLI pins move by design; pre-fix pins are in the
+   spec (bc37b6f8… / 9acde17f…); integrator re-pins after
+   verification. Detection stays response-file-or-branch-push;
+   watchdog: delivery still absent by ~09:30 (2× the 45-60 min cap)
+   on a later tick → mark STALLED, re-dispatch decomposed.
+3. [NEXT, manager] **task 017 spec** (O17 — отложка resends →
+   execution_type LIMIT; + ENTRY_CANCEL for «снял отложку», 8706/8716
+   control): draft on the landed 016 HEAD, one musafir task at a
+   time.
+4. [QUEUED] task 018 (O18 — chart structural truth, 8779 two-cyan
+   split, size default 1 СП), task 019 (O19 divergence markers),
+   task 020 (O20 chart_doubt_count) — one at a time after 017.
+5. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1–O20;
+   open reading point 9 (Q14 zero-exit phrase boundary) only; plus
+   the live-smoke prerequisites (ANALYST_TELEGRAM_BOT_TOKEN + TEST
+   channel) and the final verdict.
+6. [GATED ON VERDICT] Phase 9 — reviewed Analyst transfer prep.
+7. Musafir was IDLE at wake (015 branch push was its delivery; no
+   live curls, no foreign commits — verified before acting).

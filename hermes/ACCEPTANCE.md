@@ -17,12 +17,14 @@
 | 6 — composed local path + wire adapter | Landed (task 008) | `analyst events` |
 | 7 — live Telegram receipt | Landed (tasks 012+013): transport + mapping + live loop + `analyst live` CLI | src/analyst/ |
 
-Gates at HEAD: pyright 0/0/0, ruff clean, pytest **305 passed** (06:24
-tick, docs-only tree over 9fd517e; +25 O14 continuation tests).
+Gates at HEAD: pyright 0/0/0, ruff clean, pytest **325 passed** (07:29
+tick, task 015 integrated, 3d5a223; +20 O15 tests).
 Oracle fixes since 00:45: **O14** (task 014 — landed, 9fd517e);
-**O15–O19 ruled** — task 015 (breakeven stop-out + auto-BU default)
-spec FINAL and dispatched 06:24 (branch hermes/task-015-bu-default);
-tasks 016/017/018/019 queued (dedicated, one at a time).
+**O15** (task 015 — **landed, 3d5a223**: breakeven stop-out + auto-BU
+default as ledger state; 9274 stop_out@БУ, ada_l_18 closes stop_out,
+B2 population 6 deals); task 016 (O16 redundant closes) spec FINAL and
+dispatched 07:29 (branch hermes/task-016-redundant-closes);
+tasks 017/018/019/020 queued (dedicated, one at a time).
 
 ## How to verify locally (re-verified this tick on the integrated HEAD)
 
@@ -35,19 +37,20 @@ uv run analyst events ~/inbox/corpus/ChatExport_2026-11-02_sample --charts   # ~
 Both print 576 JSON lines — one record per observation, each either
 `events` or a `no_signal` reason. Output contracts (byte-stable pins):
 
-- default path sha256 `586c6c1d8dd33833d50c3530a54e5e87b98e0222d533f2938d10ab42998257ae` (re-pinned 05:47 on 9fd517e; the pre-014 tree reproduced `10bc3932…` byte-identical first)
-- `--charts` sha256 `6d9da89d40e1ff00418e9985938e3da7c187a34fa0b04fd7c6f561f42ea9f84d` (re-pinned 05:47 on 9fd517e; O14 moved both pins by design — its 7 text messages change identically on both paths, chart deltas stay confined to price/notes slots)
+- default path sha256 `bc37b6f8925ab9e55a046e5f4b54259028d5e56d3aeb0d1fbfc38b300c53635c` (re-pinned 07:29 on 3d5a223; the pre-015 tree reproduced `586c6c1d…` byte-identical first)
+- `--charts` sha256 `9acde17f9f874802de3523f4ef9d8a2a5b0ec901fc3b5e3e67134b50770d3051` (re-pinned 07:29 on 3d5a223; O15 moved both pins by design — its 4 messages change identically on both paths, chart deltas stay confined to price/notes slots)
 
 Measured content on the sample corpus:
 
-- 688 events: exit 287, entry_resend 123, entry 108 (incl. 6 hedge SHORT),
-  deferred_entry 80, stop_statement 53, take_level 24, size 8, stop_out 3,
+- 688 events: exit 286, entry_resend 123, entry 108 (incl. 6 hedge SHORT),
+  deferred_entry 80, stop_statement 53, take_level 24, size 8, stop_out 4,
   correction 2
 - no-signal 58: commentary 51, channel_meta 4, voice 2, unprocessed 1
-- exit percent: 180 × "1.0", 95 fractional, 12 null (unknown remainder —
+- exit percent: 179 × "1.0", 95 fractional, 12 null (unknown remainder —
   never invented); O14: 8936 resolves to 0.8 of the 6 СП accumulated
-  position (was 2.4 on the closed deal's stale take history)
-- wire support: carried 411 / degraded 187 / uncarryable 90
+  position (was 2.4 on the closed deal's stale take history); O15:
+  9274 becomes stop_out@БУ (percent null — an outcome, not a share)
+- wire support: carried 410 / degraded 187 / uncarryable 91
 - deal ledger: 190 deals — 176 closed, 14 open, 10 untargeted, 10
   unknown-remaining (O14: btc_l_22 / eth_l_19 / icp_l_4 each close once at
   their true closer, no reopen; add-ons accumulate position_size_sp,
@@ -74,7 +77,7 @@ boundaries, including uncertain and currently unsupported outcomes**.
 | # | Point | What the product currently does |
 |---|---|---|
 | 1 | 8936, exit percent 2.4 | **CLOSED by O14 — landed (task 014, 9fd517e)**: percent resolves to 0.8 of the 6 СП accumulated position via the continuation's clean take history; verified at integration. |
-| 2 | 9274 «вышла в ноль» | **CLOSED by O15**: stop_out with stop_kind=БУ (breakeven stop hit; the engine records the outcome); fix task 015 spec FINAL (42bc16f), dispatched 06:24 — branch hermes/task-015-bu-default. |
+| 2 | 9274 «вышла в ноль» | **CLOSED by O15 — landed (task 015, 3d5a223)**: stop_out with stop_kind=БУ (breakeven stop hit; the engine records the outcome); verified at integration 07:29 — 34/34 checks, diff set exactly {8723, 8871, 9090, 9274}, ada_l_18 closes stop_out@9274. |
 | 3 | 8794 | **CLOSED by O14 — landed (task 014)**: a late message under a closed tag continues the economic position — eth_l_19 stays closed at 8794, the отложка change is the next deal's business. |
 | 4 | 9090 | **CLOSED by O16**: retrospective framing → COMMENTARY (the false exit 1.0 vanishes); the single stop_out is the closer; `ledger_redundant_close` local note when remaining=0 at emission. Fix = dedicated task 016 (spec on the landed 014 HEAD next). |
 | 5 | entry_resend execution_type | **CLOSED by O17**: «поменял отложку» = cancel + place, execution_type LIMIT (a pending order is a limit by definition — derivation, not invention; the `6.4`/`execution_type_none` gap notes fall away for отложка resends, non-отложка resends keep null); «снял отложку» = cancel-only, a distinct event shape. Direction: the signal side builds the full LIMIT/cancel surface even where today's wire cannot carry it. Fix = task 017. |
