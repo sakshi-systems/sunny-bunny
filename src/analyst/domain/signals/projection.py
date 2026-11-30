@@ -128,6 +128,35 @@ Decisions where the spec leaves room (recorded, never guessed):
   informational, non-suppressing. ``wire_support`` and ``wire_notes``
   are untouched (the note is local-only); stop_out events never carry
   it (broker-side execution reports, not close requests).
+- O19 (019) расхождения «канал/брокер» — зеркало-и-закон: движок
+  отражает канал честно и помеченно, брокер остаётся законом
+  исполнения, расхождения между ними — ЯВНЫЕ маркеры с
+  предсказанием поведения, счётные поверхности, никогда тихая
+  подгонка. Part A: каждый носитель ноты подавления авто-БУ несёт
+  маркер ``divergence_channel_no_bu_broker_auto_bu`` (канал: без БУ
+  после этого тейка; закон брокера: авто-БУ — БУ БУДЕТ применён;
+  едет и в wire_notes) и локальную ссылку на стоп, которого
+  касается подавление (``stop_ref_<цена>`` / ``stop_ref_on_chart`` /
+  ``stop_ref_unknown`` — O14-паттерн вложенного значения; локально
+  только, никогда в wire_notes: слоты стопа на проводе принадлежат
+  входам). Разрешение ссылки — по событию: negated STOP_SET того же
+  сообщения со сделкой события (иначе единственный negated STOP_SET
+  сообщения), иначе стоп леджерной сделки, к которой выход применён;
+  ни того, ни другого — ``stop_ref_unknown``. ``wire_support``
+  Part A не меняется: exit-строки классифицируются по percent'у,
+  маркеры не классифицируют. Part B: placement-события (entry /
+  deferred_entry / entry_resend) сделки без единого стопа
+  (``ledger stop.level is None`` — критерий путенезависим:
+  существование уровня задаёт профиль, читатель графика заполняет
+  только цены существующих уровней) несут ``no_stop_in_channel``;
+  движение никогда не выдумывает стоп и не заполняет его настройками.
+  Несвязанные факты (``deal_id=None``) не помечаются — их покрывает
+  ``no_source_binding``; entry_cancel не помечается — отмена ничего
+  не размещает; НЕ-placement события безстоповых сделок не
+  помечаются — правление называет НЕ УДАВШЕЕСЯ размещение, наблюдения
+  исхода остаются как есть. Классификацию Part B держит матрица
+  (``MatrixCondition.STOP_LESS`` → UNCARRYABLE,
+  ``broker_requires_stop``).
 """
 
 from __future__ import annotations
@@ -201,6 +230,26 @@ NOTE_O14_POST_CLOSE_NO_REOPEN: Final = "o14_post_close_no_reopen"
 # закрытия, событие остаётся как есть (wire_support/wire_notes не
 # меняются — пометка локальная); stop_out события её не несут.
 NOTE_LEDGER_REDUNDANT_CLOSE: Final = "ledger_redundant_close"
+# O19 (019) Part A: маркер расхождения «зеркало-и-закон» — канал
+# попросил не двигать стоп в БУ после тейка, закон брокера применит
+# авто-БУ. Предсказание поведения брокера: едет и в wire_notes
+# (WIRE_DOMAIN_NOTES) — счётная поверхность.
+NOTE_DIVERGENCE_CHANNEL_NO_BU_BROKER_AUTO_BU: Final = (
+    "divergence_channel_no_bu_broker_auto_bu"
+)
+# O19 (019) Part A: локальная ссылка на стоп, которого касается
+# подавление (O14-паттерн вложенного значения). Рендер:
+# ``stop_ref_<repr(price)>`` / ``stop_ref_on_chart`` /
+# ``stop_ref_unknown``. Локально только — никогда в wire_notes.
+NOTE_STOP_REF: Final = "stop_ref"
+_NOTE_STOP_REF_ON_CHART: Final = "stop_ref_on_chart"
+_NOTE_STOP_REF_UNKNOWN: Final = "stop_ref_unknown"
+# O19 (019) Part B: сделка без единого стопа в канале — размещение
+# названо, движок никогда не выдумывает стоп (заполнение — только
+# явная инъекция оператора, не эта задача). Классифицируется
+# матрицей: MatrixCondition.STOP_LESS → UNCARRYABLE,
+# broker_requires_stop.
+NOTE_NO_STOP_IN_CHANNEL: Final = "no_stop_in_channel"
 
 # O16 (016): ключ применения факта в журнале леджера —
 # (сообщение, вид факта, источник-тег).
@@ -309,12 +358,16 @@ def _message_result(
     ledger: DealLedger,
     remaining_before: Mapping[_FactKey, float | None],
 ) -> MessageResult:
-    bu_suppressed = any(
-        fact.kind is FactKind.STOP_SET and fact.negated for fact in facts
+    # O19 (019): negated STOP_SET сообщения — источник и для ноты
+    # подавления (как было), и для ссылки на стоп (``stop_ref_*``).
+    bu_stays_facts = tuple(
+        fact for fact in facts if fact.kind is FactKind.STOP_SET and fact.negated
     )
     events: list[SignalEvent] = []
     for fact in facts:
-        events.extend(_fact_events(fact, ledger, bu_suppressed, remaining_before))
+        events.extend(
+            _fact_events(fact, ledger, bu_stays_facts, remaining_before)
+        )
     for state in closure_deals:
         events.append(_bulk_exit_event(state, ledger))
     time = facts[0].time if facts else observation.time
@@ -362,7 +415,7 @@ def _no_signal(
 def _fact_events(
     fact: InterpretedFact,
     ledger: DealLedger,
-    bu_suppressed: bool,
+    bu_stays_facts: tuple[InterpretedFact, ...],
     remaining_before: Mapping[_FactKey, float | None],
 ) -> list[SignalEvent]:
     """The Part A table, one row per kind; negated facts never emit.
@@ -372,20 +425,22 @@ def _fact_events(
     ``_with_chart_doubt_notes``); bulk-resolved events have no fact
     and carry none. O18 (018): за ними едет проход флагов размера и
     сплита зон (``_with_o18_notes``), затем O14 — тот же порядок
-    локальных расширений.
+    локальных расширений. O19 (019): placement-события безстоповых
+    сделок получают ``no_stop_in_channel`` здесь же, на уровне
+    построения события.
     """
     if fact.negated:
         return []
     kind = fact.kind
     events: list[SignalEvent]
     if kind is FactKind.DEAL_ANNOUNCED:
-        events = [_entry_event(fact)]
+        events = [_entry_event(fact, ledger)]
     elif kind is FactKind.ENTRY_CHANGE:
-        events = [_resend_event(fact)]
+        events = [_resend_event(fact, ledger)]
     elif kind is FactKind.ENTRY_CANCEL:
         events = [_cancel_event(fact)]
     elif kind in (FactKind.EXIT_PARTIAL, FactKind.EXIT_FINAL):
-        events = [_exit_event(fact, ledger, bu_suppressed, remaining_before)]
+        events = [_exit_event(fact, ledger, bu_stays_facts, remaining_before)]
     elif kind is FactKind.STOP_OUT:
         events = [_stop_out_event(fact)]
     elif kind is FactKind.TP_CHANGE:
@@ -403,8 +458,12 @@ def _fact_events(
     return [_with_o14_notes(event, fact, ledger) for event in noted]
 
 
-def _entry_event(fact: InterpretedFact) -> SignalEvent:
-    """DEAL_ANNOUNCED → entry / deferred_entry (mode decides)."""
+def _entry_event(fact: InterpretedFact, ledger: DealLedger) -> SignalEvent:
+    """DEAL_ANNOUNCED → entry / deferred_entry (mode decides).
+
+    O19 (019) B: сделка без единого стопа — событие несёт
+    ``no_stop_in_channel``; движок не выдумывает стоп.
+    """
     notes: list[str] = []
     if fact.mode == "pending":
         execution_type: str | None = "limit"
@@ -424,6 +483,8 @@ def _entry_event(fact: InterpretedFact) -> SignalEvent:
         notes.append(signal_note)
     if stop_note is not None:
         notes.append(stop_note)
+    if _stop_less_deal(fact, ledger):
+        notes.append(NOTE_NO_STOP_IN_CHANNEL)
     return SignalEvent(
         message_id=fact.message_id,
         created_at=_unix_seconds(fact.time),
@@ -442,7 +503,7 @@ def _entry_event(fact: InterpretedFact) -> SignalEvent:
     )
 
 
-def _resend_event(fact: InterpretedFact) -> SignalEvent:
+def _resend_event(fact: InterpretedFact, ledger: DealLedger) -> SignalEvent:
     """ENTRY_CHANGE → entry_resend (stateless correlation, §3).
 
     O17 (017): ``execution_type`` is DERIVED — ``limit`` iff the fact's
@@ -452,6 +513,10 @@ def _resend_event(fact: InterpretedFact) -> SignalEvent:
     manual activation never derive ``market`` here). Everything else
     stands: ``cancel_plus_place`` stays — «поменял отложку» IS
     cancel + place.
+
+    O19 (019) B: сделка без единого стопа — событие несёт
+    ``no_stop_in_channel`` (размещение названо; несвязанный факт
+    остаётся на ``no_source_binding``).
     """
     notes: list[str] = [NOTE_CANCEL_PLUS_PLACE]
     entry_level = _level(fact, "entry")
@@ -460,6 +525,8 @@ def _resend_event(fact: InterpretedFact) -> SignalEvent:
         notes.append(signal_note)
     if fact.deal_id is None:
         notes.append(NOTE_NO_SOURCE_BINDING)
+    elif _stop_less_deal(fact, ledger):
+        notes.append(NOTE_NO_STOP_IN_CHANNEL)
     return SignalEvent(
         message_id=fact.message_id,
         created_at=_unix_seconds(fact.time),
@@ -507,7 +574,7 @@ def _cancel_event(fact: InterpretedFact) -> SignalEvent:
 def _exit_event(
     fact: InterpretedFact,
     ledger: DealLedger,
-    bu_suppressed: bool,
+    bu_stays_facts: tuple[InterpretedFact, ...],
     remaining_before: Mapping[_FactKey, float | None],
 ) -> SignalEvent:
     """EXIT_PARTIAL / EXIT_FINAL → exit, percent per Part C.
@@ -523,6 +590,11 @@ def _exit_event(
     remaining == 0.0 (индекс применений), событие несёт
     ``ledger_redundant_close`` — информационно: событие остаётся как
     есть, wire_support/wire_notes не меняются.
+
+    O19 (019) A: на каждом носителе ноты подавления — маркер
+    расхождения (канал: без БУ; закон брокера: авто-БУ будет применён,
+    едет и в wire_notes) и локальная ссылка на стоп
+    (``stop_ref_*``); ``wire_support`` не меняется.
     """
     notes: list[str] = []
     source_state = ledger.deals.get(fact.deal_id) if fact.deal_id else None
@@ -538,8 +610,12 @@ def _exit_event(
         notes.append(NOTE_NO_SOURCE_BINDING)
     elif source_state is not None and source_state.never_announced:
         notes.append(NOTE_NEVER_ANNOUNCED_DEAL)
-    if bu_suppressed:
+    if bu_stays_facts:
         notes.append(NOTE_AUTO_BU_SUPPRESSION_REQUESTED_NOT_CARRYABLE)
+        notes.append(NOTE_DIVERGENCE_CHANNEL_NO_BU_BROKER_AUTO_BU)
+        notes.append(
+            _stop_ref_note(_suppressed_stop_level(fact, bu_stays_facts, ledger))
+        )
     if (
         remaining_before.get((fact.message_id, fact.kind.value, fact.deal_id))
         == 0.0
@@ -812,6 +888,71 @@ def _with_o14_notes(
     return replace(event, notes=tuple(notes))
 
 
+def _suppressed_stop_level(
+    fact: InterpretedFact,
+    bu_stays_facts: tuple[InterpretedFact, ...],
+    ledger: DealLedger,
+) -> Level | None:
+    """O19 (019) A: уровень стопа, которого касается подавление БУ.
+
+    Разрешение по событию, в порядке: (a) negated STOP_SET того же
+    сообщения со сделкой события (``deal_id == strategy_source_id``;
+    иначе единственный negated STOP_SET сообщения) — его первый
+    уровень role=stop; (b) fallback — стоп леджерной сделки, к
+    которой выход ПРИМЕНЁН (продолжение O14 или собственный тег
+    факта); (c) ни того, ни другого — ``None`` (рендер
+    ``stop_ref_unknown``). Движок никогда не выдумывает уровень.
+    """
+    candidates = [
+        stays
+        for stays in bu_stays_facts
+        if fact.deal_id is not None and stays.deal_id == fact.deal_id
+    ]
+    if not candidates and len(bu_stays_facts) == 1:
+        candidates = list(bu_stays_facts)
+    level: Level | None = None
+    if candidates:
+        level = _level(candidates[0], "stop")
+    if level is None:
+        target_id = ledger.continuation_targets.get(
+            (fact.message_id, fact.kind.value, fact.deal_id), fact.deal_id
+        )
+        state = ledger.deals.get(target_id) if target_id else None
+        if state is not None:
+            level = state.stop.level
+    return level
+
+
+def _stop_ref_note(level: Level | None) -> str:
+    """O19 (019) A: рендер ссылки на стоп (локальная нота события).
+
+    Цена известна → ``stop_ref_<repr(price)>`` (кратчайший точный
+    round-trip, как сериализация проводных строк); уровень есть, но
+    цена ``None`` (на графике, не прочитан) → ``stop_ref_on_chart``;
+    уровня нет вовсе → ``stop_ref_unknown``.
+    """
+    if level is None:
+        return _NOTE_STOP_REF_UNKNOWN
+    if level.price is not None:
+        return f"{NOTE_STOP_REF}_{level.price!r}"
+    return _NOTE_STOP_REF_ON_CHART
+
+
+def _stop_less_deal(fact: InterpretedFact, ledger: DealLedger) -> bool:
+    """O19 (019) B: сделка факта — без единого стопа в канале.
+
+    Критерий леджерный и путенезависимый: ``stop.level is None`` —
+    существование уровня определяется профилем, читатель графика
+    заполняет только ЦЕНЫ существующих уровней, никогда не создаёт
+    уровень. Несвязанный факт (``deal_id=None``) не помечается: его
+    покрывает ``no_source_binding``.
+    """
+    if fact.deal_id is None:
+        return False
+    state = ledger.deals.get(fact.deal_id)
+    return state is not None and state.stop.level is None
+
+
 def _chart_doubt_notes(fact: InterpretedFact) -> tuple[str, ...]:
     """The fact's chart-doubt uncertainty values, verbatim, deduped."""
     doubt: list[str] = []
@@ -887,15 +1028,18 @@ __all__ = [
     "NOTE_AUTO_BU_SUPPRESSION_REQUESTED_NOT_CARRYABLE",
     "NOTE_CANCEL_PLUS_PLACE",
     "NOTE_CORRECTION_NO_RETROACTIVE_REWRITE",
+    "NOTE_DIVERGENCE_CHANNEL_NO_BU_BROKER_AUTO_BU",
     "NOTE_FULL_CLOSE_IS_CANCEL_THEN_EXIT_100",
     "NOTE_HEDGE_SHORT",
     "NOTE_LEDGER_REDUNDANT_CLOSE",
     "NOTE_NEVER_ANNOUNCED_DEAL",
     "NOTE_NO_SOURCE_BINDING",
+    "NOTE_NO_STOP_IN_CHANNEL",
     "NOTE_O14_CONTINUATION_TO",
     "NOTE_O14_POST_CLOSE_NO_REOPEN",
     "NOTE_OVERCLOSE",
     "NOTE_SIZE_KIND_REPORT",
+    "NOTE_STOP_REF",
     "NOTE_TRIGGERED_SEMANTICS_DEGRADED_TO_LIMIT",
     "NOTE_UNKNOWN_FRACTION",
     "EventKind",

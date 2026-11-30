@@ -208,13 +208,17 @@ def test_cli_charts_constructs_reader_and_reads_resolved_paths(
     event = records[0]["events"][0]
     assert event["kind"] == "deferred_entry"
     assert event["signal_price"] == "0.008815"
-    # The fill retires the signal_price_none gap note.
-    assert event["wire_notes"] == ["6.2"]
+    # The fill retires the signal_price_none gap note. O19: the
+    # mini-stream's 1000pepe_l_25 is stop-less — the §6.2 gap keeps
+    # its position, broker_requires_stop is appended.
+    assert event["wire_notes"] == ["6.2", "broker_requires_stop"]
     # 018: the size-less announcement's visible default rides the
-    # local notes (after the provenance note).
+    # local notes (after the provenance note). O19: the stop-less
+    # marker rides with the kind's own notes, before the 018 flag.
     assert event["local"]["notes"] == [
         "triggered_semantics_degraded_to_limit",
         "chart_price",
+        "no_stop_in_channel",
         "size_source: default",
     ]
 
@@ -250,7 +254,13 @@ def test_cli_without_charts_never_constructs_the_reader(
     assert lines == [expected]
     event = json.loads(lines[0])["events"][0]
     assert event["signal_price"] is None
-    assert event["wire_notes"] == ["6.2", "signal_price_none"]
+    # O19: stop-less placement — the new gap joins the §6.2 mark and
+    # the unfilled-price blocker.
+    assert event["wire_notes"] == [
+        "6.2",
+        "broker_requires_stop",
+        "signal_price_none",
+    ]
 
 
 def test_cli_charts_missing_photo_delegates_the_original_href(
@@ -397,7 +407,9 @@ def test_fact_without_doubt_flags_keeps_notes_unchanged() -> None:
 
 def test_filled_level_still_swaps_level_on_chart_for_chart_price() -> None:
     # 009's rule under B2: a chart-settled level carries chart_price,
-    # not level_on_chart; no doubt flags, no doubt notes.
+    # not level_on_chart; no doubt flags, no doubt notes. O19: the
+    # constructed deal is stop-less — the marker rides after the
+    # kind's own notes.
     fact = _fact(
         5,
         FactKind.DEAL_ANNOUNCED,
@@ -408,6 +420,7 @@ def test_filled_level_still_swaps_level_on_chart_for_chart_price() -> None:
     assert _event_notes(fact, _obs(5)) == (
         "triggered_semantics_degraded_to_limit",
         "chart_price",
+        "no_stop_in_channel",
     )
 
 

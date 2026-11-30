@@ -212,19 +212,29 @@ def test_corpus_kind_reclassification_and_event_tallies() -> None:
     assert exec_split == Counter({"limit": 101, None: 10})
 
     support = Counter(event["wire_support"] for event in events)
+    # O19 re-pin: 227 stop-less placements flip to uncarryable
+    # (broker_requires_stop) — 210/142/330.
     assert support == Counter(
-        {"carried": 291, "degraded": 288, "uncarryable": 103}
+        {"carried": 210, "degraded": 142, "uncarryable": 330}
     )
 
     # The note shapes: LIMIT events [6.2] (8973 adds no_source_binding),
     # CANCEL events [6.4] (9001/9046 add no_source_binding), NULL events
     # [6.4, execution_type_none] — and NO cancel_plus_place on a cancel.
+    # O19: a stop-less LIMIT resend hits the STOP_LESS row instead —
+    # [6.4, broker_requires_stop] (its deal's placement is rejected);
+    # a stop-less NULL resend keeps its execution_type_none blocker
+    # beside the new gap; the non-stop-less shapes stand as before.
     limit_notes = {
         tuple(event["wire_notes"])
         for event in resends
         if event["execution_type"] == "limit"
     }
-    assert limit_notes == {("6.2",), ("6.2", "no_source_binding")}
+    assert limit_notes == {
+        ("6.2",),
+        ("6.2", "no_source_binding"),
+        ("6.4", "broker_requires_stop"),
+    }
     cancels = [event for event in events if event["kind"] == "entry_cancel"]
     cancel_notes = {tuple(event["wire_notes"]) for event in cancels}
     assert cancel_notes == {("6.4",), ("6.4", "no_source_binding")}
@@ -233,7 +243,10 @@ def test_corpus_kind_reclassification_and_event_tallies() -> None:
         for event in resends
         if event["execution_type"] is None
     }
-    assert null_notes == {("6.4", "execution_type_none")}
+    assert null_notes == {
+        ("6.4", "execution_type_none"),
+        ("6.4", "broker_requires_stop", "execution_type_none"),
+    }
     assert all(
         "cancel_plus_place" not in cast(list[str], event["local"]["notes"])
         for event in cancels

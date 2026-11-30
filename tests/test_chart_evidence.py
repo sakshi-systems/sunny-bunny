@@ -354,9 +354,12 @@ def test_settled_deferred_entry_signal_price_and_wire_note() -> None:
     record = _serialized(result)
     (event_record,) = _event_records(record)
     assert event_record["signal_price"] == "950.8"
-    assert event_record["wire_support"] == "degraded"
+    # O19: the mini-stream's deal is stop-less — the placement is
+    # named and rejected; the §6.2 mark keeps its position beside the
+    # new gap. Prices add data; they never re-classify an event.
+    assert event_record["wire_support"] == "uncarryable"
+    assert event_record["wire_notes"] == ["6.2", "broker_requires_stop"]
     assert "signal_price_none" not in event_record["wire_notes"]  # gone
-    assert "6.2" in event_record["wire_notes"]  # the §6.2 mark stays
     assert CHART_PRICE in event_record["local"]["notes"]
 
 
@@ -519,12 +522,15 @@ def test_zone_split_8742_cyan_expansion() -> None:
     assert event.signal_price == 71560.0
     record = _serialized(result)
     (event_record,) = _event_records(record)
-    assert event_record["wire_notes"] == ["6.2"]
+    # O19: btc_l_23 is stop-less — uncarryable with the §6.2 gap
+    # keeping its position and broker_requires_stop appended.
+    assert event_record["wire_notes"] == ["6.2", "broker_requires_stop"]
     assert event_record["signal_price"] == "71560.0"
     assert event_record["local"]["size_sp"] == 3
     assert event_record["local"]["notes"] == [
         "triggered_semantics_degraded_to_limit",
         "chart_price",
+        "no_stop_in_channel",
         "no_chart_candidate",
         "chart_zone_split: 1.5+1.5",
     ]

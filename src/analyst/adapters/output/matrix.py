@@ -5,7 +5,9 @@ support class + wire gaps`` that ``classify`` walks in order; the tests
 walk the same table. No scattered ifs decide a class.
 
 Row decisions (the corpus census behind them: 291 carried / 288
-degraded / 103 uncarryable, exactly the O17 integrator expectation):
+degraded / 103 uncarryable was the pre-019 truth; O19 flips the
+stop-less placements — 210 carried / 142 degraded / 330 uncarryable,
+exactly the O19 integrator expectation):
 
 O17 surface story: today's broker can neither reprice levels in place
 nor place limit orders at all — the signal side still builds and
@@ -14,15 +16,26 @@ cancel-only), marked as unsupported on today's wire, so the
 capability manifests explicitly; the product is never narrowed to
 the wire.
 
+O19 surface story (mirror-and-law): the broker is the law of
+execution — a stop-less placement is REJECTED on today's wire
+(``broker_requires_stop``), so the STOP_LESS rows classify it
+uncarryable BEFORE the kind's own rows (first match wins; the kind's
+existing gaps keep their positions, the new gap is appended). The
+engine never invents a stop; the naming is the surface, not a fix.
+
 - ``entry`` with a stated execution_type rides carried (all 108 corpus
   entries state ``market``). An entry with ``execution_type=None``
   (mode-less announcement, 0 corpus cases) DEGRADES: the proto comment
   says an absent value MUST be read as market — sending one as-is would
   lean on exactly that default, which the spec forbids. The blocker
-  note names the field instead.
+  note names the field instead. O19: a STOP-LESS entry (any
+  execution_type) is UNCARRYABLE with ``broker_requires_stop`` —
+  the broker rejects the placement; the None-blocker stands beside it.
 - ``deferred_entry`` is degraded wholesale: a отложка-class pending
   entry lands as limit semantics on this door (§6.2); the projection
-  already renders ``limit`` + the degrading note.
+  already renders ``limit`` + the degrading note. O19: stop-less →
+  UNCARRYABLE, the §6.2 gap keeping its position with
+  ``broker_requires_stop`` appended.
 - ``entry_resend``'s class splits by the O17 derivation: a STATED
   execution_type (``limit``, the отложка family's cancel+place)
   DEGRADES with the §6.2 mark — limit semantics on this door, the
@@ -33,6 +46,8 @@ the wire.
   CARRIED with the §6.4 gap: stateless correlation (§3) matches on
   (source_id, direction) and the new signal_price, the missing value
   renders explicitly with a wire_note and does NOT degrade the class.
+  O19: stop-less → UNCARRYABLE, the §6.4 gap ahead of
+  ``broker_requires_stop``.
 - ``entry_cancel`` (O17) is UNCARRYABLE with the §6.4 gap: a
   pending-cancel maps to NEITHER re-send (edit) NOR exit
   (delete-of-position) — the pending was never a position; the pin
@@ -61,13 +76,17 @@ Wire notes (three data-driven families, in this order):
    ``strategy_source_id`` is named by the projection's own
    ``no_source_binding`` note (see 3).
 3. The projection's contract-readiness notes: the §3 two-step full
-   close, the auto-BU suppression conflict, the unknown/oversold
-   fraction guards, never-announced stub sources and the absent
-   source binding. The remaining domain notes stay LOCAL — hedge
-   meaning (the wire carries the direction), chart price authority
-   (data completeness, Phase 5 OCR), the size report kind, the
-   correction locality and the producer-side cancel-plus-place
-   mechanics. The 9274 reading-point marker is RETIRED (O15: the
+   close, the auto-BU suppression conflict, O19's divergence marker
+   (``divergence_channel_no_bu_broker_auto_bu`` — a behavior
+   prediction about the broker, the same §6-family honesty), the
+   unknown/oversold fraction guards, never-announced stub sources
+   and the absent source binding. The remaining domain notes stay
+   LOCAL — hedge meaning (the wire carries the direction), chart
+   price authority (data completeness, Phase 5 OCR), the size report
+   kind, the correction locality, the producer-side cancel-plus-place
+   mechanics and O19's stop references (``stop_ref_*`` — the wire's
+   stop slots belong to entries, the value is informational).
+   The 9274 reading-point marker is RETIRED (O15: the
    phrase became a stop_out, and the standard stop_out row carries
    ``broker_side_execution_report`` only).
 """
@@ -80,9 +99,11 @@ from typing import Final
 
 from analyst.domain.signals.projection import (
     NOTE_AUTO_BU_SUPPRESSION_REQUESTED_NOT_CARRYABLE,
+    NOTE_DIVERGENCE_CHANNEL_NO_BU_BROKER_AUTO_BU,
     NOTE_FULL_CLOSE_IS_CANCEL_THEN_EXIT_100,
     NOTE_NEVER_ANNOUNCED_DEAL,
     NOTE_NO_SOURCE_BINDING,
+    NOTE_NO_STOP_IN_CHANNEL,
     NOTE_OVERCLOSE,
     NOTE_UNKNOWN_FRACTION,
 )
@@ -106,6 +127,9 @@ class MatrixCondition(StrEnum):
     PERCENT_NONE = "percent_none"  # percent is None
     EXECUTION_TYPE_STATED = "execution_type_stated"
     EXECUTION_TYPE_NONE = "execution_type_none"
+    # O19 (019): событие placement-класса сделки без единого стопа
+    # (``no_stop_in_channel`` в notes).
+    STOP_LESS = "stop_less"
 
 
 # §6 gap numbers of the pinned proto (CONTRACTS §6), and the
@@ -118,6 +142,9 @@ GAP_NO_EXIT_EXECUTION_TYPE: Final = "6.7"
 GAP_BROKER_SIDE_EXECUTION_REPORT: Final = "broker_side_execution_report"
 GAP_SOURCE_RELATIVE_SIZE: Final = "source_relative_size"
 GAP_LOCAL_NOTE: Final = "local_note"
+# O19 (019): закон брокера требует стоп — безстоповое размещение
+# отвергается (имя провода дословно из правления).
+GAP_BROKER_REQUIRES_STOP: Final = "broker_requires_stop"
 
 
 @dataclass(frozen=True)
@@ -130,8 +157,17 @@ class MatrixRow:
     gaps: tuple[str, ...] = ()
 
 
-#: The classification matrix — data, walked in order.
+#: The classification matrix — data, walked in order. O19 (019): три
+#: строки STOP_LESS стоят ДО строк своего kind'а (first match wins);
+#: существующие gap'ы kind'ов сохраняют позиции, новый
+#: ``broker_requires_stop`` аппендится.
 MATRIX: Final = (
+    MatrixRow(
+        EventKind.ENTRY,
+        MatrixCondition.STOP_LESS,
+        WireSupport.UNCARRYABLE,
+        (GAP_BROKER_REQUIRES_STOP,),
+    ),
     MatrixRow(
         EventKind.ENTRY,
         MatrixCondition.EXECUTION_TYPE_STATED,
@@ -144,9 +180,21 @@ MATRIX: Final = (
     ),
     MatrixRow(
         EventKind.DEFERRED_ENTRY,
+        MatrixCondition.STOP_LESS,
+        WireSupport.UNCARRYABLE,
+        (GAP_TRIGGERED_EXECUTION_TYPES, GAP_BROKER_REQUIRES_STOP),
+    ),
+    MatrixRow(
+        EventKind.DEFERRED_ENTRY,
         MatrixCondition.ALWAYS,
         WireSupport.DEGRADED,
         (GAP_TRIGGERED_EXECUTION_TYPES,),
+    ),
+    MatrixRow(
+        EventKind.ENTRY_RESEND,
+        MatrixCondition.STOP_LESS,
+        WireSupport.UNCARRYABLE,
+        (GAP_NO_EDIT_DELETE_EVENTS, GAP_BROKER_REQUIRES_STOP),
     ),
     MatrixRow(
         EventKind.ENTRY_RESEND,
@@ -262,10 +310,12 @@ _NONE_BLOCKERS: Final = (
 
 #: The projection notes that ride wire_notes as contract-readiness
 #: carriers; every other domain note stays in local.notes (module
-#: docstring, family 3).
+#: docstring, family 3). O19 (019): маркер расхождения канала и
+#: закона брокера — предсказание поведения, счётная поверхность.
 WIRE_DOMAIN_NOTES: Final = frozenset(
     {
         NOTE_AUTO_BU_SUPPRESSION_REQUESTED_NOT_CARRYABLE,
+        NOTE_DIVERGENCE_CHANNEL_NO_BU_BROKER_AUTO_BU,
         NOTE_UNKNOWN_FRACTION,
         NOTE_OVERCLOSE,
         NOTE_NEVER_ANNOUNCED_DEAL,
@@ -314,6 +364,9 @@ def _condition_holds(event: SignalEvent, condition: MatrixCondition) -> bool:
             return event.execution_type is not None
         case MatrixCondition.EXECUTION_TYPE_NONE:
             return event.execution_type is None
+        case MatrixCondition.STOP_LESS:
+            # O19 (019): placement-класс без единого стопа в канале.
+            return NOTE_NO_STOP_IN_CHANNEL in event.notes
 
 
 def _field_value(event: SignalEvent, field: BlockedField) -> object:

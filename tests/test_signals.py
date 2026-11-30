@@ -36,6 +36,7 @@ from analyst.domain.signals.projection import (
     NOTE_HEDGE_SHORT,
     NOTE_NEVER_ANNOUNCED_DEAL,
     NOTE_NO_SOURCE_BINDING,
+    NOTE_NO_STOP_IN_CHANNEL,
     NOTE_OVERCLOSE,
     NOTE_SIZE_KIND_REPORT,
     NOTE_TRIGGERED_SEMANTICS_DEGRADED_TO_LIMIT,
@@ -219,7 +220,9 @@ def test_entry_from_current_announcement() -> None:
     assert event.direction is Side.LONG
     assert event.execution_type == "market"
     assert event.signal_price is None
-    assert event.notes == ("level_on_chart",)
+    # O19: the constructed deal carries no stop — the placement is
+    # named (no_stop_in_channel), the engine invents none.
+    assert event.notes == ("level_on_chart", NOTE_NO_STOP_IN_CHANNEL)
     assert event.stop_price is None
     assert event.stop_percent is None
     assert event.percent is None
@@ -249,7 +252,10 @@ def test_deferred_entry_limit_semantics() -> None:
     assert event.kind is EventKind.DEFERRED_ENTRY
     assert event.execution_type == "limit"
     assert event.signal_price == 0.25
-    assert event.notes == (NOTE_TRIGGERED_SEMANTICS_DEGRADED_TO_LIMIT,)
+    assert event.notes == (
+        NOTE_TRIGGERED_SEMANTICS_DEGRADED_TO_LIMIT,
+        NOTE_NO_STOP_IN_CHANNEL,  # O19: stop-less placement named
+    )
 
 
 def test_deferred_entry_chart_level_noted() -> None:
@@ -288,13 +294,19 @@ def test_entry_resend_stateless_correlation() -> None:
     assert event.direction is Side.LONG
     assert event.signal_price == 97.5
     assert event.execution_type is None
-    assert event.notes == (NOTE_CANCEL_PLUS_PLACE,)
+    assert event.notes == (
+        NOTE_CANCEL_PLUS_PLACE,
+        NOTE_NO_STOP_IN_CHANNEL,  # O19: stop-less placement named
+    )
 
 
 def test_entry_resend_pending_mode_derives_limit_execution() -> None:
     # O17: «поменял отложку» (mode "pending") is cancel + place of a
     # pending — a pending order is a limit order by definition; the
     # derivation is the projection's, the note set is unchanged.
+    # O19: the marker no_stop_in_channel joins it (the constructed
+    # deal is stop-less — the placement is named, the kind notes keep
+    # their own order).
     results = _project(
         [_obs(2)],
         [
@@ -310,7 +322,10 @@ def test_entry_resend_pending_mode_derives_limit_execution() -> None:
     event = _sole_event(results[0])
     assert event.kind is EventKind.ENTRY_RESEND
     assert event.execution_type == "limit"
-    assert event.notes == (NOTE_CANCEL_PLUS_PLACE,)
+    assert event.notes == (
+        NOTE_CANCEL_PLUS_PLACE,
+        NOTE_NO_STOP_IN_CHANNEL,
+    )
 
 
 def test_entry_resend_market_companion_keeps_execution_none() -> None:
@@ -340,7 +355,12 @@ def test_entry_resend_market_companion_keeps_execution_none() -> None:
     market = _sole_event(results[1])
     assert pending.execution_type == "limit"
     assert market.execution_type is None
-    assert pending.notes == market.notes == (NOTE_CANCEL_PLUS_PLACE,)
+    # O19: both facts ride the same stop-less deal — the marker joins
+    # both notes alike; the exec split stands on its own.
+    assert pending.notes == market.notes == (
+        NOTE_CANCEL_PLUS_PLACE,
+        NOTE_NO_STOP_IN_CHANNEL,
+    )
 
 
 def test_entry_cancel_event_shape() -> None:
@@ -1018,9 +1038,12 @@ def test_o18_zone_split_note_order_on_deferred_entry() -> None:
     (event,) = result.events
     assert event.kind is EventKind.DEFERRED_ENTRY
     assert event.signal_price == 71560.0  # first entry level ascending
+    # O19: no_stop_in_channel lands with the kind's own notes (before
+    # the doubt/O18/O14 extension passes) — btc_l_23 is stop-less.
     assert event.notes == (
         "triggered_semantics_degraded_to_limit",
         "chart_price",
+        "no_stop_in_channel",
         "no_chart_candidate",
         "chart_zone_split: 1.5+1.5",
     )

@@ -322,8 +322,10 @@ def test_corpus_default_path_counts_tallies_and_notes() -> None:
     assert kinds["exit"] == 280
     assert kinds["stop_out"] == 4
     support = Counter(event["wire_support"] for event in events)
+    # 019 re-pin: 227 stop-less placements flip uncarryable
+    # (broker_requires_stop) — 210/142/330.
     assert support == Counter(
-        {"carried": 291, "degraded": 288, "uncarryable": 103}
+        {"carried": 210, "degraded": 142, "uncarryable": 330}
     )
     local_notes = {
         note
@@ -333,23 +335,29 @@ def test_corpus_default_path_counts_tallies_and_notes() -> None:
     wire_notes_seen = {
         note for event in events for note in cast(list[str], event["wire_notes"])
     }
-    # No new note kinds (the closed sets, exactly as shipped; 016 adds
-    # ledger_redundant_close, 018 adds size_source: default — LOCAL
-    # notes only, the wire set is untouched).
+    # No new note kinds beyond the 019 additions (the closed sets, as
+    # shipped; 016 added ledger_redundant_close, 018 added
+    # size_source: default — LOCAL notes only; 019 adds the Part A
+    # divergence marker + stop_ref_* (local) and the Part B
+    # no_stop_in_channel marker — the wire set gains the divergence
+    # marker and the broker_requires_stop row gap only).
     assert local_notes == {
         "auto_bu_suppression_requested_not_carryable",
         "cancel_plus_place",
         "correction_no_retroactive_rewrite",
+        "divergence_channel_no_bu_broker_auto_bu",
         "full_close_is_cancel_then_exit_100",
         "hedge_short",
         "ledger_redundant_close",
         "level_on_chart",
         "never_announced_deal",
         "no_source_binding",
+        "no_stop_in_channel",
         "o14_continuation_to_btc_l_23",
         "o14_post_close_no_reopen",
         "size_kind_report",
         "size_source: default",
+        "stop_ref_on_chart",
         "triggered_semantics_degraded_to_limit",
         "unknown_fraction",
     }
@@ -360,7 +368,9 @@ def test_corpus_default_path_counts_tallies_and_notes() -> None:
         "6.5",
         "6.7",
         "auto_bu_suppression_requested_not_carryable",
+        "broker_requires_stop",
         "broker_side_execution_report",
+        "divergence_channel_no_bu_broker_auto_bu",
         "execution_type_none",
         "full_close_is_cancel_then_exit_100",
         "local_note",

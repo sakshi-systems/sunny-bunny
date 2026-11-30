@@ -340,11 +340,11 @@ def test_corpus_integrators_table() -> None:
         {"commentary": 56, "voice": 2, "unprocessed": 1, "channel_meta": 4}
     )
     support = Counter(event["wire_support"] for event in events)
-    # Re-pinned to the 017 truth: 101 LIMIT resends degrade (6.2), 12
-    # entry_cancels go uncarryable (6.4) — the 016 exit framing is
-    # untouched (diff families disjoint, measured).
+    # Re-pinned to the 017 truth, then to the 019 truth: 227 stop-less
+    # placements flip to uncarryable (broker_requires_stop) — the 016
+    # exit framing is untouched (diff families disjoint, measured).
     assert support == Counter(
-        {"carried": 291, "degraded": 288, "uncarryable": 103}
+        {"carried": 210, "degraded": 142, "uncarryable": 330}
     )
     exit_events = [event for event in events if event["kind"] == "exit"]
     full = sum(1 for event in exit_events if event["percent"] == "1.0")

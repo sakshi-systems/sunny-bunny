@@ -4,8 +4,8 @@ Constructed fixtures only (house rule: corpus files are not fixtures).
 The corpus texts embedded for the CLI mini-export are verbatim lines
 of the messages the test_text_profile constants name. Classification
 tests walk the shipped MATRIX table itself; the corpus tallies
-(291/288/103, the O17 truth) were verified on the real export in a
-scratch run, not in fixtures.
+(210/142/330 after O19's stop-less flip) were verified on the real
+export in a scratch run, not in fixtures.
 """
 
 from __future__ import annotations
@@ -36,6 +36,7 @@ from analyst.domain.signals import (
     SignalEvent,
     project,
 )
+from analyst.domain.signals.projection import NOTE_NO_STOP_IN_CHANNEL
 
 _TZ = timezone(timedelta(hours=6))
 _TIME = datetime(2026, 1, 8, 20, 45, tzinfo=_TZ)
@@ -126,6 +127,15 @@ def _obs(message_id: int, text: str | None = "текст") -> SourceObservation:
 
 def _event_for(row: MatrixRow) -> SignalEvent:
     """An event meeting the matrix row's condition (kind + condition)."""
+    if row.condition is MatrixCondition.STOP_LESS:
+        # O19: the note is the condition's own carrier.
+        return SignalEvent(
+            message_id=9900,
+            created_at=_EPOCH_SECONDS,
+            kind=row.kind,
+            execution_type="market",
+            notes=(NOTE_NO_STOP_IN_CHANNEL,),
+        )
     if row.condition is MatrixCondition.PERCENT_FULL:
         return SignalEvent(
             message_id=9900, created_at=_EPOCH_SECONDS, kind=row.kind, percent=1.0
@@ -159,15 +169,23 @@ def test_matrix_covers_every_kind() -> None:
 
 
 def test_matrix_conditions_partition_entry_and_exit() -> None:
+    # O19: STOP_LESS joins the entry-family conditions — it is
+    # orthogonal to execution_type and fires FIRST (the kind's own
+    # rows keep their positions below it).
     entry_conditions = {
         row.condition
         for row in MATRIX
         if row.kind is EventKind.ENTRY
     }
     assert entry_conditions == {
+        MatrixCondition.STOP_LESS,
         MatrixCondition.EXECUTION_TYPE_STATED,
         MatrixCondition.EXECUTION_TYPE_NONE,
     }
+    for kind in (EventKind.DEFERRED_ENTRY, EventKind.ENTRY_RESEND):
+        conditions = [row.condition for row in MATRIX if row.kind is kind]
+        assert conditions[0] is MatrixCondition.STOP_LESS
+        assert MatrixCondition.STOP_LESS not in conditions[1:]
     exit_conditions = {
         row.condition for row in MATRIX if row.kind is EventKind.EXIT
     }
@@ -566,33 +584,46 @@ def test_cli_events_json_lines(
 
     entry = records[0]["events"][0]
     assert entry["kind"] == "entry"
-    assert entry["wire_support"] == "carried"
-    assert entry["wire_notes"] == []
+    # O19: zen_l_1 is stop-less in this mini-stream — the placement
+    # is named (no_stop_in_channel) and the broker rejects it.
+    assert entry["wire_support"] == "uncarryable"
+    assert entry["wire_notes"] == ["broker_requires_stop"]
     assert entry["strategy_source_id"] == "zen_l_1"
     assert entry["direction"] == "LONG"
     assert entry["execution_type"] == "market"
     assert entry["created_at"] == _EPOCH_SECONDS
     # O18: the visible size default rides the local notes.
     assert entry["local"]["size_sp"] == 1
-    assert entry["local"]["notes"] == ["level_on_chart", "size_source: default"]
+    assert entry["local"]["notes"] == [
+        "level_on_chart",
+        "no_stop_in_channel",
+        "size_source: default",
+    ]
 
     deferred = records[1]["events"][0]
     assert deferred["kind"] == "deferred_entry"
-    assert deferred["wire_support"] == "degraded"
-    assert deferred["wire_notes"] == ["6.2", "signal_price_none"]
+    # O19: stop-less deferred — the §6.2 gap keeps its position, the
+    # broker_requires_stop gap is appended, the class flips.
+    assert deferred["wire_support"] == "uncarryable"
+    assert deferred["wire_notes"] == ["6.2", "broker_requires_stop",
+                                      "signal_price_none"]
     assert deferred["execution_type"] == "limit"
     assert deferred["local"]["size_sp"] == 3
 
     resend = records[2]["events"][0]
     assert resend["kind"] == "entry_resend"
     # O17: «поменял отложку» is cancel + place of a pending — LIMIT by
-    # definition; limit semantics land degraded on this door (§6.2),
-    # the 6.4/execution_type_none notes fell away.
-    assert resend["wire_support"] == "degraded"
-    assert resend["wire_notes"] == ["6.2"]
+    # definition. O19: stop-less — the §6.4 row fires with the new gap
+    # (the §6.2 limit-degradation note falls away for this class).
+    assert resend["wire_support"] == "uncarryable"
+    assert resend["wire_notes"] == ["6.4", "broker_requires_stop"]
     assert resend["execution_type"] == "limit"
     assert resend["strategy_source_id"] == "1000pepe_l_25"
-    assert resend["local"]["notes"] == ["cancel_plus_place", "level_on_chart"]
+    assert resend["local"]["notes"] == [
+        "cancel_plus_place",
+        "level_on_chart",
+        "no_stop_in_channel",
+    ]
 
     exit_, take, stop = records[3]["events"]
     assert exit_["kind"] == "exit"
