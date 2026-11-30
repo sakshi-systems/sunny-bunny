@@ -70,7 +70,8 @@ class DealState:
 
     ``status``: ANNOUNCED (announced, no post-announcement fact applied
     yet) → ACTIVE (a fact applied) → CLOSED; a post-close engine action
-    reopens (CLOSED → ACTIVE, ``reopened=True``, remaining unknown).
+    reopens (CLOSED → ACTIVE, ``reopened=True``, remaining unknown) —
+    unless O14 routes it to the economic successor instead (014).
     The fill-vs-move distinction is NOT in the fact contract (recorded
     gap) — ACTIVE only says facts were applied.
 
@@ -87,6 +88,15 @@ class DealState:
     to 0.0 — an exit_bulk/bulk-keep close leaves it as it stood (the
     spec's exit rules name those two closers only).
 
+    ``position_size_sp``: O14 — the accumulated position size, the SUM
+    of all rungs (announcement size, O12 default 1 СП without one, plus
+    add-on purchases). ``None`` for a never-announced stub (the base
+    rung was never observed — never invented). Engine state only: not
+    in the summary, never serialized, never an event field.
+    ``remaining_size_sp`` (read-only property) is the share math on
+    top of it: ``position_size_sp * remaining_share``, ``None`` when
+    either factor is unknown.
+
     ``closed``: (closer, message_id, time) of the LAST closure.
     """
 
@@ -101,6 +111,7 @@ class DealState:
     entry_levels: tuple[Level, ...] = ()
     size_directive: int | None = None
     size_report: int | None = None
+    position_size_sp: float | None = None
     stop: StopState = field(default_factory=StopState)
     tp_ladder: tuple[TpLevel, ...] = ()
     tp_deferred: bool = False
@@ -110,6 +121,13 @@ class DealState:
     reopened: bool = False
     corrected: bool = False
     re_announced: bool = False
+
+    @property
+    def remaining_size_sp(self) -> float | None:
+        """O14: position size × remaining share (None if either is)."""
+        if self.position_size_sp is None or self.remaining_share is None:
+            return None
+        return self.position_size_sp * self.remaining_share
 
 
 @dataclass(frozen=True)

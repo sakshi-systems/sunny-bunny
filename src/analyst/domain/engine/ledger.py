@@ -34,8 +34,31 @@ Decisions where the spec leaves room (recorded, not guessed):
   bulk-keep close leaves the remaining share as it stood.
 - A closure is (closer, message_id, time) of the LAST closure — a
   post-close engine action reopens first (status ACTIVE, reopened,
-  remaining unknown), so the multi-episode flows keep the final
-  closure (btc_l_22: closed 8741, reopened 8804, closed 8941).
+  remaining unknown) UNLESS O14 routes it (below), so the
+  multi-episode flows keep the final closure (dusk_l_7: closed by
+  9090's exit_final after its stop_out; 8714-8716 reopen exactly as
+  before).
+- O14 (014) — tag reuse, add-ons, whole-position shares. A non-negated
+  fact whose deal tag resolves to a CLOSED state routes, in order:
+  (1) the continuation map — an earlier fact already routed this tag
+  to its economic successor; (2) the successor window — the LATEST
+  same-ticker same-side deal announced strictly between the source's
+  close and the arriving fact (the map is established here, any fact
+  kind qualifies); (3) the closing-pair no-op — a LEVEL kind
+  (entry/tp/stop/breakeven) whose deal the SAME message's exit/stop
+  fact already closed: recorded as NO_OP, no reopen, no state change
+  (8794's entry_change, 9166's tp/stop — «next deal's business»);
+  exit kinds NEVER take this branch; (4) reopen — today's behavior
+  (8714/8715/8716, 9090). Routed facts record ``applied_deal_id`` and
+  the O14 note; the source deal's closed tuple, remaining and takes
+  are never touched (btc_l_22 stays closed@8741).
+- O14 position accounting: ``position_size_sp`` — the announcement's
+  size (O12 default 1 СП), plus add-on purchases; ``increment`` adds,
+  ``set_to`` (объём добора, цель) lays N over the base; an unknown
+  (stub) position stays unknown with a note. ``remaining_size_sp``
+  derives: position × remaining share. 8936 rules over the WHOLE
+  accumulated position: btc_l_23 = 3 + 3 = 6 СП, 80% closes 4.8,
+  remainder 1.2, take 77690, stop БУ 64330.
 - Any action fact whose deal was never announced creates a stub
   (``announced=None``, ``never_announced=True``) and applies — the
   corpus's pre-window deals (btc_l_22, eth_l_19) enter the ledger this
@@ -65,7 +88,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import StrEnum
 
@@ -92,6 +115,26 @@ _CLOSERS = frozenset(
     {FactKind.STOP_OUT, FactKind.EXIT_FINAL, FactKind.EXIT_BULK}
 )
 
+# O14 (014): level kinds — the only kinds eligible for the closing-pair
+# no-op (a post-close exit kind with no successor still re-closes).
+_LEVEL_KINDS = frozenset(
+    {
+        FactKind.ENTRY_CHANGE,
+        FactKind.TP_CHANGE,
+        FactKind.STOP_SET,
+        FactKind.BREAKEVEN_MOVE,
+    }
+)
+
+
+# O14 (014): a fact's continuation key — (message, kind, source deal).
+_FactKey = tuple[int, str, str | None]
+
+
+def _empty_targets() -> dict[_FactKey, str]:
+    """Typed factory (pyright strict: bare ``dict`` stays Unknown)."""
+    return {}
+
 
 class DealAction(StrEnum):
     """What one fact did to the ledger."""
@@ -106,22 +149,44 @@ class DealAction(StrEnum):
 
 @dataclass(frozen=True)
 class FactApplication:
-    """One application log entry, one per input fact."""
+    """One application log entry, one per input fact.
+
+    ``deal_id`` is the SOURCE tag the message carried;
+    ``applied_deal_id`` (O14, 014) names the deal the fact was APPLIED
+    to when that differs from the source tag — the routed continuation
+    target. ``None`` for every non-routed application.
+    """
 
     message_id: int
     kind: FactKind
     deal_id: str | None
     action: DealAction
     note: str | None = None
+    applied_deal_id: str | None = None
 
 
 @dataclass
 class DealLedger:
-    """Per-deal state and the application log, built from facts."""
+    """Per-deal state and the application log, built from facts.
+
+    O14 (014) continuation views, built during ``build()``:
+
+    - ``continuation_targets``: (message_id, fact kind, source deal) →
+      the APPLIED deal, for routed facts only — the fact arrived under
+      a closed tag and continued the economic position on its
+      successor.
+    - ``post_close_noop_facts``: the keys of the closing-pair no-op'd
+      facts — level facts of the SAME message that closed the deal
+      (no successor, no continuation): no reopen, no state change.
+    """
 
     deals: Mapping[str, DealState]
     applications: tuple[FactApplication, ...] = ()
     untargeted: tuple[FactApplication, ...] = ()
+    continuation_targets: dict[_FactKey, str] = field(
+        default_factory=_empty_targets
+    )
+    post_close_noop_facts: frozenset[_FactKey] = frozenset()
 
     @classmethod
     def build(cls, facts: Iterable[InterpretedFact]) -> DealLedger:
@@ -137,6 +202,8 @@ class DealLedger:
                 for application in engine.applications
                 if application.action is DealAction.UNTARGETED
             ),
+            continuation_targets=dict(engine.continuation_targets),
+            post_close_noop_facts=frozenset(engine.post_close_noop_keys),
         )
 
     def summary(self) -> LedgerSummary:
@@ -235,6 +302,18 @@ class _Engine:
         self.facts = facts
         self.deals: dict[str, DealState] = {}
         self.applications: list[FactApplication] = []
+        # O14 (014): continuation routing state.
+        # _continuation: source deal → applied (successor) deal, the
+        # established map (8804 routes btc_l_22 → btc_l_23; every later
+        # fact under btc_l_22 follows the map).
+        self._continuation: dict[str, str] = {}
+        # Per-fact view: (message_id, kind, source deal) → applied deal.
+        self.continuation_targets: dict[tuple[int, str, str | None], str] = {}
+        # Keys of the closing-pair no-op'd facts (case 3 of the routing).
+        self.post_close_noop_keys: set[tuple[int, str, str | None]] = set()
+        # (message_id, deal_id) of every closure, in processing order —
+        # the closing-pair check reads it AFTER the closing fact ran.
+        self._closed_in_message: set[tuple[int, str]] = set()
 
     def run(self) -> None:
         tp_groups: dict[tuple[int, str | None], list[int]] = {}
@@ -284,6 +363,9 @@ class _Engine:
         if fact.deal_id is None:
             self._record(fact, DealAction.NO_OP, "announcement without a deal id")
             return
+        # O14: the announcement is the base rung of the position —
+        # stated size, else the O12 standard 1 СП.
+        base_size = float(fact.size_sp) if fact.size_sp is not None else 1.0
         state = self.deals.get(fact.deal_id)
         if state is None:
             state = DealState(
@@ -294,6 +376,7 @@ class _Engine:
                 mode=fact.mode,
                 status=DealStatus.ANNOUNCED,
                 announced=(fact.message_id, fact.time),
+                position_size_sp=base_size,
             )
             state.entry_levels, state.tp_ladder, state.tp_deferred = (
                 _announcement_levels(fact)
@@ -306,6 +389,7 @@ class _Engine:
             # announcement; the already-applied facts stay applied.
             state.announced = (fact.message_id, fact.time)
             state.never_announced = False
+            state.position_size_sp = base_size
             state.entry_levels, state.tp_ladder, state.tp_deferred = (
                 _announcement_levels(fact)
             )
@@ -351,6 +435,29 @@ class _Engine:
         notes: list[str] = []
         if created:
             notes.append("never-announced stub")
+        routed_to: str | None = None
+        if state.status is DealStatus.CLOSED:
+            # O14 (014): a fact under a closed tag continues the
+            # economic position — map, successor window, closing-pair
+            # no-op, else today's reopen.
+            target = self._post_close_route(fact, state, notes)
+            if target is None:
+                self.post_close_noop_keys.add(
+                    (fact.message_id, fact.kind.value, fact.deal_id)
+                )
+                self._record(
+                    fact,
+                    DealAction.NO_OP,
+                    f"post-close {fact.kind.value}: "
+                    "next deal's business, no reopen (O14)",
+                )
+                return
+            if target is not state:
+                routed_to = target.deal_id
+                self.continuation_targets[
+                    (fact.message_id, fact.kind.value, fact.deal_id)
+                ] = routed_to
+                state = target
         reopened = False
         if state.status is DealStatus.CLOSED:
             # Post-close engine action: reopen, then apply.
@@ -409,6 +516,7 @@ class _Engine:
         elif kind is FactKind.SIZE_OVERRIDE:
             if fact.size_sp is not None:
                 state.size_directive = fact.size_sp
+                self._addon_size(fact, state, notes)
             else:
                 notes.append("size directive recorded without a value")
             self._activate(state)
@@ -427,7 +535,112 @@ class _Engine:
         if created and action is not DealAction.CLOSE:
             # The fact brought a never-announced deal into the ledger.
             action = DealAction.CREATE
-        self._record(fact, action, "; ".join(notes) if notes else None)
+        self._record(fact, action, "; ".join(notes) if notes else None, routed_to)
+
+    def _post_close_route(
+        self,
+        fact: InterpretedFact,
+        state: DealState,
+        notes: list[str],
+    ) -> DealState | None:
+        """O14 (014): where a non-negated fact on a CLOSED deal applies.
+
+        Returns the state the fact is applied to (the source itself
+        when the old reopen path fires), or ``None`` for the
+        closing-pair no-op. Order: the continuation map → the successor
+        window (establishes the map) → the closing-pair no-op (level
+        kinds only) → reopen, exactly today's behavior.
+        """
+        current = state
+        seen: set[str] = set()
+        while current.status is DealStatus.CLOSED and current.deal_id not in seen:
+            seen.add(current.deal_id)
+            # 1. Continuation map hit: an earlier fact already routed
+            # this tag — follow it. A mapped target that is itself
+            # CLOSED follows its own post-close rules (the loop walks
+            # onward; unexercised in the corpus).
+            mapped = self._continuation.get(current.deal_id)
+            if mapped is not None:
+                target = self.deals.get(mapped)
+                if target is not None and target is not current:
+                    current = target
+                    continue
+            # 2. Successor window — establishes the map: the latest
+            # same-ticker same-side deal announced strictly between
+            # the close and this fact (any fact kind qualifies — an
+            # add-on, an exit, a level fact all continue the position).
+            successor = self._successor(fact, current)
+            if successor is not None:
+                self._continuation[current.deal_id] = successor.deal_id
+                notes.append(
+                    f"O14 continuation: {current.deal_id} → {successor.deal_id}"
+                )
+                current = successor
+                continue
+            # 3. Closing-pair no-op: a LEVEL kind after the SAME
+            # message's exit/stop fact closed the deal — the next
+            # deal's business, no reopen. Exit kinds never take this
+            # branch (9090's exit_final re-closes as before).
+            if fact.kind in _LEVEL_KINDS and (
+                fact.message_id, current.deal_id
+            ) in self._closed_in_message:
+                return None
+            # 4. Reopen the current state — today's behavior.
+            return current
+        return current
+
+    def _successor(
+        self, fact: InterpretedFact, state: DealState
+    ) -> DealState | None:
+        """O14: the latest same-ticker same-side deal in the window.
+
+        The window is strict: the successor's announcement is AFTER the
+        source's close message and BEFORE the arriving fact's message —
+        announced before the close or after the fact does not count.
+        """
+        closed = state.closed
+        if closed is None:
+            return None
+        ranked: list[tuple[int, DealState]] = []
+        for candidate in self.deals.values():
+            announced = candidate.announced
+            if (
+                announced is not None
+                and candidate.deal_id != state.deal_id
+                and candidate.ticker == state.ticker
+                and candidate.side == state.side
+                and closed[1] < announced[0] < fact.message_id
+            ):
+                ranked.append((announced[0], candidate))
+        if not ranked:
+            return None
+        return max(ranked, key=lambda pair: pair[0])[1]
+
+    def _addon_size(
+        self, fact: InterpretedFact, state: DealState, notes: list[str]
+    ) -> None:
+        """O14 (014): add-on purchases accumulate into the position.
+
+        ``increment`` («доберу еще на 3 СП») adds its N to the known
+        position; ``set_to`` («объем добора до 3 СП») names the
+        добор-volume target. A stub's unknown position stays unknown
+        (never invented) — the note says so. SIZE facts without add-on
+        semantics (O12 reductions, reports) never touch the size.
+        """
+        if fact.size_semantics not in ("increment", "set_to"):
+            return
+        if fact.size_sp is None:
+            return
+        if state.position_size_sp is None:
+            notes.append(f"add-on {fact.size_sp} СП on unknown position size")
+            return
+        # Путь set_to на известной позиции неиспробован (в корпусе нет):
+        # заявленная цель объёма добора N ложится поверх базовой
+        # позиции — base + N, как и добавка.
+        total = state.position_size_sp + float(fact.size_sp)
+        state.position_size_sp = total
+        shown = int(total) if total.is_integer() else total
+        notes.append(f"add-on +{fact.size_sp} СП → {shown} СП")
 
     def _tp_revision(
         self,
@@ -734,9 +947,17 @@ class _Engine:
     ) -> None:
         state.closed = (closer, fact.message_id, fact.time)
         state.status = DealStatus.CLOSED
+        # O14: the closing-pair check reads this — a LEVEL fact of the
+        # same message that runs after the closure no-ops instead of
+        # reopening (8794, 9166).
+        self._closed_in_message.add((fact.message_id, state.deal_id))
 
     def _record(
-        self, fact: InterpretedFact, action: DealAction, note: str | None
+        self,
+        fact: InterpretedFact,
+        action: DealAction,
+        note: str | None,
+        applied_deal_id: str | None = None,
     ) -> None:
         self.applications.append(
             FactApplication(
@@ -745,5 +966,6 @@ class _Engine:
                 deal_id=fact.deal_id,
                 action=action,
                 note=note,
+                applied_deal_id=applied_deal_id,
             )
         )

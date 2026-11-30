@@ -145,6 +145,15 @@ Readings where the spec/oracle leave room (documented decisions):
   the size the message states, not a directive (that stays
   SIZE_OVERRIDE); the taken amount («+1.5 СП») stays verbatim in the
   evidence, no invented field (9175/9227/9255).
+- O14 (014) add-on semantics: a «добор(а) … до N СП» directive line
+  parses its target value (8774, the only corpus line of the form —
+  «добор» in the line is required, a bare «до N СП» is never read);
+  SIZE_OVERRIDE facts carry ``size_semantics`` — ``"increment"``
+  (добавка: добер*/добав*/докуп* + «еще/ещё» + «на N СП» in ONE line,
+  8779/8804), ``"set_to"`` (the «объем добора до N СП» target form,
+  8774) or ``None`` (everything else, SIZE_REPORT included). The field
+  is profile→engine data: it is never serialized and never rides an
+  event.
 - Deferred levels on non-announcements (004, 9166/8779): «без тейка»
   and «без стопа и тейка» set a deferred take/stop level
   (``Level(None, True, …, note="… deferred")``) with NO
@@ -274,6 +283,20 @@ _ZONE_LINE_RE = re.compile(
     r"(?:по|на)\s+(?:голуб\w+|желт\w+)\s+лини\w*", re.IGNORECASE
 )
 _SIZE_SP_RE = re.compile(r"\bна\s+(\d+(?:\.\d+)?)\s?СП\b", re.IGNORECASE)
+# O14 (014): «добор(а) … до N СП» — объём добора, заданный целью (8774,
+# единственная строка корпуса с этой формой). «добор» в строке обязателен —
+# голое «до N СП» не обобщается (в корпусе его нет, мера неизмерима).
+_ADDON_TARGET_RE = re.compile(
+    r"\bдобор(?:а)?\b[^\n]*\bдо\s+(\d+(?:\.\d+)?)\s?СП\b", re.IGNORECASE
+)
+# Форма «…объем добора до N СП» — цель объёма добора (set_to).
+_ADDON_SET_TO_RE = re.compile(
+    r"\bобъем\s+добор(?:а)?\b[^\n]*\bдо\s+(\d+(?:\.\d+)?)\s?СП\b", re.IGNORECASE
+)
+# Глаголы добора (O14): добер*/добав*/докуп* — признак добавки к позиции.
+_ADDON_VERB_RE = re.compile(r"\b(?:добер\w*|добав\w*|докуп\w*)\b", re.IGNORECASE)
+# «еще/ещё» — добавка всегда «сверх» уже набранного.
+_ADDON_AGAIN_RE = re.compile(r"\bещ[её]\b", re.IGNORECASE)
 _CORRECTION_RE = re.compile(
     r"\b(?:исправил\w*|корректиро\w*|извиняюсь)\b", re.IGNORECASE
 )
@@ -532,6 +555,40 @@ def _size_sp(zone: str) -> int | None:
         return None
     value = float(match.group(1))
     return int(value) if value.is_integer() else None
+
+
+def _addon_target_sp(zone: str) -> int | None:
+    """«добор(а) … до N СП» — цель объёма добора (O14, 8774).
+
+    Только в строке с существительным «добор»: голое «до N СП» в корпусе
+    не встречается и не разбирается (узкое правило спеки 014).
+    """
+    match = _ADDON_TARGET_RE.search(zone)
+    if match is None:
+        return None
+    value = float(match.group(1))
+    return int(value) if value.is_integer() else None
+
+
+def _addon_semantics(zone: str) -> str | None:
+    """Разметка смысла строки размера (O14): increment / set_to / None.
+
+    ``"increment"`` — строка-добавка: глагол добора (добер*/добав*/
+    докуп*) вместе с «еще/ещё» и «на N СП» в ОДНОЙ строке зоны
+    (8779 «добавлюсь еще на 2 СП», 8804 «доберу … еще на 3 СП»).
+    ``"set_to"`` — форма «…объем добора до N СП» (8774). Всё прочее —
+    ``None`` (строки SIZE_REPORT и добавочного глагола не несут).
+    """
+    for line in zone.split("\n"):
+        if (
+            _ADDON_VERB_RE.search(line) is not None
+            and _ADDON_AGAIN_RE.search(line) is not None
+            and _SIZE_SP_RE.search(line) is not None
+        ):
+            return "increment"
+    if _ADDON_SET_TO_RE.search(zone) is not None:
+        return "set_to"
+    return None
 
 
 def _size_report_sp(text: str) -> int | None:
@@ -1429,9 +1486,12 @@ class TradersTeamTextProfile:
             )
             # O12 (006 fix 6): any non-standard size text with NO stated
             # size defaults to 1 СП — but a stated size the matcher does
-            # not cover («увеличил объем добора до 3 СП», 8774) stays
-            # None (recorded gap), never overwritten with the default.
+            # not cover stays None, never overwritten with the default.
+            # O14 (014): «добор(а) … до N СП» разбирается целью объёма
+            # добора (8774); смысл строки размечается для движка.
             size = _size_sp(message.zone)
+            if size is None:
+                size = _addon_target_sp(message.zone)
             if size is None and _ANY_SIZE_TEXT_RE.search(message.zone) is None:
                 size = 1
             return (
@@ -1440,6 +1500,7 @@ class TradersTeamTextProfile:
                     kind=FactKind.SIZE_OVERRIDE,
                     levels=levels,
                     size_sp=size,
+                    size_semantics=_addon_semantics(message.zone),
                     evidence=lines,
                 ),
             )
@@ -1657,6 +1718,7 @@ class TradersTeamTextProfile:
         share_verbatim: str | None = None,
         share_scope: str | None = None,
         size_sp: int | None = None,
+        size_semantics: str | None = None,
         negated: bool = False,
         uncertainty: tuple[str, ...] = (),
         evidence: tuple[str, ...] = (),
@@ -1707,6 +1769,7 @@ class TradersTeamTextProfile:
             share_verbatim=share_verbatim,
             share_scope=share_scope,
             size_sp=size_sp,
+            size_semantics=size_semantics,
             negated=negated,
             uncertainty=tuple(flags),
             evidence=evidence,

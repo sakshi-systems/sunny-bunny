@@ -41,10 +41,12 @@ Decisions where the spec leaves room (recorded, never guessed):
   1 − Σ consumed takes strictly before this message. Guards: any
   prior consumed None → percent None + ``unknown_fraction``
   (the unknown chain); remaining_before ≤ 0 → None + ``overclose``
-  (the §3 oversell guard). The literal formula has NO >1 clamp: a
-  reopened deal's take history (btc_l_22: closed 8741, reopened 8804)
-  can make share exceed the remaining fraction — 8936 (0.8 over 1/3)
-  resolves to 2.4 and stands, a recorded reading point.
+  (the §3 oversell guard). O14 (014): the state the percent reads is
+  the APPLIED deal's — a routed fact reads the economic successor's
+  take history (8936 → btc_l_23: 0.8 over an untouched history →
+  0.8 — the whole accumulated position, never the triggering rung
+  alone); the literal formula keeps NO >1 clamp for a genuinely
+  reopened deal.
 - ``never_announced_deal`` rides every exit event whose deal is a
   ledger stub — fact-level and bulk-resolved alike (wlfi_l_1 at 8712,
   sber_l_10 at 9277).
@@ -89,6 +91,12 @@ Decisions where the spec leaves room (recorded, never guessed):
 - SIZE_REPORT events (informational deal-size statements the ledger
   already consumed as denominators) carry the ``size_kind_report``
   note; SIZE_OVERRIDE stays the directive form, unmarked.
+- O14 (014) continuation visibility: every event whose fact ROUTED
+  gains the local note ``o14_continuation_to_<deal>`` (the successor
+  the engine applied it to); every event of a closing-pair no-op'd
+  fact gains ``o14_post_close_no_reopen``. Local notes only — never
+  wire_notes, and ``strategy_source_id`` keeps the channel's own tag
+  (the binding is never rewritten; the continuation rides the note).
 """
 
 from __future__ import annotations
@@ -153,6 +161,11 @@ NOTE_SIZE_KIND_REPORT: Final = "size_kind_report"
 NOTE_CORRECTION_NO_RETROACTIVE_REWRITE: Final = (
     "correction_no_retroactive_rewrite"
 )
+# O14 (014): continuation visibility notes — LOCAL only, never
+# wire_notes (strategy_source_id keeps the channel's own tag; the
+# continuation rides the note).
+NOTE_O14_CONTINUATION_TO: Final = "o14_continuation_to"
+NOTE_O14_POST_CLOSE_NO_REOPEN: Final = "o14_post_close_no_reopen"
 
 # 9274: «вышла в ноль» — the deal reached breakeven (price returned);
 # a short gap between the feminine verb and «в ноль» is allowed.
@@ -314,7 +327,8 @@ def _fact_events(
         events = [_correction_event(fact)]
     else:
         return []
-    return [_with_chart_doubt_notes(event, fact) for event in events]
+    noted = [_with_chart_doubt_notes(event, fact) for event in events]
+    return [_with_o14_notes(event, fact, ledger) for event in noted]
 
 
 def _entry_event(fact: InterpretedFact) -> SignalEvent:
@@ -380,16 +394,28 @@ def _resend_event(fact: InterpretedFact) -> SignalEvent:
 def _exit_event(
     fact: InterpretedFact, ledger: DealLedger, bu_suppressed: bool
 ) -> SignalEvent:
-    """EXIT_PARTIAL / EXIT_FINAL → exit, percent per Part C."""
+    """EXIT_PARTIAL / EXIT_FINAL → exit, percent per Part C.
+
+    O14 (014): the percent resolves against the APPLIED deal's state —
+    a fact that routed to the economic successor reads ITS take
+    history (8936 → btc_l_23, takes empty before it → 0.8). The
+    ``never_announced_deal`` note keeps the SOURCE deal's state (the
+    tag the channel carried — 8936/8941 keep the stub note on
+    btc_l_22).
+    """
     notes: list[str] = []
-    deal_state = ledger.deals.get(fact.deal_id) if fact.deal_id else None
-    percent, percent_notes = _exit_percent(fact, deal_state)
+    source_state = ledger.deals.get(fact.deal_id) if fact.deal_id else None
+    target_id = ledger.continuation_targets.get(
+        (fact.message_id, fact.kind.value, fact.deal_id), fact.deal_id
+    )
+    percent_state = ledger.deals.get(target_id) if target_id else None
+    percent, percent_notes = _exit_percent(fact, percent_state)
     notes.extend(percent_notes)
     if fact.kind is FactKind.EXIT_FINAL:
         notes.append(NOTE_FULL_CLOSE_IS_CANCEL_THEN_EXIT_100)
     if fact.deal_id is None:
         notes.append(NOTE_NO_SOURCE_BINDING)
-    elif deal_state is not None and deal_state.never_announced:
+    elif source_state is not None and source_state.never_announced:
         notes.append(NOTE_NEVER_ANNOUNCED_DEAL)
     if bu_suppressed:
         notes.append(NOTE_AUTO_BU_SUPPRESSION_REQUESTED_NOT_CARRYABLE)
@@ -590,6 +616,33 @@ def _with_chart_doubt_notes(
     return replace(event, notes=tuple(notes))
 
 
+def _with_o14_notes(
+    event: SignalEvent, fact: InterpretedFact, ledger: DealLedger
+) -> SignalEvent:
+    """O14 (014): append the continuation visibility note, local only.
+
+    A fact that ROUTED to the economic successor names it
+    (``o14_continuation_to_<deal>``); a closing-pair no-op'd fact
+    carries ``o14_post_close_no_reopen``. Local extension only:
+    ``wire_notes`` matches its own closed set, the wire shape and
+    ``strategy_source_id`` (the channel's own tag) are untouched —
+    the continuation is carried by the note, a reading point for the
+    owner at acceptance.
+    """
+    key = (fact.message_id, fact.kind.value, fact.deal_id)
+    target = ledger.continuation_targets.get(key)
+    note: str | None = None
+    if target is not None:
+        note = f"{NOTE_O14_CONTINUATION_TO}_{target}"
+    elif key in ledger.post_close_noop_facts:
+        note = NOTE_O14_POST_CLOSE_NO_REOPEN
+    if note is None or note in event.notes:
+        return event
+    notes = list(event.notes)
+    notes.append(note)
+    return replace(event, notes=tuple(notes))
+
+
 def _chart_doubt_notes(fact: InterpretedFact) -> tuple[str, ...]:
     """The fact's chart-doubt uncertainty values, verbatim, deduped."""
     doubt: list[str] = []
@@ -666,6 +719,8 @@ __all__ = [
     "NOTE_HEDGE_SHORT",
     "NOTE_NEVER_ANNOUNCED_DEAL",
     "NOTE_NO_SOURCE_BINDING",
+    "NOTE_O14_CONTINUATION_TO",
+    "NOTE_O14_POST_CLOSE_NO_REOPEN",
     "NOTE_OVERCLOSE",
     "NOTE_READING_POINT_EXIT_AT_BREAKEVEN_VS_PRICE_RETURNED",
     "NOTE_SIZE_KIND_REPORT",

@@ -213,6 +213,7 @@ def _expected(
     share_verbatim: str | None = None,
     share_scope: str | None = None,
     size_sp: int | None = None,
+    size_semantics: str | None = None,
     negated: bool = False,
     uncertainty: tuple[str, ...] = (),
     evidence: tuple[str, ...] = (),
@@ -234,6 +235,7 @@ def _expected(
         share_verbatim=share_verbatim,
         share_scope=share_scope,
         size_sp=size_sp,
+        size_semantics=size_semantics,
         negated=negated,
         uncertainty=uncertainty,
         evidence=evidence,
@@ -984,6 +986,7 @@ def test_time_interpolation_splits_run() -> None:
 def test_size_override_with_divider() -> None:
     # «доберу … на 3 СП» dominates; the average-entry price after the «—»
     # divider must not leak into levels (level stays on the chart).
+    # O14: the add-on line carries size_semantics="increment".
     facts = _parse(_observation(8804, SIZE_OVERRIDE_8804))
     assert facts == [
         _expected(
@@ -994,6 +997,7 @@ def test_size_override_with_divider() -> None:
             ticker="btc",
             side=Side.LONG,
             size_sp=3,
+            size_semantics="increment",
             levels=(Level(None, True, "extra_buy", note="по желтым линиям"),),
             uncertainty=(LEVEL_ON_CHART,),
             evidence=(
@@ -1236,6 +1240,7 @@ def test_deferred_take_on_addon_message() -> None:
     # 8779: «Без тейка» on a non-announcement revises the 003 «no extra
     # fact» — a TP_CHANGE with the deferred take level (no
     # LEVEL_ON_CHART); the size line keeps its SIZE_OVERRIDE shape.
+    # O14: the add-on line carries size_semantics="increment".
     facts = _parse(_observation(8779, ADDON_DEFERRED_TP_8779))
     assert facts == [
         _expected(
@@ -1246,6 +1251,7 @@ def test_deferred_take_on_addon_message() -> None:
             ticker="bnb",
             side=Side.LONG,
             size_sp=2,
+            size_semantics="increment",
             levels=(Level(None, True, "extra_buy", note="по голубым линиям"),),
             uncertainty=(LEVEL_ON_CHART,),
             evidence=("#bnb_l_19 - по голубым линиям добавлюсь еще на 2 СП",),
@@ -1451,6 +1457,10 @@ SIZE_DEFAULT_9015 = "Сократился в позах, т.к. прошлая 4
 SIZE_STATED_GAP_8774 = (
     "#eth_l_19 - поменял параметры добора и увеличил объем добора до 3 СП"
 )
+# O14 closed the 8774 gap: «добор(а) … до N СП» parses. The O12 rule
+# (the default never fills a stated size) stays pinned on the BARE
+# target form — no «добор» noun, no parse.
+SIZE_STATED_BARE_8000 = "#eth_l_19 - увеличил объем до 3 СП"
 
 
 def test_exit_verb_finiteness_verbal_noun_is_commentary() -> None:
@@ -1526,11 +1536,17 @@ def test_o12_size_default_one_sp() -> None:
 
 
 def test_o12_default_not_applied_to_a_stated_size() -> None:
-    # 8774: «увеличил объем добора до 3 СП» states a size the matcher
-    # does not cover — size stays None (the recorded gap), never 1.
+    # O14 closed the 8774 gap: «увеличил объем добора до 3 СП» now
+    # parses its target (set_to). The O12 rule itself stands — a
+    # stated size the matcher still does not cover (the bare «до N СП»
+    # without the «добор» noun) stays None, never filled with 1.
     facts = _parse(_observation(8774, SIZE_STATED_GAP_8774))
     assert [fact.kind for fact in facts] == [FactKind.SIZE_OVERRIDE]
-    assert facts[0].size_sp is None
+    assert facts[0].size_sp == 3
+    assert facts[0].size_semantics == "set_to"
+    bare = _parse(_observation(8000, SIZE_STATED_BARE_8000))
+    assert [fact.kind for fact in bare] == [FactKind.SIZE_OVERRIDE]
+    assert bare[0].size_sp is None
 
 
 def test_split_half_shapes_two_of_rung_facts() -> None:

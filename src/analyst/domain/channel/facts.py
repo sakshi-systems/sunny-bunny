@@ -151,6 +151,13 @@ class InterpretedFact:
             004: ``SIZE_REPORT`` facts carry the deal size the text states
             («В сделке 2 СП») — the denominator the engine's share math
             needs, not a size directive.
+        size_semantics: O14 (014): what a SIZE fact's stated size MEANS —
+            ``"increment"`` (an add-on purchase line: «доберу еще на
+            3 СП» — the position GROWS by N), ``"set_to"`` (the
+            добор-volume target form «объем добора до N СП») or ``None``
+            (every other SIZE fact: O12 reductions, all SIZE_REPORT
+            statements). Profile→engine data only: never serialized,
+            never an event field.
         negated: The stated action is explicitly not applied: keep-list
             bulk facts («кроме:») and the stop-stays fact of «Без БУ».
         uncertainty: Flags from the closed set above, in emission order.
@@ -175,3 +182,4 @@ class InterpretedFact:
     uncertainty: tuple[str, ...]
     evidence: tuple[str, ...]
     share_scope: str | None = None
+    size_semantics: str | None = None
