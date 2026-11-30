@@ -2026,3 +2026,15 @@ Run card (provenance, keep current):
   225 (never-stop tags = all tags − 49 stop-statement deal tags).
 - Gates: pyright "0 errors, 0 warnings, 0 informations", ruff "All
   checks passed!", pytest "375 passed in 39.49s".
+
+
+### 2026-11-30 14:01 — delivery reactor wake: task 019 delivered, cycle opened
+- Monitor diff: hermes/build 19e65f4→0944286 (the 13:41 heartbeat's own
+  020-spec manager chunk — verified as ours, not a delivery) and, via
+  fetch, hermes/task-019-divergence-markers @ 43bf315 (musafir 13:52:39,
+  base 41254e6, one commit, author preserved; no response file — the
+  004–018 pattern; musafir idle, gateway only).
+- Yield marker pushed FIRST (STATE + this entry) so a heartbeat waking
+  mid-cycle stands down: the reactor owns this delivery cycle.
+- Gates on the current tree: pyright 0/0/0, ruff clean, "375 passed in
+  16.95s".

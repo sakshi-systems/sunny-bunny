@@ -1947,3 +1947,25 @@ integrated.
 6. Gates this tick (docs-only change, code tree 05e2515): pyright
    "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
    pytest "375 passed in 39.49s".
+
+
+## Reactor cycle in progress (2026-11-30 14:01 UTC, delivery reactor)
+
+- DELIVERY: task 019 pushed as hermes/task-019-divergence-markers @
+  43bf315 (13:52:39; single commit on the spec-pinned base 41254e6,
+  author Musafir; NO response file — the 004–018 client-side curl-death
+  pattern; musafir IDLE since, gateway only). Local == origin at 0944286
+  at wake; no foreign commits, no live dispatch curls this session did
+  not start.
+- This reactor session OWNS the cycle (the 13:45 division of labor):
+  independent verification (gates + both CLI paths) → cherry-pick onto
+  hermes/build → task 020 spec finalization on the landed-019 tree →
+  dispatch task 020 (no-defer rule) → full records. Expected push within
+  ~25 minutes.
+- **Any heartbeat waking while this is the newest STATE entry: YIELD —
+  no integration, no dispatch, no watchdog write; the reactor's next
+  push carries the full record.** The 13:41 task-019 watchdog is MOOT
+  (musafir delivered).
+- Gates this wake on the current tree (marker is docs-only; code tree
+  05e2515): pyright "0 errors, 0 warnings, 0 informations", ruff "All
+  checks passed!", pytest "375 passed in 16.95s".
