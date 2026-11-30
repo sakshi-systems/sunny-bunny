@@ -1669,3 +1669,48 @@ Run card (provenance, keep current):
 - Trader-subject = manual market exit; position-subject = stop_out at
   BU; subject is the automatic/manual discriminator; live/backtest
   validation queued as Phase-8 item. O14-O21 complete.
+
+## 09:47 driver tick (2026-11-30) — O21 catch-up (measured, row 9 closed); task 017 STALLED → re-dispatched
+
+- Concurrency check first (the overlap rule): at wake local == origin
+  at 9099aa6 — one foreign commit, the O21 oracle session (09:31:06,
+  JOURNAL+ORACLE+STATE only, no ACCEPTANCE). No new musafir response
+  files (scratch holds none beyond the journaled ones), no live
+  dispatch curls, no task-017+ branches on origin. Musafir liveness:
+  ONLY its gateway (PID 416129, up 15 d) — no pyright-langserver, no
+  work processes, unlike every prior in-flight tick (05:12, 06:58,
+  08:06, 09:12 all saw one).
+- **O21 catch-up (the waking-tick debt)**: ACCEPTANCE row 9 CLOSED
+  with measured evidence — scratch o21_check.py on o16-new-default.jsonl
+  (the 08:38 tick's post-016 default-path output, code tree ffef14e):
+  all 11 actionable zero-phrase ids render `exit` events today
+  (8807/9014/9020/9045/8794/8863/8870×3/8967/9103/9104 — percent 1.0
+  on full closes, note full_close_is_cancel_then_exit_100; 8766
+  «около ноля» percent null + unknown_fraction); 9173 stays commentary
+  — its text is future-conditional speculation («У нас остались
+  некоторые лонги… которые, возможно, все-таки выйдут хотя бы в ноль»
+  — no asserted outcome, position-subject future tense, correctly
+  outside O15's asserted-past grammar). NO code change: O15's
+  subject-grammar boundary is exactly O21's automatic/manual
+  discriminator. Owner's live/backtest validation note recorded in
+  row 9 as a Phase-8 item. All nine reading points now CLOSED
+  (O14–O21).
+- **Task 017 STALLED and RE-DISPATCHED**: dispatched 08:38; at 09:47
+  (69 min, past the 45–60 cap) no response file (the dispatch curl
+  died client-side at 08:5x — the 004–016 pattern), no
+  hermes/task-017-entry-cancels on origin, and zero musafir work
+  processes — the session died without delivering. Marked STALLED in
+  STATE; spec 017 re-dispatched unchanged with a recovery preamble
+  (inspect the possibly half-written task branch in the clone:
+  coherent → finish and push; incoherent → reset to base and redo;
+  acceptance criteria unchanged). Payload musafir-task-017.json (rev2,
+  base = this tick's pushed HEAD, code tree ffef14e); response file
+  musafir-task-017-response.json; branch hermes/task-017-entry-cancels.
+  New watchdog: no delivery by ~11:00 AND no work processes on a later
+  tick → re-dispatch DECOMPOSED (A: profile ENTRY_CANCEL; B: projection
+  LIMIT + entry_cancel event).
+- Gates this tick (docs-only change, code tree = ffef14e): pyright
+  "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
+  pytest last line verbatim: "343 passed in 15.10s".
+- This tick's commit on hermes/build: O21 catch-up (ACCEPTANCE row 9 +
+  status) + STATE + this JOURNAL entry; dispatch follows the push.

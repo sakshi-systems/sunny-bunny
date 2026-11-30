@@ -26,9 +26,12 @@ B2 population 6 deals); **O16** (task 016 — **landed, ffef14e**:
 redundant closes emit+annotate — `ledger_redundant_close` on 8962, the
 only carrier; non-action exit framing — the 6 retrospective/modal/
 phantom sites drop their false exits, 9090 closes via its single
-stop_out); task 017 (O17 LIMIT resends + ENTRY_CANCEL) spec FINAL,
-dispatch follows this commit; tasks 018/019/020 queued (dedicated, one
-at a time).
+stop_out); task 017 (O17 LIMIT resends + ENTRY_CANCEL) spec FINAL —
+dispatched 08:38, **stalled without delivery** (session dead, no
+processes, no branch push at 09:47), RE-DISPATCHED 09:47 with a
+recovery preamble; tasks 018/019/020 queued (dedicated, one at a
+time); **O21 ruled 09:31 — point 9 CLOSED, measured, no code change
+needed** (see row 9). All nine reading points are now ruled.
 
 ## How to verify locally (re-verified this tick on the integrated HEAD)
 
@@ -93,7 +96,7 @@ boundaries, including uncertain and currently unsupported outcomes**.
 | 6 | 8779 blue zone (with --charts) | **CLOSED by O18**: the chart is the structural truth when a screenshot is present — two cyan lines = two pendings (две отложки), the entry splits equally; the message supplies size, default 1 СП. 8779: two add-on pendings 706.70 / 510.80, 2 СП split 1+1. Fix = task 018. |
 | 7 | 9227 stop fill 715.1 | **CLOSED by O19 (mirror-and-law)**: the engine mirrors the channel honestly and marked — the suppression note carries the stop reference it concerns (`stop_ref: 715.1`) plus the divergence marker «channel: no BU after this take; broker law: auto-BU — BU WILL be applied»; deals without any stop emit as-is (`no_stop_in_channel` + wire-side `broker_requires_stop`, uncarryable) — no stop is ever invented, fills come only from settings with an explicit source. Broker stays the law; divergences are countable markers with behavior predictions; no-stop and suppressed-BU counts join the acceptance tallies. Fix = dedicated task 019. |
 | 8 | chart-doubt flag dedup | **CLOSED by O20**: event-level dedup STAYS (one summary note per event, clean wire); the event's local notes gain `chart_doubt_count: N` — the fold is honest: one note, visible count of doubtful facts behind it. Fix = dedicated task 020. |
-| 9 | Zero-exit phrase boundary (Q14, spec 015) | 12 near-zero-exit messages stay market exits (8807/9014/9020/9045 trader-subject «вышел/закрыл в ноль»; 8766/8794/8863/8870×3/8967/9103/9104 «около ноля»/«микро-»). O15 covers the position-subject form only; rule the boundary — the manager recommends they stay exits. |
+| 9 | Zero-exit phrase boundary (Q14, spec 015) | **CLOSED by O21 — measured, no code change needed (09:47 tick)**: trader-subject zero phrases = manual market exit at current price; position-subject = stop_out at breakeven (O15). Measured on the post-016 tree (o16-new-default.jsonl, code ffef14e): all 11 actionable ids already render `exit` events (8807/9014/9020/9045/8794/8863/8870×3/8967/9103/9104 — percent 1.0 on full closes; 8766 «около ноля» keeps percent null + `unknown_fraction`, honest); 9173 stays commentary — future-conditional speculation («возможно, все-таки выйдут хотя бы в ноль»), no asserted outcome. The subject-grammar discriminator O21 demands is exactly O15's implemented boundary. Owner validation note: automatic/manual distinction to be validated on live trades or backtest — recorded as a Phase-8 live-verification item. |
 
 ## Explicit unsupported outcomes (acceptance must cover, not excuse)
 

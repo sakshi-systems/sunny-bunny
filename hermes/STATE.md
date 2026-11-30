@@ -1471,3 +1471,55 @@ integrated.
   = stop_out at breakeven (O15). Live/backtest validation noted by the
   owner as a Phase-8 verification item. ALL NINE acceptance points ruled
   (O14-O21). Queue 016-020 continues; then tallies + live smoke.
+
+## Queue update (2026-11-30 09:47, by the 09:47 tick)
+
+1. [STALLED → RE-DISPATCHED 09:47] **task 017 — O17 fix (LIMIT resends +
+   ENTRY_CANCEL)**: the 08:38 dispatch's session DIED without delivering
+   — at this tick's wake: no response file, no
+   `hermes/task-017-entry-cancels` on origin, and ZERO musafir work
+   processes (only its gateway, PID 416129; no pyright-langserver —
+   every prior in-flight tick saw one: 05:12/06:58/08:06/09:12). ~69 min
+   in flight, past the 45–60 min cap; session-death evidence
+   supersedes the ~10:00 watchdog date. Marked STALLED; spec 017
+   RE-DISPATCHED unchanged with a recovery preamble (previous attempt
+   left possible partial state in the clone: inspect branch
+   hermes/task-017-entry-cancels — coherent commits → finish and push;
+   dirty/incoherent → reset to base and redo; acceptance criteria
+   unchanged). Payload ~/.hermes/cache/scratch/musafir-task-017.json
+   (rev2, validated model/role/content), response file
+   musafir-task-017-response.json, branch
+   hermes/task-017-entry-cancels (base = this tick's pushed HEAD, code
+   tree ffef14e). Expected (unchanged): facts 718 (entry_change
+   123→111 + entry_cancel 12), events 682 (entry_resend 123→111 =
+   101 exec "limit" + 10 exec None; entry_cancel 12), wire
+   404/187/91 → 291/288/103, serialized diff EXACTLY the 112 ids,
+   ledger summary unchanged, entry_levels cleared on the 10 bound
+   deals, trx_l_9 terminal ANNOUNCED. Watchdog for the re-dispatch:
+   delivery still absent by ~11:00 (2× cap) on a later tick AND no
+   musafir work processes → mark STALLED again, re-dispatch DECOMPOSED
+   (A: profile ENTRY_CANCEL; B: projection LIMIT + entry_cancel) per
+   the standing rule.
+2. [RECONCILED 09:47] **O21** (oracle session 9099aa6, 09:31 —
+   JOURNAL+ORACLE+STATE only, the waking-tick catch-up rule): ACCEPTANCE
+   row 9 CLOSED this tick with MEASURED evidence (scratch o21_check.py
+   on o16-new-default.jsonl, code tree ffef14e): all 11 actionable
+   zero-phrase ids already render `exit` events (percent 1.0 full
+   closes; 8766 null + unknown_fraction); 9173 stays commentary
+   (future-conditional «возможно, все-таки выйдут хотя бы в ноль» —
+   no asserted outcome); NO code change needed — O15's subject-grammar
+   boundary IS O21's discriminator. Owner validation note recorded as
+   a Phase-8 live-verification item (row 9). All nine points ruled;
+   Phase 8 remaining: fix tasks 017–020, tallies update, live smoke
+   (owner prerequisites), final verdict.
+3. [NEXT, manager] task 018 spec finalization + dispatch on the 017
+   landing (DRAFT exists, measured on 8c01ba9); then 019 (O19
+   divergence markers), 020 (O20 chart_doubt_count) — one at a time.
+4. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1–O21 —
+   ALL reading points ruled; remaining owner items: live-smoke
+   prerequisites (ANALYST_TELEGRAM_BOT_TOKEN + TEST channel,
+   procedure in spec 013 § Real smoke) + the final verdict (+ O21
+   live/backtest validation note).
+5. [GATED ON VERDICT] Phase 9 — reviewed Analyst transfer prep.
+6. Gates this tick (docs-only change, code tree = ffef14e): see the
+   commit message; last pytest line quoted in JOURNAL verbatim.
