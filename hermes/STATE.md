@@ -1819,3 +1819,13 @@ integrated.
    pending; no task in flight). Gates this tick: integrated main
    checkout after the cherry-pick — pyright 0/0/0, ruff clean,
    "375 passed in 16.46s".
+
+## Pipeline fix (2026-11-30 13:05, owner caught a 44-min idle gap)
+
+- Root causes: completions of driver-started curls woke nobody (tick
+  session dead); the one-chunk-per-tick rule made the 018-landing tick
+  defer 019's dispatch.
+- Fixes live: driver cycle rule — landing never defers dispatch; every
+  dispatch chains `curl && hermes chat -q '<driver cycle>'` so the
+  completion event spawns the next cycle immediately. One-shot backstop
+  check at 13:25. Next dispatch within the 13:12 tick at the latest.
