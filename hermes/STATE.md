@@ -1101,3 +1101,29 @@ integrated.
   hermes/plans/draft-remaining-oracle-profile-fixes.md — the driver
   sequences them as 016+; O17 LIMIT rendering, O19 divergence markers
   and O20 chart_doubt_count are engine/event-layer and queue after.
+
+## O19 reconciliation + dispatch note (2026-11-30 06:24 tick, post-42bc16f)
+
+- **O19 ruled MID-TICK** (oracle session 2283083, 06:29:23 — after this
+  tick's spec finalization, before its commit; the spec's own
+  finalization edits were swept into 2283083 by that session's add —
+  verified: no O19 content inside, the spec text is exactly this
+  tick's). Mirror-and-law: divergence markers with behavior
+  predictions, no invented stops; point 7 CLOSED.
+- Catch-up done THIS tick (the oracle session updated only
+  ORACLE/JOURNAL/STATE-fix-block): ACCEPTANCE row 7 closed (fix =
+  dedicated task 019), row 2 marked dispatched, status header to
+  42bc16f + O19; spec 015 gained an O19-interaction section (out of
+  015's scope; 015's four-message diff set unchanged).
+- **Queue gains task 019 — O19 divergence markers**: stop_ref + «channel
+  no BU / broker auto-BU» marker on the 43 suppression notes
+  (9227's 715.1 is the O19-named example — point 7's surface);
+  no_stop_in_channel + broker_requires_stop (uncarryable) for
+  stop-less deals; both counts into acceptance tallies. Spec on the
+  then-current HEAD after 016/017/018 (one at a time).
+- Open reading points after O19: **8 and 9 (Q14) only** — the 06:24
+  queue item 4's "7, 8, 9" is superseded.
+- Task 015 DISPATCH proceeds this tick on the reconciliation HEAD
+  (payload base = the pushed HEAD after this commit); expectations
+  unchanged (exit 287→286, stop_out 3→4, wire 410/187/91, diff
+  {8723, 8871, 9090, 9274}).

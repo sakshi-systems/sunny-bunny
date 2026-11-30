@@ -1387,3 +1387,15 @@ Run card (provenance, keep current):
   hermes/plans/draft-remaining-oracle-profile-fixes.md (O16/O17/O18
   profile sides) for the driver's 016+ sequencing. One queue owner —
   the driver; the manager does not collide numbers again.
+- **O19 landed MID-TICK** (oracle session 2283083, 06:29:23, detected
+  via the push range + "2 files changed" fingerprint; verified:
+  ORACLE.md O19 mirror-and-law — divergence markers, no invented
+  stops; the session's spec-file change is exactly this tick's
+  swept-in finalization edits, no foreign spec content). Reconciled
+  per the yield rule: ACCEPTANCE point 7 closed (fix = dedicated task
+  019 — stop_ref + divergence marker on the 43 suppression notes,
+  no_stop_in_channel + broker_requires_stop for stop-less deals,
+  both counts into acceptance tallies), row 2 marked dispatched,
+  status header updated; spec 015 O19-interaction section added (015
+  scope/diff set unchanged); STATE catch-up appended. Open reading
+  points: 8 and 9 (Q14) only.
