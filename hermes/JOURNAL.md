@@ -1399,3 +1399,18 @@ Run card (provenance, keep current):
   status header updated; spec 015 O19-interaction section added (015
   scope/diff set unchanged); STATE catch-up appended. Open reading
   points: 8 and 9 (Q14) only.
+- **O20 + concurrent-session reconciliation, pre-dispatch**: O20
+  (2e1d80b) closed point 8 (dedup stays + chart_doubt_count; task 020
+  queued); ACCEPTANCE row 8 updated. A parallel manager session
+  (5555939) retracted its duplicate 014/015 numbering into
+  hermes/plans/draft-remaining-oracle-profile-fixes.md and deferred
+  queue ownership to the driver — its profile-side content (O16
+  retrospective markers, O17 ENTRY_CANCEL, O18 size default) is folded
+  into the 016-018 queue entries. Owner said «го» for the whole fix
+  path (per that session's journal); all 8 numbered points ruled
+  O14–O20, only Q14 (point 9) remains open. Corpus census re-check:
+  the breakeven-exit family has a 5th line — 9202's subordinate
+  «выбил последнюю треть в БУ» reference (out of 015 scope, no fact
+  today, O16 retrospective principle); recorded as a mirror-vs-narrative
+  divergence finding (ltc_l_7 bulk_keep@9277 remaining 1/3) for the
+  acceptance re-check.

@@ -1127,3 +1127,40 @@ integrated.
   (payload base = the pushed HEAD after this commit); expectations
   unchanged (exit 287→286, stop_out 3→4, wire 410/187/91, diff
   {8723, 8871, 9090, 9274}).
+
+## O20 catch-up + queue consolidation + 9202 finding (2026-11-30 06:24 tick, final pre-dispatch)
+
+- **O20 ruled** (2e1d80b, between 42bc16f and 5555939): chart-doubt
+  event-level dedup STAYS; the event's local notes gain
+  `chart_doubt_count: N` — one note, visible count. Point 8 CLOSED;
+  ACCEPTANCE row 8 updated this tick (fix = task 020, event-layer).
+  All 8 numbered acceptance points are now ruled (O14–O20); the ONLY
+  open reading point left is **9 (Q14 zero-exit phrase boundary)** —
+  present at the next owner touchpoint with live data.
+- **Queue after 015 (driver-owned; the parallel manager session
+  retracted its numbering into
+  hermes/plans/draft-remaining-oracle-profile-fixes.md — folded in as
+  input)**: 016 O16 (projection+ledger: emit+annotate, 9090's exit 1.0
+  vanishes, ledger_redundant_close note + the draft's profile side:
+  retrospective markers «тем не менее»/«большая часть … закрыта»/
+  praise-with-✔ produce no exit facts); 017 O17 (engine: отложка
+  resends → execution_type LIMIT; + the draft's profile side:
+  FactKind.ENTRY_CANCEL for «снял отложку», 8706/8716 control);
+  018 O18 (chart structural truth — 8779 two cyan = two pendings 2 СП
+  1+1; + the draft's profile side: size default 1 СП with
+  size_source: default note); 019 O19 divergence markers (stop_ref +
+  «channel no BU / broker auto-BU» on the 43 suppression notes;
+  no_stop_in_channel + broker_requires_stop for stop-less deals;
+  counts into acceptance tallies); 020 O20 chart_doubt_count.
+  Each on its own baseline, one at a time, 45-60 min.
+- **Finding for the acceptance re-check**: 9202's subordinate clause
+  says ltc_l_7's last third exited at БУ, but the ledger holds ltc_l_7
+  bulk_keep closed @9277 with remaining 1/3 (channel-narrative vs
+  mirror divergence — O19 spirit; surface, don't re-parse). Recorded
+  in spec 015's census addendum; 015 leaves 9202 byte-identical.
+- **DISPATCH NOTE**: task 015's actual curl goes out AFTER this commit
+  is pushed (payload base = this commit's sha); the 06:24 STATE entry's
+  "DISPATCHED" describes this same dispatch — one musafir task in
+  flight, nothing else dispatched by the concurrent sessions
+  (verified: no task-015+ branches on origin, no payload/response
+  files in scratch, no musafir work processes).

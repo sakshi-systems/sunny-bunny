@@ -268,3 +268,20 @@ change this task's scope or expectations:
   notes, stop-less deals incl. the B2 six — `no_stop_in_channel` +
   `broker_requires_stop`, uncarryable; acceptance tallies for both
   counts). 015 must not preempt that surface.
+
+## Corpus census addendum (06:24 tick, finalize re-check)
+
+Corpus-wide breakeven-exit family = exactly 5 lines: the 3 known
+stop_outs (8723/8871/9090 «выбил/вылетела … в БУ»), 9274 («вышла в
+ноль»), and **9202** (`📌 LTC/USDT - 1D\n\nС текущих (т.к. прошлый
+#ltc_l_7 выбил последнюю треть в БУ)\n\n#ltc_l_8`). 9202 is OUT OF
+SCOPE for 015: the clause is a subordinate retrospective reference
+inside ltc_l_8's ANNOUNCEMENT — the profile produces only ltc_l_8's
+entry fact there (verified on the current tree: stop_out events stay
+exactly {8723, 8871, 9090}); O16's retrospective→COMMENTARY principle
+covers it. **Finding for the acceptance re-check (owner-facing, not a
+015 defect):** the channel's own narrative at 9202 says ltc_l_7's last
+third exited at БУ, while the ledger reconstruction holds ltc_l_7 as
+`bulk_keep` closed @9277 with `remaining 1/3` — a mirror-vs-narrative
+divergence to surface (O19 countable-marker spirit), not to silently
+re-parse. 015 leaves 9202 byte-identical.
