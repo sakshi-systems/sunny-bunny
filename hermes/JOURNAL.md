@@ -1761,3 +1761,9 @@ Run card (provenance, keep current):
 - This tick's commit on hermes/build: spec 019 DRAFT + STATE + this
   JOURNAL entry.
 
+
+### 2026-11-30 10:37 — quota reset; 017 re-dispatched by manager
+- Owner signalled the provider quota reset; probe confirmed (HTTP 200,
+  live answer). Task 017 (O17: LIMIT resends + cancel-only) re-dispatched
+  immediately with the validated rev2 payload instead of waiting for the
+  18:00 tick. Probe response file deleted.
