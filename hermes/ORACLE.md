@@ -240,3 +240,18 @@ Owner's ruling:
 - Owner's validation note: the distinction is to be validated on live
   trades or backtest — recorded as a Phase-8 live-verification item.
 - Acceptance reading point 9 (Q14) CLOSED. All nine points ruled.
+
+## O22 — a pending is a blueprint; full withdrawal is terminal (2026-11-30, Q15)
+Owner's ruling:
+- A pending (отложка) is a LIMIT ORDER — not a position yet, but it
+  EXISTS as the deal's blueprint.
+- Cancelling the blueprint is an OBSERVED event, not an inference. When
+  ALL announced entry levels are cancelled and the deal never activated
+  (no entry fill observed), the deal reaches a TERMINAL status —
+  WITHDRAWN — and is excluded from the open-deal count. trx_l_9
+  (8790 placed, 8803 «эти 2 лимитки снял») is withdrawn, not open.
+- Partial cancellation (some levels remain) keeps the deal
+  announced/open with the remaining blueprint.
+- Cancelling levels AFTER activation is a level change on an ACTIVE
+  deal (O14 family), never a withdrawal.
+- Acceptance Q15 CLOSED.

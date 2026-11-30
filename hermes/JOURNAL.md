@@ -2192,3 +2192,9 @@ Run card (provenance, keep current):
   gates + pins + chart-doubt bullet + sub-rulings re-pins to landed
   data) + STATE + this JOURNAL + SESSIONS-REPORT addendum 5 +
   OWNER-GATE.md.
+
+### 2026-11-30 — O22 ruled: blueprint semantics
+- Pending = limit order = deal blueprint; cancelling ALL announced entry
+  levels with no activation = observed terminal WITHDRAWN (trx_l_9 out
+  of open); partial cancel keeps the deal open; post-activation cancel
+  = level change. Q15 closed.
