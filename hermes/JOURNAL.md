@@ -1151,3 +1151,9 @@ Run card (provenance, keep current):
   passed!", pytest "280 passed in 14.24s".
 - This tick's commits on hermes/build: this docs commit (STATE
   correction + this JOURNAL entry).
+
+### 2026-11-30 — O14 ruled: tag-reuse family closed
+- Owner: 80% = share of the WHOLE accumulated position; total = 6 СП
+  (3 blue l_23 + 3 yellow l_22 add-on). O14 records the channel's tag
+  bug, the add-on accounting duty, whole-position shares, and resolves
+  acceptance reading points 1 and 3. Fix task 014 queued.

@@ -846,3 +846,15 @@ Rule for any waking session (reaffirmed, the 18:50 lesson): read
 STATE fully, trust the newest dated update over any older block, and
 NEVER re-dispatch a task whose delivery is already recorded as
 integrated.
+
+
+## Fix task queued (2026-11-30, owner ruled O14)
+
+- **014 — ledger add-on accounting**: implement O14 — add-on purchases
+  (incl. reused tags) accumulate into the position's remaining size;
+  exit shares are of the whole accumulated position; the 8936 anomaly
+  (percent 2.4) must resolve to 0.8 of 6 СП with no clamp; the 8794
+  reopen question dissolves into continuation. Spec from ORACLE O14 +
+  the btc_l_22/l_23 series (corpus ids 8702-8941). Acceptance points 1
+  and 3 are CLOSED by this ruling; open reading points remain: 2, 4, 5,
+  6, 7, 8.

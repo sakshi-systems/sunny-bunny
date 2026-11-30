@@ -111,3 +111,21 @@ rung-relative, NOT position-relative. So O13 has two branches:
 - «разделил тейк (пополам/на N)» (split of an existing take) → 1/N of
   the SPLIT TAKE's share, the original take disappearing.
 Grammar discriminator: «выставил» = place; «разделил» = split.
+
+## O14 — tag reuse, add-on accounting, whole-position shares (2026-11-30)
+Owner's rulings on the btc_l_22/l_23 case (reading points 1 and 3):
+- The channel has an author-side tag bug: an add-on may arrive under a
+  CLOSED deal's tag (l_22) while the new deal was announced under a
+  different tag (l_23); economically it is ONE position across both tags.
+  Measured blast radius: 3 of 190 deals (btc_l_22, eth_l_19, icp_l_4).
+- The ledger MUST account for add-on purchases («доберу ещё на N СП» /
+  «на N СП» lines), including those arriving under a reused tag; the
+  remaining size is the SUM of all rungs (announced + add-ons).
+- Exit shares («закрываю 80% позы») are of the WHOLE accumulated
+  position, never of the triggering rung alone.
+- Case 8936 ruling: position = 3 СП (l_23, blue lines) + 3 СП (l_22,
+  yellow add-on) = 6 СП; «закрываю 80%» = 4.8 СП closed, remainder
+  1.2 СП, take 77690, stop in BU.
+- Reading point 3 (8794) resolves by the same rule: a late message under
+  a closed tag continues the economic position (add-on/exit), it is not
+  a reopen-or-new-deal question.
