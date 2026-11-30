@@ -214,3 +214,23 @@
 - Nov 30 12:15–13:05: the 44-min idle gap the owner caught (I);
   pipeline fixes deployed 13:05; first verification 13:12/13:25 —
   PENDING as this document is written.
+
+## Addendum (2026-11-30 13:40) — first live test of the chained-cycle fix
+
+- The 13:12 tick obeyed the new rules: spec 019 finalized and the task
+  DISPATCHED IN THE SAME CYCLE (no-defer works; commit 41254e6).
+- The chained `curl && hermes chat -q` launched alive (23+ s confirmed
+  by the tick) — but the client curl died minutes later (the recurring
+  client-side pattern, observed on tasks 004–018). Consequences
+  observed: (a) musafir keeps the task regardless (the API server holds
+  accepted requests; musafir was running its corpus check from 13:22);
+  (b) no response FILE will ever appear (curl owned the -o file);
+  (c) the `&& hermes chat -q` continuation likely never fired (it runs
+  only on curl's zero exit) — so completion detection falls back to
+  musafir's BRANCH PUSH on origin or the next 20-m tick; watchdog set
+  for ~14:15.
+- Refined open question for the Claude discussion: the completion event
+  must not depend on the health of the HTTP client that dispatched the
+  task. Candidate directions: poll-based monitor (script cron watching
+  for musafir's branch push), an API-server-side webhook/completion
+  hook, or a durable queue between dispatch and continuation.
