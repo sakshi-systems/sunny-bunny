@@ -1174,3 +1174,54 @@ integrated.
   origin) announces the gate file to the owner's Telegram ONCE; silent
   otherwise; re-arms when the gate clears.
 - The manager (chat session) resumes the driver when the owner answers.
+
+## Queue update (2026-11-30 06:58, by the 06:58 tick)
+
+1. [IN FLIGHT] **task 015 — O15 fix (breakeven stop-out + auto-BU
+   default)**: no response file, no `hermes/task-015-*` on origin,
+   dispatch curl gone client-side (the 004–014 pattern). Musafir
+   verifiably ALIVE and working: pyright-langserver under
+   hermes-musafir since 06:47. ~34 min in flight at this tick's wake —
+   under the 45-60 min cap. Watchdog: delivery still absent by
+   ~07:30 (2× cap) on a later tick → mark STALLED, re-dispatch
+   decomposed. Detection stays response-file-or-branch-push.
+2. [DRAFTED 06:58, manager chunk this tick] **task 016 — O16 fix
+   (redundant closes + non-action exit framing)**: spec DRAFT
+   hermes/plans/016-redundant-closes.md — every number MEASURED on
+   063f50f (CLI JSONL + engine dump + prefix-ledger replay probes).
+   Corpus grounding: the non-action exit diff set is EXACTLY 6 ids —
+   9090 (concessive retrospective «Тем не менее, бОльшая часть
+   сделка закрыта с профитом» — O16's named case), 8855 (modal
+   «можно будет закрыть»), 8710 («альты начали закрывать разрыв»),
+   8955 (quoted strait states), 9167 (instrumental «закрытием» — the
+   musafir-recorded 19:18 gap, now confirmed), 9301 («как закроется
+   неделя»); legitimate families pinned as scope guards (bound
+   passive echo «Сделка закрыта ✔» — 9049/9051/9062/9072/9073/9261/
+   9264; asset-subject takes 8891/9056/9094; «готово»+musing 8941);
+   the manager draft's «praise-with-✔» phrasing corrected by the
+   census (✔ echoes stay exits when bound). Redundant-close census
+   via prefix-ledger replay: exactly 2 fact-level today (8962
+   neo_l_3 — emit+annotate, the ONLY post-fix note carrier; 9090 —
+   removed by grammar, never by the note), 0 of 100 bulk, 0
+   stop_outs. Expected on the pre-015 tree: facts 719→713
+   (exit_final 79→73, commentary 51→56), events 688→682 (exit
+   287→281), no_signal commentary 56, wire carried 411→405, exit
+   percents 174×1.0/95/12, ledger exit_final 74→73 / stop_out 2→3,
+   untargeted 10→5, reopened 4→3 (dusk_l_7 closes via its stop_out),
+   serialized diff exactly {8710, 8855, 8955, 8962, 9090, 9167,
+   9301}; the shift table for the landed-015 baseline is in the spec.
+   NOT dispatched: one musafir task at a time; FINALIZE on the landed
+   015 HEAD (recompute the integrator table, pin base sha, re-verify
+   both CLI pins) — the 006/012/013/015 pattern.
+3. [NEXT, manager] task 016 finalization + dispatch on the 015
+   landing; then 017 (O17 LIMIT resends + ENTRY_CANCEL), 018 (O18
+   chart structural truth + size default 1 СП), 019 (O19 divergence
+   markers), 020 (O20 chart_doubt_count) — one at a time.
+4. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1–O20;
+   open reading point 9 (Q14 zero-exit phrase boundary) only; plus
+   the live-smoke prerequisites (ANALYST_TELEGRAM_BOT_TOKEN + TEST
+   channel) and the final verdict.
+5. [GATED ON VERDICT] Phase 9 — reviewed Analyst transfer prep.
+6. Gates this tick (docs-only change): pyright "0 errors, 0 warnings,
+   0 informations", ruff "All checks passed!", pytest "305 passed in
+   37.10s".

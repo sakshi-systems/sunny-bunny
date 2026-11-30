@@ -1419,3 +1419,37 @@ Run card (provenance, keep current):
 - Owner pointed out completion silence. Added: OWNER-GATE.md + driver
   self-pause + script-only notifier cron (10m, deliver origin, once).
   The queue now knocks; work no longer waits undiscovered.
+
+### 2026-11-30 — 06:58 tick: task-016 spec drafted (O16) while 015 flies
+- Wake check: no musafir-task-015-response.json, no
+  `hermes/task-015-*` on origin, origin/hermes/build == local 063f50f
+  (no foreign commits); musafir alive (pyright-langserver since
+  06:47). Task 015 ~34 min in flight — under the cap; watchdog
+  ~07:30. No delivery to integrate this tick.
+- Manager chunk: **spec 016 DRAFT** —
+  hermes/plans/016-redundant-closes.md (O16 redundant closes +
+  non-action exit framing), fully measured on 063f50f via scratch
+  probes (baseline tallies, per-message fact/event dumps,
+  retrospective-marker census, prefix-ledger redundancy replay,
+  risk-grammar census). Key measurements: the non-action exit diff
+  set is exactly {8710, 8855, 8955, 9090, 9167, 9301} (6 ids, one
+  guard per grammar: concessive retrospective, modal-conditional,
+  «разрыв» object, quoted states, instrumental noun, future-reflexive
+  time subject); bound passive echo «Сделка закрыта ✔» and
+  asset-subject takes pinned as byte-identical controls; the
+  redundant-close census found exactly 2 fact-level sites (8962
+  neo_l_3 — stays emitted + gains `ledger_redundant_close`, the only
+  post-fix carrier; 9090 — removed by the profile grammar, never by
+  the note), 0/100 bulk, 0 stop_outs. Expected pre-015: facts 719→713,
+  events 688→682 (exit 281), carried 405, exit_final 73 / stop_out 3
+  closed, untargeted 5, dusk_l_7 closes via its single stop_out;
+  per-message serialized diff exactly the 7 ids. Finalize + dispatch
+  on the landed 015 HEAD (shift table in the spec: exit 280, carried
+  404, exit_final 72, stop_out 4, "1.0"×173).
+- New corpus finding folded into the spec: 9167's instrumental
+  «закрытием» phantom exit — the musafir-recorded 19:18 gap, now
+  confirmed as a real defect site (5 unbound phantoms + 9090).
+- Gates (docs-only change): `uv run pyright` → "0 errors, 0 warnings,
+  0 informations"; `uv run ruff check .` → "All checks passed!";
+  `uv run pytest -q` → "305 passed in 37.10s".
+- This tick's commit: spec 016 DRAFT + STATE + this JOURNAL entry.
