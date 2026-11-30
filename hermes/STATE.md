@@ -1899,3 +1899,51 @@ integrated.
   instances: EVERY session-mechanics discovery or pipeline verification
   gets an addendum with evidence. The next addendum (4) = the reactor's
   first real wake on 019's delivery.
+
+## Queue update (2026-11-30 13:41, by the 13:41 heartbeat tick)
+
+1. [IN FLIGHT] **task 019 — O19 fix (divergence markers)**: ~22 min in
+   flight at wake (dispatch curl out 13:19) — under the 45-60 min cap.
+   No response file (never coming — the dispatch curl died client-side;
+   the reactor owns detection now), no `hermes/task-019-*` on origin.
+   Musafir verifiably ALIVE and working: pyright-langserver since 13:29
+   + its corpus `analyst events --charts` verification run live since
+   13:42 in its own clone. Watchdog: ~14:15 per the 13:12 entry (2× cap
+   from the actual curl-out 13:19 lands ~15:19) on a later tick AND no
+   musafir work processes → STALLED, re-dispatch decomposed.
+2. [DONE 13:41, manager chunk this tick] **task 020 spec re-measured
+   post-018** (was stale: the 11:25 draft's numbers were pre-018; 018's
+   zone arbitration resolved the two `size`-kind doubt events):
+   hermes/plans/020-chart-doubt-count.md + ACCEPTANCE's O20 count line
+   updated to the measured basis — **72 doubt events on 61 messages**,
+   flags 50/18/4, N=1 uniformly, kinds stop_statement 45 / take_level
+   20 / deferred_entry 3 / entry 3 / entry_resend 1 (size gone); 8804
+   DROPS from the diff set (its size ambiguity became real levels),
+   8779 STAYS (take_level no_chart_candidate predates 018). Overlap with
+   in-flight 019 re-measured with data: ∅ Part A; Part B exactly
+   {8742, 8752, 8768, 8769, 8833} — the draft's "{9255, 9258}" claim
+   was VOID (neither id is in the 020 set). Both pins reproduced
+   byte-identical FIRST (default 92af3b9b…, --charts 3cf6c49c…).
+   Probes: o20_remeasure_post018.py, o20_remeasure_partb.py,
+   o20_pin_partb2.py, o20_pre018_basis.py (scratch). 019 does not touch
+   doubt flags — finalization expects these numbers verbatim on the
+   landed-019 tree; the landing cycle (reactor or heartbeat) finalizes
+   020 and dispatches in the SAME cycle (no-defer rule).
+3. [MID-TICK FOREIGN ARRIVALS, reconciled] 19e65f4 (13:44, delivery
+   reactor deployed) + b56c6ec (13:47, living-report rule) landed while
+   this tick held uncommitted ACCEPTANCE/plans-020 edits — yield rule
+   exercised: foreign commits verified (SESSIONS-REPORT addenda 2-3 +
+   the STATE blocks above), files disjoint from this tick's chunk,
+   STATE re-read before appending, single push at the end. Division of
+   labor per the reactor block: reactor = delivery cycles; heartbeat =
+   specs/manager chunks/watchdogs (this tick = heartbeat work).
+4. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1–O21
+   (ALL reading points ruled); remaining owner items: live-smoke
+   prerequisites (ANALYST_TELEGRAM_BOT_TOKEN + TEST channel, procedure
+   in spec 013 § Real smoke) + the final verdict (+ O21 live/backtest
+   validation note). Q15–Q19 + the O20 count reading (now 72/61) live
+   in ACCEPTANCE.md.
+5. [GATED ON VERDICT] Phase 9 — reviewed Analyst transfer prep.
+6. Gates this tick (docs-only change, code tree 05e2515): pyright
+   "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
+   pytest "375 passed in 39.49s".

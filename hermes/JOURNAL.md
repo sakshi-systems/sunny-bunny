@@ -2007,3 +2007,22 @@ Run card (provenance, keep current):
 - Gates (docs-only change): pyright "0 errors, 0 warnings, 0
   informations", ruff "All checks passed!", pytest "375 passed in
   17.02s".
+
+### 2026-11-30 13:41 — heartbeat tick: 020 re-measured post-018; reactor arrivals reconciled
+- Detection: task 019 in flight ~22 min (curl out 13:19), musafir alive
+  (pyright since 13:29 + corpus --charts run since 13:42), no response
+  file, no task-019 branch on origin. Nothing to integrate.
+- Mid-tick foreign commits 19e65f4/b56c6ec (delivery reactor + living
+  report) verified and reconciled per the yield rule; this tick's files
+  (ACCEPTANCE, plans/020) disjoint from theirs.
+- Manager chunk: spec 020 + ACCEPTANCE re-measured on the landed-018
+  tree, both CLI pins reproduced byte-identical first (92af3b9b… /
+  3cf6c49c…). Post-018 basis: 72 doubt events on 61 messages, flags
+  50/18/4, N=1 uniformly, kinds st 45/tk 20/de 3/en 3/re 1 — 018's zone
+  arbitration resolved the two size-kind ambiguities (8804 drops; 8779
+  stays via take_level ncc). 019 overlap measured: ∅ Part A, Part B
+  exactly {8742, 8752, 8768, 8769, 8833}; the draft's {9255, 9258} was
+  void. Part B derivation cross-check: 224 bound + 8973 unbound = spec's
+  225 (never-stop tags = all tags − 49 stop-statement deal tags).
+- Gates: pyright "0 errors, 0 warnings, 0 informations", ruff "All
+  checks passed!", pytest "375 passed in 39.49s".

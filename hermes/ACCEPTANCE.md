@@ -173,9 +173,13 @@ re-pinned at the fix landing.
   vs scope entries too. Manager: keep out of 019.
 - **O20 count reading (spec 020; fix queued).** `chart_doubt_count: N`
   = the count of chart-doubt flag occurrences on the fact that
-  produced the event. Measured: one event ← one fact, the profile
-  dedups per fact, so **N=1 on all 74 doubt events (62 messages)** in
-  this corpus; the 87-vs-50 gap you saw pre-ruling is the negation
+  produced the event. Measured (post-018, re-measured 13:41 on the
+  pinned --charts output): one event ← one fact, the profile
+  dedups per fact, so **N=1 on all 72 doubt events (61 messages)** in
+  this corpus — task 018's zone arbitration resolved the two size-kind
+  ambiguities (8779/8804), which is why this is 72/61 now, not the
+  74/62 measured pre-018; the 87-vs-50 gap you saw pre-ruling is the
+  negation
   filter (37 negated «без бу» stop_set facts never emit — exactly
   O19's surface), not a fold. The count is general-case honesty: a
   fact CAN carry several distinct flags, and then N is the true fold
