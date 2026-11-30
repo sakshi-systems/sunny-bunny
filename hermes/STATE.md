@@ -1668,3 +1668,55 @@ integrated.
 8. Gates this tick (docs-only change, code tree 83a7a99): pyright
    "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
    pytest "365 passed in 16.39s".
+
+## Queue update (2026-11-30 11:39, by the 11:39 tick)
+
+1. [DISPATCHED 11:39] **task 018 — O18 fix (chart zone-count
+   arbitration + visible size default 1 СП)**: spec FINAL
+   hermes/plans/018-chart-structure-and-size-default.md — finalized
+   this tick on 4baf7bb (code tree 83a7a99, the 017-verified tree).
+   Finalization re-verified EVERY number on the post-017 tree (scratch
+   o18_finalize.py, 33/33 PASS; o18_partd_check.py): facts 718
+   (entry_change 111 + entry_cancel 12), events 682 (entry_resend 111,
+   entry_cancel 12, exit 280), wire 291/288/103; 178 size-less
+   deal_announced facts (Part D id table embedded, set-equal to the
+   fact census), 10 stated-size controls (8833×3), 9015/9118 O12
+   sites, no size_source anywhere today; the 3 zone sites intact —
+   grounding correction recorded: 8779 carries a SECOND fact (tp_change)
+   whose take_level event is UNCHANGED; 018's diff sets ∩ 017's 112
+   ids = ∅ re-measured; all 178 ids carry entry/deferred_entry events
+   with local.size_sp null; 8723 stacked site confirmed. Pre-fix CLI
+   pins (in the spec): default be898742… (reproduced this tick),
+   --charts d682a11c… (11:25 re-pin, same code tree). Payload
+   ~/.hermes/cache/scratch/musafir-task-018.json (validated
+   model/role/content), response file musafir-task-018-response.json,
+   branch hermes/task-018-chart-structure (musafir's own clone, base =
+   this tick's pushed HEAD). Expected after fix: facts 718 kind
+   histogram IDENTICAL (field deltas only: 178 facts +size_sp 1 +
+   size_source default, 2 facts +flag, 3 facts level expansion on the
+   charts path only), events 682 tallies IDENTICAL, wire 291/288/103
+   IDENTICAL, ledger byte-identical, serialized diff EXACTLY the 180
+   Part D ids (default) / 183 (+8742/8779/8804) on charts; 011
+   invariant extended (level-count growth allowed on the 3 family
+   sites only). Watchdog: delivery still absent by ~13:30 (2× the
+   45-60 min cap) on a later tick → mark STALLED, re-dispatch
+   decomposed. Detection stays response-file-or-branch-push. DISPATCH
+   NOTE: the actual curl goes out AFTER this commit is pushed (payload
+   base = this commit's sha).
+2. [NEXT, manager] **task 019 spec finalization** (O19 divergence
+   markers — DRAFT exists, measured pre-017; re-measure on the
+   landed-018 HEAD) — one musafir task at a time; then task 020 (O20
+   chart_doubt_count — DRAFT exists, 11:25).
+3. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1–O21
+   (ALL reading points ruled); remaining owner items: live-smoke
+   prerequisites (ANALYST_TELEGRAM_BOT_TOKEN + TEST channel, procedure
+   in spec 013 § Real smoke) + the final verdict (+ O21 live/backtest
+   validation note). Q17/Q18 (spec 018) join the surface at the next
+   touchpoint.
+4. [GATED ON VERDICT] Phase 9 — reviewed Analyst transfer prep.
+5. Musafir was IDLE at wake (017 integrated by the 11:25 tick; no new
+   response files, no live dispatch curls, no foreign commits on
+   origin — local == origin at 4baf7bb, verified before acting).
+6. Gates this tick (docs-only change, code tree 83a7a99): pyright
+   "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
+   pytest "365 passed in 15.15s".

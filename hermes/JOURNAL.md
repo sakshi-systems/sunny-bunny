@@ -1827,3 +1827,38 @@ Run card (provenance, keep current):
   pytest last line verbatim: "365 passed in 16.39s".
 - This tick's commit on hermes/build: spec 020 DRAFT + ACCEPTANCE row 5
   + STATE + this JOURNAL entry.
+
+## 11:39 driver tick (2026-11-30) — 018 spec finalized + dispatched
+
+- Wake (11:39): local == origin at 4baf7bb, tree clean; no new musafir
+  response files (the only recent one, musafir-task-017-response.json
+  10:54, is journaled/integrated); no task-018+ branches on origin;
+  musafir gateway-only (PID 416129, no work processes). No concurrent
+  driver — this tick owns the cycle.
+- Manager chunk: **spec 018 FINAL** (hermes/plans/
+  018-chart-structure-and-size-default.md) on 4baf7bb (code tree
+  83a7a99, the 017-verified tree). Finalization re-measured everything
+  on the post-017 tree (scratch o18_finalize.py, 33/33 PASS;
+  o18_partd_check.py, table == census): facts 718 (entry_change 111 +
+  entry_cancel 12); events 682 (entry_resend 111, entry_cancel 12,
+  exit 280), wire 291/288/103; 178 size-less deal_announced facts (the
+  Part D 180-id table embedded in the spec and set-equal to the live
+  fact census), 10 stated-size controls (8833×3), 9015/9118 O12 sites,
+  no size_source anywhere today; the 3 zone sites intact; 018 ∩ 017
+  (112 ids) = ∅ re-measured; all 178 ids carry entry/deferred_entry
+  with local.size_sp null; 8723 stacked site confirmed. Grounding
+  correction recorded: 8779 carries a SECOND fact (tp_change) — its
+  take_level event UNCHANGED is grounded, not assumed. Pre-fix pins:
+  default be898742… reproduced this tick (o20-default.jsonl), --charts
+  d682a11c… (11:25 re-pin; 4baf7bb is docs-only over 83a7a99).
+- Dispatched task 018 (O18 fix) to musafir: payload
+  ~/.hermes/cache/scratch/musafir-task-018.json (validated
+  model/role/content before send), response file
+  musafir-task-018-response.json, branch
+  hermes/task-018-chart-structure, base = this tick's pushed HEAD.
+  The curl goes out AFTER this commit is pushed.
+- Gates this tick (docs-only change, code tree 83a7a99): pyright
+  "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
+  pytest last line verbatim: "365 passed in 15.15s".
+- This tick's commit on hermes/build: spec 018 FINAL + STATE + this
+  JOURNAL entry.

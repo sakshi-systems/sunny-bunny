@@ -1,16 +1,27 @@
 # Task 018 — O18 fix: the chart arbitrates zone count; size default
 1 СП becomes a visible rule
 
-STATUS: **DRAFT** (2026-11-30 09:12 driver tick, manager chunk while task
-017 flies). All numbers measured this tick on `8c01ba9` (code tree =
-`ffef14e`, the landed-016 HEAD; baseline facts 718 / events 682 / wire
-404-187-91 / ledger 190-176-14). FINALIZE on the landed-017 HEAD (the
-006/012/013/015/016 pattern): re-verify the diff sets on the post-017
-tree, pin the base sha, record both pre-fix CLI pins, shift the
-tallies onto the 017 baseline (events 682 with entry_resend 111 +
-entry_cancel 12, wire 291/288/103 — the 017 shift table). Disjointness
-vs in-flight 017 measured this tick: 018's diff sets ∩ 017's 112 ids =
-∅ (both families verified programmatically).
+STATUS: **FINAL** (2026-11-30 11:39 driver tick). Finalized on `4baf7bb`
+(code tree = `83a7a99`, the independently verified landed-017 HEAD; on top
+of it only docs commits — spec 020 draft + ACCEPTANCE/STATE/JOURNAL).
+Every number re-verified THIS tick on the post-017 tree (scratch
+`o18_finalize.py`, 33 checks ALL PASS): facts 718 (entry_change 111 +
+entry_cancel 12); events 682 (entry_resend 111, entry_cancel 12, exit
+280); wire 291/288/103; 178 size-less deal_announced facts (id list
+== Part D below), 10 stated-size controls, 9015/9118 O12 sites, no
+`size_source` anywhere today; the 3 zone sites intact (8779 carries a
+second fact `tp_change` — its take_level event is UNCHANGED, grounding
+for the design note); all 178 ids carry entry/deferred_entry events
+with `local.size_sp: null`; 8723 = deferred_entry + stop_out stacked;
+018's diff sets ∩ 017's 112 ids = ∅ (re-measured).
+**Pre-fix CLI pins (base 4baf7bb)**: default
+`be898742560340cf05e1cb5b013488a212cc2a0950a5757ffb536a16576f6830`
+(reproduced byte-identical this tick on the current code tree);
+`--charts`
+`d682a11cee4fa2245feed843af660ca6cb66738a40be122a91f9fbd1ba7de365`
+(re-pinned by the 11:25 tick on 83a7a99 — the same code tree; 4baf7bb
+touches only `hermes/` docs). Baseline reproduction FIRST: both pins
+byte-identical before any diff is trusted.
 
 ## Ruling (ORACLE O18, verbatim essence)
 
@@ -55,7 +66,8 @@ refuses to see them.
   message) carry `size_sp=None` today: 100 current-LONG, 75
   pending-LONG, 3 hedge_short-SHORT. Each serializes an
   entry/deferred_entry event with `local.size_sp: null` today. Measured
-  id list = the spec's Part D table source (o18_spec_check.py, scratch).
+  id list = **Part D below** (re-verified on the post-017 tree: the
+  fact-census ids are set-equal to the 09:12 list).
 - **2 O12-default sites** (9015, 9118): size_override facts already
   carry `size_sp=1` from the O12 rule but with NO provenance marker —
   the default is silent today.
@@ -178,7 +190,33 @@ take stays ambiguous), default path (parse_all without reader —
 8779's fact keeps ONE level, no split note, size default STILL
 applies — Part B is reader-independent). ~10 new tests.
 
-## Integrator expectations (finalize on the landed-017 HEAD)
+## Part D — the measured default-path diff set (the 180 ids)
+
+The 178 size-less announcement message ids (fact-census, re-verified on
+4baf7bb; every one carries exactly one `deal_announced` fact and one
+entry/deferred_entry event whose `local.size_sp` is null today):
+
+```
+8700 8704 8705 8707 8708 8709 8711 8717 8718 8719 8720 8721 8722 8723
+8724 8725 8726 8731 8736 8740 8745 8748 8749 8750 8753 8759 8767 8790
+8808 8809 8835 8840 8841 8842 8844 8845 8846 8847 8848 8849 8850 8851
+8852 8853 8854 8857 8859 8860 8865 8866 8867 8868 8875 8876 8877 8878
+8879 8883 8884 8890 8892 8893 8896 8897 8901 8903 8904 8909 8910 8911
+8912 8913 8914 8919 8922 8929 8933 8934 8946 8952 8982 8983 8984 8986
+8992 8993 9004 9006 9008 9009 9027 9028 9033 9034 9036 9037 9038 9039
+9040 9041 9042 9057 9058 9059 9061 9064 9065 9069 9070 9074 9078 9079
+9080 9081 9082 9083 9088 9089 9095 9099 9100 9101 9102 9114 9124 9125
+9126 9135 9136 9137 9144 9145 9146 9147 9150 9152 9153 9154 9160 9163
+9169 9177 9178 9179 9180 9181 9182 9183 9186 9187 9188 9192 9193 9194
+9196 9197 9202 9203 9205 9206 9210 9211 9215 9216 9222 9223 9224 9243
+9244 9245 9271 9272 9287 9288 9292 9294 9295 9298
+```
+
+Plus the 2 O12 sites {9015, 9118} → **the default-path serialized
+diff is EXACTLY these 180 ids**, no more, no less. The charts path adds
+{8742, 8779, 8804} → **183 ids**.
+
+## Integrator expectations (measured on 4baf7bb, the post-017 tree)
 
 - Facts: **718**, kind histogram IDENTICAL (field deltas only: 178
   facts +size_sp 1 +flag; 2 facts +flag; 3 facts level expansion on
@@ -224,11 +262,12 @@ generalization of count arbitration beyond the cyan-zone family; no
 image reads on the default path (the regression contract: Part A is
 --charts only, Part B is reader-independent).
 
-## In-flight-017 interaction
+## Interaction with the landed 017 (verified, no longer in-flight)
 
-Diff sets disjoint (measured ∅ both directions). 017's entry-family
-kind reclassification (entry_change 123→111 + entry_cancel 12) does
-not touch announcements, the 2 O12 sites, or the 3 chart sites; 018's
-field deltas do not touch execution_type/entry_resend rendering. The
-018 numbers above shift onto the 017 baseline at finalization (events
-682 with the 017 split, wire 291/288/103); the diff SETS do not.
+017 is INTEGRATED (4baf7bb's code tree 83a7a99; entry_change 123→111 +
+entry_cancel 12). Diff sets disjoint (re-measured ∅ both directions on
+the post-017 tree): 017's entry-family reclassification does not touch
+announcements, the 2 O12 sites, or the 3 chart sites; 018's field
+deltas do not touch execution_type/entry_resend/entry_cancel
+rendering. The 018 numbers above ARE the post-017 baseline (events 682
+with the 017 split, wire 291/288/103); the diff SETS do not.
