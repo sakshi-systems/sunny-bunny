@@ -1086,3 +1086,17 @@ integrated.
 6. Musafir was IDLE at wake (014 integrated 05:47; no new response
    files, no live dispatch curls, no foreign commits on origin —
    verified before acting).
+
+
+## Acceptance rulings COMPLETE (2026-11-30)
+
+- All 8 reading points ruled → ORACLE O14-O20. Remaining for Phase 8:
+  fix tasks 014 (profile layer) + 015 (engine layer), corpus re-checks,
+  tallies update, live smoke (owner's bot token for a TEST channel),
+  owner's final verdict.
+- Queue: **014 profile-layer oracle fixes** (spec
+  hermes/plans/014-profile-oracle-fixes.md; dispatch to musafir);
+  **015 engine-layer oracle fixes** (spec after 014 lands: ledger
+  add-ons/whole-position shares, auto-BU default, LIMIT resends,
+  cancel-only events, divergence markers, chart_doubt_count; control
+  check: 8936 → 0.8 of 6 СП).

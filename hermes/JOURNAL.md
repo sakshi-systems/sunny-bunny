@@ -1371,3 +1371,8 @@ Run card (provenance, keep current):
 - Gates this tick: pyright "0 errors, 0 warnings, 0 informations",
   ruff "All checks passed!", pytest "305 passed in 14.37s".
 - This tick's commit: spec 015 FINAL + STATE + this JOURNAL entry.
+
+### 2026-11-30 — O20 ruled; ALL 8 acceptance points closed
+- Event-level dedup + chart_doubt_count. O14-O20 complete; fix tasks
+  014 (profile) and 015 (engine) queued; then re-checks, tallies, live
+  smoke, final verdict.

@@ -219,3 +219,12 @@ Owner's ruling (the mirror-and-law principle):
   them; the requirement is an implementation property).
 - No-stop and suppressed-BU counts belong in the acceptance tallies.
 - Acceptance reading point 7 CLOSED.
+
+## O20 — chart-doubt dedup stays, count rides along (2026-11-30, point 8)
+Owner's ruling (accepted the manager's recommendation):
+- Event-level dedup of chart-doubt flags STAYS: one summary note per
+  event (clean wire), not 1:1 per fact.
+- The event's local notes gain `chart_doubt_count: N` — the fold is
+  honest: one note, visible count of doubtful facts behind it.
+- Acceptance reading point 8 CLOSED. All eight reading points are now
+  ruled (O14-O20); the fix tasks carry them.
