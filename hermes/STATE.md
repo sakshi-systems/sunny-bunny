@@ -1881,3 +1881,13 @@ integrated.
    integrated 12:34; no new response files, no live dispatch curls, no
    foreign commits — local == origin at 46b5985, verified before
    acting).
+
+
+## Delivery reactor (2026-11-30 13:45)
+
+- New cron `testlab-delivery-reactor` (69e218900066, every 3m,
+  monitor-gated): wakes ONLY when musafir delivers (task branch on
+  origin or response file changes) — integrates + dispatches next in
+  the same wake. Immune to dead client curls. Driver 20m heartbeat
+  stays for specs/manager work/watchdogs; reactor handles delivery
+  cycles; chat session handles owner + rulings.

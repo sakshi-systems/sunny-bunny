@@ -234,3 +234,27 @@
   task. Candidate directions: poll-based monitor (script cron watching
   for musafir's branch push), an API-server-side webhook/completion
   hook, or a durable queue between dispatch and continuation.
+
+## Addendum 2 (2026-11-30 13:45) — the self-serve fix: monitor-gated reactor
+
+- While answering the owner's question («сам можешь пользоваться тем,
+  что находишь, или нужен внешний оркестратор?») the missing primitive
+  was found IN OUR OWN cron system: the **monitor field** — a cheap
+  deterministic script whose output change is the wake condition; the
+  agent runs ONLY on change, otherwise the tick is silent (no LLM).
+- Deployed: `testlab-delivery-reactor` (job 69e218900066, every 3 m,
+  monitor = ~/.hermes/scripts/testlab-delivery-monitor.sh — digest of
+  origin task-branch refs + response-file sizes; no timestamps). When
+  musafir pushes a branch or a response file lands/grows, the reactor
+  wakes with the diff, integrates, and dispatches the next task.
+- This closes the dead-client hole: completion detection no longer
+  depends on the dispatching curl's health at all — it polls the RESULT
+  (origin refs), not the transport. Max reaction latency ~3 min at
+  ~zero idle cost.
+- Conclusion for the orchestrator question: at THIS scale (one mission,
+  one repo, one helper) the answer is no external orchestrator needed —
+  the trio (chat session + 20 m driver + 3 m monitor-reactor) covers
+  wake-ups, delivery, and drift. When an external orchestrator WOULD pay
+  back: several missions in parallel, coordination state larger than
+  one repo's STATE.md, or agent-gateway restarts that must not kill
+  in-flight turns.
