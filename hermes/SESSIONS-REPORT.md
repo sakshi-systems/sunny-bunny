@@ -258,3 +258,16 @@
   back: several missions in parallel, coordination state larger than
   one repo's STATE.md, or agent-gateway restarts that must not kill
   in-flight turns.
+
+## Addendum 3 (2026-11-30 13:48) — the report becomes a living document
+
+- Owner's word: «Отчёт дописывай. Это поможет твоим потомкам» — this
+  file is now APPEND-ONLY living history for future Hermes instances.
+  Maintenance rule recorded in STATE: every session-mechanics discovery
+  or pipeline verification gets an addendum here, with evidence.
+- Reactor status at birth: baseline tick running 13:47:31 (first tick
+  always runs — the monitor needs its reference digest); 019 in flight
+  at musafir (response file will never appear — the dispatch curl died
+  client-side; detection rides on the reactor's origin-refs digest).
+  The reactor's first REAL wake will be musafir's 019 branch push —
+  that verification lands here as addendum 4 when it happens.

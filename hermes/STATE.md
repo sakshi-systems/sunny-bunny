@@ -1891,3 +1891,11 @@ integrated.
   the same wake. Immune to dead client curls. Driver 20m heartbeat
   stays for specs/manager work/watchdogs; reactor handles delivery
   cycles; chat session handles owner + rulings.
+
+
+## Living report rule (owner's word, 2026-11-30 13:48)
+
+- hermes/SESSIONS-REPORT.md is append-only living history for future
+  instances: EVERY session-mechanics discovery or pipeline verification
+  gets an addendum with evidence. The next addendum (4) = the reactor's
+  first real wake on 019's delivery.
