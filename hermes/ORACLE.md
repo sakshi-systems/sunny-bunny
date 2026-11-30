@@ -196,3 +196,26 @@ Owner's ruling (simplifies the plural-grammar question away):
 - 8779 concretely: two cyan lines 706.70 / 510.80 = two add-on pendings,
   2 СП split 1+1.
 - Acceptance reading point 6 CLOSED.
+
+## O19 — divergences between channel and broker law (2026-11-30, point 7)
+Owner's ruling (the mirror-and-law principle):
+- The engine mirrors the channel honestly and marked; the broker stays
+  the law of execution; divergences between them are EXPLICIT markers
+  with behavior predictions — countable surfaces, never silent fitting.
+- **A. Suppressed auto-BU («Без БУ»)**: the engine reflects the channel's
+  request, the note carries the stop reference it concerns
+  (stop_ref: <price>, e.g. 715.1), plus a divergence marker: «channel:
+  no BU after this take; broker law: auto-BU — BU WILL be applied».
+  The broker remains as built; the signal neither suppresses nor
+  negotiates.
+- **B. Deals without any stop**: the engine never invents a stop. It
+  emits the deal as-is: `no_stop_in_channel` + wire-side
+  `broker_requires_stop` (uncarryable/rejected) — the failed placement
+  is named. Filling a stop, if ever, comes ONLY from settings with an
+  explicit source (e.g. an МДС policy per instrument,
+  `stop_source: settings_mds`) — a visible injection by the operator,
+  never a guess by the engine. Alternatively the broker evolves to
+  accept stop-less positions (its own governing model already permits
+  them; the requirement is an implementation property).
+- No-stop and suppressed-BU counts belong in the acceptance tallies.
+- Acceptance reading point 7 CLOSED.

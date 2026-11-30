@@ -1,12 +1,14 @@
 # Task 015 — O15 fix: «вышла в ноль» → stop_out at breakeven + auto-BU default
 
-STATUS: **DRAFT** (2026-11-30 05:12 driver tick). NOT dispatched — task 014
-is in flight (one musafir task at a time). Finalize on the LANDED 014 HEAD:
-pin the base sha, re-run every number in §Integrator expectations on that
-tree, re-verify both CLI sha pins against the 014 integration record.
+STATUS: **FINAL** (2026-11-30 06:24 driver tick). Base: `6c0097c` (pushed
+hermes/build HEAD; code tree identical to the task-014 integration 9fd517e —
+`git diff 9fd517e 6c0097c -- src tests` is empty). Every number below
+re-measured on that tree this tick (CLI JSONL re-read + engine dump +
+single-message probes); the in-flight-014 interaction is RESOLVED (014
+landed, diff-set disjointness proven — see the section at the end).
 
-Base for the draft numbers below: `8fb3193` (current hermes/build; pre-014
-delivery).
+Base for the original draft numbers: `8fb3193` (pre-014); superseded by
+the recompute above.
 
 ## Ruling (ORACLE O15, verbatim essence)
 
@@ -22,24 +24,30 @@ delivery).
   suppress it).
 - Acceptance reading point 2 CLOSED by this ruling.
 
-## Corpus grounding (measured on 8fb3193, 2026-11-30 05:12)
+## Corpus grounding (measured on 8fb3193 2026-11-30 05:12; RE-VERIFIED
+unchanged on 6c0097c by the 06:24 finalize tick — 014's proven diff set
+{8774, 8794, 8804, 8936, 8941, 9166, 9277} touches none of these ids)
 
 - **9274** `#ada_l_18 - эта также спустя долгое время наконец-то вышла в
   ноль (одна из нескольких оставшихся старых сделок с начала года) \n\n
-  Оба ранее поставленных тейка актуальны`. Current output: one `exit`
-  event, `percent=1.0`, notes `full_close_is_cancel_then_exit_100` +
+  Оба ранее поставленных тейка актуальны`. Current output (re-verified
+  06:24): one `exit` event, `percent="1.0"`, `wire_support=carried`,
+  notes `full_close_is_cancel_then_exit_100` +
   `reading_point_exit_at_breakeven_vs_price_returned`; profile fact
-  `exit_final` (no levels); ledger: ada_l_18 closed `exit_final` @9274,
-  `takes=0` (old deal — take history outside the export window), stop
-  level `None`. **The auto-BU default does NOT apply to it (no in-window
-  take); the phrase itself carries the meaning.**
+  `exit_final` with `levels=[]` (probed directly); ledger: ada_l_18
+  closed `["exit_final", 9274, "2026-10-05T16:17:23+06:00"]`,
+  `takes=[]` (old deal — take history outside the export window), stop
+  `{level: null, deferred: false, breakeven: false}`,
+  `remaining_share=0.0`. **The auto-BU default does NOT apply to it (no
+  in-window take); the phrase itself carries the meaning.**
 - Current stop_out events: exactly 3 — 8723 `#xmr_l_2 - выбил остатки в
   БУ`, 8871 `#dash_l_6 - этот выбил остатки в БУ`, 9090 `#dusk_l_7 -
   оставшаяся треть вылетела в БУ`. All serialize `wire_support=
   uncarryable` + `wire_notes=[broker_side_execution_report]`,
-  `stop_kind=None`, `percent=None`, no notes. **Gap: the text states «в
-  БУ» but the event carries no stop_kind — O15's event shape covers
-  them.**
+  `stop_kind=None`, `percent=None`, no notes (re-verified 06:24). **Gap:
+  the text states «в БУ» but the event carries no stop_kind — O15's
+  event shape covers them.** (9090 also still carries its second
+  `exit`/1.0/carried event — that is O16's target, untouched here.)
 - «ноль»-family census: 13 messages. **Only 9274 is position-subject**
   («вышла», feminine — the deal/position exited itself). Corpus-wide
   «вышла» census: 2 hits — 9274 and one non-deal commentary («вышла с
@@ -47,12 +55,17 @@ delivery).
   point Q14): trader-subject exact «вышел/закрыл в ноль» — 8807, 9014,
   9020, 9045; approximate «около ноля»/«микро-» — 8766, 8794, 8863,
   8870 (×3 deals), 8967, 9103, 9104; 9173 is commentary (no events).
-- Auto-BU population: 81 deals with ≥1 take; 48 with explicit БУ stop
-  state; 43 with a «без бу» suppression event; **6 deals where the
-  default newly applies** (takes ≥1, no explicit БУ, no «без бу»):
-  comp_l_2, dusk_l_4, strk_l_2, uni_l_9, vvv_l_1, zec_l_11. (Measured
-  via projection-note → deal mapping; recompute on the landed code at
-  finalize.)
+- Auto-BU population (RECOMPUTED on the post-014 engine dump, 06:24):
+  82 deals with ≥1 take (was 81 — task 014 routed btc_l_23's 8936 take;
+  btc_l_23 is EXCLUDED here: its stop 64330.0 is `fixed at averaged
+  entry` = already at breakeven); 43 with a «без бу» suppression note;
+  the candidates with takes≥1 + no explicit БУ (no `stop.breakeven`,
+  stop level note ≠ `fixed at averaged entry`) + no «без бу» =
+  **exactly 6 deals: comp_l_2, dusk_l_4, strk_l_2, uni_l_9, vvv_l_1,
+  zec_l_11** — identical to the draft set; these six have NO stop level
+  at all (stop.level=null). The other 32 with-takes non-«без бу» deals
+  all carry `fixed at averaged entry` stops (already БУ — excluded per
+  B2 bullet 3).
 
 ## Part A — profile + projection: the breakeven stop-out
 
@@ -152,25 +165,36 @@ request; the engine honors it locally per O15's unless-clause).
    (draft: 6 ids).
 4. Corpus invariants (both CLI paths): per-message serialized diff vs
    the pre-fix run is EXACTLY {8723, 8871, 9090, 9274} on the default
-   path and the same 4 lines on `--charts`; events 689 total with
+   path and the same 4 lines on `--charts`; events 688 total with
    exit −1 / stop_out +1; facts 719 (count unchanged — 9274's fact
    changes kind and gains one level); one-of invariant everywhere; no
    new note kinds. Both sha pins move — the integrator re-pins after
    verification.
 
-## Integrator expectations (DRAFT on 8fb3193 — RECOMPUTE at finalize)
+## Integrator expectations (FINAL — recomputed on 6c0097c, 2026-11-30 06:24;
+every number re-derived from the post-014 CLI JSONL + engine dump)
 
-- Facts: 719 (unchanged count); 9274 `exit_final` → `STOP_OUT` with one
-  `at breakeven` stop level.
-- Events: 689 → exit 288→287, stop_out 3→4; 9274 carried→uncarryable.
-- Wire tallies (on 8fb3193): carried 412→411, degraded 187, uncarryable
-  90→91. On the post-014 baseline (carried 411 per spec 014): 411→410.
-- Ledger: closed exit_final 71→70, stop_out 2→3; open unchanged; B2
-  population 6 (draft ids; recompute).
+- Facts: 719 (unchanged count); 9274 `exit_final` (levels []) →
+  `STOP_OUT` with one `at breakeven` stop level.
+- Events: 688 total (unchanged) — exit 287→286, stop_out 3→4; 9274
+  `carried` → `uncarryable`.
+- Wire tallies: carried 411→410, degraded 187, uncarryable 90→91.
+- Ledger: closed_total 176 (unchanged) — exit_final 74→73, stop_out
+  2→3; bulk_keep 83, exit_bulk 17 unchanged; open 14 unchanged;
+  ada_l_18 `closed=("stop_out", 9274, "2026-10-05T16:17:23+06:00")`,
+  `remaining_share=0.0`, `takes=[]`.
+- B2 population: exactly 6 — comp_l_2, dusk_l_4, strk_l_2, uni_l_9,
+  vvv_l_1, zec_l_11 (recomputed; corpus test pins this set).
 - Serialized per-message diff: exactly {8723, 8871, 9090, 9274} on both
-  paths; 8723/8871/9090 = `local.stop_kind` only.
-- Default-path and `--charts` CLI sha256 pins both move (4 lines each);
-  re-pin in the integration record.
+  paths; 8723/8871/9090 = `local.stop_kind` `null`→`"БУ"` ONLY; 9274 =
+  kind/percent/notes/wire per A3.
+- Default-path and `--charts` CLI sha256 pins both move by design (4
+  lines each). Pre-fix reference pins on this base: default
+  586c6c1d8dd33833d50c3530a54e5e87b98e0222d533f2938d10ab42998257ae,
+  --charts
+  6d9da89d40e1ff00418e9985938e3da7c187a34fa0b04fd7c6f561f42ea9f84d
+  (the 05:47 task-014 integration record). The integrator re-pins both
+  after verification.
 
 ## Reading point Q14 (flag at the next owner touchpoint, with LIVE data)
 
@@ -185,19 +209,31 @@ stop_out@БУ; (c) the whole family does. Present with each message text
 + the engine's current event; the owner's answer becomes the next
 O-number.
 
-## In-flight-014 interaction (for the landing review)
+## In-flight-014 interaction (RESOLVED at the 05:47 integration)
 
-Task 014 (dispatched 04:31, base 4b04f81) predates O15. On landing,
-its review must confirm: the 014 per-message diff set {8774, 8794,
-8804, 8936, 8941, 9166, 9277} does NOT intersect {8723, 8871, 9090,
-9274}; 014's expectations (facts 719, events 688, closed 176/…,
-untargeted 10, percents 180×1.0/95/12, wire 411/187/90) still hold on
-its own tree; Part B's new StopState/DealState fields do not collide
-with 014's additions (position_size_sp/remaining_size_sp/
-FactApplication.applied_deal_id — different slots, but verify). Then
-this spec's numbers get recomputed on the 014-landed HEAD at finalize.
+Task 014 (dispatched 04:31, base 4b04f81) predates O15 — it has now
+LANDED: musafir 9108a35 → cherry-picked 9fd517e on hermes/build and
+independently verified by the 05:47 tick (gates "305 passed in 15.76s";
+87/87 checks). Every point this section required is CONFIRMED:
+- The 014 per-message diff set {8774, 8794, 8804, 8936, 8941, 9166,
+  9277} does NOT intersect {8723, 8871, 9090, 9274} (proven exact diff
+  set at integration).
+- 014's expectations hold on its own tree: facts 719, events 688
+  (exit 287), closed 176 (exit_final 74 / bulk_keep 83 / exit_bulk 17 /
+  stop_out 2), open 14, untargeted 10, percents 180×1.0/95/12, wire
+  411/187/90 — re-derived from the archived post-014 CLI JSONL and
+  engine dump this tick.
+- Part B's new StopState/DealState fields do not collide with 014's
+  additions (position_size_sp / remaining_size_sp /
+  FactApplication.applied_deal_id — different slots; the 05:47
+  verification exercised the 014 fields with green gates).
 
 ## O16 interaction (ruled 05:20, after this draft)
+
+SEQUENCING DECIDED (05:47 + this tick): 015 dispatches FIRST — 9090's
+delta within 015 is the `stop_kind` flip on its surviving stop_out ONLY
+(its exit 1.0 event stays until task 016 removes it; 016 measures its
+own delta on its own baseline).
 
 O16 (redundant closes) landed mid-draft as commit 3f92267. 9090 sits
 in BOTH specs' blast radius: O16 removes its false exit 1.0

@@ -858,7 +858,8 @@ integrated.
   entry_resend gets execution_type LIMIT (отложка family), «снял отложку»
   becomes cancel-only (distinct shape), O15 auto-BU, O16
   retrospective-commentary, O17 LIMIT/cancel-only, O18 chart-structure
-  authority + size default 1 СП ride along. Spec from ORACLE O14 +
+  authority + size default 1 СП, O19 divergence markers
+  (stop_ref, no_stop_in_channel, broker_requires_stop) ride along. Spec from ORACLE O14 +
   the btc_l_22/l_23 series (corpus ids 8702-8941). Acceptance points 1
   and 3 are CLOSED by this ruling; open reading points remain: 2, 4, 5,
   6, 7, 8.

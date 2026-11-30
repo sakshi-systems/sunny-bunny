@@ -1330,3 +1330,10 @@ Run card (provenance, keep current):
   and dispatch; musafir IDLE.
 - This tick's commits on hermes/build: 9fd517e (task 014 cherry-pick)
   + this docs commit (STATE/ACCEPTANCE/JOURNAL).
+
+### 2026-11-30 — O19 ruled: mirror-and-law, divergence surfaces
+- Engine mirrors the channel (stop_ref on suppression notes,
+  no_stop_in_channel + broker_requires_stop for stop-less deals);
+  broker stays the law; divergences become countable markers with
+  behavior predictions; defaults only from settings with explicit
+  source. Point 7 closed; open: 8 only.
