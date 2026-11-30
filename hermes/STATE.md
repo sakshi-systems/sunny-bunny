@@ -1046,3 +1046,43 @@ integrated.
    declared (acceptance is the owner's).
 
 
+
+## Queue update (2026-11-30 06:24, by the 06:24 tick)
+
+1. [DISPATCHED 06:24] **task 015 — O15 fix (breakeven stop-out +
+   auto-BU default)**: spec FINAL hermes/plans/015-bu-default.md
+   (manager chunk this tick — finalized on 6c0097c, code tree =
+   9fd517e: every number re-derived from the post-014 CLI JSONL +
+   engine dump + single-message probes; 9274 fact exit_final
+   levels=[] probed directly; B2 population recomputed = the same 6
+   ids; in-flight-014 interaction section RESOLVED; O16 sequencing
+   pinned — 015 first, 9090 stop_kind flip only, its exit 1.0 removal
+   stays task 016's own delta). Payload
+   ~/.hermes/cache/scratch/musafir-task-015.json (validated
+   model/role/content), response file musafir-task-015-response.json,
+   branch hermes/task-015-bu-default (musafir's own clone, base =
+   this tick's pushed HEAD). Expected after fix: events 688 (exit
+   287→286, stop_out 3→4), wire 410/187/91, closed exit_final 74→73 /
+   stop_out 2→3 (closed_total 176, open 14 unchanged), serialized
+   per-message diff exactly {8723, 8871, 9090, 9274} (8723/8871/9090 =
+   local.stop_kind only), both CLI pins move (pre-fix pins 586c6c1d… /
+   6d9da89d… recorded in the spec). Gates this tick: pyright 0/0/0,
+   ruff clean, "305 passed in 14.37s". Detection stays
+   response-file-or-branch-push; watchdog: delivery still absent by
+   ~07:30 (2× the 45-60 min cap) on a later tick → mark STALLED,
+   re-dispatch decomposed.
+2. [NEXT, manager] **task 016 spec** (O16 — redundant closes:
+   emit+annotate never suppress, 9090's false exit 1.0 vanishes,
+   retrospective framing → COMMENTARY, ledger_redundant_close note):
+   draft on the landed 015 HEAD, recompute exit tallies on 015's
+   baseline (exit 286 after 015).
+3. [QUEUED] **task 017** (O17 — LIMIT resends + cancel-only distinct
+   shape) and **task 018** (O18 — chart structural truth, two-cyan
+   split, size default 1 СП) — one at a time after 016.
+4. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1–O18;
+   open reading points 7, 8, 9 (Q14 zero-exit phrase boundary —
+   manager recommends they stay market exits).
+5. [GATED ON VERDICT] Phase 9 — reviewed Analyst transfer prep.
+6. Musafir was IDLE at wake (014 integrated 05:47; no new response
+   files, no live dispatch curls, no foreign commits on origin —
+   verified before acting).

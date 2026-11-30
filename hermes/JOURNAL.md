@@ -1337,3 +1337,37 @@ Run card (provenance, keep current):
   broker stays the law; divergences become countable markers with
   behavior predictions; defaults only from settings with explicit
   source. Point 7 closed; open: 8 only.
+
+### 2026-11-30 06:24 driver tick — task 015 spec finalized + dispatched
+- Wake checks: origin/hermes/build = 6c0097c (no foreign commits), no
+  new musafir response files, no live dispatch curls; musafir idle
+  since the 05:47 integration of 014.
+- **Task 015 spec FINAL** (hermes/plans/015-bu-default.md) on 6c0097c
+  (code tree = 9fd517e, `git diff 9fd517e 6c0097c -- src tests` empty):
+  every number re-derived from the archived post-014 CLI JSONL +
+  engine dump + single-message probes — baseline 576 lines / 688
+  events (exit 287, stop_out 3) / wire 411-187-90 / facts 719; 9274 =
+  exit event percent "1.0" wire carried (→ stop_out uncarryable:
+  410/187/91); 9274 fact `exit_final` levels=[] (TradersTeamTextProfile
+  probe on the live tree); ada_l_18 closed
+  ["exit_final", 9274, "2026-10-05T16:17:23+06:00"], takes=[],
+  remaining 0.0; B2 population recomputed = exactly the 6 draft ids
+  (comp_l_2, dusk_l_4, strk_l_2, uni_l_9, vvv_l_1, zec_l_11; 82
+  with-takes deals after 014 — btc_l_23's new take excluded via its
+  `fixed at averaged entry` stop, as are the other 32 with-takes
+  non-«без бу» deals); the in-flight-014 interaction section is
+  RESOLVED (disjoint diff sets proven at 05:47); O16 sequencing pinned
+  (015 lands first: 9090's delta = stop_kind flip only, its exit 1.0
+  removal is 016's own delta on 016's baseline). Pre-fix CLI pins
+  (default 586c6c1d…, --charts 6d9da89d…) recorded in the spec.
+- **Dispatched task 015** to musafir: payload
+  ~/.hermes/cache/scratch/musafir-task-015.json (validated
+  model/role/content), response file musafir-task-015-response.json,
+  branch hermes/task-015-bu-default (musafir's own clone, base = this
+  tick's pushed HEAD). Expected after fix: exit 287→286, stop_out
+  3→4, wire carried 411→410 / uncarryable 90→91, ledger exit_final
+  74→73 / stop_out 2→3, per-message diff exactly {8723, 8871, 9090,
+  9274}, both CLI pins move by design.
+- Gates this tick: pyright "0 errors, 0 warnings, 0 informations",
+  ruff "All checks passed!", pytest "305 passed in 14.37s".
+- This tick's commit: spec 015 FINAL + STATE + this JOURNAL entry.
