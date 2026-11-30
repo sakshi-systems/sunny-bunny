@@ -98,7 +98,10 @@ Decisions where the spec leaves room (recorded, never guessed):
   event's local.notes). A local extension only: ``wire_notes``
   matches its own closed note set, so the wire shape is untouched;
   the flags exist only when a reader was wired, so the default path
-  stands.
+  stands. O20 (020): за флаговыми нотами едет одна итоговая нота
+  ``chart_doubt_count: N`` — число вхождений сомнительных флагов на
+  факте (мультисет, без дедупа): дедуп на уровне события остаётся,
+  но фолд честный — одна нота, видимый счёт; локально только.
 - SIZE_REPORT events (informational deal-size statements the ledger
   already consumed as denominators) carry the ``size_kind_report``
   note; SIZE_OVERRIDE stays the directive form, unmarked.
@@ -250,6 +253,12 @@ _NOTE_STOP_REF_UNKNOWN: Final = "stop_ref_unknown"
 # матрицей: MatrixCondition.STOP_LESS → UNCARRYABLE,
 # broker_requires_stop.
 NOTE_NO_STOP_IN_CHANNEL: Final = "no_stop_in_channel"
+# O20 (020): счёт сомнительных chart-флагов — фолд честный: дедуп
+# сомнительных нот на уровне события остаётся (чистый провод), но за
+# флагами едет ОДНА нота ``chart_doubt_count: N`` — число вхождений
+# на факте (мультисет, без дедупа). Локально только, никогда в
+# wire_notes.
+NOTE_CHART_DOUBT_COUNT: Final = "chart_doubt_count"
 
 # O16 (016): ключ применения факта в журнале леджера —
 # (сообщение, вид факта, источник-тег).
@@ -427,7 +436,9 @@ def _fact_events(
     сплита зон (``_with_o18_notes``), затем O14 — тот же порядок
     локальных расширений. O19 (019): placement-события безстоповых
     сделок получают ``no_stop_in_channel`` здесь же, на уровне
-    построения события.
+    построения события. O20 (020): сомнительный проход замыкает
+    хвостовая нота счёта ``chart_doubt_count: N`` (N — число
+    вхождений сомнительных флагов на факте).
     """
     if fact.negated:
         return []
@@ -822,12 +833,26 @@ def _with_chart_doubt_notes(
     (``wire_notes`` matches its own closed note set, so the wire
     shape is untouched). An event whose fact carries no doubt flags
     comes back unchanged.
+
+    O20 (020): за флаговыми нотами едет ОДНА нота
+    ``chart_doubt_count: N`` — число вхождений сомнительных флагов
+    на факте (мультисет, БЕЗ дедупа): фолд честный, одна нота —
+    видимый счёт. Нота — последняя в doubt-блоке; добавляется и
+    когда все флаги уже были в нотах события (фолд всё равно
+    случился — в этом смысл), сама нота счёта — максимум один раз.
+    Локально только: ``wire_notes`` держит своё закрытое множество,
+    классификация/kinds/counts не тронуты.
     """
-    doubt = _chart_doubt_notes(fact)
-    if not doubt:
+    count = _chart_doubt_occurrence_count(fact)
+    if count == 0:
         return event
     notes = list(event.notes)
-    notes.extend(flag for flag in doubt if flag not in notes)
+    notes.extend(
+        flag for flag in _chart_doubt_notes(fact) if flag not in notes
+    )
+    count_note = f"{NOTE_CHART_DOUBT_COUNT}: {count}"
+    if count_note not in notes:
+        notes.append(count_note)
     return replace(event, notes=tuple(notes))
 
 
@@ -960,6 +985,11 @@ def _chart_doubt_notes(fact: InterpretedFact) -> tuple[str, ...]:
         if _is_chart_doubt_flag(flag) and flag not in doubt:
             doubt.append(flag)
     return tuple(doubt)
+
+
+def _chart_doubt_occurrence_count(fact: InterpretedFact) -> int:
+    """O20 (020): число вхождений chart-doubt-флагов факта (мультисет)."""
+    return sum(1 for flag in fact.uncertainty if _is_chart_doubt_flag(flag))
 
 
 def _is_chart_doubt_flag(flag: str) -> bool:

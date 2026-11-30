@@ -1014,7 +1014,8 @@ def test_o18_zone_split_note_order_on_deferred_entry() -> None:
     # (the unsettled take's no_chart_candidate) rides BEFORE the
     # zone-split note — the pass order doubt → O18 → O14 pins the
     # serialized local.notes order; the signal level's chart_price
-    # comes from the level state in the constructor.
+    # comes from the level state in the constructor. O20: doubt-блок
+    # замыкается нотой счёта (одно вхождение на факте).
     fact = _fact(
         8742,
         FactKind.DEAL_ANNOUNCED,
@@ -1045,6 +1046,7 @@ def test_o18_zone_split_note_order_on_deferred_entry() -> None:
         "chart_price",
         "no_stop_in_channel",
         "no_chart_candidate",
+        "chart_doubt_count: 1",
         "chart_zone_split: 1.5+1.5",
     )
     assert event.size_sp == 3

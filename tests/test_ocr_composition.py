@@ -32,6 +32,9 @@ from analyst.domain.channel.facts import (
 from analyst.domain.channel.observation import SourceObservation
 from analyst.domain.engine import DealLedger
 from analyst.domain.signals import project
+from analyst.domain.signals.projection import (
+    _with_chart_doubt_notes,  # pyright: ignore[reportPrivateUsage]
+)
 from analyst.profiles.traders_team import TradersTeamTextProfile
 
 _TZ = timezone(timedelta(hours=6))
@@ -294,7 +297,11 @@ def test_cli_charts_missing_photo_delegates_the_original_href(
     ]
     assert size_event["local"]["notes"] == ["chart_zone_split: 1+1"]
     assert take_event["kind"] == "take_level"
-    assert take_event["local"]["notes"] == ["level_on_chart", "no_chart_candidate"]
+    assert take_event["local"]["notes"] == [
+        "level_on_chart",
+        "no_chart_candidate",
+        "chart_doubt_count: 1",
+    ]
 
 
 # -- B2: the chart-doubt notes on the projection ------------------------
@@ -361,13 +368,18 @@ def _event_notes(
 
 
 def test_no_chart_candidate_rides_the_event_notes() -> None:
+    # O20: одно вхождение — нота счёта 1, последняя в doubt-блоке.
     fact = _fact(
         1,
         FactKind.TP_CHANGE,
         levels=(Level(None, True, "take", "tp deferred"),),
         uncertainty=("no_chart_candidate",),
     )
-    assert _event_notes(fact, _obs(1)) == ("level_on_chart", "no_chart_candidate")
+    assert _event_notes(fact, _obs(1)) == (
+        "level_on_chart",
+        "no_chart_candidate",
+        "chart_doubt_count: 1",
+    )
 
 
 def test_ambiguous_listing_rides_the_event_notes_verbatim() -> None:
@@ -379,7 +391,7 @@ def test_ambiguous_listing_rides_the_event_notes_verbatim() -> None:
         size_sp=2,
         uncertainty=("level_on_chart", listing),
     )
-    assert _event_notes(fact, _obs(2)) == (listing,)
+    assert _event_notes(fact, _obs(2)) == (listing, "chart_doubt_count: 1")
 
 
 def test_unreadable_flag_rides_with_its_provider_note() -> None:
@@ -392,10 +404,13 @@ def test_unreadable_flag_rides_with_its_provider_note() -> None:
     assert _event_notes(fact, _obs(3)) == (
         "level_on_chart",
         "chart_price_unreadable: label too blurry",
+        "chart_doubt_count: 1",
     )
 
 
 def test_fact_without_doubt_flags_keeps_notes_unchanged() -> None:
+    # O20: ноль сомнительных флагов — ноты не меняются, ноты счёта
+    # нет вовсе.
     fact = _fact(
         4,
         FactKind.TP_CHANGE,
@@ -441,6 +456,7 @@ def test_doubt_flags_dedupe_and_keep_fact_order() -> None:
         "chart_alignment_by_price_order",
         "no_chart_candidate",
         "chart_price_unreadable: label too blurry",
+        "chart_doubt_count: 4",
     )
 
 
@@ -458,7 +474,48 @@ def test_two_listings_with_different_payloads_both_ride() -> None:
         "level_on_chart",
         "chart_ambiguous_candidates: 706.70, 510.80",
         "chart_ambiguous_candidates: 950.80",
+        "chart_doubt_count: 2",
     )
+
+
+def test_repeated_same_flag_one_note_count_two() -> None:
+    # O20: тот же флаг дважды — одна флаговая нота (дедуп внутри
+    # факта), счёт вхождений 2.
+    fact = _fact(
+        8,
+        FactKind.TP_CHANGE,
+        levels=(Level(None, True, "take", "tp deferred"),),
+        uncertainty=("no_chart_candidate", "no_chart_candidate"),
+    )
+    assert _event_notes(fact, _obs(8)) == (
+        "level_on_chart",
+        "no_chart_candidate",
+        "chart_doubt_count: 2",
+    )
+
+
+def test_flag_already_in_event_notes_count_rides_once() -> None:
+    # O20: флаг уже был в нотах события — не дублируется, а нота
+    # счёта едет всё равно (фолд случился — в этом смысл) и сама
+    # максимум один раз. Ветка защитная: ни один конструктор события
+    # не кладёт сомнительный флаг в нотах, поэтому проход гоняется
+    # напрямую на уже размеченном событии.
+    fact = _fact(
+        9,
+        FactKind.TP_CHANGE,
+        levels=(Level(None, True, "take", "tp deferred"),),
+        uncertainty=("no_chart_candidate",),
+    )
+    ledger = DealLedger.build([fact])
+    (result,) = project([_obs(9)], [fact], ledger)
+    (event,) = result.events
+    assert event.notes == (
+        "level_on_chart",
+        "no_chart_candidate",
+        "chart_doubt_count: 1",
+    )
+    again = _with_chart_doubt_notes(event, fact)
+    assert again.notes == event.notes
 
 
 # -- B2 end-to-end: the 8779 spot through the profile -------------------
@@ -497,4 +554,8 @@ def test_8779_doubt_notes_reach_the_serialized_events() -> None:
     ] == ["по голубым линиям", "по голубым линиям"]
     assert size_event["local"]["notes"] == ["chart_zone_split: 1+1"]
     assert take_event["kind"] == "take_level"
-    assert take_event["local"]["notes"] == ["level_on_chart", "no_chart_candidate"]
+    assert take_event["local"]["notes"] == [
+        "level_on_chart",
+        "no_chart_candidate",
+        "chart_doubt_count: 1",
+    ]

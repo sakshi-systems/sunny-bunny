@@ -524,6 +524,8 @@ def test_zone_split_8742_cyan_expansion() -> None:
     (event_record,) = _event_records(record)
     # O19: btc_l_23 is stop-less — uncarryable with the §6.2 gap
     # keeping its position and broker_requires_stop appended.
+    # O20: the doubt block closes with the count note (one
+    # occurrence on the fact), before the 018 flag.
     assert event_record["wire_notes"] == ["6.2", "broker_requires_stop"]
     assert event_record["signal_price"] == "71560.0"
     assert event_record["local"]["size_sp"] == 3
@@ -532,6 +534,7 @@ def test_zone_split_8742_cyan_expansion() -> None:
         "chart_price",
         "no_stop_in_channel",
         "no_chart_candidate",
+        "chart_doubt_count: 1",
         "chart_zone_split: 1.5+1.5",
     ]
 
