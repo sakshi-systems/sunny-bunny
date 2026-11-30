@@ -1714,3 +1714,13 @@ Run card (provenance, keep current):
   pytest last line verbatim: "343 passed in 15.10s".
 - This tick's commit on hermes/build: O21 catch-up (ACCEPTANCE row 9 +
   status) + STATE + this JOURNAL entry; dispatch follows the push.
+- **09:54 ADDENDUM — stall root cause**: the rev2 re-dispatch returned
+  instantly with an API error: musafir's backing model (glm-5.2, zai)
+  hit its 5-hour usage limit — HTTP 429, "continue after 2026-11-30
+  17:58:12". Error-response file deleted per the house rule. Root
+  cause of the 08:38 session death: the same quota wall mid-task (not
+  a crash). Task 017 = STALLED ON PROVIDER QUOTA; the rev2 payload
+  stays READY and validated (base 422b84f) — first tick after 17:58
+  re-sends it as-is; cap/watchdog restart from that re-dispatch. Ticks
+  before ~18:00 are detection-only. Second docs commit this tick
+  carries this correction (STATE + this entry).

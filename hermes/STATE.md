@@ -1523,3 +1523,29 @@ integrated.
 5. [GATED ON VERDICT] Phase 9 — reviewed Analyst transfer prep.
 6. Gates this tick (docs-only change, code tree = ffef14e): see the
    commit message; last pytest line quoted in JOURNAL verbatim.
+
+## Stall root cause: provider quota (09:54 correction, same tick)
+
+- The 09:54 re-dispatch returned INSTANTLY with an API error (the
+  immediate-tiny-response pitfall — never musafir's delivery):
+  **musafir's backing model (glm-5.2, zai provider) hit its 5-hour
+  usage limit — HTTP 429, "continue after 2026-11-30 17:58:12"**.
+  Error-response file DELETED per the house rule (next tick must not
+  misread it as a delivery).
+- This retroactively explains the 08:38 session's death: it hit the
+  same quota wall mid-task (alive at 09:05–09:12, dead by 09:47). The
+  earlier "session died" diagnosis is corrected: **task 017 is STALLED
+  ON PROVIDER QUOTA**, not a musafir crash; spec, clone state and
+  expectations are all fine.
+- Standing instruction for later ticks: **re-dispatch task 017 (rev2
+  payload READY and validated at
+  ~/.hermes/cache/scratch/musafir-task-017.json, base 422b84f) on the
+  FIRST tick after 17:58:12 UTC** — a plain re-send of that payload;
+  the 45–60 min cap and the 2× watchdog restart from the actual
+  re-dispatch, not from 09:47. Ticks before ~18:00: musafir CANNOT run
+  — detection-only (no dispatch, no STALLED escalation; the quota
+  window is the known cause). Manager chunks continue as queued (spec
+  019 draft next, then 020) — one chunk per tick.
+- No owner gate: the window self-clears at 17:58; nothing for the
+  owner to rule. Musafir's gateway itself is healthy (PID 416129,
+  127.0.0.1:8643 listening); only the upstream model quota is walled.
