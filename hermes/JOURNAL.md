@@ -2311,3 +2311,25 @@ Run card (provenance, keep current):
   '<driver cycle>'. Gates this tick (docs-only, code tree e50a6c2
   unchanged): pyright "0 errors, 0 warnings, 0 informations", ruff "All
   checks passed!", pytest "403 passed in 17.84s".
+
+### 2026-11-30 17:40 — LIVE SMOKE PASSED (test channel Mozart Analyst Test)
+- Bot @mozart_analyst_bot (admin) in owner's test channel
+  (-1005690537237); `analyst live --charts --polls 40` ran 09:20 wall,
+  emitted 7 deltas on the owner's live scenario; photo intake saved
+  and OCR'd; edit delivered and re-projected; the deleted message
+  produced no delta (Bot API boundary confirmed in vivo). Evidence:
+  hermes/live-smoke/2026-11-30-output.jsonl (media outside the repo).
+- Every oracle semantic fired live:
+  - msg2 announcement: deferred_entry LIMIT (O17) + no_stop_in_channel
+    (O19-B) + size_source: default (O18)
+  - msg3 «поменял отложку»: entry_resend LIMIT + cancel_plus_place (O17)
+  - msg4 «2 равных тейка»: take_level ×2 share 0.5 (O13)
+  - msg5 «закрыл треть, Без БУ»: exit 1/3 (O2) + divergence marker
+    channel_no_bu_broker_auto_bu + stop_ref_on_chart (O3/O19)
+  - msg6 «снял отложку»: entry_cancel (O17; ledger: WITHDRAWN per O22)
+  - msg4 EDIT «3 равных тейка»: re-projection take_level ×3 share 1/3
+    (O13 general rule) — live edit delta
+  - msg7 «С текущих» + chart photo: entry MARKET with chart_price from
+    live OCR (O18 chart authority) + size default
+- The live boundary is verified. Remaining: fix tasks 021-023, tallies
+  rebuild, MTProto intake adapter (O28), owner's final verdict.
