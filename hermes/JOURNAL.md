@@ -2333,3 +2333,8 @@ Run card (provenance, keep current):
     live OCR (O18 chart authority) + size default
 - The live boundary is verified. Remaining: fix tasks 021-023, tallies
   rebuild, MTProto intake adapter (O28), owner's final verdict.
+
+### 2026-11-30 17:40 — MISSION PAUSED (owner)
+- Quota preservation; driver/reactor/notifier paused, live loop killed;
+  musafir's in-flight 021 lands on origin and waits un-integrated;
+  queue frozen in STATE with the resume procedure.

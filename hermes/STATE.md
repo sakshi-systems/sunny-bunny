@@ -2307,3 +2307,21 @@ integrated.
   queue top); the endpoint path now reads 021–023 fixes → tallies →
   Bot-API smoke (owner token) → MTProto adapter (O28) → owner verdict
   → MISSION COMPLETE.
+
+## ⏸ MISSION PAUSED (owner's word, 2026-11-30 17:40)
+
+- Reason: quota preservation — the subscription is needed by other
+  processes. Resume ONLY on the owner's explicit word.
+- All cron jobs paused: driver (7831f3e5bc5f), delivery reactor
+  (69e218900066), owner-gate notifier (5f59e43f1712). The live-smoke
+  loop is killed.
+- In flight at pause: musafir's task 021 (dispatched by the 17:2x
+  reactor cycle) — it will finish and push hermes/task-021-* to origin;
+  it will NOT be integrated until resume. No new tasks are dispatched.
+- Frozen queue for resume: integrate 021 → fix tasks 022-023 (O23 bulk
+  withdrawal / O24 cancel-binding + decoy filter) → tallies rebuild →
+  MTProto intake adapter (O28) → owner's final verdict → MISSION
+  COMPLETE (point in this repo, O27).
+- Resume procedure (manager, on owner's word): cronjob_manage resume on
+  the three jobs; the reactor's monitor will pick up 021's branch on
+  its first tick; continue from this file.
