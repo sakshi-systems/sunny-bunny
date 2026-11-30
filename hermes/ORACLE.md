@@ -310,3 +310,22 @@ Owner's ruling:
 - The local block is the engine's true output surface; the serialized
   event is a degraded projection of it (marked, never narrowing).
 - Acceptance Q18 CLOSED.
+
+## O26 — time-honesty is absolute; hindsight is forbidden even where possible (2026-11-30, Q19)
+Owner's ruling:
+- The engine emits what the channel says, in the order time delivers
+  it, with no attempt to satisfy broker requirements — that surface is
+  the ADAPTER's, never the channel engine's.
+- The engine never looks into the future. In the LIVE path this is
+  physics; in the EXPORT path the full corpus sits on disk and
+  hindsight is technically possible — and FORBIDDEN: the export stream
+  must stay field-for-field with the live stream (the parity invariant,
+  suite-tested since task 013). Any marker requiring future knowledge
+  (e.g. «stop to follow» on a placement) is out by construction.
+- Q19 closed: later-stop placements (47 deals, 48 events, btc_l_22
+  excepted — no placement event) stay unmarked; the count lives in the
+  census/tallies. The temporal divergence (broker wants stop-at-entry,
+  channel sends stop-later) is adapter territory per O25.
+- Why the question arose at all: the export path physically CONTAINS
+  the future; Q19 was the guard asking whether hindsight is allowed.
+  Answer: no.

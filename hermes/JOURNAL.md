@@ -2216,3 +2216,10 @@ Run card (provenance, keep current):
 - We build what the channel gives; wire is a reference, adapter under
   future gaps is NOT our build; multi-zone renders fully (first level
   in the slot, both + split in local, nothing dropped). Q18 closed.
+
+### 2026-11-30 — O26 ruled: absolute time-honesty
+- Engine follows time, never leads; export must not use corpus
+  hindsight (live/export parity is the guard); later-stop placements
+  unmarked, count in tallies; temporal stop divergence = adapter
+  territory. Q19 closed. Acceptance question set exhausted: Q14-Q19
+  + points 1-9 all ruled (O14-O26).
