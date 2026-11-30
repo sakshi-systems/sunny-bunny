@@ -129,3 +129,18 @@ Owner's rulings on the btc_l_22/l_23 case (reading points 1 and 3):
 - Reading point 3 (8794) resolves by the same rule: a late message under
   a closed tag continues the economic position (add-on/exit), it is not
   a reopen-or-new-deal question.
+
+## O15 — «вышла в ноль» and the automatic-BU default (2026-11-30, point 2)
+Owner's ruling:
+- «вышла в ноль» = the breakeven stop was hit — zero loss. Event shape:
+  **stop_out with stop_kind=breakeven**, NOT a market exit, NOT
+  price-returned commentary. The stop at the entry point triggers by
+  itself — no action is required from the signal side; the engine
+  records the outcome.
+- **Default (engine semantics)**: after the FIRST take is taken, the stop
+  automatically sits at breakeven — always — unless the channel said
+  otherwise («тэйк без бу пока что» family, which O3 already defines as
+  take-now + no BU move). This matches the broker's own automatic
+  stop-to-breakeven after the first take (CONTRACTS §explicit
+  unsupported: the signal cannot suppress it).
+- Acceptance reading point 2 CLOSED by this ruling.

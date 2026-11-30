@@ -1208,3 +1208,9 @@ Run card (provenance, keep current):
   re-dispatch.
 - This tick's commits on hermes/build: this docs commit (spec 014 +
   STATE + this JOURNAL entry).
+
+### 2026-11-30 — O15 ruled: «вышла в ноль» + automatic-BU default
+- Stop-out at breakeven (not market exit); no wire action — the stop
+  executes itself. Engine default: after the first take the stop sits at
+  breakeven unless «без бу» (O3) said otherwise. Point 2 closed; open: 4,
+  5, 6, 7, 8.
