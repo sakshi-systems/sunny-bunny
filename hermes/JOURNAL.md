@@ -1127,3 +1127,27 @@ Run card (provenance, keep current):
   (acceptance is the owner's).**
 - This tick's commits on hermes/build: 1c5c843 (musafir's task 013,
   cherry-picked) + this docs commit (ACCEPTANCE.md, STATE, JOURNAL).
+
+## 01:16 driver tick (2026-11-30) — idle cycle; orphaned STATE tail repaired
+
+- Cycle checks: no new musafir responses (scratch holds only the
+  journaled 001/002/003/migrate/setup files), no live dispatch curls,
+  musafir IDLE (gateway process only), local == origin at 3bfd94f, no
+  owner edits to ORACLE.md / EXAMPLE-SET.md / ACCEPTANCE.md since the
+  00:45 tick, origin branch set exactly the known task-002…013 tips.
+  Queue owner-gated at Phase 8; nothing dispatchable — this tick would
+  otherwise have been [SILENT].
+- STATE.md defect found and fixed (manager chunk, this tick): commit
+  3bfd94f's header rename ("00:20" → "00:45") left the 00:20 tick's
+  item list orphaned at the file tail — the last ~26 lines still read
+  "task 013 IN FLIGHT … the NEXT tick decides the watchdog", stale by
+  two ticks (013 was integrated as 1c5c843 and verified at 00:45). The
+  same failure mode the 18:50 correction recorded: a stale tail can
+  mislead a waking session into re-dispatching landed work. Orphaned
+  block removed; dated correction appended to STATE; verbatim original
+  preserved in git at a6e8280.
+- Gates re-run on the docs commit (code tree unchanged from 1c5c843):
+  pyright "0 errors, 0 warnings, 0 informations", ruff "All checks
+  passed!", pytest "280 passed in 14.24s".
+- This tick's commits on hermes/build: this docs commit (STATE
+  correction + this JOURNAL entry).
