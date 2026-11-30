@@ -101,6 +101,14 @@ Decisions where the spec leaves room (recorded, not guessed):
   while the math already said ``remaining == 0.0`` — the bulk-resolved
   exits read it). Nothing gates, drops or rewrites on either; the
   ledger's state math is untouched by the annotation.
+- O17 (017) — pending cancels: an ENTRY_CANCEL clears ``entry_levels``
+  with a ``cancelled N pending level(s)`` note and NEVER activates (a
+  cancel is not an entry action — an ANNOUNCED deal stays ANNOUNCED,
+  it has no live entry path; an ACTIVE deal keeps its status). The
+  unbound bulk cancels (9001/9046) carry no deal tag — no ledger
+  state, exactly the untargeted rule. ENTRY_CANCEL is not a level
+  kind (no corpus post-close cancel; a post-close cancel arriving
+  later is future work).
 - The applications log is derived and in-memory only: the ledger is
   recomputed from observations per run, no second history is persisted.
 """
@@ -548,6 +556,17 @@ class _Engine:
                 notes.append(f"supersedes {len(state.entry_levels)} pending level(s)")
             state.entry_levels = new_levels
             self._activate(state)
+        elif kind is FactKind.ENTRY_CANCEL:
+            # O17 (017): «снял/убрал отложку» — cancel-only: the pending
+            # levels go, NO _activate (a cancel is not an entry action —
+            # an ANNOUNCED deal stays ANNOUNCED, it has no live entry
+            # path; an ACTIVE deal keeps its status). A deal that
+            # re-places later (dusk_l_4: cancel@8716 → «вернул отложку»
+            # @8732) re-places and activates through ENTRY_CHANGE.
+            notes.append(
+                f"cancelled {len(state.entry_levels)} pending level(s)"
+            )
+            state.entry_levels = ()
         elif kind is FactKind.BREAKEVEN_MOVE:
             level = fact.levels[0] if fact.levels else None
             if level is None:

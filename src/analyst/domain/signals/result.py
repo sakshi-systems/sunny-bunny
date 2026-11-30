@@ -23,11 +23,12 @@ from analyst.domain.channel.facts import Level, Side
 
 
 class EventKind(StrEnum):
-    """The nine event kinds of the Part A source→kind table."""
+    """The event kinds of the Part A source→kind table (+ O17's cancel)."""
 
     ENTRY = "entry"  # DEAL_ANNOUNCED mode=current / hedge_short
     DEFERRED_ENTRY = "deferred_entry"  # DEAL_ANNOUNCED mode=pending (отложка)
     ENTRY_RESEND = "entry_resend"  # ENTRY_CHANGE — stateless re-send (§3)
+    ENTRY_CANCEL = "entry_cancel"  # ENTRY_CANCEL — pending cancel-only (O17)
     EXIT = "exit"  # EXIT_PARTIAL/EXIT_FINAL + bulk-resolved closures
     STOP_OUT = "stop_out"  # STOP_OUT (broker-side execution report)
     TAKE_LEVEL = "take_level"  # TP_CHANGE (incl. O13a splits)

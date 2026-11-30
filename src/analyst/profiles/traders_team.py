@@ -2,7 +2,7 @@
 
 Turns channel text into channel-independent ``InterpretedFact`` records.
 Grammar sources: ``hermes/NOTES-text-grammar.md`` (survey) and
-``hermes/ORACLE.md`` (owner rulings O1–O15 — authority over every prior
+``hermes/ORACLE.md`` (owner rulings O1–O17 — authority over every prior
 reading). Scope: the 002 backbone, the 003 completions (stacking,
 negation semantics, the unprocessed rule), the 004 hardening (residual
 action shapes: mixed multi-tag attribution, deal-size reports, deferred
@@ -116,6 +116,20 @@ Readings where the spec/oracle leave room (documented decisions):
   остаток) остаются exit-действиями. Пять несвязанных строк
   не-действия падают в комментарий (fallthrough); строка пересказа
   поверх стоп-аута факта не даёт — доминантное действие уже есть.
+- O17 (017): the entry action's shape is the place-half companion
+  test. A cancel verb (снял/убрал beside «отложк»/«лимитк», either
+  word order) with NO place half — no «по текущ…» market companion
+  and no change verb (поменял/вернул/поставил новую/поменяю/
+  переставлю/выставил) — is CANCEL-ONLY: ``FactKind.ENTRY_CANCEL``
+  (8706/8716/8782/8786/8971, the 8803 tag list, the unbound bulk
+  lines 9001/9046). With a market companion the fact STAYS
+  ``ENTRY_CHANGE`` with ``mode=None`` — the cancel + market-place
+  composite (8908); the resend path NEVER derives ``market``, the
+  market-ness lives in the verbatim evidence only. A change verb
+  beside «отложк»/«лимитк», or the new-pending intent
+  («прикроюсь новыми отложками», 8973), is a pending RE-PLACE:
+  ``ENTRY_CHANGE`` with ``mode="pending"`` (a pending order is a
+  limit order by definition — the projection derives LIMIT from it).
 - Vocabulary kept actionable per O4/CHANNEL-RULES: ГП = БУ →
   BREAKEVEN_MOVE; СЛ → STOP_SET; «на всю малину» → SIZE_OVERRIDE with
   size 1 СП. A size action with NO stated size at all gets
@@ -461,6 +475,23 @@ _PENDING_CANCEL_RE = re.compile(
     r"|(?:отложк\w*|лимитк\w*)[^\n]{0,60}?(?:снял\w*|убрал\w*))",
     re.IGNORECASE,
 )
+# O17 (017): a pending RE-PLACE — the change verbs beside «отложк»/
+# «лимитк» (either word order; «поменял/вернул/поставил новую/
+# поменяю/переставлю/выставил»): the action's place half is a pending.
+_PENDING_CHANGE_RE = re.compile(
+    r"(?:(?:поменял\w*|поменяю|переставлю|выставлю|выставил\w*|вернул\w*|поставил\w*)"
+    r"\s[^\n]{0,60}?(?:отложк\w*|лимитк\w*)"
+    r"|(?:отложк\w*|лимитк\w*)[^\n]{0,60}?"
+    r"(?:поменял\w*|поменяю|переставлю|выставлю|выставил\w*|вернул\w*|поставил\w*))",
+    re.IGNORECASE,
+)
+# O17 (017): the market companion («по текущ…» / «с текущ…») — the
+# place half is a MARKET entry («убрал отложку, вошел по текущим»); a
+# pending cannot wait, so this is never a pending re-place.
+_MARKET_COMPANION_RE = re.compile(r"\b(?:по|с)\s+текущ\w*", re.IGNORECASE)
+# O17 (017): the new-pending intent («…прикроюсь новыми отложками») —
+# the place half announces fresh pendings (8973).
+_NEW_PENDING_RE = re.compile(r"нов\w*\s+отложк\w*", re.IGNORECASE)
 # Inline new-deal vocabulary: a first-seen bare tag line beside it opens
 # a deal (8723) instead of changing an old one.
 _OPENING_RE = re.compile(
@@ -845,6 +876,30 @@ def _line_categories(line: str) -> tuple[str, ...]:
         # deal's size — a directive verb would have made it "size".
         return ("size_report",)
     return tuple(categories)
+
+
+def _entry_action_shape(action_text: str) -> tuple[FactKind, str | None]:
+    """O17 (017): the entry action's ``(kind, mode)`` — the place-half
+    companion test.
+
+    A cancel verb (снял/убрал beside «отложк»/«лимитк», either word
+    order) is CANCEL-ONLY exactly when the action carries NO place
+    half: no «по текущ…» market companion and no change verb
+    (поменял/вернул/поставил новую/поменяю/переставлю/выставил) —
+    FactKind.ENTRY_CANCEL, no mode. Otherwise the fact stays
+    ENTRY_CHANGE: mode ``pending`` iff the place half is a pending (a
+    change verb beside «отложк»/«лимитк», or the new-pending intent)
+    with NO market companion — a market-companion resend keeps
+    ``None``: the resend path NEVER derives ``market`` (the ruling's
+    «keep null», enforced structurally; the market-ness lives in the
+    verbatim evidence lines only).
+    """
+    market = _MARKET_COMPANION_RE.search(action_text) is not None
+    change = _PENDING_CHANGE_RE.search(action_text) is not None
+    if _PENDING_CANCEL_RE.search(action_text) and not market and not change:
+        return FactKind.ENTRY_CANCEL, None
+    pending_place = (change or _NEW_PENDING_RE.search(action_text)) and not market
+    return FactKind.ENTRY_CHANGE, "pending" if pending_place else None
 
 
 # 009: the channel's color nomination (CHANNEL-RULES) — a role's
@@ -1517,14 +1572,18 @@ class TradersTeamTextProfile:
         if category == "entry":
             price = _first_price(joined)
             level = Level(price, price is None, "entry")
+            kind, mode = _entry_action_shape(joined)
             following = self._following_cancel_tags(message, lines)
             if following:
                 # 8803: the cancel line's following tag lines each name a
-                # cancelled pending — an ENTRY_CHANGE per tag.
+                # cancelled pending — one fact per tag; O17: cancel-only
+                # («снял … лимитки») is ENTRY_CANCEL, a place half beside
+                # it keeps the ENTRY_CHANGE composite.
                 return tuple(
                     self._fact(
                         message,
-                        kind=FactKind.ENTRY_CHANGE,
+                        kind=kind,
+                        mode=mode,
                         deal_id=deal,
                         deal_by_reply_only=False,
                         levels=(level,),
@@ -1542,7 +1601,8 @@ class TradersTeamTextProfile:
             return (
                 self._fact(
                     message,
-                    kind=FactKind.ENTRY_CHANGE,
+                    kind=kind,
+                    mode=mode,
                     levels=(level,),
                     evidence=lines + exceptions,
                 ),

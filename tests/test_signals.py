@@ -289,6 +289,96 @@ def test_entry_resend_stateless_correlation() -> None:
     assert event.notes == (NOTE_CANCEL_PLUS_PLACE,)
 
 
+def test_entry_resend_pending_mode_derives_limit_execution() -> None:
+    # O17: «поменял отложку» (mode "pending") is cancel + place of a
+    # pending — a pending order is a limit order by definition; the
+    # derivation is the projection's, the note set is unchanged.
+    results = _project(
+        [_obs(2)],
+        [
+            _announce(1, "a_l_1"),
+            _fact(
+                2,
+                FactKind.ENTRY_CHANGE,
+                mode="pending",
+                levels=(Level(97.5, False, "entry"),),
+            ),
+        ],
+    )
+    event = _sole_event(results[0])
+    assert event.kind is EventKind.ENTRY_RESEND
+    assert event.execution_type == "limit"
+    assert event.notes == (NOTE_CANCEL_PLUS_PLACE,)
+
+
+def test_entry_resend_market_companion_keeps_execution_none() -> None:
+    # O17 family C: the resend path NEVER derives market — the mode-None
+    # resend (market companion / manual activation) keeps execution_type
+    # None beside the pending sibling's derived limit: the split, one
+    # projection.
+    results = _project(
+        [_obs(2), _obs(3)],
+        [
+            _announce(1, "a_l_1"),
+            _fact(
+                2,
+                FactKind.ENTRY_CHANGE,
+                mode="pending",
+                levels=(Level(97.5, False, "entry"),),
+            ),
+            _fact(
+                3,
+                FactKind.ENTRY_CHANGE,
+                mode=None,
+                levels=(Level(96.5, False, "entry"),),
+            ),
+        ],
+    )
+    pending = _sole_event(results[0])
+    market = _sole_event(results[1])
+    assert pending.execution_type == "limit"
+    assert market.execution_type is None
+    assert pending.notes == market.notes == (NOTE_CANCEL_PLUS_PLACE,)
+
+
+def test_entry_cancel_event_shape() -> None:
+    # O17: the cancel-only shape — kind entry_cancel, the cancelled
+    # pending's level state (on-chart noted), NO cancel_plus_place
+    # note (nothing is placed), NO execution_type.
+    results = _project(
+        [_obs(2)],
+        [
+            _announce(1, "a_l_1"),
+            _fact(
+                2,
+                FactKind.ENTRY_CANCEL,
+                levels=(Level(None, True, "entry"),),
+            ),
+        ],
+    )
+    event = _sole_event(results[0])
+    assert event.kind is EventKind.ENTRY_CANCEL
+    assert event.strategy_source_id == "test_l_1"
+    assert event.direction is Side.LONG
+    assert event.signal_price is None
+    assert event.execution_type is None
+    assert event.notes == ("level_on_chart",)
+    assert NOTE_CANCEL_PLUS_PLACE not in event.notes
+
+
+def test_entry_cancel_unbound_no_source_binding() -> None:
+    # 9001/9046's shape: no deal tag — no_source_binding, everything
+    # else of the cancel-only surface unchanged.
+    results = _project(
+        [_obs(1)], [_fact(1, FactKind.ENTRY_CANCEL, deal_id=None, side=None)]
+    )
+    event = _sole_event(results[0])
+    assert event.kind is EventKind.ENTRY_CANCEL
+    assert event.strategy_source_id is None
+    assert event.execution_type is None
+    assert NOTE_NO_SOURCE_BINDING in event.notes
+
+
 def test_untargeted_resend_no_source_binding() -> None:
     results = _project(
         [_obs(1)], [_fact(1, FactKind.ENTRY_CHANGE, deal_id=None, side=None)]

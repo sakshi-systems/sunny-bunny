@@ -4,8 +4,8 @@ Constructed fixtures only (house rule: corpus files are not fixtures).
 The corpus texts embedded for the CLI mini-export are verbatim lines
 of the messages the test_text_profile constants name. Classification
 tests walk the shipped MATRIX table itself; the corpus tallies
-(410/187/91) were verified on the real export in a scratch run, not
-in fixtures.
+(291/288/103, the O17 truth) were verified on the real export in a
+scratch run, not in fixtures.
 """
 
 from __future__ import annotations
@@ -276,7 +276,8 @@ def test_entry_without_execution_type_degrades() -> None:
 
 def test_entry_resend_carried_with_execution_type_none() -> None:
     # §3 stateless correlation: same (source_id, direction), new price —
-    # the missing execution_type renders explicitly, class stays carried.
+    # O17 family C (market companion / manual activation): the missing
+    # execution_type renders explicitly, class stays carried.
     event = SignalEvent(
         message_id=9900,
         created_at=_EPOCH_SECONDS,
@@ -292,6 +293,45 @@ def test_entry_resend_carried_with_execution_type_none() -> None:
     assert record["signal_price"] == "97.5"
     assert "execution_type_none" in record["wire_notes"]
     assert "6.4" in record["wire_notes"]
+
+
+def test_entry_resend_degraded_with_limit_execution() -> None:
+    # O17: the отложка resend (cancel + place, LIMIT by definition)
+    # lands as limit semantics on this door — degraded, §6.2, the same
+    # treatment as deferred_entry; the 6.4/execution_type_none notes
+    # fell away for the отложка family.
+    event = SignalEvent(
+        message_id=9900,
+        created_at=_EPOCH_SECONDS,
+        kind=EventKind.ENTRY_RESEND,
+        strategy_source_id="test_l_1",
+        direction=Side.LONG,
+        signal_price=97.5,
+        execution_type="limit",
+    )
+    record = _event_record(event)
+    assert record["wire_support"] == "degraded"
+    assert record["execution_type"] == "limit"
+    assert record["wire_notes"] == ["6.2"]
+
+
+def test_entry_cancel_uncarryable_without_execution_type_note() -> None:
+    # O17: a pending-cancel maps to NEITHER re-send (edit) NOR exit —
+    # uncarryable, §6.4 (the pin has no cancel carrier); the None
+    # execution_type is NOT a missing field (not applicable: nothing
+    # is placed), so no execution_type_none blocker note names it.
+    event = SignalEvent(
+        message_id=9900,
+        created_at=_EPOCH_SECONDS,
+        kind=EventKind.ENTRY_CANCEL,
+        strategy_source_id="test_l_1",
+        direction=Side.LONG,
+    )
+    record = _event_record(event)
+    assert record["wire_support"] == "uncarryable"
+    assert record["execution_type"] is None
+    assert record["wire_notes"] == ["6.4"]
+    assert "execution_type_none" not in record["wire_notes"]
 
 
 def test_direction_renders_proto_enum_names() -> None:
@@ -543,10 +583,14 @@ def test_cli_events_json_lines(
 
     resend = records[2]["events"][0]
     assert resend["kind"] == "entry_resend"
-    assert resend["wire_support"] == "carried"
-    assert resend["wire_notes"] == ["6.4", "execution_type_none"]
-    assert resend["execution_type"] is None
+    # O17: «поменял отложку» is cancel + place of a pending — LIMIT by
+    # definition; limit semantics land degraded on this door (§6.2),
+    # the 6.4/execution_type_none notes fell away.
+    assert resend["wire_support"] == "degraded"
+    assert resend["wire_notes"] == ["6.2"]
+    assert resend["execution_type"] == "limit"
     assert resend["strategy_source_id"] == "1000pepe_l_25"
+    assert resend["local"]["notes"] == ["cancel_plus_place", "level_on_chart"]
 
     exit_, take, stop = records[3]["events"]
     assert exit_["kind"] == "exit"

@@ -24,13 +24,24 @@ Decisions where the spec leaves room (recorded, never guessed):
   resolved to no ledger closure, no informational fact beside them)
   reads as ``commentary`` — the message carries no signal; 0 corpus
   cases after 006 (the 9293 false positives died with fix 3).
-- ``entry_resend`` carries NO execution_type: the ENTRY_CHANGE fact
-  contract states none — the corpus mixes pending revisions («поменял
-  отложку»), cancel-plus-market entries («убрал отложку, зашел по
-  текущим», 8908) and manual activation («активировал вручную», 8755);
-  guessing limit would mislabel the market entries, guessing market
-  the pendings. Part D decides the wire rendering; ``signal_price``
-  comes from the fact's levels, on-chart noted.
+- ``entry_resend``'s execution_type is derived, O17: ``limit`` iff the
+  fact's ``mode`` is ``pending`` — a pending order is a limit order by
+  definition (a market order cannot wait), so «поменял отложку»
+  (cancel + place) carries LIMIT; this is a derivation, not an
+  invention. The family-C exception keeps ``None`` (the ruling's
+  "non-отложка resends keep null"): market-companion composites
+  («убрал отложку, вошел по текущим», 8908) and manual activation
+  («активировал вручную», 8755) state no pending — the projection
+  NEVER derives ``market`` on the resend path. Part D decides the
+  wire rendering; ``signal_price`` comes from the fact's levels,
+  on-chart noted.
+- ``entry_cancel`` (O17): «снял/убрал отложку» is CANCEL-ONLY — a
+  distinct shape with no place half: no ``cancel_plus_place`` note
+  (nothing is placed), no ``execution_type`` (not applicable — no
+  order is sent). The event carries the cancelled pending's own level
+  state, so the wire sees what was pulled; ``strategy_source_id``
+  rides the deal binding, ``no_source_binding`` when unbound
+  (9001/9046's bulk lines).
 - An announcement with no mode (0 in this corpus) still emits an
   ``entry`` — with ``execution_type=None`` and a ``mode_unclear``
   note: never default the wire's market reading into the domain.
@@ -351,6 +362,8 @@ def _fact_events(
         events = [_entry_event(fact)]
     elif kind is FactKind.ENTRY_CHANGE:
         events = [_resend_event(fact)]
+    elif kind is FactKind.ENTRY_CANCEL:
+        events = [_cancel_event(fact)]
     elif kind in (FactKind.EXIT_PARTIAL, FactKind.EXIT_FINAL):
         events = [_exit_event(fact, ledger, bu_suppressed, remaining_before)]
     elif kind is FactKind.STOP_OUT:
@@ -409,7 +422,16 @@ def _entry_event(fact: InterpretedFact) -> SignalEvent:
 
 
 def _resend_event(fact: InterpretedFact) -> SignalEvent:
-    """ENTRY_CHANGE → entry_resend (stateless correlation, §3)."""
+    """ENTRY_CHANGE → entry_resend (stateless correlation, §3).
+
+    O17 (017): ``execution_type`` is DERIVED — ``limit`` iff the fact's
+    ``mode`` is ``pending`` (a pending order is a limit order by
+    definition — «поменял отложку» is cancel + place of a LIMIT);
+    family C keeps ``None`` (the market-companion composites and the
+    manual activation never derive ``market`` here). Everything else
+    stands: ``cancel_plus_place`` stays — «поменял отложку» IS
+    cancel + place.
+    """
     notes: list[str] = [NOTE_CANCEL_PLUS_PLACE]
     entry_level = _level(fact, "entry")
     signal_price, signal_note = _level_state(entry_level)
@@ -421,6 +443,38 @@ def _resend_event(fact: InterpretedFact) -> SignalEvent:
         message_id=fact.message_id,
         created_at=_unix_seconds(fact.time),
         kind=EventKind.ENTRY_RESEND,
+        strategy_source_id=fact.deal_id,
+        direction=fact.side,
+        signal_price=signal_price,
+        execution_type="limit" if fact.mode == "pending" else None,
+        levels=fact.levels,
+        notes=tuple(notes),
+    )
+
+
+def _cancel_event(fact: InterpretedFact) -> SignalEvent:
+    """ENTRY_CANCEL → entry_cancel (O17: the cancel-only shape).
+
+    «снял/убрал отложку» pulls a pending that was never a position —
+    no place half: no ``cancel_plus_place`` note (nothing is placed),
+    no ``execution_type`` (not applicable — no order is sent; the
+    wire-side None-blocker set agrees by excluding this kind). The
+    cancelled pending's own level state rides the event (price from
+    the fact's entry level, on-chart noted) so the wire sees what was
+    pulled; ``no_source_binding`` when the fact is unbound (9001/
+    9046's bulk lines).
+    """
+    notes: list[str] = []
+    entry_level = _level(fact, "entry")
+    signal_price, signal_note = _level_state(entry_level)
+    if signal_note is not None:
+        notes.append(signal_note)
+    if fact.deal_id is None:
+        notes.append(NOTE_NO_SOURCE_BINDING)
+    return SignalEvent(
+        message_id=fact.message_id,
+        created_at=_unix_seconds(fact.time),
+        kind=EventKind.ENTRY_CANCEL,
         strategy_source_id=fact.deal_id,
         direction=fact.side,
         signal_price=signal_price,

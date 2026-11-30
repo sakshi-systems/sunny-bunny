@@ -4,8 +4,15 @@ The classification is DATA: a table of rows ``kind × field-condition →
 support class + wire gaps`` that ``classify`` walks in order; the tests
 walk the same table. No scattered ifs decide a class.
 
-Row decisions (the corpus census behind them: 410 carried / 187
-degraded / 91 uncarryable, exactly the integrator expectation):
+Row decisions (the corpus census behind them: 291 carried / 288
+degraded / 103 uncarryable, exactly the O17 integrator expectation):
+
+O17 surface story: today's broker can neither reprice levels in place
+nor place limit orders at all — the signal side still builds and
+exposes the FULL surface (LIMIT entries, cancel+place resends,
+cancel-only), marked as unsupported on today's wire, so the
+capability manifests explicitly; the product is never narrowed to
+the wire.
 
 - ``entry`` with a stated execution_type rides carried (all 108 corpus
   entries state ``market``). An entry with ``execution_type=None``
@@ -16,13 +23,21 @@ degraded / 91 uncarryable, exactly the integrator expectation):
 - ``deferred_entry`` is degraded wholesale: a отложка-class pending
   entry lands as limit semantics on this door (§6.2); the projection
   already renders ``limit`` + the degrading note.
-- ``entry_resend`` rides CARRIED even though its execution_type is
-  None: stateless correlation (§3) matches on (source_id, direction)
-  and the new signal_price — the fact contract states no execution
-  type (the corpus mixes pending revisions, cancel-plus-market entries
-  and manual activation), so the missing value renders explicitly with
-  a wire_note and does NOT degrade the class. The applicable §6 gap is
-  6.4 (the wire never learns a message was edited).
+- ``entry_resend``'s class splits by the O17 derivation: a STATED
+  execution_type (``limit``, the отложка family's cancel+place)
+  DEGRADES with the §6.2 mark — limit semantics on this door, the
+  same treatment as ``deferred_entry`` (the 6.4/
+  ``execution_type_none`` notes fall away for the отложка resends per
+  the ruling); a ``None`` execution_type (family C — the
+  market-companion composites and the manual activation) rides
+  CARRIED with the §6.4 gap: stateless correlation (§3) matches on
+  (source_id, direction) and the new signal_price, the missing value
+  renders explicitly with a wire_note and does NOT degrade the class.
+- ``entry_cancel`` (O17) is UNCARRYABLE with the §6.4 gap: a
+  pending-cancel maps to NEITHER re-send (edit) NOR exit
+  (delete-of-position) — the pending was never a position; the pin
+  has no cancel carrier. Its ``execution_type`` is not a missing
+  field (nothing is placed), so no blocker note names it.
 - ``exit`` carries only when percent resolves to 100 (181 corpus
   events); fractional (95) and unknown (12) percents degrade with the
   §6.1 mark — the pinned ``StrategyExitSignal`` has no percent field.
@@ -135,8 +150,20 @@ MATRIX: Final = (
     ),
     MatrixRow(
         EventKind.ENTRY_RESEND,
-        MatrixCondition.ALWAYS,
+        MatrixCondition.EXECUTION_TYPE_STATED,
+        WireSupport.DEGRADED,
+        (GAP_TRIGGERED_EXECUTION_TYPES,),
+    ),
+    MatrixRow(
+        EventKind.ENTRY_RESEND,
+        MatrixCondition.EXECUTION_TYPE_NONE,
         WireSupport.CARRIED,
+        (GAP_NO_EDIT_DELETE_EVENTS,),
+    ),
+    MatrixRow(
+        EventKind.ENTRY_CANCEL,
+        MatrixCondition.ALWAYS,
+        WireSupport.UNCARRYABLE,
         (GAP_NO_EDIT_DELETE_EVENTS,),
     ),
     MatrixRow(
@@ -215,9 +242,12 @@ class NoneBlocker:
 #: created_at blocks every wire message (§4); signal_price blocks the
 #: deferred entry (its limit/trigger price — CONTRACTS §2); execution_type
 #: blocks entries and resends (the read-absent-as-market default must
-#: never be leaned on — the task-008 note pins the resend case). A None
-#: strategy_source_id is named by the projection's no_source_binding
-#: note, which the domain-note mapping below carries into wire_notes.
+#: never be leaned on — the task-008 note pins the resend case). O17:
+#: entry_cancel is NOT in the execution_type set — its None is not a
+#: missing field (not applicable: nothing is placed), no blocker note.
+#: A None strategy_source_id is named by the projection's
+#: no_source_binding note, which the domain-note mapping below carries
+#: into wire_notes.
 _NONE_BLOCKERS: Final = (
     NoneBlocker(BlockedField.CREATED_AT, frozenset(EventKind)),
     NoneBlocker(

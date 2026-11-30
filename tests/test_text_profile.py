@@ -48,6 +48,22 @@ ANNOUNCEMENT_SHORT_8833 = (
 HEDGE_HEADER_8833 = "📌 Открыл хэдж-шорты на 1D-ТФ:"
 PENDING_CHANGE_8701 = "#1000pepe_l_25 - поменял отложку"
 MANUAL_ENTRY_8755 = "#jto_l_3 - активировал вручную прямо у ТВХ, по 0.4515$"
+# 017 — verbatim corpus lines of the O17 entry families.
+CANCEL_FORWARD_8706 = "#wlfi_l_1 - снял эту отложку"
+CANCEL_BARE_8716 = "#dusk_l_4 - снял отложку"
+CANCEL_REVERSED_8782 = "#scrt_l_2 - эту отложку снял"
+CANCEL_REVERSED_TOO_8786 = "#dusk_l_5 - эту отложку тоже снял"
+CANCEL_UBRAL_8971 = "#blur_l_3 - убрал отложку"
+CANCEL_BULK_9046 = "Снял все оставшимся отложки, которые не откупились"
+CANCEL_UNBOUND_9001_HEAD = "⚠️ ВСЕ оставшиеся отложки пока что снял"
+COMPOSITE_MARKET_8908 = (
+    "#icp_l_2 - убрал отложку, вошел по текущим с новыми параметрами сделки"
+)
+COMPOSITE_TF_8752 = (
+    "#chz_l_4 - поменял ТФ на 4H, параметры сделки и вошел по текущим "
+    "(на равных 2 тейка)"
+)
+RETURN_PENDING_8732 = "#dusk_l_4 - вернул отложку с новыми параметрами"
 TP_SPLIT_8757 = "#hype_l_8 - разделил тейк пополам"
 # 8702's TP line, verbatim, standing alone: the corpus has no standalone
 # TP-with-price message (8702's TP is stacked under its exit).
@@ -377,6 +393,9 @@ def test_entry_change_pending() -> None:
             deal_id="1000pepe_l_25",
             ticker="1000pepe",
             side=Side.LONG,
+            # O17: «поменял отложку» is cancel + place of a pending —
+            # mode "pending" (the announcement vocabulary reused).
+            mode="pending",
             levels=(Level(None, True, "entry"),),
             uncertainty=(LEVEL_ON_CHART,),
             evidence=("#1000pepe_l_25 - поменял отложку",),
@@ -398,6 +417,130 @@ def test_entry_change_manual_activation_with_price() -> None:
             # O8: a text-decimal price — the chart is the authority.
             uncertainty=(CHART_AUTHORITATIVE,),
             evidence=("#jto_l_3 - активировал вручную прямо у ТВХ, по 0.4515$",),
+        )
+    ]
+
+
+def test_pending_cancel_is_entry_cancel_forward_word_order() -> None:
+    # 8706: «снял эту отложку» — cancel-only, no place half → the O17
+    # ENTRY_CANCEL kind; the fact shape is today's ENTRY_CHANGE shape
+    # (same deal binding, levels, uncertainty).
+    facts = _parse(_observation(8706, CANCEL_FORWARD_8706))
+    assert facts == [
+        _expected(
+            8706,
+            _TIME,
+            FactKind.ENTRY_CANCEL,
+            deal_id="wlfi_l_1",
+            ticker="wlfi",
+            side=Side.LONG,
+            levels=(Level(None, True, "entry"),),
+            uncertainty=(LEVEL_ON_CHART,),
+            evidence=("#wlfi_l_1 - снял эту отложку",),
+        )
+    ]
+
+
+def test_pending_cancel_reversed_word_order_and_too() -> None:
+    # 8716/8782/8786: «эту отложку снял» (reversed) and «эту отложку
+    # тоже снял» (the «тоже» inside the gap) — both word orders of the
+    # cancel verb land ENTRY_CANCEL; no mode is ever set.
+    facts = _parse(
+        _observation(8716, CANCEL_BARE_8716),
+        _observation(8782, CANCEL_REVERSED_8782),
+        _observation(8786, CANCEL_REVERSED_TOO_8786),
+    )
+    assert [(fact.message_id, fact.kind) for fact in facts] == [
+        (8716, FactKind.ENTRY_CANCEL),
+        (8782, FactKind.ENTRY_CANCEL),
+        (8786, FactKind.ENTRY_CANCEL),
+    ]
+    assert all(fact.mode is None for fact in facts)
+    assert all(fact.deal_id is not None for fact in facts)
+
+
+def test_pending_cancel_убрал_verb_family() -> None:
+    # 8971: «убрал отложку» — the убрал cancel verb beside «отложк»,
+    # NO place companion → ENTRY_CANCEL (contrast 8908 below, where
+    # the market companion keeps the composite).
+    facts = _parse(_observation(8971, CANCEL_UBRAL_8971))
+    assert facts == [
+        _expected(
+            8971,
+            _TIME,
+            FactKind.ENTRY_CANCEL,
+            deal_id="blur_l_3",
+            ticker="blur",
+            side=Side.LONG,
+            levels=(Level(None, True, "entry"),),
+            uncertainty=(LEVEL_ON_CHART,),
+            evidence=("#blur_l_3 - убрал отложку",),
+        )
+    ]
+
+
+def test_pending_cancel_unbound_bulk_line() -> None:
+    # 9046: «Снял все оставшимся отложки …» — a bulk pending cancel
+    # with no deal tag and no reply: cancel-only, unbound (the
+    # no_source_binding path downstream).
+    facts = _parse(_observation(9046, CANCEL_BULK_9046))
+    assert facts == [
+        _expected(
+            9046,
+            _TIME,
+            FactKind.ENTRY_CANCEL,
+            deal_id=None,
+            levels=(Level(None, True, "entry"),),
+            uncertainty=(LEVEL_ON_CHART,),
+            evidence=("Снял все оставшимся отложки, которые не откупились",),
+        )
+    ]
+
+
+def test_market_companion_cancel_stays_entry_change_mode_none() -> None:
+    # 8908: «убрал отложку, вошел по текущим …» — a cancel verb WITH a
+    # market companion: the composite stays ENTRY_CHANGE and mode
+    # stays None (the resend path NEVER derives market; the ruling's
+    # «keep null», family C).
+    facts = _parse(_observation(8908, COMPOSITE_MARKET_8908))
+    entry = [fact for fact in facts if fact.kind is FactKind.ENTRY_CHANGE]
+    assert len(entry) == 1
+    fact = entry[0]
+    assert fact.deal_id == "icp_l_2"
+    assert fact.mode is None
+    assert fact.levels == (Level(None, True, "entry"),)
+    assert fact.uncertainty == (LEVEL_ON_CHART,)
+
+
+def test_tf_change_with_market_entry_keeps_mode_none() -> None:
+    # 8752: «поменял ТФ … вошел по текущим» — no отложка word at all,
+    # the place half is market: mode stays None (contrast 8751
+    # «поменял отложку и ТФ» → pending).
+    facts = _parse(_observation(8752, COMPOSITE_TF_8752))
+    entry = [fact for fact in facts if fact.kind is FactKind.ENTRY_CHANGE]
+    assert len(entry) == 1
+    fact = entry[0]
+    assert fact.deal_id == "chz_l_4"
+    assert fact.mode is None
+
+
+def test_returned_pending_places_mode_pending() -> None:
+    # 8732: «вернул отложку с новыми параметрами» — the вернул change
+    # verb re-places a pending: mode "pending" (LIMIT downstream);
+    # dusk_l_4's cancel-then-replace timeline is the ledger test's.
+    facts = _parse(_observation(8732, RETURN_PENDING_8732))
+    assert facts == [
+        _expected(
+            8732,
+            _TIME,
+            FactKind.ENTRY_CHANGE,
+            deal_id="dusk_l_4",
+            ticker="dusk",
+            side=Side.LONG,
+            mode="pending",
+            levels=(Level(None, True, "entry"),),
+            uncertainty=(LEVEL_ON_CHART,),
+            evidence=("#dusk_l_4 - вернул отложку с новыми параметрами",),
         )
     ]
 
@@ -1200,8 +1343,8 @@ def test_mixed_actions_tagged_exit_and_cancelled_pendings() -> None:
     # 8803: the exit line carries its own tag — EXIT_PARTIAL of link_l_11
     # (002 single-deal semantics); the cancel line («снял … лимитки») and
     # its following tag lines each name a cancelled pending — an
-    # ENTRY_CHANGE per tag; NO EXIT_BULK; the «—» tail never
-    # reclassifies the actions.
+    # ENTRY_CANCEL per tag (O17: cancel-only, no place half); NO
+    # EXIT_BULK; the «—» tail never reclassifies the actions.
     facts = _parse(_observation(8803, MIXED_ACTIONS_8803))
     assert facts == [
         _expected(
@@ -1216,7 +1359,7 @@ def test_mixed_actions_tagged_exit_and_cancelled_pendings() -> None:
         _expected(
             8803,
             _TIME,
-            FactKind.ENTRY_CHANGE,
+            FactKind.ENTRY_CANCEL,
             deal_id="zec_l_10",
             ticker="zec",
             side=Side.LONG,
@@ -1227,7 +1370,7 @@ def test_mixed_actions_tagged_exit_and_cancelled_pendings() -> None:
         _expected(
             8803,
             _TIME,
-            FactKind.ENTRY_CHANGE,
+            FactKind.ENTRY_CANCEL,
             deal_id="trx_l_9",
             ticker="trx",
             side=Side.LONG,
@@ -1242,7 +1385,8 @@ def test_future_tense_pending_change() -> None:
     # 8794: «Поменяю отложку» — a future-tense entry verb beside «отложк»
     # is an ENTRY_CHANGE; attribution follows the standard rule (the
     # message's deal, eth_l_19); the under-resolution rides the
-    # evidence, nothing invented.
+    # evidence, nothing invented. O17: a pending re-place — mode
+    # "pending" (LIMIT by definition downstream).
     facts = _parse(_observation(8794, FUTURE_PENDING_8794))
     assert facts == [
         _expected(
@@ -1261,6 +1405,7 @@ def test_future_tense_pending_change() -> None:
             deal_id="eth_l_19",
             ticker="eth",
             side=Side.LONG,
+            mode="pending",
             levels=(Level(None, True, "entry"),),
             uncertainty=(LEVEL_ON_CHART,),
             evidence=(
@@ -1472,14 +1617,15 @@ def test_remainder_line_rides_exit_evidence() -> None:
 
 def test_keep_list_exception_rides_entry_evidence() -> None:
     # 9001: «* Кроме товарки» beside the pending-cancel rides the
-    # ENTRY_CHANGE's evidence — no new flag, the closed uncertainty set
-    # stays closed.
+    # ENTRY_CANCEL's evidence — no new flag, the closed uncertainty set
+    # stays closed. O17: «ВСЕ оставшиеся отложки … снял» is cancel-only
+    # (no place half, unbound) — FactKind.ENTRY_CANCEL.
     facts = _parse(_observation(9001, KEEP_EXCEPTION_9001))
     assert facts == [
         _expected(
             9001,
             _TIME,
-            FactKind.ENTRY_CHANGE,
+            FactKind.ENTRY_CANCEL,
             deal_id=None,
             levels=(Level(None, True, "entry"),),
             uncertainty=(LEVEL_ON_CHART,),

@@ -299,10 +299,13 @@ def test_corpus_population_and_ada_l_18_closure() -> None:
 @requires_corpus
 def test_corpus_default_path_counts_tallies_and_notes() -> None:
     # The integrator tallies of the default path (015 C4, re-pinned to
-    # the 016 truth): facts 718 (the six non-action exit facts gone,
-    # five commentaries born), events 682 (exit 280 / stop_out 4),
-    # wire 404/187/91, the note closed sets as shipped + the one new
-    # O16 local note (the retired reading-point note still nowhere).
+    # the 016 truth, then to the 017 truth): facts 718 (kind
+    # reclassification only — entry_change 123→111 + entry_cancel 12,
+    # the total unchanged), events 682 (exit 280 / stop_out 4 /
+    # entry_resend 111 = 101 exec "limit" + 10 exec None / entry_cancel
+    # 12), wire 291/288/103 (101 LIMIT resends → degraded 6.2, 12
+    # CANCELs → uncarryable 6.4), the note closed sets as shipped + the
+    # one O16 local note (the retired reading-point note still nowhere).
     observations = tuple(read_export(_CORPUS))
     facts = tuple(TradersTeamTextProfile().parse_all(observations))
     ledger = DealLedger.build(facts)
@@ -320,7 +323,7 @@ def test_corpus_default_path_counts_tallies_and_notes() -> None:
     assert kinds["stop_out"] == 4
     support = Counter(event["wire_support"] for event in events)
     assert support == Counter(
-        {"carried": 404, "degraded": 187, "uncarryable": 91}
+        {"carried": 291, "degraded": 288, "uncarryable": 103}
     )
     local_notes = {
         note

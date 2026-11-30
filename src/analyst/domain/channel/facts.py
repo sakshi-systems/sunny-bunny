@@ -29,6 +29,7 @@ class FactKind(StrEnum):
 
     DEAL_ANNOUNCED = "deal_announced"  # 📌 new deal (market/pending/hedge mode)
     ENTRY_CHANGE = "entry_change"  # «поменял отложку», отложка moved/cancelled
+    ENTRY_CANCEL = "entry_cancel"  # «снял/убрал отложку» — cancel-only, O17
     TP_CHANGE = "tp_change"  # тейк moved/added/cancelled (price may be on chart)
     BREAKEVEN_MOVE = "breakeven_move"  # БУ / ГП (stop to averaged entry)
     STOP_SET = "stop_set"  # СТ / СЛ / «Стоп в БУ» (fixed) — kind stays distinct
@@ -128,7 +129,11 @@ class InterpretedFact:
         side: From the ``_l_``/``_s_`` suffix or «Хэдж-шорт».
         timeframe: ``4H`` / ``1D`` / ``24H`` … as written.
         kind: The action kind; a message stacks several facts (spec 003).
-        mode: ``current`` / ``pending`` / ``hedge_short`` (announcements).
+        mode: ``current`` / ``pending`` / ``hedge_short`` (announcements);
+            O17: an ENTRY_CHANGE whose place half is an отложка carries
+            ``pending`` — the announcement-mode vocabulary reused; a
+            market-companion resend keeps ``None`` (the resend path
+            never derives ``market``).
         levels: Order levels of the action; empty when the action has none.
             Text-decimal prices carry ``chart_authoritative`` (O8).
         share: Fraction of the position, only when the text states it
