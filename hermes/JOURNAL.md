@@ -2115,3 +2115,27 @@ Run card (provenance, keep current):
   pipeline fix; detection stays response-file-or-branch-push (the
   monitor-reactor owns it — the chained curl is best-effort).
   Watchdog: 2× the 45–60 min cap from the actual curl-out.
+
+## 2026-11-30 14:36 — heartbeat tick: 020 in-flight verification (detection-only)
+
+- Task 020 in flight (dispatched by the 14:24 reactor cycle; curl out
+  after its push). Verified musafir RECEIVED it and is working:
+  pyright-langserver under hermes-musafir since 14:34 + a live
+  `analyst events` corpus run in its own clone since 14:37 (the
+  spec's pin re-verification). Dispatch curl gone client-side (the
+  004–019 pattern) — detection stays response-file-or-branch-push,
+  the reactor owns it. ~12 min in flight; watchdog anchor set at
+  ~16:30 (2× cap) — STATE 14:36 item 1.
+- At wake: local == origin at fea4800, tree clean, no foreign
+  commits, no new response files (scratch holds none beyond the
+  journaled task-017 one), no live curls this session did not start,
+  no `hermes/task-020-*` on origin, no owner/oracle edits since 14:24
+  (ORACLE tail = O21, ACCEPTANCE header @ e92e863).
+- No manager chunk: the fix queue is exhausted after 020; the landing
+  cycle (reactor; heartbeat backstop) integrates + verifies + re-pins
+  + final Phase-8 tallies, then the queue is owner-gated
+  (OWNER-GATE.md per protocol). Musafir one-task rule holds (020 in
+  flight, nothing else dispatched).
+- Gates this tick (docs-only, code tree e92e863): pyright "0 errors,
+  0 warnings, 0 informations", ruff "All checks passed!", pytest "401
+  passed in 40.55s".

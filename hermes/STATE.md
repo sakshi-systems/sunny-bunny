@@ -2034,3 +2034,37 @@ integrated.
 6. Gates this cycle: worktree "401 passed in 39.17s", integrated main
    "401 passed in 40.66s" (docs ride the integrated tree, code =
    e92e863).
+
+## Queue update (2026-11-30 14:36, by the 14:36 heartbeat tick)
+
+1. [IN FLIGHT — dispatch CONFIRMED ACCEPTED] **task 020 — O20 fix
+   (chart_doubt_count)**: dispatched by the 14:24 reactor cycle (curl
+   out after its push). This heartbeat verified musafir RECEIVED the
+   task and is working: pyright-langserver under hermes-musafir since
+   14:34 + a live `analyst events` corpus run in its own clone since
+   14:37 (the spec's pin re-verification). Dispatch curl gone
+   client-side (the 004–019 pattern) — detection stays
+   response-file-or-branch-push, the reactor owns it. No
+   `hermes/task-020-*` on origin yet, no new response files (scratch
+   holds none beyond the journaled task-017 one), local == origin at
+   fea4800, no foreign commits, no live curls this session did not
+   start — verified before acting. ~12 min in flight — under the
+   45–60 min cap. Watchdog: delivery still absent by ~16:30 (2× cap
+   from the ~14:24 curl-out) on a later tick AND no musafir work
+   processes → mark STALLED, re-dispatch decomposed.
+2. [NO MANAGER CHUNK this tick] The fix queue is exhausted after 020
+   (the 14:24 item 3): no spec left to draft or finalize. The 020
+   landing cycle (reactor; heartbeat backstop) integrates + verifies +
+   re-pins + updates the Phase-8 tallies, then the queue is
+   owner-gated: OWNER-GATE.md per the protocol (live-smoke
+   prerequisites ANALYST_TELEGRAM_BOT_TOKEN + TEST channel, final
+   verdict) — Phase 9 stays gated on the verdict.
+3. [AWAITING OWNER at acceptance] unchanged: EXAMPLE-SET.md +
+   ORACLE.md O1–O21 (ALL reading points ruled); Q15–Q19 + the O20
+   count reading live in ACCEPTANCE.md; no owner/oracle edits landed
+   since 14:24 (clean tree, local == origin at fea4800).
+4. Musafir ALIVE/working on 020 (item 1); MISSION COMPLETE not
+   declared.
+5. Gates this tick (docs-only change, code tree e92e863): pyright
+   "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
+   pytest "401 passed in 40.55s".
