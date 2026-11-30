@@ -160,3 +160,22 @@ Owner's ruling and design confirmation:
   at emission, the event carries `ledger_redundant_close` in local
   notes — visible, informational, non-suppressing.
 - Acceptance reading point 4 CLOSED by this ruling.
+
+## O17 — entry resends: LIMIT by definition, cancel-only for «снял» (2026-11-30, point 5)
+Owner's ruling:
+- «поменял отложку» = **cancel + place**, execution_type **LIMIT** — a
+  pending order is a limit order by definition (a market order cannot
+  wait), so this is a derivation, not an invention; the `6.4`/
+  `execution_type_none` gap notes fall away for resend events of the
+  отложка family. Non-отложка resends keep null.
+- «снял отложку» = **cancel-only** — a distinct event shape with no
+  place half; today it renders identically to «поменял» and must not.
+- Strategic direction (owner): today's broker can neither reprice levels
+  in place nor place limit orders AT ALL — the signal side still builds
+  and exposes this full surface (LIMIT entries, cancel+place,
+  cancel-only), marked as unsupported on today's wire, so the capability
+  manifests explicitly and the whole system becomes easier to build.
+  This extends the workload's principle: express the channel's meaning
+  even where the current wire cannot carry it; never narrow the product
+  to the wire.
+- Acceptance reading point 5 CLOSED.

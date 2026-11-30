@@ -1274,3 +1274,10 @@ Run card (provenance, keep current):
   retrospective praise → COMMENTARY (9090's exit 1.0 must vanish);
   ledger_redundant_close note when remaining=0 at emission. Point 4
   closed; open: 5, 6, 7, 8. Fix rides with task 014.
+
+### 2026-11-30 — O17 ruled: resends LIMIT + cancel-only; broker-surface strategy
+- «поменял отложку» = cancel+place LIMIT; «снял отложку» = cancel-only
+  (must stop rendering as a resend with a place half). Owner direction:
+  build the full LIMIT/cancel surface signal-side even though today's
+  broker places no limits — surface over wire. Point 5 closed; open: 6,
+  7, 8.

@@ -854,7 +854,10 @@ integrated.
   (incl. reused tags) accumulate into the position's remaining size;
   exit shares are of the whole accumulated position; the 8936 anomaly
   (percent 2.4) must resolve to 0.8 of 6 СП with no clamp; the 8794
-  reopen question dissolves into continuation. Spec from ORACLE O14 +
+  reopen question dissolves into continuation. O17 extends the fix:
+  entry_resend gets execution_type LIMIT (отложка family), «снял отложку»
+  becomes cancel-only (distinct shape), O15 auto-BU and O16
+  retrospective-commentary ride along. Spec from ORACLE O14 +
   the btc_l_22/l_23 series (corpus ids 8702-8941). Acceptance points 1
   and 3 are CLOSED by this ruling; open reading points remain: 2, 4, 5,
   6, 7, 8.
