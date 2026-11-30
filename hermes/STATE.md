@@ -1340,3 +1340,80 @@ integrated.
 6. Gates this tick (docs-only change): pyright "0 errors, 0 warnings,
    0 informations", ruff "All checks passed!", pytest "325 passed in
    32.08s".
+
+## Queue update (2026-11-30 08:38, by the 08:38 tick)
+
+1. [INTEGRATED + INDEPENDENTLY VERIFIED 08:38] **task 016 — O16 fix
+   (redundant closes: emit+annotate; non-action exit framing)**:
+   delivery via the branch push hermes/task-016-redundant-closes @
+   968ebf2 (single commit on the spec-pinned base 7f037ea, pushed
+   08:17:08; no response file — the 004–015 client-side curl-death
+   pattern). Cherry-picked linear (author Musafir preserved) →
+   **ffef14e** on hermes/build; pushed (04e086b..ffef14e). Gates:
+   worktree /tmp/wt016 (fresh sync) — pyright "0 errors, 0 warnings, 0
+   informations", ruff "All checks passed!", pytest "343 passed in
+   37.19s" (325→343: +18 O16 tests; integrated main checkout re-run:
+   "343 passed in 35.76s").
+   Independent verification (scratch check_task016.py, **42/42 PASS**;
+   check_task016_charts.py, **5/5 PASS**): pre-fix references
+   reproduced byte-identical first (default bc37b6f8…, --charts
+   9acde17f…); serialized per-message diff EXACTLY {8710, 8855, 8955,
+   8962, 9090, 9167, 9301} on BOTH CLI paths (8962 = note-only:
+   local.notes gains ledger_redundant_close, wire untouched; five
+   unbound sites → no_signal commentary; 9090 → stop_out only, its
+   stop_out event byte-identical with stop_kind «БУ»); facts 718
+   (exit_final 72, commentary 56); events 682 (exit 280, stop_out 4,
+   entry_resend 123); wire 404/187/91; exit percents 173×"1.0"/95/12;
+   no_signal commentary 56; ledger closed 176 (exit_final 72, stop_out
+   4, bulk_keep 83, exit_bulk 17), open 14, untargeted 5; dusk_l_7
+   closed=(stop_out, 9090), reopened=False, remaining 0.0; neo_l_3
+   unchanged (the note does not alter ledger state); ledger
+   deal-state diff == [dusk_l_7] only; note vocabulary
+   +ledger_redundant_close only, corpus-wide note carriers exactly
+   [(8962, exit)].
+   Two spec-recording artifacts adjudicated (NOT delivery defects):
+   (a) facts total — spec 016's "719→713" was an arithmetic slip
+   (719 − 6 exit facts + 5 commentary facts = 718; the breakdown
+   exit_final 72 / commentary 56 is the contract and matched exactly);
+   (b) re_announced stays 4 — a STICKY historical flag (set at
+   re-announcement, never cleared); the spec's "4→3, dusk_l_7 drops
+   out" misread the key's semantics; dusk_l_7's real 016 delta
+   (closed=(stop_out, 9090), reopened=False) is verified above and no
+   deal's re_announced flag flipped.
+   CLI pins re-pinned (both moved by design, 7 lines each path):
+   default f0986f772836de7775333d23be35b3a05b4eddc054d5e4e7f9624a1c2222ff79,
+   --charts
+   58058a9bea9d0397ed1c226c8538067199044277374feac14674bcc788921dbf
+   (011 invariant intact: 350 charts-vs-default differing messages,
+   deltas confined to price/notes slots). ACCEPTANCE row 4 marked
+   landed; status/tallies/pins updated.
+2. [DISPATCHED 08:38] **task 017 — O17 fix (LIMIT by definition for
+   отложка resends; ENTRY_CANCEL cancel-only shape)**: spec FINAL
+   hermes/plans/017-entry-cancels.md — finalized on ffef14e (family
+   classification re-run on the landed tree: CANCEL 12 / LIMIT 101 /
+   NULL 10 = 123 identical; facts-total corrected to the real 718).
+   Payload ~/.hermes/cache/scratch/musafir-task-017.json (validated
+   model/role/content), response file musafir-task-017-response.json,
+   branch hermes/task-017-entry-cancels (musafir's own clone, base =
+   this tick's pushed HEAD). Expected after fix: facts 718
+   (entry_change 123→111 + entry_cancel 12), events 682 (entry_resend
+   123→111 = 101 exec "limit" + 10 exec None; entry_cancel 12), wire
+   404/187/91 → 291/288/103, serialized diff EXACTLY the 112 ids (11
+   CANCEL + 101 LIMIT messages; the 10 NULL-family messages
+   byte-identical), ledger summary unchanged, entry_levels cleared on
+   the 10 bound deals, trx_l_9 terminal ANNOUNCED. Watchdog: delivery
+   still absent by ~10:00 (2× the 45–60 min cap) on a later tick →
+   mark STALLED, re-dispatch decomposed. Detection stays
+   response-file-or-branch-push.
+3. [NEXT, manager] **task 018 spec** (O18 — chart structural truth,
+   8779 two-cyan split, size default 1 СП) — draft on the landed-017
+   HEAD, one musafir task at a time; then 019 (O19 divergence
+   markers), 020 (O20 chart_doubt_count).
+4. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1–O20;
+   open reading points 9 (Q14 zero-exit phrase boundary) + Q15/Q16
+   (drafted in spec 017, flag at the next touchpoint); plus the
+   live-smoke prerequisites (ANALYST_TELEGRAM_BOT_TOKEN + TEST
+   channel) and the final verdict.
+5. [GATED ON VERDICT] Phase 9 — reviewed Analyst transfer prep.
+6. Gates this tick: pyright "0 errors, 0 warnings, 0 informations",
+   ruff "All checks passed!", pytest "343 passed in 35.76s".

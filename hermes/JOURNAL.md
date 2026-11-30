@@ -1547,3 +1547,82 @@ Run card (provenance, keep current):
   informations"; ruff "All checks passed!"; pytest "325 passed in
   32.08s".
 - This tick's commit: spec 017 DRAFT + STATE + this JOURNAL entry.
+
+### 2026-11-30 08:38 driver tick — task 016 integrated + independently verified (ffef14e); spec 017 finalized + dispatched
+
+- Concurrency check first (the overlap rule): at wake, no new musafir
+  response files (scratch holds only the journaled ones), no live
+  dispatch curls, no concurrent driver processes (only this cron
+  worker + the two gateways), origin/hermes/build == local 04e086b
+  (the 08:06 tick's commit). Musafir idle after its delivery. This
+  tick owned the cycle.
+- Task 016 DELIVERED via the branch push
+  hermes/task-016-redundant-closes @ **968ebf2** (single commit on the
+  spec-pinned base 7f037ea, author Musafir, pushed 08:17:08; no
+  response file — the 004–015 curl-death pattern). Content: 6 files,
+  +733/−33 (ledger.py, projection.py, traders_team.py,
+  test_o15_bu_default.py, new test_o16_redundant_closes.py 397 lines,
+  test_text_profile.py).
+- Integration: cherry-picked linear (author Musafir preserved) →
+  **ffef14e** on hermes/build, pushed; `git diff 968ebf2 ffef14e --
+  src tests` is EMPTY (code tree identical — the worktree's pin runs
+  are the integrated HEAD's by identity).
+- Gates: worktree /tmp/wt016 (fresh sync) — pyright "0 errors, 0
+  warnings, 0 informations", ruff "All checks passed!", pytest
+  **"343 passed in 37.19s"** (325→343: +18 O16 tests); integrated
+  main checkout re-run — pyright 0/0/0, ruff clean, **"343 passed in
+  35.76s"**.
+- Independent verification (scratch check_task016.py against the real
+  corpus, **42/42 PASS**; check_task016_charts.py, **5/5 PASS**;
+  pre-fix references reproduced byte-identical first — default
+  bc37b6f8925ab9e55a046e5f4b54259028d5e56d3aeb0d1fbfc38b300c53635c,
+  --charts
+  9acde17f9f874802de3523f4ef9d8a2a5b0ec901fc3b5e3e67334b50770d3051):
+  serialized per-message diff EXACTLY {8710, 8855, 8955, 8962, 9090,
+  9167, 9301} on BOTH CLI paths, charts deltas shape-identical to
+  default deltas; 8962 = note-only (local.notes gains
+  ledger_redundant_close; wire_support/wire_notes untouched); the five
+  unbound sites → events gone, no_signal commentary; 9090 → stop_out
+  only, its stop_out event byte-identical to pre (stop_kind «БУ»,
+  015's baseline); facts 718 (exit_final 72, commentary 56); events
+  682 (exit 280, stop_out 4); wire 404/187/91; exit percents
+  173×"1.0"/95/12; no_signal commentary 56; ledger closed 176
+  (exit_final 72, stop_out 4, bulk_keep 83, exit_bulk 17), open 14,
+  untargeted 5; dusk_l_7 closed=(stop_out, 9090), reopened=False,
+  remaining 0.0; neo_l_3 unchanged; ledger deal-state diff ==
+  [dusk_l_7] only; note vocabulary +ledger_redundant_close only;
+  corpus-wide carriers of the note exactly [(8962, exit)]; scope
+  guards (incl. 9202, 9046) byte-identical.
+- Two spec-recording artifacts adjudicated (the delivery is correct;
+  recorded so the next tick does not re-litigate): (a) **facts total
+  718, not the spec's 713** — spec 016's "719→713" was an arithmetic
+  slip (719 − 6 exit facts + 5 commentary facts = 718); the breakdown
+  exit_final 72 / commentary 56 is the contract and matched exactly;
+  spec 017's finalization corrected the number. (b) **re_announced
+  stays 4** — the summary key counts a STICKY historical flag (set at
+  re-announcement, never cleared); the spec's "4→3, dusk_l_7 drops
+  out" misread the key's semantics; dusk_l_7's real 016 delta
+  (closed=(stop_out, 9090), reopened=False) is verified, and no
+  deal's re_announced flag flipped.
+- CLI pins re-pinned (both moved by design, exactly the 7 lines each
+  path): default
+  f0986f772836de7775333d23be35b3a05b4eddc054d5e4e7f9624a1c2222ff79,
+  --charts
+  58058a9bea9d0397ed1c226c8538067199044277374feac14674bcc788921dbf;
+  011 invariant intact (350 charts-vs-default differing messages, all
+  deltas confined to price/notes slots).
+- Manager chunk: **spec 017 FINALIZED on ffef14e** —
+  hermes/plans/017-entry-cancels.md (STATUS FINAL, base pinned; the
+  family classification re-ran on the landed tree via
+  o17_classify.py: CANCEL 12 / LIMIT 101 / NULL 10 = 123, identical to
+  the draft's 7f037ea measurement — the entry family is untouched by
+  016 as measured; the facts-total corrected to 718; pre-fix pins
+  f0986f77… / 58058a9b… recorded in the spec). Task 017 DISPATCHED to
+  musafir (payload ~/.hermes/cache/scratch/musafir-task-017.json,
+  validated model/role/content; response file
+  musafir-task-017-response.json; branch
+  hermes/task-017-entry-cancels, base = this tick's pushed HEAD);
+  watchdog ~10:00.
+- This tick's commits on hermes/build: ffef14e (task 016 cherry-pick,
+  author Musafir) + this docs commit (spec 017 FINAL, ACCEPTANCE,
+  STATE, JOURNAL).

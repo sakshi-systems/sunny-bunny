@@ -1,12 +1,19 @@
 # Task 017 — O17 fix: LIMIT by definition for отложка resends;
 ENTRY_CANCEL as the cancel-only shape
 
-STATUS: **DRAFT** (2026-11-30 08:06 driver tick). Base for the numbers
-below: `7f037ea` (pushed hermes/build HEAD; code tree = `3d5a223`, the
-landed task 015). Task 016 is IN FLIGHT on its own baseline — this spec
-FINALIZES on the landed-016 HEAD (re-measure the integrator table, pin
-the base sha, re-verify both CLI output sha pins). The 006/012/013/015/
-016 pattern: draft on the current tree, finalize on the landing.
+STATUS: **FINAL** (2026-11-30 08:38 driver tick). Base: `ffef14e`
+(pushed hermes/build HEAD — task 016 INTEGRATED + independently
+verified this tick; code tree identical to musafir's 968ebf2). Every
+draft number re-measured on the landed-016 tree this tick: the family
+classification re-ran on ffef14e's code (CANCEL 12 / LIMIT 101 / NULL
+10 = 123 — identical, the entry family is untouched by 016 as measured)
+and the event tallies come from the integration check (events 682, exit
+280, entry_resend 123, wire 404/187/91). One draft correction: the
+landed-016 facts total is **718**, not 713 — spec 016's "719→713" was
+its own arithmetic slip (719 − 6 exit facts + 5 commentary facts = 718;
+the breakdown exit_final 72 / commentary 56 is the contract and it
+matched exactly). This spec's family reclassification changes KINDS
+only (12 ENTRY_CHANGE → ENTRY_CANCEL), so the facts total stays 718.
 
 ## Ruling (ORACLE O17, verbatim essence)
 
@@ -183,30 +190,38 @@ cancel-event shape (no place note, no exec, unbound note); matrix rows
 ledger: cancel clears entry_levels + no activation (dusk_l_4 timeline,
 trx_l_9 terminal ANNOUNCED). ~10-14 new tests.
 
-## Integrator expectations (DRAFT numbers on 7f037ea; FINALIZE on the landed-016 HEAD)
+## Integrator expectations (FINAL — measured on the landed-016 tree
+`ffef14e`, 2026-11-30 08:38 tick; the draft's 7f037ea numbers below
+superseded where they differ)
 
-On 7f037ea (post-015): facts 719 (entry_change 123→111, entry_cancel
-12); events 688 → 688 (entry_resend 123→111 = 101 exec"limit" + 10
-exec None; entry_cancel 12); wire 410/187/91 → **297/288/103**
-(carried −113 = 101 LIMIT→degraded + 12 CANCEL→uncarryable; degraded
-+101; uncarryable +12); wire_notes: LIMIT events [6.2] (8973 adds
-no_source_binding), CANCEL events [6.4] (9001/9046 add
-no_source_binding), NULL events [6.4, execution_type_none] unchanged;
-**serialized per-message diff EXACTLY the 112 ids = 11 CANCEL messages
-+ 101 LIMIT messages; the 10 NULL-family messages byte-identical**;
-ledger summary unchanged (190/176/14), entry_levels cleared on the 10
-bound deals, trx_l_9 ANNOUNCED; both CLI sha pins move (pre-fix pins
-on this tree: default bc37b6f8…, --charts 9acde17f…, per the 07:29
-tick).
+On ffef14e (post-016): facts **718** (entry_change 123→111,
+entry_cancel 12 — kind reclassification, total unchanged); events 682
+(entry_resend 123→111 = 101 exec"limit" + 10 exec None; entry_cancel
+12; exit 280); wire 404/187/91 → **291/288/103** (carried −113 = 101
+LIMIT→degraded + 12 CANCEL→uncarryable; degraded +101; uncarryable
++12); wire_notes: LIMIT events [6.2] (8973 adds no_source_binding),
+CANCEL events [6.4] (9001/9046 add no_source_binding), NULL events
+[6.4, execution_type_none] unchanged; **serialized per-message diff
+EXACTLY the 112 ids = 11 CANCEL messages + 101 LIMIT messages; the 10
+NULL-family messages byte-identical**; ledger summary unchanged
+(190/176/14, all 016-landed numbers: exit_final 72 / stop_out 4 /
+bulk_keep 83 / exit_bulk 17, untargeted 5), entry_levels cleared on
+the 10 bound deals, trx_l_9 ANNOUNCED; both CLI sha pins move (pre-fix
+pins on this tree, re-pinned at the 016 integration this tick: default
+f0986f772836de7775333d23be35b3a05b4eddc054d5e4e7f9624a1c2222ff79,
+--charts
+58058a9bea9d0397ed1c226c8538067199044277374feac14674bcc788921dbf);
+the integrator re-pins both after verification.
 
-**Shift table for the landed-016 baseline (016 in flight, its own
-expectations: facts 713, events 682 exit 280, wire 404/187/91):** the
+**Shift table (the landed-016 baseline, now real — 016 landed as
+ffef14e with facts 718, events 682 exit 280, wire 404/187/91):** the
 entry family is UNTOUCHED by 016 (measured disjointness — 016's diff
 set {8710, 8855, 8955, 8962, 9090, 9167, 9301} ∩ ENTRY_CHANGE ids =
-∅), so on the landed-016 tree: facts 713 (entry_change 111,
-entry_cancel 12), events 682 (entry_resend 111 + entry_cancel 12, exit
-280), wire 404/187/91 → **291/288/103**, diff set the SAME 112 ids.
-Finalization re-measures on the real landed HEAD.
+∅; re-verified this tick by re-running the classifier on the landed
+tree: 12/101/10 identical), so on ffef14e: facts 718 (entry_change
+111, entry_cancel 12), events 682 (entry_resend 111 + entry_cancel 12,
+exit 280), wire 404/187/91 → **291/288/103**, diff set the SAME
+112 ids.
 
 ## Reading points for the owner (flag at the next touchpoint)
 

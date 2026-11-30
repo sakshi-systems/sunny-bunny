@@ -5,7 +5,7 @@
 > acceptance authority. Rulings you give here extend the oracle as new
 > O-numbers, verbatim.
 
-## Status of the build (hermes/build @ 42bc16f + this docs commit, 2026-11-30 06:24)
+## Status of the build (hermes/build @ ffef14e + this docs commit, 2026-11-30 08:38)
 
 | Roadmap phase | State | Where |
 |---|---|---|
@@ -17,14 +17,18 @@
 | 6 — composed local path + wire adapter | Landed (task 008) | `analyst events` |
 | 7 — live Telegram receipt | Landed (tasks 012+013): transport + mapping + live loop + `analyst live` CLI | src/analyst/ |
 
-Gates at HEAD: pyright 0/0/0, ruff clean, pytest **325 passed** (07:29
-tick, task 015 integrated, 3d5a223; +20 O15 tests).
+Gates at HEAD: pyright 0/0/0, ruff clean, pytest **343 passed** (08:38
+tick, task 016 integrated, ffef14e; +18 O16 tests).
 Oracle fixes since 00:45: **O14** (task 014 — landed, 9fd517e);
-**O15** (task 015 — **landed, 3d5a223**: breakeven stop-out + auto-BU
+**O15** (task 015 — landed, 3d5a223: breakeven stop-out + auto-BU
 default as ledger state; 9274 stop_out@БУ, ada_l_18 closes stop_out,
-B2 population 6 deals); task 016 (O16 redundant closes) spec FINAL and
-dispatched 07:29 (branch hermes/task-016-redundant-closes);
-tasks 017/018/019/020 queued (dedicated, one at a time).
+B2 population 6 deals); **O16** (task 016 — **landed, ffef14e**:
+redundant closes emit+annotate — `ledger_redundant_close` on 8962, the
+only carrier; non-action exit framing — the 6 retrospective/modal/
+phantom sites drop their false exits, 9090 closes via its single
+stop_out); task 017 (O17 LIMIT resends + ENTRY_CANCEL) spec FINAL,
+dispatch follows this commit; tasks 018/019/020 queued (dedicated, one
+at a time).
 
 ## How to verify locally (re-verified this tick on the integrated HEAD)
 
@@ -37,24 +41,29 @@ uv run analyst events ~/inbox/corpus/ChatExport_2026-11-02_sample --charts   # ~
 Both print 576 JSON lines — one record per observation, each either
 `events` or a `no_signal` reason. Output contracts (byte-stable pins):
 
-- default path sha256 `bc37b6f8925ab9e55a046e5f4b54259028d5e56d3aeb0d1fbfc38b300c53635c` (re-pinned 07:29 on 3d5a223; the pre-015 tree reproduced `586c6c1d…` byte-identical first)
-- `--charts` sha256 `9acde17f9f874802de3523f4ef9d8a2a5b0ec901fc3b5e3e67134b50770d3051` (re-pinned 07:29 on 3d5a223; O15 moved both pins by design — its 4 messages change identically on both paths, chart deltas stay confined to price/notes slots)
+- default path sha256 `f0986f772836de7775333d23be35b3a05b4eddc054d5e4e7f9624a1c2222ff79` (re-pinned 08:38 on ffef14e; the pre-016 tree reproduced `bc37b6f8…` byte-identical first)
+- `--charts` sha256 `58058a9bea9d0397ed1c226c8538067199044277374feac14674bcc788921dbf` (re-pinned 08:38 on ffef14e, code tree identical to musafir's 968ebf2; O16 moved both pins by design — its 7 messages change identically on both paths, chart deltas stay confined to price/notes slots)
 
 Measured content on the sample corpus:
 
-- 688 events: exit 286, entry_resend 123, entry 108 (incl. 6 hedge SHORT),
+- 682 events: exit 280, entry_resend 123, entry 108 (incl. 6 hedge SHORT),
   deferred_entry 80, stop_statement 53, take_level 24, size 8, stop_out 4,
   correction 2
-- no-signal 58: commentary 51, channel_meta 4, voice 2, unprocessed 1
-- exit percent: 179 × "1.0", 95 fractional, 12 null (unknown remainder —
+- no-signal 58: commentary 56, channel_meta 4, voice 2, unprocessed 1
+  (O16: the five retrospective/modal/phantom exit sites are commentary now)
+- exit percent: 173 × "1.0", 95 fractional, 12 null (unknown remainder —
   never invented); O14: 8936 resolves to 0.8 of the 6 СП accumulated
   position (was 2.4 on the closed deal's stale take history); O15:
-  9274 becomes stop_out@БУ (percent null — an outcome, not a share)
-- wire support: carried 410 / degraded 187 / uncarryable 91
-- deal ledger: 190 deals — 176 closed, 14 open, 10 untargeted, 10
+  9274 becomes stop_out@БУ (percent null — an outcome, not a share);
+  O16: 8962's exit carries `ledger_redundant_close` (informational —
+  the consumer treats "nothing to close" as confirmation)
+- wire support: carried 404 / degraded 187 / uncarryable 91
+- deal ledger: 190 deals — 176 closed (exit_final 72, stop_out 4,
+  bulk_keep 83, exit_bulk 17), 14 open, 5 untargeted, 10
   unknown-remaining (O14: btc_l_22 / eth_l_19 / icp_l_4 each close once at
   their true closer, no reopen; add-ons accumulate position_size_sp,
-  engine state only, never serialized)
+  engine state only, never serialized; O16: dusk_l_7 closes via its
+  single stop_out, reopened=False)
 
 ## What Phase 8 acceptance needs from you
 
@@ -79,7 +88,7 @@ boundaries, including uncertain and currently unsupported outcomes**.
 | 1 | 8936, exit percent 2.4 | **CLOSED by O14 — landed (task 014, 9fd517e)**: percent resolves to 0.8 of the 6 СП accumulated position via the continuation's clean take history; verified at integration. |
 | 2 | 9274 «вышла в ноль» | **CLOSED by O15 — landed (task 015, 3d5a223)**: stop_out with stop_kind=БУ (breakeven stop hit; the engine records the outcome); verified at integration 07:29 — 34/34 checks, diff set exactly {8723, 8871, 9090, 9274}, ada_l_18 closes stop_out@9274. |
 | 3 | 8794 | **CLOSED by O14 — landed (task 014)**: a late message under a closed tag continues the economic position — eth_l_19 stays closed at 8794, the отложка change is the next deal's business. |
-| 4 | 9090 | **CLOSED by O16**: retrospective framing → COMMENTARY (the false exit 1.0 vanishes); the single stop_out is the closer; `ledger_redundant_close` local note when remaining=0 at emission. Fix = dedicated task 016 (spec on the landed 014 HEAD next). |
+| 4 | 9090 | **CLOSED by O16 — landed (task 016, ffef14e)**: retrospective framing → COMMENTARY (the false exit 1.0 vanishes); the single stop_out is the closer; `ledger_redundant_close` local note when remaining=0 at emission. Verified at integration 08:38 — 42/42 checks, serialized diff exactly {8710, 8855, 8955, 8962, 9090, 9167, 9301}, 8962 the single note carrier, dusk_l_7 closes stop_out@9090 (reopened False). |
 | 5 | entry_resend execution_type | **CLOSED by O17**: «поменял отложку» = cancel + place, execution_type LIMIT (a pending order is a limit by definition — derivation, not invention; the `6.4`/`execution_type_none` gap notes fall away for отложка resends, non-отложка resends keep null); «снял отложку» = cancel-only, a distinct event shape. Direction: the signal side builds the full LIMIT/cancel surface even where today's wire cannot carry it. Fix = task 017. |
 | 6 | 8779 blue zone (with --charts) | **CLOSED by O18**: the chart is the structural truth when a screenshot is present — two cyan lines = two pendings (две отложки), the entry splits equally; the message supplies size, default 1 СП. 8779: two add-on pendings 706.70 / 510.80, 2 СП split 1+1. Fix = task 018. |
 | 7 | 9227 stop fill 715.1 | **CLOSED by O19 (mirror-and-law)**: the engine mirrors the channel honestly and marked — the suppression note carries the stop reference it concerns (`stop_ref: 715.1`) plus the divergence marker «channel: no BU after this take; broker law: auto-BU — BU WILL be applied»; deals without any stop emit as-is (`no_stop_in_channel` + wire-side `broker_requires_stop`, uncarryable) — no stop is ever invented, fills come only from settings with an explicit source. Broker stays the law; divergences are countable markers with behavior predictions; no-stop and suppressed-BU counts join the acceptance tallies. Fix = dedicated task 019. |
