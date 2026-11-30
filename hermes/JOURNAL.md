@@ -1215,6 +1215,60 @@ Run card (provenance, keep current):
   breakeven unless «без бу» (O3) said otherwise. Point 2 closed; open: 4,
   5, 6, 7, 8.
 
+## 05:12 driver tick (2026-11-30) — O15 caught up in STATE; task 015 spec drafted
+
+- Cycle checks: no new musafir responses (no task-014 response file, no
+  `hermes/task-014-*` on origin, no live dispatch curls at wake).
+  Overlap-rule check: commit 8fb3193 (ORACLE O15, JOURNAL+ORACLE only)
+  landed 05:07:13 from a session that has ENDED (no hermes4 agent
+  processes alive beyond this session and the long-running gateway) —
+  this tick owns the cycle; local == origin at 8fb3193, tree clean.
+  Default-path CLI regression re-run: 576 lines, sha256 10bc3932…
+  byte-identical to the pin.
+- Musafir: task 014 in flight ~22 min (dispatch 04:50), verifiably
+  working — pyright-langserver under hermes-musafir since 04:57, a live
+  `analyst events --charts` corpus run in its own clone since 05:10.
+  Nothing to integrate; nothing dispatchable (one task at a time);
+  watchdog stands at ~06:00.
+- Manager chunk — O15 grounding (scratch scripts o15_census /
+  o15_9274 / o15_stopshapes / o15_pop, all on 8fb3193): 9274 «вышла в
+  ноль» currently exit percent 1.0 + the reading-point note; ada_l_18
+  has takes=0 — the auto-BU default does NOT apply, the phrase carries
+  the meaning. The 3 existing stop_outs (8723/8871/9090 «выбил /
+  вылетела … в БУ») serialize stop_kind=None though the text states it
+  — O15's event shape covers them. «ноль»-family census: 13 messages,
+  only 9274 position-subject («вышла» corpus-wide: 2 hits, one
+  commentary). Auto-BU population: 81 deals took / 48 explicit БУ / 43
+  «без бу» / 6 newly covered (comp_l_2, dusk_l_4, strk_l_2, uni_l_9,
+  vvv_l_1, zec_l_11).
+- Spec DRAFT hermes/plans/015-bu-default.md: Part A position-subject
+  breakeven stop-out (+ the `at breakeven` level note; boundary pinned:
+  «вышел/закрыл в ноль» and «около ноля» stay exits), Part B the
+  auto-BU default as ledger state only (no serialized change,
+  broker-side per CONTRACTS §6), Part C tests + integrator table, Q14
+  reading point, in-flight-014 interaction notes. NOT dispatched —
+  finalize on the landed 014 HEAD.
+- STATE caught up with O15 (the 05:07 session wrote JOURNAL+ORACLE
+  only); ACCEPTANCE reading-points table updated (points 1/2/3 closed
+  by O14/O15; Q14 added as row 9).
+- Concurrent-driver event DURING this tick (yield honored, no racing
+  push): a prior session recorded ORACLE O16 — redundant closes, point
+  4 closed — as commit 3f92267 at 05:20:33, pushed to origin before
+  this tick's own push (verified: ls-remote == 3f92267; its session
+  ended — no hermes4 agent process beyond this session and the
+  long-running gateway). This tick verified its delivery (ORACLE §O16
+  read in full) and reconciled: STATE gains the O16 record + fix path
+  (ride-with-014-landing decision at integration, else task 016),
+  ACCEPTANCE row 4 closed, spec 015 gains the O16-interaction section
+  (9090 shared blast radius; per-task baseline rule).
+- Task 014 at tick end: still in flight ~38 min (no response file, no
+  `hermes/task-014-*` on origin; musafir's `--charts` corpus run
+  alive) — under the ~06:00 watchdog.
+- Gates on this tick's tree: pyright "0 errors, 0 warnings, 0
+  informations", ruff "All checks passed!", pytest "280 passed in
+  14.78s". This tick's commits on hermes/build: this docs commit (spec
+  015 draft + STATE + ACCEPTANCE + this JOURNAL entry).
+
 ### 2026-11-30 — O16 ruled: redundant closes
 - Emit + annotate, never suppress; "nothing to close" = confirmation;
   retrospective praise → COMMENTARY (9090's exit 1.0 must vanish);

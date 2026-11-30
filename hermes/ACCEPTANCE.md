@@ -66,14 +66,15 @@ boundaries, including uncertain and currently unsupported outcomes**.
 
 | # | Point | What the product currently does |
 |---|---|---|
-| 1 | 8936, exit percent 2.4 | Reopened btc_l_22: literal share/remaining — no clamp invented. Accept the unclamped 2.4, or rule a clamp policy? |
-| 2 | 9274 «вышла в ноль» | exit-at-breakeven vs price-returned — which event shape? |
-| 3 | 8794 | Entry change after an exit — deal reopen (current) or a new deal? |
-| 4 | 9090 | Same-message stop_out + exit_final — which is the closer label? |
+| 1 | 8936, exit percent 2.4 | **CLOSED by O14**: add-on accounting — percent resolves to 0.8 of 6 СП via the continuation's clean take history; fix task 014 in flight. |
+| 2 | 9274 «вышла в ноль» | **CLOSED by O15**: stop_out with stop_kind=БУ (breakeven stop hit; the engine records the outcome); fix task 015 spec drafted. |
+| 3 | 8794 | **CLOSED by O14**: a late message under a closed tag continues the economic position — not a reopen question. |
+| 4 | 9090 | **CLOSED by O16**: retrospective framing → COMMENTARY (the false exit 1.0 vanishes); the single stop_out is the closer; `ledger_redundant_close` local note when remaining=0 at emission. Fix rides with the 014 landing or task 016. |
 | 5 | entry_resend execution_type | All 123 resends render `execution_type: null` with wire notes `6.4` + `execution_type_none` — the corpus mixes limit/market/manual and no default is invented. Rule a default or accept null. |
 | 6 | 8779 blue zone (with --charts) | Two cyan candidates on the chart, neither picked; both carried verbatim in fact uncertainty. |
 | 7 | 9227 stop fill 715.1 | Fact-level only; invisible in the serialized event by the 007 projection design. Surface it in wire/local notes, or keep fact-level? |
 | 8 | chart-doubt flag dedup | Event-level flags 50/20/4 vs fact-level 87/20/4 (an event with several flagged facts emits one note). |
+| 9 | Zero-exit phrase boundary (Q14, spec 015) | 12 near-zero-exit messages stay market exits (8807/9014/9020/9045 trader-subject «вышел/закрыл в ноль»; 8766/8794/8863/8870×3/8967/9103/9104 «около ноля»/«микро-»). O15 covers the position-subject form only; rule the boundary — the manager recommends they stay exits. |
 
 ## Explicit unsupported outcomes (acceptance must cover, not excuse)
 

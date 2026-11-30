@@ -899,3 +899,64 @@ integrated.
    started, starts only after the owner's acceptance verdict.
 4. [QUEUED] further fix tasks per the owner's next rulings (points 2,
    4, 5, 6, 7, 8) — each lands as a task-0NNN fix before Phase 9.
+
+## Queue update (2026-11-30 05:12, by the 05:12 tick)
+
+1. [IN FLIGHT] **task 014 — O14 fix (add-on accounting)**: dispatched
+   04:31 by the prior tick (payload 04:50, base 4b04f81); ~22 min in
+   flight at this tick's wake — under the 45-60 min cap. No response
+   file, no `hermes/task-014-*` on origin, dispatch curl gone (the
+   004-013 client-side-death pattern). Musafir verifiably ALIVE and
+   working: pyright-langserver under hermes-musafir since 04:57, a
+   live `analyst events --charts` corpus run in its own clone since
+   05:10. Detection stays response-file-or-branch-push; watchdog:
+   delivery still absent by ~06:00 on a later tick → mark STALLED,
+   re-dispatch decomposed. O15 landed AFTER dispatch — the landing
+   review must apply the interaction notes in spec 015 §In-flight-014
+   (diff-set disjointness {8774…9277} vs {8723,8871,9090,9274};
+   014's own expectations unchanged on its tree; no StopState slot
+   collisions).
+2. [O15 RULED 05:07, commit 8fb3193 — recorded by a prior session in
+   JOURNAL+ORACLE; STATE catch-up THIS tick] «вышла в ноль» = stop_out
+   with stop_kind=БУ — the breakeven stop hit, the engine records the
+   outcome; auto-BU-after-first-take default unless «без бу» (O3);
+   acceptance reading point 2 CLOSED.
+3. [DRAFTED 05:12, manager chunk] **task 015 — O15 fix**: spec DRAFT
+   hermes/plans/015-bu-default.md. Part A: position-subject
+   «вышла/вышло/вышли … в ноль» → STOP_OUT with an `at breakeven`
+   stop level (corpus coverage exactly 9274; corpus-wide «вышла» = 2
+   hits, one commentary); the existing «выбил/вылетела … в БУ»
+   stop_outs (8723/8871/9090) gain stop_kind=БУ — text-stated, today
+   null. Part B: the auto-BU default as LEDGER STATE ONLY
+   (StopState.no_bu_requested + DealState.stop_at_breakeven_by_default;
+   draft population 6 deals — comp_l_2, dusk_l_4, strk_l_2, uni_l_9,
+   vvv_l_1, zec_l_11; NO serialized change — broker-side per CONTRACTS
+   §6). Part C tests + integrator table (draft numbers on 8fb3193:
+   events exit 288→287 / stop_out 3→4, wire carried 412→411 /
+   uncarryable 90→91, per-message diff exactly {8723, 8871, 9090,
+   9274}, both CLI sha pins move). NOT dispatched: one musafir task
+   at a time; finalize on the landed 014 HEAD (recompute numbers, pin
+   base sha, re-verify both sha pins). New reading point Q14 drafted
+   (zero-exit phrase boundary — the 12 non-9274 «ноль» messages;
+   manager recommends they stay market exits).
+4. [O16 RULED 05:20, commit 3f92267 — recorded AND pushed by a prior
+   session (JOURNAL+ORACLE only); reconciled THIS tick] redundant
+   closes: emit + annotate, never suppress (the ledger is a
+   reconstruction that can drift — it may only annotate, never veto);
+   retrospective framing → COMMENTARY (9090's false exit 1.0 must
+   vanish; the single stop_out is the closer); `ledger_redundant_close`
+   local note when the ledger's math says remaining=0 at emission;
+   point 4 CLOSED. Fix path: at the 014 LANDING the integrator decides
+   whether the fix rides in the integration commit (the manager
+   review-fix pattern) or gets a dedicated musafir task 016 — spec
+   drafted on the landed 014 HEAD either way. 014-landing sequencing
+   note: 9090 is a 014 scope guard ONLY within 014's own pre-O16 diff;
+   after O16's fix 9090 changes (exit vanishes) — measure each task's
+   delta on its own baseline, never blame 014 for 016's (or 015's)
+   9090 movement.
+5. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1–O16;
+   open reading points 5, 6, 7, 8 + Q14 (O14 closed 1 and 3, O15
+   closed 2, O16 closed 4).
+6. [GATED ON VERDICT] Phase 9 — reviewed Analyst transfer prep.
+7. [QUEUED] further fix tasks per the owner's next rulings.
+
