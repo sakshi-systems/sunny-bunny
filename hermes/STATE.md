@@ -1760,3 +1760,62 @@ integrated.
 6. Gates this tick (docs-only change, code tree 83a7a99): pyright
    "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
    pytest "365 passed in 16.80s".
+
+## Queue update (2026-11-30 12:34, by the 12:34 tick)
+
+1. [INTEGRATED + INDEPENDENTLY VERIFIED 12:34] **task 018 — O18 fix
+   (chart zone-count arbitration + visible size default 1 СП)**:
+   delivery via the branch push hermes/task-018-chart-structure @
+   c0ca952 (12:14:59; no response file — the 004–017 client-side
+   curl-death pattern). Cherry-picked linear (author Musafir
+   preserved) → **05e2515** on hermes/build. Gates (worktree
+   /tmp/wt018, fresh sync + integrated main checkout): pyright
+   "0 errors, 0 warnings, 0 informations", ruff "All checks
+   passed!", pytest "375 passed in 21.20s" / "375 passed in
+   16.46s". Independent verification (scratch
+   o18_verify_default.py 26/26 ALL PASS; o18_verify_charts.py 37
+   PASS + 3 adjudicated check-script artifacts — string-typed
+   signal_price is the pre-existing wire convention, 8742's retained
+   no_chart_candidate is the spec's "the take's stays", 8779's notes
+   list matches the spec's literal shape): both pre-fix pins
+   reproduced byte-identical FIRST (be898742… / d682a11c…);
+   serialized per-message diff EXACTLY the 180 Part D ids (default;
+   each: local.size_sp null→1 +size_source: default on
+   entry/deferred/size events; 9015/9118 notes-only; 8723 stop_out
+   byte-identical; 8 stated-size controls byte-identical) and
+   EXACTLY 183 (charts; +{8742, 8779, 8804}); family shapes at spec
+   (8742 "71560.0"/84090.0 + split 1.5+1.5 + signal_price_none
+   retired; 8779 510.80/706.70 + 1+1 + ambiguous gone, take_level
+   UNCHANGED; 8804 69240.0/81770.0 + o14 coexists); facts 718 kind
+   histogram IDENTICAL; events 682 + wire 291/288/103 IDENTICAL both
+   paths; LEDGER FULL STATE BYTE-IDENTICAL; 011-invariant EXTENDED
+   and holds (level-count growth only on the 3 family sites).
+   CLI pins re-pinned: default
+   92af3b9b147eee04568222e1fe9b097ad329ab30aab68bf1f1bcb311e1461e83,
+   --charts
+   3cf6c49c91c62da98ca07dd138fad45028f4cea7a64304c19c8e7ae5cdf1a8da.
+   ACCEPTANCE row 6 LANDED; status/pins/Q17-Q18 updated this tick.
+2. [NEXT, manager] **task 019 spec finalization + dispatch** (O19
+   divergence markers — DRAFT hermes/plans/019-divergence-markers.md,
+   numbers measured pre-017 at 10:17): re-measure EVERY number on the
+   landed-018 tree (the 43 suppression-note carriers, the 237
+   placement events on never-stop deals, the wire tallies and diff
+   sets — note B∩018=135: those messages now carry BOTH the 018
+   size_source note and the 019 marker), pin base sha + both
+   pre-fix CLI pins (92af3b9b… / 3cf6c49c…), then dispatch to
+   musafir (IDLE since the 018 delivery). One manager chunk; the
+   next tick's chunk per the one-chunk-per-tick rule.
+3. [QUEUED] task 020 (O20 chart_doubt_count — DRAFT 11:25, re-pin at
+   019's landing) — one at a time after 019.
+4. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1–O21
+   (ALL reading points ruled); remaining owner items: live-smoke
+   prerequisites (ANALYST_TELEGRAM_BOT_TOKEN + TEST channel,
+   procedure in spec 013 § Real smoke) + the final verdict (+ O21
+   live/backtest validation note). Q15–Q19 + the O20 count reading
+   live in ACCEPTANCE.md (Q17/Q18 re-pinned to landed data this
+   tick).
+5. [GATED ON VERDICT] Phase 9 — reviewed Analyst transfer prep.
+6. Musafir IDLE (018 delivered and integrated; no response files
+   pending; no task in flight). Gates this tick: integrated main
+   checkout after the cherry-pick — pyright 0/0/0, ruff clean,
+   "375 passed in 16.46s".

@@ -1897,3 +1897,68 @@ Run card (provenance, keep current):
   pytest last line verbatim: "365 passed in 16.80s".
 - This tick's commit on hermes/build: ACCEPTANCE pending-sub-rulings
   surface + STATE + this JOURNAL entry.
+
+## 12:34 driver tick (2026-11-30) — task 018 integrated + independently verified
+
+- Wake (12:34): local == origin at 98637d3, tree clean; no new musafir
+  response files (musafir-task-018-response.json absent); DELIVERY
+  DETECTED via the branch push hermes/task-018-chart-structure @
+  c0ca952 (single commit 12:14:59 on the spec-pinned base e33465a,
+  author Musafir; no response file — the 004–017 client-side
+  curl-death pattern). Musafir IDLE (gateway only, no work processes);
+  no live dispatch curls; no foreign commits — this tick owns the
+  cycle.
+- Gates (worktree /tmp/wt018, fresh uv sync): pyright "0 errors, 0
+  warnings, 0 informations", ruff "All checks passed!", pytest "375
+  passed in 21.20s" (365 base + 10 new O18 tests); integrated main
+  checkout re-run after the cherry-pick: "375 passed in 16.46s".
+- Baseline reproduction FIRST: both pre-fix pins byte-identical
+  (default be898742… on o20-default.jsonl and
+  wt017verify/o17-default.jsonl; --charts d682a11c… on
+  wt017verify/o17-charts.jsonl; sha256s verified on disk before any
+  diff was trusted).
+- Independent verification (scratch o18_verify_default.py, **26/26
+  PASS**; o18_verify_charts.py, **37 PASS + 3 check-script artifacts
+  adjudicated with raw data** — signal_price is string-typed on the
+  wire by long-standing convention (292 pre-existing string prices in
+  the pre-fix reference; 8742 renders "71560.0"); 8742's retained
+  no_chart_candidate is the spec's "the take's stays" (pre→post notes:
+  level_on_chart → chart_price, split added, no_chart_candidate kept
+  for the unsettled take); 8779's notes list matches the spec's
+  literal [chart_zone_split: 1+1]):
+  serialized per-message diff EXACTLY the 180 Part D ids on the
+  default path (each: local.size_sp null→1 and local.notes
+  +size_source: default on entry/deferred/size events only; 9015/9118
+  notes-only; 8723's stop_out byte-identical; the 8 stated-size
+  controls byte-identical) and EXACTLY 183 on --charts (the 180 +
+  {8742, 8779, 8804}). Family shapes exactly at spec: 8742
+  deferred_entry signal_price "71560.0", levels [entry@71560.0,
+  entry@84090.0 «по голубим линиям», take None «tp deferred»], notes
+  [triggered_semantics_degraded_to_limit, chart_price,
+  no_chart_candidate, chart_zone_split: 1.5+1.5], wire degraded 6.2
+  (signal_price_none retired); 8779 size levels [extra_buy@510.80,
+  extra_buy@706.70] ascending, notes exactly [chart_zone_split: 1+1]
+  (chart_ambiguous_candidates gone), wire uncarryable
+  source_relative_size unchanged, take_level event UNCHANGED vs pre;
+  8804 [extra_buy@69240.0, extra_buy@81770.0] + chart_zone_split
+  1.5+1.5 + o14_continuation coexists, wire unchanged. Facts 718,
+  kind histogram IDENTICAL (field deltas only: 178 facts +size_sp 1
+  +size_source: default, 9015/9118 +flag); events 682 tallies
+  IDENTICAL on both paths; wire 291/288/103 IDENTICAL on both paths;
+  LEDGER FULL STATE BYTE-IDENTICAL (deals, applications, summary —
+  canonical dump compare); 011-invariant EXTENDED and holds
+  (charts-vs-default deltas confined to price/notes/levels; level-count
+  growth only on the 3 family sites; no kind/count change; one-of
+  everywhere). File diff confined to the spec surfaces (facts.py two
+  flags, projection _with_o18_notes pass, traders_team.py, 6 test
+  files). CLI pins re-pinned: default
+  92af3b9b147eee04568222e1fe9b097ad329ab30aab68bf1f1bcb311e1461e83,
+  --charts
+  3cf6c49c91c62da98ca07dd138fad45028f4cea7a64304c19c8e7ae5cdf1a8da.
+- ACCEPTANCE row 6 LANDED; status header, pins and Q17/Q18 re-pinned
+  to the landed data (Q17: the never-pick held — 8776/8763/8792/9111
+  byte-identical on the charts path).
+- Cherry-picked linear (author Musafir preserved) → **05e2515** on
+  hermes/build. This tick's commits: 05e2515 (task 018 code) + the
+  docs commit carrying STATE + this JOURNAL entry + ACCEPTANCE
+  updates.
