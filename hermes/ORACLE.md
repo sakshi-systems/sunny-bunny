@@ -255,3 +255,20 @@ Owner's ruling:
 - Cancelling levels AFTER activation is a level change on an ACTIVE
   deal (O14 family), never a withdrawal.
 - Acceptance Q15 CLOSED.
+
+## O23 — bulk pending cancels withdraw ALL live blueprints (2026-11-30, Q16)
+Owner's ruling (follows O22 directly):
+- «ВСЕ оставшиеся отложки (пока что) снял» (9001, 9046) = withdrawal of
+  every deal still in the blueprint state: the ledger resolves the
+  target set from its OWN observed state — all announced deals with
+  live entry levels and no activation transition to WITHDRAWN at that
+  message's time. Resolving to the observed blueprint set is not an
+  invention; inventing specific ticker targets would be.
+- Activated deals (positions) are not touched — only remaining
+  PENDINGS. The serialized event may stay unbound (no single
+  strategy_source_id — it targets a set); the ledger applies the set
+  semantics.
+- «пока что» needs no special state: withdrawal is terminal for the
+  blueprint; a later re-place on the same tag is a new blueprint
+  (O14 tag-reuse continuation applies).
+- Acceptance Q16 CLOSED.

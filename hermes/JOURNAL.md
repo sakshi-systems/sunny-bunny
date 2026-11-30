@@ -2198,3 +2198,9 @@ Run card (provenance, keep current):
   levels with no activation = observed terminal WITHDRAWN (trx_l_9 out
   of open); partial cancel keeps the deal open; post-activation cancel
   = level change. Q15 closed.
+
+### 2026-11-30 — O23 ruled: bulk cancels withdraw all live blueprints
+- «ВСЕ оставшиеся отложки снял» → every announced-never-activated deal
+  with live levels → WITHDRAWN (ledger resolves the set from observed
+  state); positions untouched; «пока что» = no special state. Q16
+  closed.
