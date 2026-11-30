@@ -2286,3 +2286,24 @@ integrated.
 6. Gates this tick (docs-only change, code tree e50a6c2): pyright
    "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
    pytest "403 passed in 17.84s".
+
+### O28 mid-tick reconciliation (17:05 driver tick, appended before dispatch)
+
+- Foreign commit b601d01 (oracle session, 17:17:45 — ORACLE O28, +JOURNAL
+  +ORACLE + the mission-endpoint STATE line) landed in the shared clone
+  AFTER this tick's initial reads and BEFORE its commit: verified this
+  tick (git show; the tick's 13079a1 built on it linearly, no sweep, no
+  conflict — the appends were disjoint).
+- O28 ruled: the PRODUCTION intake is a self-hosted MTProto userbot
+  relay (pure Python, Telethon-class, a THIRD input adapter behind the
+  SourceObservation port — export reader, Bot API live, MTProto live;
+  core unchanged), which makes DELETES observable and removes the 24 h
+  window; a future oracle ruling will define what a deleted deal
+  message MEANS. Sequencing: Bot-API smoke FIRST (validates the live
+  seam as built), the MTProto adapter queued AFTER it (task 024 when
+  its time comes; credentials from the owner at task start, never in
+  the repo). Forward-unwrapping optional.
+- No effect on task 021 (already dispatched this cycle — engine-layer,
+  queue top); the endpoint path now reads 021–023 fixes → tallies →
+  Bot-API smoke (owner token) → MTProto adapter (O28) → owner verdict
+  → MISSION COMPLETE.
