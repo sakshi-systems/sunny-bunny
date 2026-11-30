@@ -272,3 +272,26 @@ Owner's ruling (follows O22 directly):
   blueprint; a later re-place on the same tag is a new blueprint
   (O14 tag-reuse continuation applies).
 - Acceptance Q16 CLOSED.
+
+## O24 — separate truths: text-authority cancels vs chart parse quality (2026-11-30, Q17)
+Owner's ruling (refines the Q17 framing — two truths were being mixed):
+- **Text cancels are TEXT-AUTHORITATIVE and BINDING**: when a message
+  cancels levels («отменил/снял тейк/лимитку…»), the engine resolves
+  WHICH levels from the deal's own level set by the text's reference
+  (первый тейк → the next Take per O9; «эти 2 лимитки» → the two
+  pendings per O22/O23) and cancels them in the blueprint/ledger. At
+  minimum a blueprint exists when a cancel arrives. The chart NEVER
+  arbitrates cancels — drawn-but-cancelled lines are irrelevant; text
+  outweighs the picture.
+- **Chart count/structure arbitration stays with the delegated family**
+  («по … линиям», as landed in 018): only there does the text hand the
+  line set to the chart.
+- **Chart parse quality is a separate axis**: OCR noise (leaked timer
+  and axis texts, 8763/8792/9111) must be CAUGHT by the reader —
+  extend the decoy filters; what slips through is flagged (chart_doubt)
+  and never silently overrides text. A bad parse loses to text, always.
+- 8776 concretely: the cancel binds to the deal's next-Take level (O9);
+  the 3 drawn green lines carry no authority.
+- Acceptance Q17 CLOSED. Follow-up fix tasks: (a) level-binding for
+  text cancels against the deal's blueprint; (b) OCR decoy-filter
+  extension for timer/axis leaks.

@@ -2204,3 +2204,10 @@ Run card (provenance, keep current):
   with live levels → WITHDRAWN (ledger resolves the set from observed
   state); positions untouched; «пока что» = no special state. Q16
   closed.
+
+### 2026-11-30 — O24 ruled: text-authority cancels vs parse quality
+- Owner separated two truths the manager had mixed: cancels are
+  text-authoritative and bind to the deal's own levels (chart never
+  arbitrates them); chart noise is a parse-quality issue (filter the
+  decoys, flag the rest). Q17 closed; two follow-up fixes queued:
+  level-binding for text cancels, OCR decoy-filter extension.
