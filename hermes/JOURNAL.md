@@ -1862,3 +1862,38 @@ Run card (provenance, keep current):
   pytest last line verbatim: "365 passed in 15.15s".
 - This tick's commit on hermes/build: spec 018 FINAL + STATE + this
   JOURNAL entry.
+
+## 12:06 driver tick (2026-11-30) — pending sub-rulings folded into the owner surface
+
+- Wake (12:06): local == origin at e33465a, tree clean; no new musafir
+  response files (musafir-task-018-response.json absent; only the
+  journaled Nov-29 files + task-017@10:54, integrated); no
+  `hermes/task-018+` branches on origin; no live dispatch curls;
+  musafir ALIVE — pyright-langserver under hermes-musafir since 11:55
+  and a corpus `analyst events` run in its own clone since 12:03. Task
+  018 ~21 min in flight, under cap; watchdog ~13:30. No concurrent
+  driver — this tick owns the cycle.
+- Manager chunk (task 018 in flight; 019 finalization blocked on its
+  landing): **ACCEPTANCE.md owner surface consolidation** — new
+  "Pending sub-rulings (Q15–Q19 + the O20 count reading)" section.
+  Live data pulled fresh this tick (scratch q_pending_live.py: export
+  read → profile → ledger composition + the pinned default JSONL
+  be898742…, read-only): Q15 — 8790 «Здесь поставил новую отложку»
+  (deferred_entry, limit) and 8803 «А вот эти 2 лимитки снял»
+  (ENTRY_CANCEL, uncarryable 6.4); ledger trx_l_9 status=announced,
+  entry_levels=(), closed=None, remaining 1.0 (counts among the 14
+  open). Q16 — 9001/9046 bulk cancels emit unbound ENTRY_CANCEL
+  (strategy_source_id null, no_source_binding). Q19 — 49 deals emit
+  stop statements (019 census: 47 later-stop; 2-deal edge non-later);
+  48/48 with a placement event render stop_price null (aave_l_17@8884
+  entry market; the stop arrives later, e.g. btc_l_22@8702 «Стоп в
+  БУ», uncarryable per §6.5). Q17/Q18 (018 in flight) and the O20
+  count reading (N=1 on all 74 doubt events; 87→50 is the negation
+  filter, not a fold) carry spec-pinned expectations + re-pin notes.
+  Stale oracle refs fixed: header O1–O18 and phase-table O1–O19 →
+  O1–O21.
+- Gates this tick (docs-only change, code tree 83a7a99): pyright
+  "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
+  pytest last line verbatim: "365 passed in 16.80s".
+- This tick's commit on hermes/build: ACCEPTANCE pending-sub-rulings
+  surface + STATE + this JOURNAL entry.

@@ -1720,3 +1720,43 @@ integrated.
 6. Gates this tick (docs-only change, code tree 83a7a99): pyright
    "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
    pytest "365 passed in 15.15s".
+
+## Queue update (2026-11-30 12:06, by the 12:06 tick)
+
+1. [IN FLIGHT] **task 018 — O18 fix (chart zone-count arbitration +
+   visible size default 1 СП)**: dispatched 11:39 (payload out 11:45);
+   ~21 min in flight at this tick's wake — under the 45-60 min cap.
+   No response file, no `hermes/task-018-*` on origin, dispatch curl
+   gone client-side (the 004–017 pattern). Musafir verifiably ALIVE
+   and working: pyright-langserver under hermes-musafir since 11:55
+   plus a live `analyst events` corpus run in its own clone since
+   12:03. Watchdog: delivery still absent by ~13:30 (2× cap) on a
+   later tick → mark STALLED, re-dispatch decomposed. Detection stays
+   response-file-or-branch-push.
+2. [DONE 12:06, manager chunk this tick] **Pending sub-rulings folded
+   into the owner surface**: hermes/ACCEPTANCE.md gains the "Pending
+   sub-rulings (Q15–Q19 + the O20 count reading)" section — LIVE data
+   for the landed ones (Q15: 8790/8803 texts + trx_l_9 ledger
+   status=announced, entry_levels empty, remaining 1.0, counted among
+   the 14 open; Q16: 9001/9046 texts + unbound ENTRY_CANCEL with
+   no_source_binding; Q19 measured fresh on the current default JSONL:
+   49 deals emit stop statements, 48/48 with a placement event render
+   stop_price null, examples aave_l_17@8884 entry market and
+   btc_l_22@8702 «Стоп в БУ»), spec-pinned expectations for the
+   in-flight/queued ones (Q17/Q18 re-pinned at 018's landing; the 020
+   N=1-on-74-events count reading). Stale oracle references fixed
+   (header O1–O18 and phase-table O1–O19 → O1–O21). Probe: scratch
+   q_pending_live.py (composition + JSONL read; pin be898742…
+   unchanged, read-only work).
+3. [NEXT, manager] task 019 spec finalization on the landed-018 HEAD
+   (DRAFT measured pre-017); then task 020 (O20 chart_doubt_count) —
+   one musafir task at a time.
+4. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1–O21;
+   the Q15–Q19 sub-ruling surface now lives in ACCEPTANCE.md; remaining
+   owner items: live-smoke prerequisites (ANALYST_TELEGRAM_BOT_TOKEN +
+   TEST channel, procedure in spec 013 § Real smoke) + the final
+   verdict (+ O21 live/backtest validation note).
+5. [GATED ON VERDICT] Phase 9 — reviewed Analyst transfer prep.
+6. Gates this tick (docs-only change, code tree 83a7a99): pyright
+   "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
+   pytest "365 passed in 16.80s".

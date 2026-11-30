@@ -1,15 +1,15 @@
 # ACCEPTANCE — product Phase 8 brief for the owner
 
 > One page of facts for the acceptance decision. The oracle is yours
-> (ORACLE.md O1–O18); agent tests are regression only, never the
+> (ORACLE.md O1–O21); agent tests are regression only, never the
 > acceptance authority. Rulings you give here extend the oracle as new
 > O-numbers, verbatim.
 
-## Status of the build (hermes/build @ 83a7a99 + this docs commit, 2026-11-30 11:25)
+## Status of the build (hermes/build @ 83a7a99 code tree + docs commits, 2026-11-30 12:06)
 
 | Roadmap phase | State | Where |
 |---|---|---|
-| 1 — input facts, oracle | Landed: EXAMPLE-SET.md (51 observations), ORACLE.md O1–O19 | hermes/ |
+| 1 — input facts, oracle | Landed: EXAMPLE-SET.md (51 observations), ORACLE.md O1–O21 | hermes/ |
 | 2 — saved-export reader + CLI | Landed (task 002) | `analyst observations` |
 | 3 — temporal deal engine | Landed (tasks 005–007): ledger + projection + result form | src/analyst/ |
 | 4 — first-channel text profile | Landed (tasks 002–006): 719 facts, 574/574 text covered | src/analyst/ |
@@ -103,6 +103,72 @@ boundaries, including uncertain and currently unsupported outcomes**.
 | 7 | 9227 stop fill 715.1 | **CLOSED by O19 (mirror-and-law)**: the engine mirrors the channel honestly and marked — the suppression note carries the stop reference it concerns (`stop_ref: 715.1`) plus the divergence marker «channel: no BU after this take; broker law: auto-BU — BU WILL be applied»; deals without any stop emit as-is (`no_stop_in_channel` + wire-side `broker_requires_stop`, uncarryable) — no stop is ever invented, fills come only from settings with an explicit source. Broker stays the law; divergences are countable markers with behavior predictions; no-stop and suppressed-BU counts join the acceptance tallies. Fix = dedicated task 019. |
 | 8 | chart-doubt flag dedup | **CLOSED by O20**: event-level dedup STAYS (one summary note per event, clean wire); the event's local notes gain `chart_doubt_count: N` — the fold is honest: one note, visible count of doubtful facts behind it. Fix = dedicated task 020. |
 | 9 | Zero-exit phrase boundary (Q14, spec 015) | **CLOSED by O21 — measured, no code change needed (09:47 tick)**: trader-subject zero phrases = manual market exit at current price; position-subject = stop_out at breakeven (O15). Measured on the post-016 tree (o16-new-default.jsonl, code ffef14e): all 11 actionable ids already render `exit` events (8807/9014/9020/9045/8794/8863/8870×3/8967/9103/9104 — percent 1.0 on full closes; 8766 «около ноля» keeps percent null + `unknown_fraction`, honest); 9173 stays commentary — future-conditional speculation («возможно, все-таки выйдут хотя бы в ноль»), no asserted outcome. The subject-grammar discriminator O21 demands is exactly O15's implemented boundary. Owner validation note: automatic/manual distinction to be validated on live trades or backtest — recorded as a Phase-8 live-verification item. |
+
+## Pending sub-rulings (Q15–Q19 + the O20 count reading; surfaced while writing the fix specs)
+
+All nine numbered points above are ruled. These sub-questions were
+drafted during fix-spec writing (Q15/Q16 in spec 017, Q17/Q18 in spec
+018, Q19 in spec 019, the count reading in spec 020) and ride with the
+verdict request — each becomes an O-number, your wording verbatim.
+Live data below is from the current build (default path, pin
+`be898742…`, 2026-11-30 12:06); items whose fix is still in flight
+(task 018) or queued (019/020) carry the spec-pinned expectation and
+get their data re-pinned at the fix landing.
+
+- **Q15 — never-activated cancel: ledger status (spec 017 § Q15).**
+  8790 announces trx_l_9 («Здесь поставил новую отложку» →
+  deferred_entry, limit); 8803 («А вот эти 2 лимитки снял … #trx_l_9»)
+  emits ENTRY_CANCEL (uncarryable `6.4`). The ledger keeps trx_l_9
+  `status=announced, entry_levels empty, remaining 1.0` — it counts
+  among the 14 open deals because the channel gave no closure event.
+  Options: keep ANNOUNCED (nothing invented; the ledger never claimed
+  an entry) vs a new CANCELLED terminal status excluded from open (new
+  summary semantics). Manager: keep ANNOUNCED.
+- **Q16 — bulk pending cancels stay unbound (spec 017 § Q16).** 9001
+  («⚠️ ВСЕ оставшиеся отложки пока что снял») and 9046 («Снял все
+  оставшимся отложки…») emit ENTRY_CANCEL with no strategy_source_id
+  and the `no_source_binding` note — the ledger tracks no pending
+  fills, so resolving «which pendings» would invent targets. Options:
+  keep unbound vs proximity binding. Manager: keep unbound.
+- **Q17 — O18's count-arbitration scope (spec 018; fix in flight,
+  data re-pinned at landing).** The chart arbitrates zone counts ONLY
+  for the «по … линиям» cyan-zone family (8742/8779/8804, 3 sites).
+  Measured boundary evidence: 8776's take note is «tp level cancelled,
+  taken at market» with 3 green candidates (cancelled lines stay
+  drawn); 8763/8792/9111's green candidate lists contain leaked timer
+  texts. The chart is not a reliable count source for those roles;
+  take/stop/non-family counts keep the never-pick. Options:
+  family-only vs extend by a further ruling. Manager: keep
+  family-only.
+- **Q18 — multi-zone pending renders ONE signal_price (spec 018; fix
+  in flight, data re-pinned at landing).** 8742 → 71560.0 (first
+  level ascending) in the wire's single price slot; both pendings and
+  the 1+1 split live in local.levels/local.notes. Options: keep (the
+  wire cannot carry two prices; the levels carry both) vs drop the
+  second level entirely. Manager: keep.
+- **Q19 — later-stop deals carry stop_price None at placement (spec
+  019; fix queued).** Live (default path, current build): 49 deals
+  emit stop statements (the 019 census counts 47 later-stop; the
+  2-deal edge is the non-later family); every one of them with a
+  placement event in the export (48 — btc_l_22's tag-reuse series has
+  no placement event) renders `stop_price: null` at placement, e.g.
+  aave_l_17 @8884 `entry` (market). The stop arrives later — 8702
+  btc_l_22 «Стоп в БУ», itself uncarryable per §6.5 (the chart fills
+  it on `--charts`). O19-B is deal-scoped («without ANY stop»), so 019
+  leaves them unmarked. Options: keep out of 019 (the ruling's
+  wording is deal-scoped; the temporal surface exists if you want
+  entry-time scoping later — blast radius 47 deals' placement events)
+  vs scope entries too. Manager: keep out of 019.
+- **O20 count reading (spec 020; fix queued).** `chart_doubt_count: N`
+  = the count of chart-doubt flag occurrences on the fact that
+  produced the event. Measured: one event ← one fact, the profile
+  dedups per fact, so **N=1 on all 74 doubt events (62 messages)** in
+  this corpus; the 87-vs-50 gap you saw pre-ruling is the negation
+  filter (37 negated «без бу» stop_set facts never emit — exactly
+  O19's surface), not a fold. The count is general-case honesty: a
+  fact CAN carry several distinct flags, and then N is the true fold
+  count. If you read N differently at acceptance, it is a one-line
+  change with the same blast radius. Manager: keep as pinned.
 
 ## Explicit unsupported outcomes (acceptance must cover, not excuse)
 
