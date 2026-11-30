@@ -144,3 +144,19 @@ Owner's ruling:
   stop-to-breakeven after the first take (CONTRACTS §explicit
   unsupported: the signal cannot suppress it).
 - Acceptance reading point 2 CLOSED by this ruling.
+
+## O16 — redundant closes: emit + annotate, never suppress (2026-11-30, point 4)
+Owner's ruling and design confirmation:
+- A close event for an already-closed position is a NORMAL outcome: the
+  consumer treats the broker's "nothing to close" error as confirmation
+  of closure, not a failure. The engine NEVER suppresses a close event
+  on ledger grounds — the ledger is a reconstruction that can drift
+  (O14's lesson), so it may only annotate, never veto.
+- Parser refinement: retrospective framing («тем не менее», «большая
+  часть была закрыта с профитом», past-tense praise) is COMMENTARY — no
+  exit fact is born from it. 9090's closer is the single stop_out (O15);
+  the false exit 1.0 must not appear.
+- Event-level annotation: when the ledger's own math says remaining = 0
+  at emission, the event carries `ledger_redundant_close` in local
+  notes — visible, informational, non-suppressing.
+- Acceptance reading point 4 CLOSED by this ruling.

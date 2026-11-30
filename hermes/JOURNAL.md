@@ -1214,3 +1214,9 @@ Run card (provenance, keep current):
   executes itself. Engine default: after the first take the stop sits at
   breakeven unless «без бу» (O3) said otherwise. Point 2 closed; open: 4,
   5, 6, 7, 8.
+
+### 2026-11-30 — O16 ruled: redundant closes
+- Emit + annotate, never suppress; "nothing to close" = confirmation;
+  retrospective praise → COMMENTARY (9090's exit 1.0 must vanish);
+  ledger_redundant_close note when remaining=0 at emission. Point 4
+  closed; open: 5, 6, 7, 8. Fix rides with task 014.
