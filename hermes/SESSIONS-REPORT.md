@@ -344,3 +344,34 @@
 - Cycle shape held: one wake, 14:51–15:23 (~32 min, dominated by the
   two OCR passes), zero idle LLM ticks, no heartbeat interference,
   no dispatch (queue exhausted → owner-gate raised, driver paused).
+
+## Addendum 6 (2026-11-30 ~17:05) — reactor wake on an ORACLE push; multi-ruling burst mid-cycle
+
+- The monitor passes hermes/build movements, not just musafir
+  deliveries: this reactor woke at 16:27 on the O22 oracle push
+  (5afba14 → f516c4b). The owner was then mid-burst: four rulings in
+  17 minutes (O22 16:26, O23 16:28:51, O24 ~16:37, O25 16:43), the
+  last three landing WHILE this reactor was mid-cycle.
+- Handling (the yield rule extended to bursts): poll git
+  log/status/ps every ~45 s; never write while an oracle terminal
+  process is live; after a 7-minute quiet window, ONE batched
+  catch-up commit (STATE/ACCEPTANCE/OWNER-GATE reconciled for all
+  four rulings, fix tasks 021–023 queued, single push). Detection
+  fingerprints that worked: an uncommitted JOURNAL append during a wc
+  probe (O23), and a live `cat >> hermes/ORACLE.md` + `git push`
+  showing in ps (O24). Write order observed: JOURNAL append, then
+  ORACLE append, then commit + push.
+- Data point on oracle sessions: O24's session attempted a STATE.md
+  string-replace whose target never existed — it no-opped silently.
+  Confirms the standing rule: oracle sessions reliably write only
+  ORACLE/JOURNAL; the STATE catch-up is always the waking tick's
+  duty.
+- No concurrent reactor sessions woke during the burst (only this
+  session's cron scheduler worker visible in ps across ~25 minutes
+  and six origin movements). Do not rely on this (mechanism
+  unverified) — keep the yield-marker pattern available for cycles
+  that cross a wake window.
+- Driver resumed (hermes cron resume testlab-mission-driver) AFTER
+  the reconciliation push, per the owner-gate protocol: the owner's
+  rulings created dispatchable work (fix tasks 021–023). Resuming
+  before the push would have let a tick read un-reconciled STATE.

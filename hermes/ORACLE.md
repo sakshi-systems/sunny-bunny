@@ -329,3 +329,14 @@ Owner's ruling:
 - Why the question arose at all: the export path physically CONTAINS
   the future; Q19 was the guard asking whether hindsight is allowed.
   Answer: no.
+
+## O27 — the mission's endpoint: everything stays in THIS repo (2026-11-30)
+Owner's ruling: «в аналиста мы ничего не будем переносить. Всё должно
+остаться в готовом виде в этом репо. Это точка в нашей миссии.»
+- NO transfer to the Analyst. Product roadmap Phase 9 (prepare reviewed
+  Analyst transfer) is VOID.
+- The deliverable is the finished engine in this repository: gates
+  green, pins byte-stable, tallies honest, oracle complete (O1–O26+),
+  live smoke + the owner's final verdict.
+- The engine remains the channel's truthful machine — the standalone
+  product of this mission.

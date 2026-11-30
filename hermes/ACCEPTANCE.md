@@ -1,11 +1,11 @@
 # ACCEPTANCE — product Phase 8 brief for the owner
 
 > One page of facts for the acceptance decision. The oracle is yours
-> (ORACLE.md O1–O21); agent tests are regression only, never the
+> (ORACLE.md O1–O25); agent tests are regression only, never the
 > acceptance authority. Rulings you give here extend the oracle as new
 > O-numbers, verbatim.
 
-## Status of the build (hermes/build @ e50a6c2 code tree, 2026-11-30 15:23, task 020 integrated — ALL oracle fixes 014–020 landed)
+## Status of the build (code tree e50a6c2; oracle fixes 014–020 landed + O21 measured; oracle burst O22–O25 ruled 2026-11-30 16:26–16:43, fix tasks 021–023 queued)
 
 | Roadmap phase | State | Where |
 |---|---|---|

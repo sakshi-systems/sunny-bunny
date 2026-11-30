@@ -2150,3 +2150,12 @@ integrated.
    until this cycle's integration push ~15:19). Gates this cycle
    (docs ride the integrated tree, code = e50a6c2): worktree "403
    passed in 42.76s", integrated main "403 passed in 17.09s".
+
+
+## Mission endpoint redefined (2026-11-30, O27)
+
+- No Analyst transfer (owner's word). Phase 9 is VOID. The finished
+  engine in THIS repo is the deliverable: remaining path = 020 landed
+  (chart_doubt_count) + O22/O23/O24 fix tasks + tallies rebuild + live
+  smoke + owner's verdict. On the verdict — MISSION COMPLETE
+  (driver self-removes, FINAL-REPORT.md).

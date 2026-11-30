@@ -2217,9 +2217,31 @@ Run card (provenance, keep current):
   future gaps is NOT our build; multi-zone renders fully (first level
   in the slot, both + split in local, nothing dropped). Q18 closed.
 
+### 2026-11-30 ~17:05 — delivery reactor: oracle burst O22–O25 reconciled, driver resumed
+- Woke 16:27 on the O22 push (hermes/build movement through the
+  monitor); the owner was mid-burst: O23 (23ea6b9, 16:28:51) landed
+  during the file reads, O24 (59066f3, ~16:37) was caught mid-write
+  in ps, O25 (fedd75f, 16:43) next. Yielded through all four (no
+  writes while oracle terminal processes were live; polls every ~45 s);
+  quiet from 16:43; this cycle = the batched catch-up: ACCEPTANCE
+  Q15–Q18 CLOSED with the rulings verbatim (O25 confirms the landed
+  multi-zone rendering — no code change), fix tasks 021 (O22+O23
+  WITHDRAWN semantics), 022 (O24a text-cancel level binding), 023
+  (O24b OCR decoy filters) queued in STATE; OWNER-GATE updated (Q19 +
+  O20-count + live smoke + verdict remain); driver heartbeat RESUMED
+  per the gate protocol after this push; musafir IDLE (gateway only,
+  no response files beyond the journaled 003/017). Docs-only change
+  (code tree e50a6c2 unchanged, git diff --stat empty); gates: pyright
+  "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
+  pytest "403 passed in 16.68s".
+
 ### 2026-11-30 — O26 ruled: absolute time-honesty
 - Engine follows time, never leads; export must not use corpus
   hindsight (live/export parity is the guard); later-stop placements
   unmarked, count in tallies; temporal stop divergence = adapter
   territory. Q19 closed. Acceptance question set exhausted: Q14-Q19
   + points 1-9 all ruled (O14-O26).
+
+### 2026-11-30 — O27: mission endpoint — no transfer, repo is the product
+- Owner: nothing moves to the Analyst; everything finished stays here.
+  Phase 9 void. Also 020 landed (e50a6c2): chart_doubt_count pinned.
