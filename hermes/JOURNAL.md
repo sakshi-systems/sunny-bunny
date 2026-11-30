@@ -2150,3 +2150,45 @@ Run card (provenance, keep current):
   owner-gate. Yield marker pushed first per the overlap rule; the
   14:36 watchdog (~16:30) is MOOT. Marker is docs-only (gates = the
   14:36 tick's on the same code tree e92e863, "401 passed in 40.55s").
+
+## 2026-11-30 15:23 — delivery reactor: 020 cycle complete (integrated + verified; queue exhausted, owner-gate raised)
+
+- Task 020 integration: cherry-pick of 347ad53 (author Musafir
+  preserved) → **e50a6c2** on hermes/build, pushed a0175eb → e50a6c2;
+  code tree byte-identical to the branch tip. Gates: worktree
+  /tmp/wt020 (fresh sync) — pyright "0 errors, 0 warnings, 0
+  informations", ruff "All checks passed!", **"403 passed in 42.76s"**
+  (401→403: +2 O20 tests); integrated main checkout — pyright 0/0/0,
+  ruff clean, **"403 passed in 17.09s"**; integrated default pin
+  reproduced d58cb53d… byte-identical.
+- Independent verification (o20_verify.py 23/25 + o20_adjudicate.py
+  for the 2 adjudicated check-script artifacts, both with evidence —
+  not delivery defects): pre-fix pins reproduced byte-identical FIRST
+  (default d58cb53d…, --charts 3574d3c2…; the two OCR corpus runs ran
+  in parallel on the 2-core host, ~21 min); post-fix default
+  BYTE-IDENTICAL (pin unmoved); --charts diff EXACTLY the spec's 61
+  ids, note-only — 72 doubt events gain `chart_doubt_count: 1`, sum
+  N=72, count note last of the doubt block, zero fields outside
+  local.notes move, never in wire_notes; kinds st45/tk20/de3/en3/re1,
+  flags 50/18/4; tallies 682 events / no_signal 56/2/1/4 / wire
+  210/142/330 unchanged; {8752, 8769, 8833} carry both O19 markers
+  and the count note; 011 invariant intact (351 chart-vs-default
+  delta ids on both pairs, per-id diff paths identical to the
+  baseline pair; the wire_notes movement is the baseline
+  signal_price_none retirement); facts 718 + ledger state
+  semantically byte-identical (post_close_noop_facts set-order dump
+  artifact, sorted-compare True — the 019-cycle lesson). New
+  --charts pin
+  b1e8eac63886c4613b6ae6d7553196d64063a482c95ffe25f917c4f6b186fc3d
+  (musafir's report prefix matched).
+- The fix queue is EXHAUSTED (014–020 all landed; O14–O21 all
+  ruled): **owner-gate raised** — hermes/OWNER-GATE.md written,
+  driver heartbeat paused (cronjob testlab-mission-driver), the
+  notifier cron announces once. Musafir IDLE. The 15:00 heartbeat
+  yielded silently to the 14:55 marker (it ran, completed ok, and
+  committed nothing — origin untouched until the integration push).
+  MISSION COMPLETE not declared — acceptance is the owner's.
+- This commit carries ACCEPTANCE (row 8 LANDED + status header +
+  gates + pins + chart-doubt bullet + sub-rulings re-pins to landed
+  data) + STATE + this JOURNAL + SESSIONS-REPORT addendum 5 +
+  OWNER-GATE.md.

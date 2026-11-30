@@ -2091,3 +2091,62 @@ integrated.
 - Marker is docs-only; gates = the 14:36 tick's on the same code tree
   (e92e863): pyright "0 errors, 0 warnings, 0 informations", ruff "All
   checks passed!", pytest "401 passed in 40.55s".
+
+## Queue update (2026-11-30 15:23, by the delivery reactor — 020 cycle complete)
+
+1. [INTEGRATED + INDEPENDENTLY VERIFIED 15:23] **task 020 — O20 fix
+   (chart_doubt_count)**: delivery via the branch push
+   hermes/task-020-chart-doubt-count @ 347ad53 (single commit on the
+   spec-pinned base fea4800, author Musafir, 14:46:45; no response
+   file — the 004–019 client-side curl-death pattern; the monitor's
+   diff showed the new branch directly this time). Cherry-picked
+   linear (author Musafir preserved) → **e50a6c2** on hermes/build;
+   code tree byte-identical to the branch tip (git diff e50a6c2
+   347ad53 -- src tests = empty); pushed a0175eb → e50a6c2. Gates:
+   worktree /tmp/wt020 (fresh sync) — pyright "0 errors, 0 warnings,
+   0 informations", ruff "All checks passed!", pytest "403 passed in
+   42.76s" (401→403: +2 O20 tests); integrated main checkout "403
+   passed in 17.09s" + the default pin reproduced d58cb53d…
+   byte-identical. Independent verification (scratch o20_verify.py
+   23/25 + o20_adjudicate.py with evidence for the 2 adjudicated
+   check-script artifacts — NOT delivery defects): pre-fix pins
+   reproduced byte-identical FIRST (default d58cb53d…, --charts
+   3574d3c2…); post-fix default BYTE-IDENTICAL (pin unmoved — the
+   doubt surface is charts-only); --charts moves by design to
+   b1e8eac63886c4613b6ae6d7553196d64063a482c95ffe25f917c4f6b186fc3d;
+   serialized --charts per-message diff EXACTLY the spec's 61 ids,
+   note-only (72 doubt events gain chart_doubt_count: 1, sum N=72,
+   inserted last of the doubt block, zero fields outside local.notes
+   move, wire_notes untouched corpus-wide); changed-event kinds
+   stop_statement 45 / take_level 20 / deferred_entry 3 / entry 3 /
+   entry_resend 1, flags 50/18/4; tallies 682 events / no_signal
+   56/2/1/4 / wire 210/142/330 unchanged; {8752, 8769, 8833} carry
+   both O19 markers and the count note; 011 invariant intact (351
+   chart-vs-default delta ids on both pairs, per-id diff paths
+   identical to the baseline pair; the wire_notes movement is the
+   baseline signal_price_none retirement on the same 80 ids); facts
+   718 + ledger state semantically byte-identical (the
+   post_close_noop_facts set-order dump artifact — sorted-compare
+   True, the 019-cycle lesson; projection mutates nothing).
+   Adjudicated artifacts: (a) the state-dump byte-compare hit set
+   iteration order; (b) my 011 allowlist was narrower than the landed
+   verifier's (wire_notes/signal_price/levels are allowed slots).
+   ACCEPTANCE row 8 LANDED; status/pins/tallies/count-line re-pinned.
+2. [OWNER-GATE RAISED 15:23] The fix queue is EXHAUSTED: 014–020 all
+   landed, all nine points ruled (O14–O21). Per the protocol:
+   hermes/OWNER-GATE.md written this cycle (what's ready + what's
+   needed); the driver heartbeat PAUSED (cronjob
+   testlab-mission-driver); the notifier cron
+   testlab-owner-gate-notifier announces the gate to the owner ONCE.
+   Next action is the owner's: Q15–Q19 + O20-count sub-rulings,
+   live-smoke prerequisites (ANALYST_TELEGRAM_BOT_TOKEN + TEST
+   channel, procedure in spec 013 § Real smoke), the final acceptance
+   verdict (Phase 9 gated on it). MISSION COMPLETE not declared —
+   acceptance is the owner's, per the standing rule.
+3. Musafir IDLE (020 delivered and integrated; no response files
+   pending; no task in flight). The 15:00 heartbeat yielded silently
+   to the 14:55 marker — verified: it ran (dispatched 15:00:19,
+   completed ok) and committed nothing (origin stayed at a0175eb
+   until this cycle's integration push ~15:19). Gates this cycle
+   (docs ride the integrated tree, code = e50a6c2): worktree "403
+   passed in 42.76s", integrated main "403 passed in 17.09s".

@@ -308,3 +308,39 @@
 - 020's delivery detection: monitor (3 m) + branch push; the
   completion-chained curl is best-effort only (its client death is the
   norm, tasks 004–019).
+
+## Addendum 5 (2026-11-30 15:23) — the reactor's second delivery wake: task 020, end to end
+
+- The monitor's diff showed the new task-020 branch DIRECTLY this time
+  (unlike 019's wake — addendum 4's fidelity lesson; here the digest
+  ran after the push). The reactor still fetched origin itself before
+  acting — the rule stands: the monitor is the wake signal, never the
+  source of truth for what moved.
+- No response file again (the dispatch curl died client-side — now
+  tasks 004–020: the response channel is dead ~100% of the time; the
+  branch push is the real delivery signal, and the reactor makes that
+  irrelevant).
+- Yield marker first (a0175eb, 14:55): the 15:00 heartbeat ran
+  (dispatched 15:00:19, completed ok) and committed NOTHING — origin
+  stayed at a0175eb until the integration push ~15:19. First direct
+  evidence the marker works against a scheduled wake, not just in
+  theory. (The heartbeat that matters next is the one mid-cycle —
+  markers must precede any multi-minute reactor work.)
+- LESSON (host capacity): 2 cores. Two parallel OCR corpus runs
+  (pre-fix + post-fix verification, each ~100% CPU) took ~21 min wall
+  (~2× the ~10-min solo pass). Acceptable, but the next verification
+  should serialize the OCR passes (pre-fix run during worktree
+  gates, post-fix run last) or accept the wait knowingly.
+- Two verification FAILs adjudicated as check-script artifacts with
+  evidence (o20_adjudicate.py): (a) the set-order state-dump artifact
+  (post_close_noop_facts — sorted-compare True) — addendum 4's
+  lesson, REPEAT OFFENDER: the dump script itself must sort
+  SET-derived lists before byte-compare; (b) an 011 allowlist
+  narrower than the landed verifier's — wire_notes/signal_price/
+  levels are allowed slots (price fills retire the signal_price_none
+  wire note); the authoritative check is per-id path-equality vs the
+  baseline pair, which PASSED. Copy the previous cycle's verifier
+  allowlists verbatim instead of re-deriving them.
+- Cycle shape held: one wake, 14:51–15:23 (~32 min, dominated by the
+  two OCR passes), zero idle LLM ticks, no heartbeat interference,
+  no dispatch (queue exhausted → owner-gate raised, driver paused).
