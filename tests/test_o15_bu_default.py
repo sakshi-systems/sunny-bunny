@@ -287,25 +287,27 @@ def test_corpus_population_and_ada_l_18_closure() -> None:
     assert ada.remaining_share == 0.0
     assert ada.takes == ()
     # 016: 9090's exit fact is gone — dusk_l_7 closes by its stop_out
-    # (exit_final 73→72, stop_out 3→4); nothing else moves.
-    assert summary.closed_total == 176
+    # (exit_final 73→72, stop_out 3→4); nothing else moves. 021: the
+    # 7 withdrawn blueprints leave the closed count (bulk_keep 83→76).
+    assert summary.closed_total == 169
     assert summary.closed_exit_final == 72
     assert summary.closed_stop_out == 4
-    assert summary.closed_bulk_keep == 83
+    assert summary.closed_bulk_keep == 76
     assert summary.closed_exit_bulk == 17
-    assert len(summary.open_deal_ids) == 14
+    assert len(summary.open_deal_ids) == 13
 
 
 @requires_corpus
 def test_corpus_default_path_counts_tallies_and_notes() -> None:
     # The integrator tallies of the default path (015 C4, re-pinned to
-    # the 016 truth, then to the 017 truth): facts 718 (kind
-    # reclassification only — entry_change 123→111 + entry_cancel 12,
-    # the total unchanged), events 682 (exit 280 / stop_out 4 /
-    # entry_resend 111 = 101 exec "limit" + 10 exec None / entry_cancel
-    # 12), wire 291/288/103 (101 LIMIT resends → degraded 6.2, 12
-    # CANCELs → uncarryable 6.4), the note closed sets as shipped + the
-    # one O16 local note (the retired reading-point note still nowhere).
+    # the 016 truth, then to the 017 truth, then to the 021 truth):
+    # facts 718 (kind reclassification only — entry_change 123→111 +
+    # entry_cancel 12, the total unchanged), events 675 (exit 273 /
+    # stop_out 4 / entry_resend 111 = 101 exec "limit" + 10 exec None /
+    # entry_cancel 12; the 7 withdrawn blueprints' keep-list exits at
+    # 9277 drop, O22/O23), wire 203/142/330 (carried 210→203), the
+    # note closed sets as shipped + the one O16 local note (the
+    # retired reading-point note still nowhere).
     observations = tuple(read_export(_CORPUS))
     facts = tuple(TradersTeamTextProfile().parse_all(observations))
     ledger = DealLedger.build(facts)
@@ -318,14 +320,15 @@ def test_corpus_default_path_counts_tallies_and_notes() -> None:
         for event in cast(list[dict[str, Any]], record["events"])
     ]
     kinds = Counter(event["kind"] for event in events)
-    assert len(events) == 682
-    assert kinds["exit"] == 280
+    assert len(events) == 675
+    assert kinds["exit"] == 273
     assert kinds["stop_out"] == 4
     support = Counter(event["wire_support"] for event in events)
     # 019 re-pin: 227 stop-less placements flip uncarryable
-    # (broker_requires_stop) — 210/142/330.
+    # (broker_requires_stop) — 210/142/330; 021: 7 withdrawn-keep-list
+    # exits drop (carried 210→203).
     assert support == Counter(
-        {"carried": 210, "degraded": 142, "uncarryable": 330}
+        {"carried": 203, "degraded": 142, "uncarryable": 330}
     )
     local_notes = {
         note

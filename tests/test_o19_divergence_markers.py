@@ -586,8 +586,11 @@ def test_corpus_stop_less_placements() -> None:
     assert len(unbound) == 1
     assert all(NOTE_NO_STOP_IN_CHANNEL not in event.notes for event in unbound)
     support = Counter(classify(event).support.value for event in events)
+    # 021: 7 withdrawn-keep-list exits drop (carried 210→203); the
+    # placement surface itself is unchanged (facts and stop state
+    # untouched by withdrawal).
     assert support == Counter(
-        {"carried": 210, "degraded": 142, "uncarryable": 330}
+        {"carried": 203, "degraded": 142, "uncarryable": 330}
     )
 
 

@@ -328,8 +328,10 @@ def test_corpus_integrators_table() -> None:
         for event in cast(list[dict[str, Any]], record["events"])
     ]
     event_kinds = Counter(event["kind"] for event in events)
-    assert len(events) == 682
-    assert event_kinds["exit"] == 280
+    # 021: 7 withdrawn blueprints' keep-list exits at 9277 drop —
+    # exit 280→273, carried 210→203.
+    assert len(events) == 675
+    assert event_kinds["exit"] == 273
     assert event_kinds["stop_out"] == 4
     no_signal = Counter(
         cast(str, record["no_signal"])
@@ -343,15 +345,17 @@ def test_corpus_integrators_table() -> None:
     # Re-pinned to the 017 truth, then to the 019 truth: 227 stop-less
     # placements flip to uncarryable (broker_requires_stop) — the 016
     # exit framing is untouched (diff families disjoint, measured).
+    # 021: 7 withdrawn-keep-list exits drop (carried 210→203).
     assert support == Counter(
-        {"carried": 210, "degraded": 142, "uncarryable": 330}
+        {"carried": 203, "degraded": 142, "uncarryable": 330}
     )
     exit_events = [event for event in events if event["kind"] == "exit"]
     full = sum(1 for event in exit_events if event["percent"] == "1.0")
     none_count = sum(1 for event in exit_events if event["percent"] is None)
-    assert full == 173
+    # 021: the 7 dropped keep-list exits were all percent "1.0".
+    assert full == 166
     assert none_count == 12
-    assert len(exit_events) == 280
+    assert len(exit_events) == 273
     # Exactly one note carrier: 8962, note-only.
     carriers = [
         (record["message_id"], event)
@@ -382,19 +386,24 @@ def test_corpus_integrators_table() -> None:
     dusk_events = cast(list[dict[str, Any]], by_id[9090]["events"])
     assert [event["kind"] for event in dusk_events] == ["stop_out"]
     assert dusk_events[0]["local"]["stop_kind"] == "БУ"
-    # The ledger summary.
+    # The ledger summary. 021: closed 176→169 / bulk_keep 83→76 (the
+    # 7 withdrawn blueprints leave the keep-list's close set), open
+    # 14→13 (trx_l_9 withdrawn), untargeted 5→3 (the two unbound
+    # bulk cancels become WITHDRAW applications).
     summary = ledger.summary()
-    assert summary.closed_total == 176
+    assert summary.closed_total == 169
     assert summary.closed_exit_final == 72
     assert summary.closed_stop_out == 4
-    assert summary.closed_bulk_keep == 83
+    assert summary.closed_bulk_keep == 76
     assert summary.closed_exit_bulk == 17
-    assert len(summary.open_deal_ids) == 14
-    assert summary.untargeted_count == 5
+    assert len(summary.open_deal_ids) == 13
+    assert summary.untargeted_count == 3
     # The reopened population (the integrator table's "re_announced"
-    # line names it): 3 remain, dusk_l_7 dropped out.
+    # line names it): 3 remain, dusk_l_7 dropped out; 021 adds the two
+    # withdrawn-then-reopened deals (eth_l_20, ordi_l_5 — O22/O23's
+    # post-withdrawal facts take the post-close family).
     reopened = sorted(
         state.deal_id for state in ledger.deals.values() if state.reopened
     )
-    assert reopened == ["axs_l_2", "chz_l_4", "dusk_l_4"]
+    assert reopened == ["axs_l_2", "chz_l_4", "dusk_l_4", "eth_l_20", "ordi_l_5"]
     assert "reading_point" not in json.dumps(records, ensure_ascii=False)

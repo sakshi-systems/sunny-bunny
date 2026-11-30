@@ -97,20 +97,24 @@ def _ledger(*facts: InterpretedFact) -> DealLedger:
 
 def test_cancel_clears_entry_levels_and_never_activates() -> None:
     # The trx_l_9 shape: announced (pending) → the pending cancelled →
-    # nothing after. The ANNOUNCED deal STAYS ANNOUNCED (a cancel is
-    # not an entry action — no live entry path), entry_levels go ().
+    # nothing after. 021 (O22): the blueprint is gone, the deal never
+    # activated — WITHDRAWN (terminal), entry_levels go (), no closure
+    # (closed stays None), no other state touched.
     ledger = _ledger(
         _announce(1, "trx_l_9"),
         _fact(2, FactKind.ENTRY_CANCEL, deal_id="trx_l_9", ticker="trx"),
     )
     state = ledger.deals["trx_l_9"]
-    assert state.status is DealStatus.ANNOUNCED
+    assert state.status is DealStatus.WITHDRAWN
     assert state.entry_levels == ()
     assert state.closed is None
+    assert state.withdrawn == (2, _TIME)
+    assert state.remaining_share == 1.0
+    assert state.takes == ()
     app = ledger.applications[-1]
     assert app.kind is FactKind.ENTRY_CANCEL
-    assert app.action is DealAction.REVISE
-    assert app.note == "cancelled 1 pending level(s)"
+    assert app.action is DealAction.WITHDRAW
+    assert app.note == "cancelled 1 pending level(s); withdrawn (never activated)"
 
 
 def test_cancel_on_an_active_deal_keeps_status_and_levels_go() -> None:
@@ -128,8 +132,10 @@ def test_cancel_on_an_active_deal_keeps_status_and_levels_go() -> None:
 
 
 def test_cancel_then_re_place_replaces_and_activates() -> None:
-    # The dusk_l_4 timeline: cancel@8716 clears; «вернул отложку»@8732
-    # re-places and ACTIVATES through the ordinary ENTRY_CHANGE path.
+    # The dusk_l_4 timeline: cancel@8716 clears (021: WITHDRAWN);
+    # «вернул отложку»@8732 re-places — a fact on a withdrawn tag
+    # takes the post-close family (no successor here → reopen), then
+    # the ordinary ENTRY_CHANGE path applies and re-places the levels.
     ledger = _ledger(
         _announce(1, "dusk_l_4", ticker="dusk"),
         _fact(2, FactKind.ENTRY_CANCEL, deal_id="dusk_l_4", ticker="dusk"),
@@ -144,11 +150,18 @@ def test_cancel_then_re_place_replaces_and_activates() -> None:
     )
     state = ledger.deals["dusk_l_4"]
     assert state.status is DealStatus.ACTIVE
+    assert state.reopened is True
+    assert state.withdrawn == (2, _TIME)
     assert state.entry_levels == (Level(None, True, "entry"),)
     cancel_app = ledger.applications[1]
-    assert cancel_app.note == "cancelled 1 pending level(s)"
+    assert cancel_app.action is DealAction.WITHDRAW
+    assert cancel_app.note == (
+        "cancelled 1 pending level(s); withdrawn (never activated)"
+    )
     replace_app = ledger.applications[2]
     assert replace_app.kind is FactKind.ENTRY_CHANGE
+    assert replace_app.action is DealAction.REOPEN
+    assert "reopened (remaining unknown)" in (replace_app.note or "")
 
 
 def test_cancel_is_not_a_level_kind_for_the_closing_pair_noop() -> None:
@@ -167,12 +180,15 @@ def test_cancel_is_not_a_level_kind_for_the_closing_pair_noop() -> None:
 
 
 def test_unbound_cancel_records_no_ledger_state() -> None:
-    # 9001/9046: no deal tag — the untargeted rule, no ledger state.
+    # 9001/9046 (021, O23): no deal tag — the bulk set semantics. An
+    # empty ledger withdraws nothing, but the application is still a
+    # WITHDRAW naming the count — never untargeted, no deal is created.
     ledger = _ledger(_fact(1, FactKind.ENTRY_CANCEL, deal_id=None, ticker=None))
     assert ledger.deals == {}
     app = ledger.applications[0]
-    assert app.action is DealAction.UNTARGETED
+    assert app.action is DealAction.WITHDRAW
     assert app.deal_id is None
+    assert app.note == "bulk cancel: withdrew 0 blueprint deal(s)"
 
 
 # -- the corpus invariants (the integrator expectation) ------------------
@@ -181,10 +197,12 @@ def test_unbound_cancel_records_no_ledger_state() -> None:
 @requires_corpus
 def test_corpus_kind_reclassification_and_event_tallies() -> None:
     # Facts 718 — kind reclassification only: entry_change 123→111 +
-    # entry_cancel 12, the total unchanged. Events 682: entry_resend
-    # 111 = 101 exec "limit" + 10 exec None; entry_cancel 12; exit 280.
-    # Wire 291/288/103 (101 LIMIT→degraded 6.2; 12 CANCEL→uncarryable
-    # 6.4; family C carried 6.4 + execution_type_none).
+    # entry_cancel 12, the total unchanged. Events 675 (021: the 7
+    # withdrawn blueprints' keep-list exits at 9277 drop): entry_resend
+    # 111 = 101 exec "limit" + 10 exec None; entry_cancel 12; exit 273.
+    # Wire 203/142/330 (101 LIMIT→degraded 6.2; 12 CANCEL→uncarryable
+    # 6.4; family C carried 6.4 + execution_type_none; carried
+    # 210→203 by the 7 dropped exit events).
     observations = tuple(read_export(_CORPUS))
     facts = tuple(TradersTeamTextProfile().parse_all(observations))
     ledger = DealLedger.build(facts)
@@ -202,10 +220,10 @@ def test_corpus_kind_reclassification_and_event_tallies() -> None:
         for event in cast(list[dict[str, Any]], record["events"])
     ]
     event_kinds = Counter(event["kind"] for event in events)
-    assert len(events) == 682
+    assert len(events) == 675
     assert event_kinds["entry_resend"] == 111
     assert event_kinds["entry_cancel"] == 12
-    assert event_kinds["exit"] == 280
+    assert event_kinds["exit"] == 273
 
     resends = [event for event in events if event["kind"] == "entry_resend"]
     exec_split = Counter(event["execution_type"] for event in resends)
@@ -213,9 +231,10 @@ def test_corpus_kind_reclassification_and_event_tallies() -> None:
 
     support = Counter(event["wire_support"] for event in events)
     # O19 re-pin: 227 stop-less placements flip to uncarryable
-    # (broker_requires_stop) — 210/142/330.
+    # (broker_requires_stop) — 210/142/330; 021: 7 withdrawn-keep-list
+    # exits drop — 203/142/330.
     assert support == Counter(
-        {"carried": 210, "degraded": 142, "uncarryable": 330}
+        {"carried": 203, "degraded": 142, "uncarryable": 330}
     )
 
     # The note shapes: LIMIT events [6.2] (8973 adds no_source_binding),
@@ -258,12 +277,14 @@ def test_corpus_kind_reclassification_and_event_tallies() -> None:
 
 
 @requires_corpus
-def test_corpus_bound_cancels_clear_levels_and_trx_l_9_stays_announced() -> None:
+def test_corpus_bound_cancels_clear_levels_and_trx_l_9_withdrawn() -> None:
     # The 10 bound deals' entry_levels go to () — except dusk_l_4,
     # whose «вернул отложку»@8732 re-places its pending after the
-    # cancel@8716 (the timeline keeps working). trx_l_9's terminal
-    # status is ANNOUNCED with empty entry_levels. The summary is
-    # unchanged (the 016-landed numbers).
+    # cancel@8716 (the timeline keeps working through the reopen).
+    # 021 (O22): trx_l_9's terminal status is WITHDRAWN with the
+    # withdrawal record; zec_l_16 likewise. The summary to the 021
+    # truth: closed 169 / bulk_keep 76 (the 7 withdrawn blueprints
+    # leave the keep-list's close set), open 13, untargeted 3.
     observations = tuple(read_export(_CORPUS))
     facts = tuple(TradersTeamTextProfile().parse_all(observations))
     ledger = DealLedger.build(facts)
@@ -279,15 +300,21 @@ def test_corpus_bound_cancels_clear_levels_and_trx_l_9_stays_announced() -> None
         Level(None, True, "entry"),
     )
     trx = ledger.deals["trx_l_9"]
-    assert trx.status is DealStatus.ANNOUNCED
+    assert trx.status is DealStatus.WITHDRAWN
     assert trx.entry_levels == ()
     assert trx.closed is None
+    assert trx.withdrawn is not None
+    assert trx.withdrawn[0] == 8803
+    zec16 = ledger.deals["zec_l_16"]
+    assert zec16.status is DealStatus.WITHDRAWN
+    assert zec16.withdrawn is not None
+    assert zec16.withdrawn[0] == 9200
 
     assert summary.deals_total == 190
-    assert summary.closed_total == 176
+    assert summary.closed_total == 169
     assert summary.closed_exit_final == 72
     assert summary.closed_stop_out == 4
-    assert summary.closed_bulk_keep == 83
+    assert summary.closed_bulk_keep == 76
     assert summary.closed_exit_bulk == 17
-    assert summary.untargeted_count == 5
-    assert len(summary.open_deal_ids) == 14
+    assert summary.untargeted_count == 3
+    assert len(summary.open_deal_ids) == 13

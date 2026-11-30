@@ -103,12 +103,28 @@ Decisions where the spec leaves room (recorded, not guessed):
   ledger's state math is untouched by the annotation.
 - O17 (017) — pending cancels: an ENTRY_CANCEL clears ``entry_levels``
   with a ``cancelled N pending level(s)`` note and NEVER activates (a
-  cancel is not an entry action — an ANNOUNCED deal stays ANNOUNCED,
-  it has no live entry path; an ACTIVE deal keeps its status). The
-  unbound bulk cancels (9001/9046) carry no deal tag — no ledger
-  state, exactly the untargeted rule. ENTRY_CANCEL is not a level
-  kind (no corpus post-close cancel; a post-close cancel arriving
-  later is future work).
+  cancel is not an entry action; an ACTIVE deal keeps its status). An
+  ANNOUNCED deal stays ANNOUNCED only when the O22/O23 blueprint rule
+  below does not fire. ENTRY_CANCEL is not a level kind (the
+  closing-pair no-op never takes it; a post-close cancel routes
+  through the post-close family).
+- O22/O23 (021) — withdrawal: a pending (отложка) is the deal's
+  blueprint. A bound ENTRY_CANCEL that leaves a never-activated
+  deal without levels (ANNOUNCED, pending mode, really announced,
+  no stub) moves it to the TERMINAL WITHDRAWN status with the
+  ``(message, time)`` withdrawal record — excluded from every open
+  set, never closed (``closed`` stays ``None``). An unbound
+  non-negated ENTRY_CANCEL («ВСЕ оставшиеся отложки снял», 9001/9046)
+  withdraws EVERY live blueprint the ledger itself observes
+  (ANNOUNCED ∧ pending mode ∧ announced ∧ live entry levels) — one
+  WITHDRAW application names the count, never untargeted; the
+  serialized event stays unbound (O23: the ledger applies the set
+  semantics, the event targets a set). «пока что» needs no state: a
+  withdrawal is terminal for the blueprint, later facts on the
+  withdrawn tag take the post-CLOSE family (routing/reopen — the
+  withdrawal record is sticky provenance), a real re-place routes
+  through the successor window per O14, and a bare re-ANNOUNCE stays
+  today's revise without a status reset (the conservative reading).
 - The applications log is derived and in-memory only: the ledger is
   recomputed from observations per run, no second history is persisted.
 """
@@ -173,6 +189,7 @@ class DealAction(StrEnum):
     REVISE = "revise"
     CLOSE = "close"
     REOPEN = "reopen"
+    WITHDRAW = "withdraw"
     NO_OP = "no-op"
     UNTARGETED = "untargeted"
 
@@ -261,6 +278,15 @@ class DealLedger:
             if state.status is DealStatus.CLOSED and state.closed is not None
         ]
         by_closer = Counter(closure[0] for closure in closures)
+        # O22/O23 (021): the terminal-withdrawn population at the end of
+        # the stream (a withdrawn-then-reopened deal lives in its state).
+        withdrawn_ids = tuple(
+            sorted(
+                state.deal_id
+                for state in self.deals.values()
+                if state.status is DealStatus.WITHDRAWN
+            )
+        )
         return LedgerSummary(
             deals_total=len(self.deals),
             announced_deals=sum(
@@ -281,7 +307,8 @@ class DealLedger:
                 sorted(
                     state.deal_id
                     for state in self.deals.values()
-                    if state.status is not DealStatus.CLOSED
+                    if state.status
+                    not in (DealStatus.CLOSED, DealStatus.WITHDRAWN)
                 )
             ),
             untargeted_count=len(self.untargeted),
@@ -308,6 +335,8 @@ class DealLedger:
                     if state.stop_at_breakeven_by_default
                 )
             ),
+            withdrawn_total=len(withdrawn_ids),
+            withdrawn_deal_ids=withdrawn_ids,
         )
 
 
@@ -408,6 +437,11 @@ class _Engine:
         elif fact.deal_id is None:
             if kind is FactKind.EXIT_BULK:
                 self._o7_resolve(fact)
+            elif kind is FactKind.ENTRY_CANCEL and not fact.negated:
+                # O23 (021): a bulk cancel without a deal tag withdraws
+                # every live blueprint — the ledger resolves the set
+                # from its own observed state, never from nicknames.
+                self._bulk_withdraw(fact)
             elif fact.negated:
                 self._record(fact, DealAction.NO_OP, "negated: no deal")
             else:
@@ -512,10 +546,12 @@ class _Engine:
         if created:
             notes.append("never-announced stub")
         routed_to: str | None = None
-        if state.status is DealStatus.CLOSED:
+        if state.status in (DealStatus.CLOSED, DealStatus.WITHDRAWN):
             # O14 (014): a fact under a closed tag continues the
             # economic position — map, successor window, closing-pair
-            # no-op, else today's reopen.
+            # no-op, else today's reopen. O22/O23 (021): a WITHDRAWN
+            # source takes the same family (a withdrawal is terminal
+            # for the blueprint; the record is sticky provenance).
             target = self._post_close_route(fact, state, notes)
             if target is None:
                 self.post_close_noop_keys.add(
@@ -539,8 +575,10 @@ class _Engine:
         # reopen обнулит её в None, закрытие — в 0.0, оба после снятия.
         remaining_before = state.remaining_share
         reopened = False
-        if state.status is DealStatus.CLOSED:
-            # Post-close engine action: reopen, then apply.
+        withdrew = False
+        if state.status in (DealStatus.CLOSED, DealStatus.WITHDRAWN):
+            # Post-close/withdrawn engine action: reopen, then apply
+            # (the withdrawn record stays — provenance, like reopened).
             state.status = DealStatus.ACTIVE
             state.reopened = True
             state.remaining_share = None
@@ -558,15 +596,28 @@ class _Engine:
             self._activate(state)
         elif kind is FactKind.ENTRY_CANCEL:
             # O17 (017): «снял/убрал отложку» — cancel-only: the pending
-            # levels go, NO _activate (a cancel is not an entry action —
-            # an ANNOUNCED deal stays ANNOUNCED, it has no live entry
-            # path; an ACTIVE deal keeps its status). A deal that
-            # re-places later (dusk_l_4: cancel@8716 → «вернул отложку»
-            # @8732) re-places and activates through ENTRY_CHANGE.
+            # levels go, NO _activate (a cancel is not an entry action;
+            # an ACTIVE deal keeps its status). A deal that re-places
+            # later (dusk_l_4: cancel@8716 → «вернул отложку» @8732)
+            # re-places and activates through ENTRY_CHANGE.
             notes.append(
                 f"cancelled {len(state.entry_levels)} pending level(s)"
             )
             state.entry_levels = ()
+            if (
+                state.status is DealStatus.ANNOUNCED
+                and state.mode == "pending"
+                and not state.never_announced
+            ):
+                # O22 (021): the blueprint is gone and the deal never
+                # activated — the withdrawal is TERMINAL. Withdrawal
+                # is not a closure (closed stays None) and touches no
+                # other state; a later fact reopens through the
+                # post-close family.
+                state.status = DealStatus.WITHDRAWN
+                state.withdrawn = (fact.message_id, fact.time)
+                withdrew = True
+                notes.append("withdrawn (never activated)")
         elif kind is FactKind.BREAKEVEN_MOVE:
             level = fact.levels[0] if fact.levels else None
             if level is None:
@@ -641,6 +692,11 @@ class _Engine:
             self._activate(state)
         if reopened and action is not DealAction.CLOSE:
             action = DealAction.REOPEN
+        if withdrew and action is not DealAction.CLOSE:
+            # O22 (021): the application logs the withdrawal itself
+            # (mutually exclusive with reopen/create by the guards —
+            # a reopened or stubbed cancel never withdraws).
+            action = DealAction.WITHDRAW
         if created and action is not DealAction.CLOSE:
             # The fact brought a never-announced deal into the ledger.
             action = DealAction.CREATE
@@ -655,17 +711,23 @@ class _Engine:
         state: DealState,
         notes: list[str],
     ) -> DealState | None:
-        """O14 (014): where a non-negated fact on a CLOSED deal applies.
+        """O14 (014): where a fact on a CLOSED/WITHDRAWN deal applies.
 
         Returns the state the fact is applied to (the source itself
         when the old reopen path fires), or ``None`` for the
         closing-pair no-op. Order: the continuation map → the successor
         window (establishes the map) → the closing-pair no-op (level
-        kinds only) → reopen, exactly today's behavior.
+        kinds only) → reopen, exactly today's behavior. O22 (021): a
+        WITHDRAWN source runs the same family — its window boundary is
+        the withdrawal message, and the closing-pair no-op never fires
+        (a withdrawal adds no ``_closed_in_message`` key).
         """
         current = state
         seen: set[str] = set()
-        while current.status is DealStatus.CLOSED and current.deal_id not in seen:
+        while (
+            current.status in (DealStatus.CLOSED, DealStatus.WITHDRAWN)
+            and current.deal_id not in seen
+        ):
             seen.add(current.deal_id)
             # 1. Continuation map hit: an earlier fact already routed
             # this tag — follow it. A mapped target that is itself
@@ -709,9 +771,15 @@ class _Engine:
         The window is strict: the successor's announcement is AFTER the
         source's close message and BEFORE the arriving fact's message —
         announced before the close or after the fact does not count.
+        O22 (021): a WITHDRAWN source's boundary is its withdrawal
+        message (``closed`` is None there) — the re-place pattern
+        continues through this window exactly like a closed tag.
         """
-        closed = state.closed
-        if closed is None:
+        if state.closed is not None:
+            boundary_id = state.closed[1]
+        elif state.withdrawn is not None:
+            boundary_id = state.withdrawn[0]
+        else:
             return None
         ranked: list[tuple[int, DealState]] = []
         for candidate in self.deals.values():
@@ -721,7 +789,7 @@ class _Engine:
                 and candidate.deal_id != state.deal_id
                 and candidate.ticker == state.ticker
                 and candidate.side == state.side
-                and closed[1] < announced[0] < fact.message_id
+                and boundary_id < announced[0] < fact.message_id
             ):
                 ranked.append((announced[0], candidate))
         if not ranked:
@@ -972,7 +1040,10 @@ class _Engine:
         candidates = [
             state
             for state in self.deals.values()
-            if state.ticker == ticker and state.status is not DealStatus.CLOSED
+            if state.ticker == ticker
+            # O22 (021): a withdrawn blueprint is not an open deal.
+            and state.status
+            not in (DealStatus.CLOSED, DealStatus.WITHDRAWN)
         ]
         if not candidates:
             self._record(fact, DealAction.UNTARGETED, "no open deal for ticker")
@@ -1015,7 +1086,9 @@ class _Engine:
                 uniform_side = sides[0]
             closed_count = 0
             for state in self.deals.values():
-                if state.status is DealStatus.CLOSED:
+                # O22 (021): a withdrawn deal is not open — a keep-list
+                # never closes what the channel already withdrew.
+                if state.status in (DealStatus.CLOSED, DealStatus.WITHDRAWN):
                     continue
                 if state.deal_id in keep_deals or state.ticker in keep_tickers:
                     continue
@@ -1040,6 +1113,42 @@ class _Engine:
             )
             return
         self._record(fact, DealAction.NO_OP, "keep-list member")
+
+    def _bulk_withdraw(self, fact: InterpretedFact) -> None:
+        """O23 (021): «ВСЕ оставшиеся отложки снял» — withdraw all
+        live blueprints.
+
+        The target set is the ledger's OWN observed state (never
+        nicknames — resolving «товарка» would be the invention O23
+        forbids): every deal still in the blueprint state — ANNOUNCED
+        (no activation transition), pending mode (a отложка is a LIMIT
+        ORDER, the blueprint; a market-mode announcement is a position
+        from announcement), really announced (a stub has no blueprint)
+        and live entry levels (O23's own words). Each member moves to
+        the terminal WITHDRAWN status with the withdrawal record and an
+        empty ``entry_levels`` — no other state is touched. ONE
+        application entry carries the count (the keep-list pattern:
+        ``deal_id`` None, the statement targets a set — the serialized
+        event stays unbound). N=0 keeps the same entry — a bulk cancel
+        is never untargeted.
+        """
+        targets = [
+            state
+            for state in self.deals.values()
+            if state.status is DealStatus.ANNOUNCED
+            and state.mode == "pending"
+            and not state.never_announced
+            and state.entry_levels
+        ]
+        for state in targets:
+            state.status = DealStatus.WITHDRAWN
+            state.withdrawn = (fact.message_id, fact.time)
+            state.entry_levels = ()
+        self._record(
+            fact,
+            DealAction.WITHDRAW,
+            f"bulk cancel: withdrew {len(targets)} blueprint deal(s)",
+        )
 
     # -- helpers ----------------------------------------------------------
 

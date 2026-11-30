@@ -17,11 +17,18 @@ from analyst.domain.channel.facts import Level, Side
 
 
 class DealStatus(StrEnum):
-    """ANNOUNCED → ACTIVE → CLOSED (+ the CLOSED → ACTIVE reopen path)."""
+    """ANNOUNCED → ACTIVE → CLOSED, with two side paths.
+
+    The CLOSED → ACTIVE reopen (a post-close fact applied) and the
+    ANNOUNCED → WITHDRAWN withdrawal (O22, 021: the blueprint's cancel
+    on a never-activated deal — terminal, the deal leaves every open
+    set; a later fact takes the post-close family and reopens it).
+    """
 
     ANNOUNCED = "announced"
     ACTIVE = "active"
     CLOSED = "closed"
+    WITHDRAWN = "withdrawn"
 
 
 # Level notes that state a stop AT breakeven explicitly: the «Стоп в
@@ -117,6 +124,15 @@ class DealState:
 
     ``closed``: (closer, message_id, time) of the LAST closure.
 
+    ``withdrawn`` (O22/O23, 021): (message_id, time) of the
+    withdrawal — the blueprint (a pending is a LIMIT ORDER, the deal's
+    blueprint) was cancelled while the deal never activated. Mirrors
+    ``closed`` but is NOT a closure: ``closed`` stays ``None`` for a
+    withdrawn deal (withdrawal is not a closing). STICKY: kept after a
+    reopen (provenance, like ``reopened``). The withdrawal itself never
+    touches ``remaining_share``, ``closed``, ``takes``, ``tp_ladder``,
+    ``stop`` — a status transition plus its record only.
+
     ``stop_statement_after_take`` (O15, 015): the last explicit stop
     statement/move was APPLIED after the first take (the ledger's
     application order at apply time — takes never shrink, so the last
@@ -143,6 +159,7 @@ class DealState:
     takes: tuple[TakeRecord, ...] = ()
     remaining_share: float | None = 1.0
     closed: tuple[str, int, datetime | None] | None = None
+    withdrawn: tuple[int, datetime | None] | None = None
     reopened: bool = False
     corrected: bool = False
     re_announced: bool = False
@@ -195,6 +212,12 @@ class LedgerSummary:
     statement/move after the first take, the stop not already at БУ
     and no «без бу» suppression. The auto-BU population, tests and
     verification only (the broker applies it; the signal side cannot).
+
+    ``withdrawn_total``/``withdrawn_deal_ids`` (O22/O23, 021): deals
+    in the terminal WITHDRAWN status at the end of the stream. A
+    withdrawn-then-reopened deal (post-withdrawal facts took the
+    post-close family) is visible in its own state — its ``withdrawn``
+    record and ``reopened`` flag — not in this count.
     """
 
     deals_total: int
@@ -211,3 +234,5 @@ class LedgerSummary:
     unknown_remaining_deal_ids: tuple[str, ...]
     unprocessed_message_ids: tuple[int, ...]
     auto_breakeven_default_deal_ids: tuple[str, ...] = ()
+    withdrawn_total: int = 0
+    withdrawn_deal_ids: tuple[str, ...] = ()
