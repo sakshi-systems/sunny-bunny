@@ -2233,3 +2233,56 @@ integrated.
    e50a6c2 — git diff e50a6c2 95b68ba -- src tests empty, verified):
    pyright "0 errors, 0 warnings, 0 informations", ruff "All checks
    passed!", pytest "403 passed in 17.50s".
+
+## Queue update (2026-11-30 ~17:35, by the 17:05 driver tick)
+
+1. [DISPATCHED 17:35] **task 021 — O22+O23 fix (WITHDRAWN: terminal
+   status for cancelled blueprints)**: spec FINAL
+   hermes/plans/021-withdrawn-status.md (manager chunk this tick —
+   drafted AND finalized on 4244f84, code tree e50a6c2; nothing was in
+   flight, every number measured fresh via scratch probes o21_probe1–6;
+   the default pre-fix pin d58cb53d… reproduced byte-identical FIRST).
+   Scope: DealStatus.WITHDRAWN + DealState.withdrawn record; bound
+   ENTRY_CANCEL withdrawal (ANNOUNCED ∧ pending-mode ∧ announced);
+   unbound bulk cancels (9001/9046) resolve the blueprint set
+   (one WITHDRAW application, events stay unbound per O23);
+   post-withdrawal routing = the post-CLOSE family extended
+   (reopen absorbs eth_l_20/ordi_l_5's later exits — O26-honest);
+   keep-list/O7/summary open-predicates exclude WITHDRAWN. Expected:
+   withdrawal transitions 10 (8 terminal + 2 reopened), summary
+   closed 176→169 / bulk_keep 83→76 / open 14→13 / withdrawn 8 /
+   untargeted 5→3, events 682→675 (exit 280→273), percents 166×"1.0",
+   wire 203/142/330, serialized per-message diff EXACTLY {9277}
+   (81→74 events, the 7 withdrawn ids dropped) on BOTH CLI paths; both
+   pins move by design (pre-fix default d58cb53d… / --charts
+   b1e8eac6…). Payload ~/.hermes/cache/scratch/musafir-task-021.json
+   (validated model/role/content), response file
+   musafir-task-021-response.json, branch
+   hermes/task-021-withdrawn-status (musafir's own clone, base = this
+   tick's pushed HEAD). Dispatch completion-chained (curl && driver
+   cycle) per the 13:05 pipeline fix. Watchdog: delivery still absent
+   by ~19:35 (2× the 45–60 min cap) on a later tick AND no musafir
+   work processes → mark STALLED, re-dispatch decomposed. Detection
+   stays response-file-or-branch-push (monitor-reactor).
+2. [NEXT, manager] **task 022 spec — O24(a) text-cancel level
+   binding** (cancels bind to the deal's own levels by text reference:
+   «первый тейк» → next Take per O9; «эти 2 лимитки» → the two
+   pendings; 8776 → next-Take; the chart never arbitrates cancels):
+   draft on the landed-021 HEAD. NOTE: 021's withdrawal detection uses
+   the current coarse model (a bound cancel clears ALL levels);
+   022's binding may keep partial cancels open — measure the
+   interaction on 021's landed baseline, per-task baselines per the
+   O16 rule.
+3. [QUEUED] **task 023 — O24(b) OCR decoy filters** (timer/axis leaks
+   8763/8792/9111 caught at the reader; what slips stays flagged) —
+   after 022.
+4. Then: Phase-8 tallies final update (incl. the O26 later-stop count
+   + the O23 withdrawal tallies), live smoke (owner prerequisites:
+   ANALYST_TELEGRAM_BOT_TOKEN + TEST channel, procedure in spec 013 §
+   Real smoke), owner's final verdict → MISSION COMPLETE per the O27
+   endpoint (Phase 9 VOID).
+5. [AWAITING OWNER] live-smoke prerequisites + final verdict only —
+   the question set is exhausted (O1–O27, all sub-rulings closed).
+6. Gates this tick (docs-only change, code tree e50a6c2): pyright
+   "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
+   pytest "403 passed in 17.84s".

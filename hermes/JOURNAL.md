@@ -2273,3 +2273,41 @@ Run card (provenance, keep current):
 - Third adapter behind the same observation port; deletes observable,
   no 24h window; delete-semantics ruling needed at landing; smoke
   first, relay queued after; forward-unwrapping optional.
+
+### 2026-11-30 ~17:35 — driver tick (17:05): task 021 spec FINAL + dispatch
+- Woke as the first driver tick after the 17:15 reactor resume. Verified
+  cycle ownership before acting: local == origin at 4244f84, tree clean,
+  no new musafir response files (scratch holds only the journaled
+  003/017), musafir gateway-only (no work processes), no live curls.
+- Manager chunk = task 021 spec, drafted AND finalized in one chunk
+  (nothing in flight; the landed tree IS the baseline): spec
+  hermes/plans/021-withdrawn-status.md — O22+O23 WITHDRAWN semantics,
+  every number measured this tick on 4244f84 (code e50a6c2) via scratch
+  probes o21_probe1–6. Key groundings: the withdrawal set = status
+  ANNOUNCED ∧ mode "pending" ∧ announced ∧ live levels (O22's own
+  blueprint definition; the 12 current-mode + 1 hedge_short announced
+  deals at 9001 are positions-from-announcement — guards, never
+  withdrawn); «Кроме товарки» honored by the observed state itself (the
+  only commodity pendings xag_l_2/xaut_l_2 are status ACTIVE at 9001 —
+  entry_changes 8987/8989 — outside the set; no exception mechanism
+  built, no nickname resolution — the invention O23 forbids); blast
+  radius exactly 10 deals (8803 trx_l_9; 9001: arb_l_8, chr_l_6,
+  dusk_l_6, eth_l_20, uko_l_1; 9046: +dash_l_8, ordi_l_5, zec_l_13;
+  9200 zec_l_16), 8 terminal + 2 later reopened (eth_l_20/ordi_l_5 —
+  their fills are the recorded fill-vs-move gap; the ruling's
+  own-observed-state set withdraws them, the later exits reopen exactly
+  like today's post-CLOSE facts — O26-honest, prefix state only);
+  9277's keep-list closed set loses exactly the 7 withdrawn members
+  (81→74 events); O7 has ZERO corpus exercises (predicate change is
+  correctness-only); the serialized diff set is EXACTLY {9277} on both
+  CLI paths (9199 "0.5"/9084 "0.333…" percents survive — _exit_percent
+  reads prior takes only; exit_final is unconditionally 1.0); events
+  682→675, wire 210→203 carried; default pin d58cb53d… reproduced
+  byte-identical FIRST. Engine-layer only: facts 718 untouched.
+- Dispatched task 021 to musafir in the SAME cycle (no-defer rule;
+  payload musafir-task-021.json validated model/role/content, branch
+  hermes/task-021-withdrawn-status, base = this tick's pushed HEAD),
+  completion-chained per the 13:05 pipeline fix: curl && hermes chat -q
+  '<driver cycle>'. Gates this tick (docs-only, code tree e50a6c2
+  unchanged): pyright "0 errors, 0 warnings, 0 informations", ruff "All
+  checks passed!", pytest "403 passed in 17.84s".
