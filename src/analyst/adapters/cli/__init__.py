@@ -1,10 +1,11 @@
-"""Analyst CLI: subcommands over a Telegram HTML export.
+"""Analyst CLI: subcommands over a Telegram HTML export or live polls.
 
 ``observations`` streams the raw export observations; ``events`` runs
 the composed local path (roadmap Phase 6): profile → ledger →
 projection → wire serialization (spec 007 Part E, delivered as 008);
 ``events --charts`` wires the OCR chart reader into that composition
-(011).
+(011); ``live`` runs the Phase-7 live path over Bot API polls (013) —
+the same composition, another input adapter, delta lines only.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ import argparse
 from pathlib import Path
 
 from analyst.adapters.cli.events import run_events
+from analyst.adapters.cli.live import run_live
 from analyst.adapters.cli.observations import run_observations
 
 
@@ -50,12 +52,40 @@ def _build_parser() -> argparse.ArgumentParser:
                 action="store_true",
                 help="Read chart prices from the message photos (OCR).",
             )
+    live = subparsers.add_parser(
+        "live",
+        help=(
+            "Stream live Telegram channel posts as delta JSON lines"
+            " (Bot API long polls)."
+        ),
+    )
+    live.add_argument(
+        "--charts",
+        action="store_true",
+        help="Read chart prices from the message photos (OCR).",
+    )
+    live.add_argument(
+        "--polls",
+        type=int,
+        default=None,
+        help="Stop after N successful polls.",
+    )
+    live.add_argument(
+        "--media-dir",
+        type=Path,
+        default=None,
+        help="Directory for transient photo downloads (default: a temp dir).",
+    )
     return parser
 
 
 def main() -> int:
     """Run the analyst CLI; returns the process exit code."""
     args = _build_parser().parse_args()
+    if args.command == "live":
+        polls: int | None = args.polls
+        media_dir: Path | None = args.media_dir
+        return run_live(charts=args.charts, polls=polls, media_dir=media_dir)
     export_dir: Path = args.export_dir
     limit: int | None = args.limit
     if args.command == "observations":
