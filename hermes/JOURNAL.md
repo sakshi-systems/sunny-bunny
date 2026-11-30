@@ -1779,3 +1779,51 @@ Run card (provenance, keep current):
   next driver verification tick.
 - Integrator corpus check: entry_cancel 12, resend exec_type {limit 101,
   None 10} — matches the report.
+
+## 11:25 driver tick (2026-11-30) — 017 verified + pins re-pinned; 020 spec drafted
+
+- Wake (10:52): local == origin at 3b5c11a, tree clean, no new response
+  files — but the 10:37 manager re-dispatch curl for task 017 was still
+  live (PID 3305976, started 10:36, after the owner signalled the quota
+  reset). Musafir in flight → this tick took a NON-conflicting manager
+  chunk (task 020 spec draft: scratch probes + an untracked spec file
+  only, no commits).
+- MID-TICK delivery: task 017 landed on BOTH channels — branch push
+  hermes/task-017-entry-cancels @ 9561750 (10:53) and the response file
+  musafir-task-017-response.json (10:54:56, finish_reason stop, trailing
+  DONE marker; musafir recovered the crashed 08:38 session's work,
+  re-cloned, re-applied; report cross-checked: commit 9561750, 365
+  passed, hermes/build untouched at dispatch). The concurrent manager
+  session integrated it at 10:56 (fetch + fast-forward + JOURNAL
+  83a7a99, pushed). This tick YIELDED while it was mid-loop, then
+  resumed after verifying origin settled at 83a7a99 with no live work
+  processes — the overlap rule held.
+- **Independent verification of 017** (the deferred driver duty; scratch
+  archive of 83a7a99, fresh uv sync): pyright "0 errors, 0 warnings, 0
+  informations", ruff "All checks passed!", pytest "365 passed in
+  43.86s"; main checkout re-run "365 passed in 16.39s". Corpus
+  (o17_verify_diff.py, both CLI paths, 576 lines each): serialized diff
+  vs the pre-017 references EXACTLY 112 ids; events 682 (entry_resend
+  111 = 101 exec "limit" + 10 exec None; entry_cancel 12; exit 280);
+  wire 291/288/103; no_signal 56/2/1/4; 011 invariant intact (0
+  non-price/notes field deltas). CLI pins re-pinned: default
+  be898742560340cf05e1cb5b013488a212cc2a0950a5757ffb536a16576f6830,
+  --charts
+  d682a11cee4fa2245feed843af660ca6cb66738a40be122a91f9fbd1ba7de365.
+  ACCEPTANCE row 5 landed; status header, tallies and pins updated.
+- **Manager chunk: spec 020 DRAFT** hermes/plans/020-chart-doubt-count.md
+  (O20 chart_doubt_count) — measured on the post-017 tree (event probe
+  on the fresh --charts output + a full-composition fact probe).
+  Measurement correction, now grounded: 87/20/4 are FACT counts, each
+  doubt fact carries exactly ONE flag occurrence (the profile dedups per
+  fact, dict.fromkeys); the 87→50 gap is the negation filter (37
+  negated «без бу» stop_set facts never emit — O19's surface), NOT a
+  fold; one event ← one fact. N=1 on all 74 doubt events (62 messages;
+  50/20/4 per flag); expected delta note-only on exactly the 62 ids,
+  --charts path only; the interpretation + a reading point are pinned in
+  the spec for acceptance.
+- Gates this tick (docs-only change, code tree 83a7a99): pyright
+  "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
+  pytest last line verbatim: "365 passed in 16.39s".
+- This tick's commit on hermes/build: spec 020 DRAFT + ACCEPTANCE row 5
+  + STATE + this JOURNAL entry.

@@ -1603,3 +1603,68 @@ integrated.
    "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
    pytest "343 passed in 15.23s".
 
+
+## Queue update (2026-11-30 11:25, by the 10:52 tick)
+
+1. [INTEGRATED + INDEPENDENTLY VERIFIED 11:25] **task 017 — O17 fix (LIMIT
+   resends + ENTRY_CANCEL)**: delivered on BOTH channels — branch push
+   hermes/task-017-entry-cancels @ 9561750 (10:53) AND the response file
+   musafir-task-017-response.json (10:54:56, finish_reason stop, DONE
+   marker; report cross-checked: 9561750, 365 passed, hermes/build
+   untouched at dispatch). The 10:37 manager session (quota reset,
+   re-dispatch) integrated it MID-THIS-TICK: fetch + fast-forward 9561750
+   + JOURNAL 83a7a99 (10:56), pushed — this tick YIELDED per the overlap
+   rule (no commit/push/STATE writes while the concurrent session was
+   mid-loop; verified origin at 83a7a99 and no live work processes before
+   resuming). Independent verification (scratch archive of 83a7a99, fresh
+   uv sync): pyright "0 errors, 0 warnings, 0 informations", ruff "All
+   checks passed!", pytest "365 passed in 43.86s" (main checkout:
+   "365 passed in 16.39s"). Corpus verification (o17_verify_diff.py, both
+   CLI paths): 576 lines each; serialized diff vs the pre-017 references
+   EXACTLY 112 ids on both paths; events 682 (entry_resend 111 = 101 exec
+   "limit" + 10 exec None, entry_cancel 12, exit 280, deferred 80, take
+   24, stop_stmt 53, entry 108, stop_out 4, size 8, correction 2); wire
+   291/288/103; no_signal 56/2/1/4; 011 invariant intact (350
+   charts-vs-default differing messages, 0 non-price/notes deltas). CLI
+   pins re-pinned: default
+   be898742560340cf05e1cb5b013488a212cc2a0950a5757ffb536a16576f6830,
+   --charts
+   d682a11cee4fa2245feed843af660ca6cb66738a40be122a91f9fbd1ba7de365.
+   ACCEPTANCE row 5 landed; status/tallies/pins updated.
+2. [DRAFTED 11:25, manager chunk this tick] **task 020 — O20 fix
+   (chart_doubt_count)**: spec DRAFT hermes/plans/020-chart-doubt-count.md
+   — fully measured on the post-017 tree (probes
+   o20_probe_events_post017, o20_probe_facts; the event numbers are
+   identical pre/post-017: 74 doubt events on 62 messages, 50/20/4 per
+   flag). MEASUREMENT CORRECTION to the pre-ruling row-8 framing, now
+   grounded: 87/20/4 are FACT counts, each doubt fact carries exactly ONE
+   flag occurrence (the profile dedups per fact, dict.fromkeys at
+   traders_team.py:1101); the 87→50 gap is the NEGATION filter (37
+   negated «без бу» stop_set facts never emit — O19's surface), not a
+   fold; one event ← one fact. Hence N=1 on all 74 doubt events — the
+   count note is uniformly "chart_doubt_count: 1" on this corpus, general
+   case counts with multiplicity. Expected delta: --charts-only,
+   note-only, exactly the 62 ids; default byte-identical; interpretation
+   + acceptance reading point pinned in the spec. NOT dispatched: 018 and
+   019 land first; 020 finalizes on the landed-019 HEAD.
+3. [NEXT, manager] **task 018 spec FINALIZATION** (O18 — chart structural
+   truth, 8779 two-cyan split, size default 1 СП): DRAFT exists (fb05c9a,
+   measured on the pre-017 tree); finalize on 83a7a99 — shift tallies to
+   the post-017 baseline (events 682, wire 291/288/103, facts 718 with
+   entry_change 111 + entry_cancel 12), pin base sha + both pre-fix CLI
+   pins (this tick's re-pins above). Next tick's chunk; then dispatch.
+4. [QUEUED] task 019 (O19 divergence markers — DRAFT exists, 95694dc),
+   then task 020 (O20 — DRAFT this tick) — one at a time, each finalized
+   on its landed baseline.
+5. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1–O21
+   (ALL reading points ruled); remaining owner items: live-smoke
+   prerequisites (ANALYST_TELEGRAM_BOT_TOKEN + TEST channel, procedure in
+   spec 013 § Real smoke) + the final verdict (+ O21 live/backtest
+   validation note). Q19 and the 020 N-interpretation note join the
+   surface at the next touchpoint.
+6. [GATED ON VERDICT] Phase 9 — reviewed Analyst transfer prep.
+7. Musafir: IDLE (017 delivered, integrated, verified; no task in
+   flight; no response files pending).
+8. Gates this tick (docs-only change, code tree 83a7a99): pyright
+   "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
+   pytest "365 passed in 16.39s".
