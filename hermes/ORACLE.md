@@ -340,3 +340,29 @@ Owner's ruling: «в аналиста мы ничего не будем пере
   live smoke + the owner's final verdict.
 - The engine remains the channel's truthful machine — the standalone
   product of this mission.
+
+## O28 — production intake: the MTProto userbot relay (2026-11-30)
+Owner's ruling: «этот подход выглядит максимально архитектурно-правильным.»
+- The PRODUCTION intake for the real channel is a userbot relay: a
+  self-hosted MTProto client (pure Python — Telethon-class, no external
+  binaries, same constraint as the OCR stack), subscribed to «Traders
+  team by Mozart» as an ordinary subscriber, feeding the engine in
+  real time.
+- Architecturally it is a THIRD input adapter behind the existing
+  SourceObservationProtocol port (export reader, Bot API live, MTProto
+  live) — same observation shape, selected at composition; the core
+  does not change.
+- Gains over the Bot API path: DELETES become observable (a user
+  client receives channel-message deletion events — the
+  "deletes unobservable" boundary was a Bot API limit, not Telegram's)
+  and there is no 24-hour update window.
+- When the relay lands, a new oracle ruling will be needed: what a
+  DELETED deal message MEANS for the deal (the dated producer handoff
+  says deletes are exit signals; the broker's governing model outranks
+  it on mechanics — owner's word will settle the semantics).
+- Sequencing: the Bot API smoke on the test channel stays FIRST (it
+  validates the live seam as built); the MTProto adapter is queued
+  after. Forward-unwrapping drops to optional.
+- Relay credentials (API_ID/API_HASH + a dedicated account session)
+  come from the owner when its task starts; secrets never enter the
+  repo.

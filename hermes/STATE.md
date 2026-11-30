@@ -2155,9 +2155,7 @@ integrated.
 ## Mission endpoint redefined (2026-11-30, O27)
 
 - No Analyst transfer (owner's word). Phase 9 is VOID. The finished
-  engine in THIS repo is the deliverable: remaining path = 020 landed
-  (chart_doubt_count) + O22/O23/O24 fix tasks + tallies rebuild + live
-  smoke + owner's verdict. On the verdict — MISSION COMPLETE
+  engine in THIS repo is the deliverable: remaining path = 021-023 fix tasks (O22/O23/O24) + tallies rebuild + Bot-API live smoke (token pending) + MTProto intake adapter (O28, after smoke) + owner verdict. On the verdict — MISSION COMPLETE
   (driver self-removes, FINAL-REPORT.md).
 
 

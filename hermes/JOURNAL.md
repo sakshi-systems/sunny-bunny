@@ -2268,3 +2268,8 @@ Run card (provenance, keep current):
   the owner's last message does). Gates (docs-only, code tree e50a6c2
   unchanged): pyright "0 errors, 0 warnings, 0 informations", ruff
   "All checks passed!", pytest "403 passed in 17.50s".
+
+### 2026-11-30 — O28: production intake = MTProto userbot relay
+- Third adapter behind the same observation port; deletes observable,
+  no 24h window; delete-semantics ruling needed at landing; smoke
+  first, relay queued after; forward-unwrapping optional.
