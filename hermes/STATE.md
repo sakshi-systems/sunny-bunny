@@ -1288,3 +1288,55 @@ integrated.
 6. [GATED ON VERDICT] Phase 9 — reviewed Analyst transfer prep.
 7. Musafir was IDLE at wake (015 branch push was its delivery; no
    live curls, no foreign commits — verified before acting).
+
+## Queue update (2026-11-30 08:06, by the 08:06 tick)
+
+1. [IN FLIGHT] **task 016 — O16 fix (redundant closes +
+   non-action exit framing)**: dispatched 07:29; ~37 min in flight at
+   this tick's wake — under the 45-60 min cap. No response file, no
+   `hermes/task-016-*` on origin, dispatch curl gone client-side (the
+   004–015 pattern). Musafir verifiably ALIVE and working:
+   pyright-langserver under hermes-musafir (PID 3295699) + its hermes
+   process up. Watchdog: delivery still absent by ~09:30 (2× cap) on
+   a later tick → mark STALLED, re-dispatch decomposed. Detection
+   stays response-file-or-branch-push.
+2. [DRAFTED 08:06, manager chunk this tick] **task 017 — O17 fix
+   (LIMIT by definition for отложка resends; ENTRY_CANCEL cancel-only
+   shape)**: spec DRAFT hermes/plans/017-entry-cancels.md — every
+   number MEASURED on 7f037ea (code tree 3d5a223): the 123
+   ENTRY_CHANGE facts classify EXACTLY into 12 CANCEL (11 messages —
+   8706/8716/8782/8783/8786/8788/8803×2/8971/9001/9046/9200, the
+   place-half companion test defines the boundary) / 101 LIMIT
+   («поменял/вернул/поменяю отложку» + 8973 new-pending intent →
+   mode="pending" → execution_type "limit") / 10 NULL (8752/8755 +
+   the 8 «убрал отложку, вошел по текущим» composites — ruling-literal
+   keep-null); today all 123 render identically (exec None, carried,
+   6.4+execution_type_none — the defect O17 names). Projection: LIMIT
+   resends → degraded 6.2 (notes fall away, deferred_entry-consistent);
+   ENTRY_CANCEL → new EventKind, uncarryable 6.4 (no cancel carrier);
+   NULL family byte-identical. Ledger: new ENTRY_CANCEL branch clears
+   entry_levels, NO _activate — the 10 bound deals lose their phantom
+   cancelled-as-placed levels (measured: 9 closed via bulk_keep, trx_l_9
+   terminal ANNOUNCED); summary unchanged. Disjointness vs 016
+   measured (∅). Expected on 7f037ea: events 688 (entry_resend
+   123→111 + entry_cancel 12), wire 410/187/91 → 297/288/103,
+   serialized diff EXACTLY 112 ids; shift table for the landed-016
+   baseline (682, 404/187/91 → 291/288/103) in the spec — counts
+   cross-checked programmatically (o17_spec_check.py ALL OK). Two new
+   reading points drafted: Q15 (never-activated cancel — trx_l_9
+   ANNOUNCED vs CANCELLED status; recommend keep-ANNOUNCED), Q16
+   (bulk cancels stay unbound; recommend keep unbound). NOT
+   dispatched: one musafir task at a time; FINALIZE on the landed-016
+   HEAD (re-measure, pin base sha, re-verify both CLI pins) — the
+   006/012/013/015/016 pattern.
+3. [NEXT, manager] task 017 finalization + dispatch on the 016
+   landing; then 018 (O18 chart structural truth + size default
+   1 СП), 019 (O19 divergence markers), 020 (O20 chart_doubt_count) —
+   one at a time.
+4. [AWAITING OWNER at acceptance] EXAMPLE-SET.md + ORACLE.md O1–O20;
+   open reading points 9 (Q14) + Q15/Q16 (drafted this tick, flag at
+   the next touchpoint) + live-smoke prerequisites + final verdict.
+5. [GATED ON VERDICT] Phase 9 — reviewed Analyst transfer prep.
+6. Gates this tick (docs-only change): pyright "0 errors, 0 warnings,
+   0 informations", ruff "All checks passed!", pytest "325 passed in
+   32.08s".

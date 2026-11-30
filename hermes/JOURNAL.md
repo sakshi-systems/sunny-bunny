@@ -1492,3 +1492,58 @@ Run card (provenance, keep current):
   dispatched after this commit (payload base = this commit's sha).
 - This tick's commit: task-015 integration + spec 016 FINAL + STATE +
   this JOURNAL entry.
+
+### 2026-11-30 — 08:06 tick: task 016 in flight (verified alive); spec 017 DRAFT (O17 surface)
+
+- Wake check: origin/hermes/build == local 7f037ea (no foreign
+  commits, no mid-tick oracle session), no response files pending, no
+  live dispatch curls; musafir verifiably ALIVE (pyright-langserver
+  under hermes-musafir since before wake + its hermes process). Task
+  016 ~37 min in flight — under the cap; watchdog ~09:30 stands.
+- Manager chunk: **spec 017 DRAFT** —
+  `hermes/plans/017-entry-cancels.md` (O17: LIMIT by definition for
+  отложка resends; ENTRY_CANCEL cancel-only shape). Corpus grounding
+  measured on 7f037ea (o17_census.py / o17_classify.py /
+  o17_modes.py / o17_ledger.py scratch probes): the 123 ENTRY_CHANGE
+  facts classify EXACTLY into **12 CANCEL** (11 messages: 8706, 8716,
+  8782, 8783, 8786, 8788, 8803×2, 8971, 9001, 9046, 9200 — the
+  place-half companion test: a cancel verb with no «по текущим»
+  market companion and no change verb), **101 LIMIT** («поменял/
+  вернул/поменяю … отложку» incl. 8973's new-pending intent →
+  fact.mode="pending" → event execution_type "limit"), **10 NULL**
+  (8752, 8755 + the eight «убрал отложку, вошел по текущим»
+  composites — the ruling's "non-отложка resends keep null"). Today
+  all 123 render identically (exec None, carried, wire_notes 6.4 +
+  execution_type_none, local cancel_plus_place) — the exact defect
+  O17 names; deferred_entry already renders limit/degraded/6.2 (the
+  surface's entry half exists).
+- Spec design: FactKind.ENTRY_CANCEL + EventKind.ENTRY_CANCEL
+  (uncarryable, 6.4 — a pending-cancel maps to neither re-send nor
+  exit, §3/§6.4); entry_resend matrix row split — exec stated →
+  degraded 6.2 (deferred_entry-consistent; 6.4/execution_type_none
+  fall away per the ruling), exec None → carried unchanged; the
+  market-composite family is NEVER given a market derivation
+  (ruling-literal, structural: mode stays None on non-pending entry
+  changes). Ledger: ENTRY_CANCEL branch clears entry_levels with NO
+  _activate — measured effect: the 10 bound deals lose their phantom
+  cancelled-as-placed levels (9 close via bulk_keep@9277/8712 anyway;
+  trx_l_9 terminal becomes ANNOUNCED with entry_levels=() — phantom
+  ACTIVE today); dusk_l_4's «вернул отложку»@8732 re-places after
+  8716's clear. Disjointness vs in-flight 016 measured (∅ — 016's
+  diff set ∩ ENTRY_CHANGE ids = ∅), so the entry-family numbers hold
+  across the 016 landing; shift table in the spec (on the landed-016
+  baseline: events 682, entry_resend 111 + entry_cancel 12, wire
+  404/187/91 → 291/288/103; serialized per-message diff EXACTLY the
+  112 ids = 11 CANCEL + 101 LIMIT messages; the 10 NULL messages
+  byte-identical). Spec counts cross-checked programmatically
+  (o17_spec_check.py: ALL COUNTS OK).
+- Two new owner reading points drafted (spec § Reading points):
+  **Q15** — a pending-cancel on a never-activated deal (trx_l_9) stays
+  ANNOUNCED/open vs a new CANCELLED status (manager: keep ANNOUNCED);
+  **Q16** — bulk pending cancels (9001/9046) stay unbound vs
+  ledger-resolved targets (manager: keep unbound, resolution would
+  invent).
+- Gates (docs-only change): pyright "0 errors, 0 warnings, 0
+  informations"; ruff "All checks passed!"; pytest "325 passed in
+  32.08s".
+- This tick's commit: spec 017 DRAFT + STATE + this JOURNAL entry.
