@@ -877,7 +877,8 @@ def test_status_line_without_fixes_stays_commentary() -> None:
 def test_stop_out_with_inline_announcement() -> None:
     # 8723 (E10): stop-out of xmr_l_2 + the inline new deal xmr_l_3 —
     # the announcement is emitted FIRST (spec 003 order), then the
-    # stop-out. «по дневке» is not a contract timeframe token.
+    # stop-out. «по дневке» is not a contract timeframe token. O15: the
+    # «в БУ» evidence carries the at-breakeven stop level (no price).
     facts = _parse(_observation(8723, STOP_OUT_INLINE_DEAL_8723, reply_to=8713))
     assert facts == [
         _expected(
@@ -899,8 +900,152 @@ def test_stop_out_with_inline_announcement() -> None:
             deal_id="xmr_l_2",
             ticker="xmr",
             side=Side.LONG,
+            levels=(Level(None, False, "stop", note="at breakeven"),),
             evidence=("#xmr_l_2 - выбил остатки в БУ",),
         ),
+    ]
+
+
+# 9274, verbatim: the position-subject zero exit (O15) — the breakeven
+# stop was hit; «Оба ранее поставленных тейка актуальны» below is TP
+# status talk (no TP fact).
+ZERO_EXIT_9274 = (
+    "#ada_l_18 - эта также спустя долгое время наконец-то вышла в ноль"
+    " (одна из нескольких оставшихся старых сделок с начала года)"
+    "\n\nОба ранее поставленных тейка актуальны"
+)
+# 9014, verbatim: trader-subject zero exit — a plain deliberate close.
+ZERO_EXIT_TRADER_9014 = "#rsr_l_7 - вышел в ноль"
+# 8863, verbatim: the approximate «около ноля» — a market exit.
+ZERO_EXIT_APPROX_8863 = "#near_l_4 - закрыл около ноля"
+# 9045, verbatim: trader-subject «закрыл в ноль» with a stated share.
+ZERO_CLOSE_TRADER_9045 = "#chr_l_7 - вторую половину закрыл в ноль"
+
+
+def test_zero_exit_position_subject_is_stop_out() -> None:
+    # O15: «вышла … в ноль» — the deal itself exited at the breakeven
+    # stop: STOP_OUT with the at-breakeven level, never an exit fact.
+    facts = _parse(_observation(9274, ZERO_EXIT_9274))
+    assert facts == [
+        _expected(
+            9274,
+            _TIME,
+            FactKind.STOP_OUT,
+            deal_id="ada_l_18",
+            ticker="ada",
+            side=Side.LONG,
+            levels=(Level(None, False, "stop", note="at breakeven"),),
+            evidence=(
+                "#ada_l_18 - эта также спустя долгое время наконец-то"
+                " вышла в ноль (одна из нескольких оставшихся старых"
+                " сделок с начала года)",
+            ),
+        )
+    ]
+
+
+def test_zero_exit_neutral_and_plural_position_subjects() -> None:
+    # The A1 family covers the neutral and plural position-subject
+    # forms; the gap allows up to 30 characters between verb and «в
+    # ноль» (9274's «наконец-то» sits between).
+    for text in (
+        "#zen_l_1 - наконец-то вышло в ноль",
+        "#algo_l_1 - обе позиции давно уже вышли в ноль",
+    ):
+        facts = _parse(_observation(1, text))
+        assert [fact.kind for fact in facts] == [FactKind.STOP_OUT]
+        assert facts[0].levels == (Level(None, False, "stop", note="at breakeven"),)
+
+
+def test_zero_exit_trader_subject_stays_exit() -> None:
+    # O15 boundary: «вышел в ноль» (masculine — the trader acted) is a
+    # plain deliberate full close, not a stop-out.
+    facts = _parse(_observation(9014, ZERO_EXIT_TRADER_9014))
+    assert facts == [
+        _expected(
+            9014,
+            _TIME,
+            FactKind.EXIT_FINAL,
+            deal_id="rsr_l_7",
+            ticker="rsr",
+            side=Side.LONG,
+            evidence=("#rsr_l_7 - вышел в ноль",),
+        )
+    ]
+
+
+def test_zero_close_trader_subject_stays_exit() -> None:
+    # O15 boundary: «закрыл в ноль» — the trader closed it himself.
+    facts = _parse(_observation(9045, ZERO_CLOSE_TRADER_9045))
+    assert facts == [
+        _expected(
+            9045,
+            _TIME,
+            FactKind.EXIT_FINAL,
+            deal_id="chr_l_7",
+            ticker="chr",
+            side=Side.LONG,
+            share=0.5,
+            share_verbatim="половину",
+            share_scope="all_remainder",
+            evidence=("#chr_l_7 - вторую половину закрыл в ноль",),
+        )
+    ]
+
+
+def test_approximate_zero_stays_exit() -> None:
+    # O15 boundary: «около ноля» (genitive «ноля», approximate) is a
+    # market exit, never the exact breakeven stop-out.
+    facts = _parse(_observation(8863, ZERO_EXIT_APPROX_8863))
+    assert facts == [
+        _expected(
+            8863,
+            _TIME,
+            FactKind.EXIT_FINAL,
+            deal_id="near_l_4",
+            ticker="near",
+            side=Side.LONG,
+            evidence=("#near_l_4 - закрыл около ноля",),
+        )
+    ]
+
+
+def test_stop_out_without_bu_evidence_keeps_no_level() -> None:
+    # Today's shape: a выбил-family stop-out with no «в БУ»/«в ноль»
+    # evidence carries no stop level — the outcome was not stated to be
+    # at breakeven.
+    facts = _parse(_observation(1, "#zen_l_1 - выбило по стопу"))
+    assert facts == [
+        _expected(
+            1,
+            _TIME,
+            FactKind.STOP_OUT,
+            deal_id="zen_l_1",
+            ticker="zen",
+            side=Side.LONG,
+            evidence=("#zen_l_1 - выбило по стопу",),
+        )
+    ]
+
+
+def test_negated_intent_kills_the_zero_exit_line() -> None:
+    # Guard order: a negated intent still kills the line BEFORE the
+    # stop-out slot sees it — no stop_out, the message is commentary.
+    facts = _parse(
+        _observation(
+            1, "#zen_l_1 - почти все вышли в ноль, но докупать не планирую"
+        )
+    )
+    assert facts == [
+        _expected(
+            1,
+            _TIME,
+            FactKind.COMMENTARY,
+            deal_id="zen_l_1",
+            ticker="zen",
+            side=Side.LONG,
+            evidence=("#zen_l_1 - почти все вышли в ноль, но докупать не планирую",),
+        )
     ]
 
 

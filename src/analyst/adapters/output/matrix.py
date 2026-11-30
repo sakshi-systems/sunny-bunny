@@ -4,8 +4,8 @@ The classification is DATA: a table of rows ``kind × field-condition →
 support class + wire gaps`` that ``classify`` walks in order; the tests
 walk the same table. No scattered ifs decide a class.
 
-Row decisions (the corpus census behind them: 412 carried / 187
-degraded / 90 uncarryable, exactly the integrator expectation):
+Row decisions (the corpus census behind them: 410 carried / 187
+degraded / 91 uncarryable, exactly the integrator expectation):
 
 - ``entry`` with a stated execution_type rides carried (all 108 corpus
   entries state ``market``). An entry with ``execution_type=None``
@@ -27,7 +27,7 @@ degraded / 90 uncarryable, exactly the integrator expectation):
   events); fractional (95) and unknown (12) percents degrade with the
   §6.1 mark — the pinned ``StrategyExitSignal`` has no percent field.
 - ``stop_out``/``take_level``/``stop_statement``/``size``/``correction``
-  are uncarryable per the Part A table (90 corpus events): a
+  are uncarryable per the Part A table (91 corpus events): a
   broker-side execution report, no per-level carrier (§6.5), the stop
   declaration gaps (§6.5/§6.7), source-relative size and the local
   correction note. §6.3 (no symbol) and §6.6 (no receipts) are
@@ -45,14 +45,16 @@ Wire notes (three data-driven families, in this order):
    read-absent-as-market default must never be leaned on). A missing
    ``strategy_source_id`` is named by the projection's own
    ``no_source_binding`` note (see 3).
-3. The projection's contract-readiness notes: the reading-point
-   markers (9274 breakeven-vs-returned), the §3 two-step full close,
-   the auto-BU suppression conflict, the unknown/oversold fraction
-   guards, never-announced stub sources and the absent source binding.
-   The remaining domain notes stay LOCAL — hedge meaning (the wire
-   carries the direction), chart price authority (data completeness,
-   Phase 5 OCR), the size report kind, the correction locality and the
-   producer-side cancel-plus-place mechanics.
+3. The projection's contract-readiness notes: the §3 two-step full
+   close, the auto-BU suppression conflict, the unknown/oversold
+   fraction guards, never-announced stub sources and the absent
+   source binding. The remaining domain notes stay LOCAL — hedge
+   meaning (the wire carries the direction), chart price authority
+   (data completeness, Phase 5 OCR), the size report kind, the
+   correction locality and the producer-side cancel-plus-place
+   mechanics. The 9274 reading-point marker is RETIRED (O15: the
+   phrase became a stop_out, and the standard stop_out row carries
+   ``broker_side_execution_report`` only).
 """
 
 from __future__ import annotations
@@ -67,7 +69,6 @@ from analyst.domain.signals.projection import (
     NOTE_NEVER_ANNOUNCED_DEAL,
     NOTE_NO_SOURCE_BINDING,
     NOTE_OVERCLOSE,
-    NOTE_READING_POINT_EXIT_AT_BREAKEVEN_VS_PRICE_RETURNED,
     NOTE_UNKNOWN_FRACTION,
 )
 from analyst.domain.signals.result import EventKind, SignalEvent
@@ -234,7 +235,6 @@ _NONE_BLOCKERS: Final = (
 #: docstring, family 3).
 WIRE_DOMAIN_NOTES: Final = frozenset(
     {
-        NOTE_READING_POINT_EXIT_AT_BREAKEVEN_VS_PRICE_RETURNED,
         NOTE_AUTO_BU_SUPPRESSION_REQUESTED_NOT_CARRYABLE,
         NOTE_UNKNOWN_FRACTION,
         NOTE_OVERCLOSE,

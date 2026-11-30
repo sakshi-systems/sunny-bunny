@@ -4,7 +4,7 @@ Constructed fixtures only (house rule: corpus files are not fixtures).
 The corpus texts embedded for the CLI mini-export are verbatim lines
 of the messages the test_text_profile constants name. Classification
 tests walk the shipped MATRIX table itself; the corpus tallies
-(412/187/90) were verified on the real export in a scratch run, not
+(410/187/91) were verified on the real export in a scratch run, not
 in fixtures.
 """
 
@@ -368,9 +368,11 @@ def test_wire_notes_order_gaps_blockers_domain_notes() -> None:
     ]
 
 
-def test_reading_point_note_rides_wire_notes() -> None:
-    # 9274-style: «вышла в ноль» — the owner reading point must land in
-    # wire_notes, not only local.notes.
+def test_stop_out_at_breakeven_wire_shape() -> None:
+    # 9274-style «вышла в ноль» (O15): the fact is a STOP_OUT with the
+    # at-breakeven level — the wire record is the standard stop_out row
+    # (uncarryable, broker_side_execution_report only), local.stop_kind
+    # «БУ», and the retired reading-point note appears NOWHERE.
     fact = InterpretedFact(
         message_id=9274,
         time=_TIME,
@@ -380,9 +382,9 @@ def test_reading_point_note_rides_wire_notes() -> None:
         ticker="qlc",
         side=Side.LONG,
         timeframe=None,
-        kind=FactKind.EXIT_FINAL,
+        kind=FactKind.STOP_OUT,
         mode=None,
-        levels=(),
+        levels=(Level(None, False, "stop", note="at breakeven"),),
         share=None,
         share_verbatim=None,
         size_sp=None,
@@ -397,11 +399,16 @@ def test_reading_point_note_rides_wire_notes() -> None:
     )
     record = _result_record(results[0])
     event = record["events"][0]
-    assert event["percent"] == "1.0"
-    assert "reading_point_exit_at_breakeven_vs_price_returned" in event[
-        "wire_notes"
-    ]
-    assert event["wire_support"] == "carried"
+    assert event["kind"] == "stop_out"
+    assert event["wire_support"] == "uncarryable"
+    assert event["wire_notes"] == ["broker_side_execution_report"]
+    assert event["percent"] is None
+    assert event["local"]["stop_kind"] == "БУ"
+    assert event["local"]["levels"] == []
+    assert event["local"]["notes"] == []
+    assert "reading_point_exit_at_breakeven_vs_price_returned" not in json.dumps(
+        record
+    )
 
 
 def test_local_only_notes_stay_local() -> None:

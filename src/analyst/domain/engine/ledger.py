@@ -80,6 +80,16 @@ Decisions where the spec leaves room (recorded, not guessed):
   share=None take (the remaining share became unknown at that point) —
   a later exit_final/stop_out close still zeroes the field; the take
   history, not the end value, is the honest metric.
+- O15 (015) — the automatic post-take BU default, STATE ONLY. A
+  negated STOP_SET («без бу») sets ``stop.no_bu_requested``; an
+  explicit stop at breakeven («Стоп в БУ») or a BREAKEVEN_MOVE clears
+  it (last writer wins). Every non-negated stop statement/move stamps
+  ``stop_statement_after_take`` from the application order (a
+  statement applied once a take exists is "after the first take").
+  The derived ``DealState.stop_at_breakeven_by_default`` and the
+  summary's ``auto_breakeven_default_deal_ids`` read the pair —
+  nothing here reaches project/serialize: the broker's auto-BU is not
+  signal-side action (CONTRACTS §6 explicit-unsupported).
 - The applications log is derived and in-memory only: the ledger is
   recomputed from observations per run, no second history is persisted.
 """
@@ -100,6 +110,7 @@ from analyst.domain.channel.facts import (
     Side,
 )
 from analyst.domain.engine.state import (
+    AT_BREAKEVEN_LEVEL_NOTES,
     DealState,
     DealStatus,
     LedgerSummary,
@@ -252,6 +263,13 @@ class DealLedger:
                         for application in self.applications
                         if application.kind is FactKind.UNPROCESSED
                     }
+                )
+            ),
+            auto_breakeven_default_deal_ids=tuple(
+                sorted(
+                    state.deal_id
+                    for state in self.deals.values()
+                    if state.stop_at_breakeven_by_default
                 )
             ),
         )
@@ -425,6 +443,11 @@ class _Engine:
         if fact.negated:
             # O3: a negated stop fact records the stay; a negated exit
             # is a keep-list member — no take, no state change.
+            if fact.kind is FactKind.STOP_SET:
+                # O15 (015): «без бу» — the channel asked to keep the
+                # stop away from breakeven; stands until an explicit
+                # BU statement clears it (last writer wins).
+                state.stop.no_bu_requested = True
             note = (
                 "stop stays (no BU move)"
                 if fact.kind is FactKind.STOP_SET
@@ -482,8 +505,15 @@ class _Engine:
                 # Never invent a price: the chart carries the level.
                 level = Level(price=None, on_chart=True, role="stop", note="бу")
             state.stop = StopState(
-                level=level, deferred=state.stop.deferred, breakeven=True
+                level=level,
+                deferred=state.stop.deferred,
+                breakeven=True,
+                # O15 (015): an explicit BU move clears «без бу».
+                no_bu_requested=False,
             )
+            # O15 (015): the statement's position vs the first take
+            # (the application order — takes never shrink).
+            state.stop_statement_after_take = bool(state.takes)
             self._activate(state)
         elif kind is FactKind.STOP_SET:
             level = next(
@@ -494,11 +524,22 @@ class _Engine:
                 # «stop deferred» note (004): no level exists yet — the
                 # note is the honesty carrier; a real stop clears it.
                 deferred = level.note is not None and "deferred" in level.note
+                # O15 (015): an explicit stop AT breakeven («Стоп в
+                # БУ») clears «без бу»; any other statement leaves the
+                # suppression standing (last writer wins).
+                no_bu = (
+                    False
+                    if level.note in AT_BREAKEVEN_LEVEL_NOTES
+                    else state.stop.no_bu_requested
+                )
                 state.stop = StopState(
                     level=level,
                     deferred=deferred,
                     breakeven=state.stop.breakeven,
+                    no_bu_requested=no_bu,
                 )
+            # O15 (015): the statement's position vs the first take.
+            state.stop_statement_after_take = bool(state.takes)
             self._activate(state)
         elif kind is FactKind.STOP_OUT:
             self._close(state, "stop_out", fact)

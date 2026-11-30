@@ -36,7 +36,6 @@ from analyst.domain.signals.projection import (
     NOTE_NEVER_ANNOUNCED_DEAL,
     NOTE_NO_SOURCE_BINDING,
     NOTE_OVERCLOSE,
-    NOTE_READING_POINT_EXIT_AT_BREAKEVEN_VS_PRICE_RETURNED,
     NOTE_SIZE_KIND_REPORT,
     NOTE_TRIGGERED_SEMANTICS_DEGRADED_TO_LIMIT,
     NOTE_UNKNOWN_FRACTION,
@@ -306,7 +305,61 @@ def test_stop_out_event() -> None:
     assert event.kind is EventKind.STOP_OUT
     assert event.strategy_source_id == "test_l_1"
     assert event.percent is None
+    assert event.stop_kind is None
     assert event.notes == ()
+
+
+def test_stop_out_at_breakeven_event_shape() -> None:
+    # O15: the at-breakeven level rides stop_kind as «БУ» and NEVER
+    # the event's levels slot — the stop-out reports the broker-side
+    # outcome, not an order. No price is invented (stop_price None),
+    # no percent, no notes.
+    event = _sole_event(
+        _project(
+            [_obs(1)],
+            [
+                _fact(
+                    1,
+                    FactKind.STOP_OUT,
+                    levels=(Level(None, False, "stop", note="at breakeven"),),
+                    evidence=("#qlc_l_2 - наконец-то вышла в ноль",),
+                )
+            ],
+        )[0]
+    )
+    assert event.kind is EventKind.STOP_OUT
+    assert event.stop_kind == "БУ"
+    assert event.percent is None
+    assert event.stop_price is None
+    assert event.levels == ()
+    assert event.notes == ()
+
+
+def test_trader_subject_zero_exit_carries_no_breakeven_marker() -> None:
+    # O15 boundary at the projection: an EXIT fact (the trader acted —
+    # «вышел в ноль») is a plain full close; the former
+    # breakeven-vs-returned reading-point marker is RETIRED and never
+    # appears on any event.
+    event = _sole_event(
+        _project(
+            [_obs(1), _obs(2)],
+            [
+                _announce(1, "a_l_1", ticker="a"),
+                _fact(
+                    2,
+                    FactKind.EXIT_FINAL,
+                    deal_id="a_l_1",
+                    ticker="a",
+                    evidence=("#a_l_1 - вышел в ноль",),
+                ),
+            ],
+        )[1]
+    )
+    assert event.kind is EventKind.EXIT
+    assert event.percent == 1.0
+    assert event.stop_kind is None
+    assert event.notes == (NOTE_FULL_CLOSE_IS_CANCEL_THEN_EXIT_100,)
+    assert not any("breakeven" in note for note in event.notes)
 
 
 def test_take_level_keeps_local_share_and_scope() -> None:
@@ -714,43 +767,6 @@ def test_bu_suppression_note_rides_the_exit() -> None:
     event = _sole_event(results[0])
     assert event.kind is EventKind.EXIT
     assert NOTE_AUTO_BU_SUPPRESSION_REQUESTED_NOT_CARRYABLE in event.notes
-
-
-def test_breakeven_reading_point_note_feminine_only() -> None:
-    feminine = _sole_event(
-        _project(
-            [_obs(1)],
-            [
-                _fact(
-                    1,
-                    FactKind.EXIT_FINAL,
-                    deal_id="a_l_1",
-                    evidence=("#a_l_1 - наконец-то вышла в ноль",),
-                )
-            ],
-        )[0]
-    )
-    assert (
-        NOTE_READING_POINT_EXIT_AT_BREAKEVEN_VS_PRICE_RETURNED
-        in feminine.notes
-    )
-    masculine = _sole_event(
-        _project(
-            [_obs(1)],
-            [
-                _fact(
-                    1,
-                    FactKind.EXIT_FINAL,
-                    deal_id="a_l_1",
-                    evidence=("#a_l_1 - вышел в ноль",),
-                )
-            ],
-        )[0]
-    )
-    assert (
-        NOTE_READING_POINT_EXIT_AT_BREAKEVEN_VS_PRICE_RETURNED
-        not in masculine.notes
-    )
 
 
 def test_bulk_resolution_reads_deal_states_not_facts() -> None:

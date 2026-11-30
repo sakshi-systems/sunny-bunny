@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
+from typing import Final
 
 from analyst.domain.channel.facts import Level, Side
 
@@ -23,6 +24,14 @@ class DealStatus(StrEnum):
     CLOSED = "closed"
 
 
+# Level notes that state a stop AT breakeven explicitly: the «Стоп в
+# БУ» fixed statement ("fixed at averaged entry") and O15's stop-out
+# outcome carrier ("at breakeven"). An explicit БУ is never the default.
+AT_BREAKEVEN_LEVEL_NOTES: Final = frozenset(
+    {"fixed at averaged entry", "at breakeven"}
+)
+
+
 @dataclass
 class StopState:
     """The stop of one deal: its level, deferred and breakeven marks.
@@ -31,11 +40,20 @@ class StopState:
     fixed-stop statement sets the level (the level note carries the
     meaning) without the flag — the two families stay distinct the way
     the profile emits them.
+
+    ``no_bu_requested`` (O15, 015): the channel explicitly asked to
+    keep the stop away from breakeven after the take («без бу», the
+    negated STOP_SET the profile emits per O3). Set when the stop-stays
+    fact applies; CLEARED by an explicit stop statement at breakeven
+    («Стоп в БУ») or a BREAKEVEN_MOVE — last writer wins, the temporal
+    reading of O15's "unless the channel said otherwise". State only:
+    never serialized, never an event field.
     """
 
     level: Level | None = None
     deferred: bool = False
     breakeven: bool = False
+    no_bu_requested: bool = False
 
 
 @dataclass(frozen=True)
@@ -98,6 +116,13 @@ class DealState:
     either factor is unknown.
 
     ``closed``: (closer, message_id, time) of the LAST closure.
+
+    ``stop_statement_after_take`` (O15, 015): the last explicit stop
+    statement/move was APPLIED after the first take (the ledger's
+    application order at apply time — takes never shrink, so the last
+    statement's position decides; statements applied before the first
+    take, the announcement stop included, do not set it). State only:
+    never serialized, never an event field.
     """
 
     deal_id: str
@@ -121,6 +146,7 @@ class DealState:
     reopened: bool = False
     corrected: bool = False
     re_announced: bool = False
+    stop_statement_after_take: bool = False
 
     @property
     def remaining_size_sp(self) -> float | None:
@@ -128,6 +154,32 @@ class DealState:
         if self.position_size_sp is None or self.remaining_share is None:
             return None
         return self.position_size_sp * self.remaining_share
+
+    @property
+    def stop_at_breakeven_by_default(self) -> bool:
+        """O15 (015): the broker's automatic post-take BU is in force.
+
+        True exactly when: at least one take was applied; no explicit
+        stop statement/move was applied AFTER the first take (a
+        statement before it is superseded by the default — the stop
+        moves to breakeven regardless of where it sat); the stop is
+        not already at breakeven by an explicit statement (no
+        BREAKEVEN_MOVE, the level note not the at-bu form); and the
+        channel did not ask to keep it away («без бу»). Mirrors the
+        broker's own automatic stop-to-breakeven (CONTRACTS §6 — the
+        signal cannot suppress it). Read-only derived state: never
+        serialized, never an event field.
+        """
+        if not self.takes:
+            return False
+        if self.stop_statement_after_take:
+            return False
+        if self.stop.breakeven or self.stop.no_bu_requested:
+            return False
+        level = self.stop.level
+        if level is not None and level.note in AT_BREAKEVEN_LEVEL_NOTES:
+            return False
+        return True
 
 
 @dataclass(frozen=True)
@@ -137,6 +189,12 @@ class LedgerSummary:
     ``unknown_remaining_deal_ids``: deals that took a share=None take —
     the remaining share became unknown at that point (a later
     exit_final/stop_out close still zeroes it; the take history stands).
+
+    ``auto_breakeven_default_deal_ids`` (O15, 015): deals whose stop
+    sits at breakeven by the DEFAULT — takes ≥ 1, no explicit stop
+    statement/move after the first take, the stop not already at БУ
+    and no «без бу» suppression. The auto-BU population, tests and
+    verification only (the broker applies it; the signal side cannot).
     """
 
     deals_total: int
@@ -152,3 +210,4 @@ class LedgerSummary:
     untargeted_count: int
     unknown_remaining_deal_ids: tuple[str, ...]
     unprocessed_message_ids: tuple[int, ...]
+    auto_breakeven_default_deal_ids: tuple[str, ...] = ()

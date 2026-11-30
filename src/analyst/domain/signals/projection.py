@@ -56,17 +56,17 @@ Decisions where the spec leaves room (recorded, never guessed):
   the take is made, the automatic post-take BU move is requested but
   not carryable (contract readiness). The negated fact itself emits
   nothing. Bulk closures never pair with a stop-stays fact — no note.
-- 9274 «вышла в ноль» (owner reading point, unresolved): the note
-  ``reading_point_exit_at_breakeven_vs_price_returned`` fires on the
-  FEMININE verb form — the deal itself reached breakeven (the price
-  returned), vs the owner-action forms («вышел/закрыл в ноль», 5 more
-  corpus messages) that are plain deliberate full closes. The
-  discriminator is the verbatim phrase on the exit fact's evidence —
-  a note decision, never a structured value.
+- 9274 «вышла в ноль» (O15, resolved): the phrase is the breakeven
+  stop being hit — the profile emits a STOP_OUT fact (not an exit),
+  and the event is the standard stop_out shape. The former
+  ``reading_point_exit_at_breakeven_vs_price_returned`` note is
+  RETIRED — the reading point it marked is closed by the ruling, and
+  the note appears nowhere after the fix.
 - ``stop_kind`` keeps CHANNEL-RULES distinctness: BREAKEVEN_MOVE →
-  ``БУ`` (ГП is БУ per O4); STOP_SET «fixed at averaged entry» →
-  ``БУ``; a СТ/СЛ/МДС/ЛС level note → the token verbatim;
-  ``stop deferred`` → ``None`` (no level exists yet).
+  ``БУ`` (ГП is БУ per O4); STOP_SET «fixed at averaged entry» and
+  the O15 stop_out carrier «at breakeven» → ``БУ``; a СТ/СЛ/МДС/ЛС
+  level note → the token verbatim; ``stop deferred`` → ``None``
+  (no level exists yet).
 - ``level_on_chart`` notes ride every event whose order level price
   is None because it lives on the chart image (entries, resends,
   take levels, stop statements alike — one honesty carrier). 009:
@@ -101,7 +101,6 @@ Decisions where the spec leaves room (recorded, never guessed):
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable
 from dataclasses import replace
 from datetime import datetime
@@ -152,9 +151,6 @@ NOTE_NO_SOURCE_BINDING: Final = "no_source_binding"
 NOTE_AUTO_BU_SUPPRESSION_REQUESTED_NOT_CARRYABLE: Final = (
     "auto_bu_suppression_requested_not_carryable"
 )
-NOTE_READING_POINT_EXIT_AT_BREAKEVEN_VS_PRICE_RETURNED: Final = (
-    "reading_point_exit_at_breakeven_vs_price_returned"
-)
 NOTE_UNKNOWN_FRACTION: Final = "unknown_fraction"
 NOTE_OVERCLOSE: Final = "overclose"
 NOTE_SIZE_KIND_REPORT: Final = "size_kind_report"
@@ -167,15 +163,12 @@ NOTE_CORRECTION_NO_RETROACTIVE_REWRITE: Final = (
 NOTE_O14_CONTINUATION_TO: Final = "o14_continuation_to"
 NOTE_O14_POST_CLOSE_NO_REOPEN: Final = "o14_post_close_no_reopen"
 
-# 9274: «вышла в ноль» — the deal reached breakeven (price returned);
-# a short gap between the feminine verb and «в ноль» is allowed.
-_BREAKEVEN_EXIT_RE: Final = re.compile(
-    r"\bвышла\b[^\n]{0,30}?\bв\s+ноль\b", re.IGNORECASE
-)
-
 # Stop-kind tokens the level note can carry verbatim (CHANNEL-RULES).
 _STOP_KIND_TOKENS: Final = frozenset({"СТ", "СЛ", "МДС", "ЛС"})
 _NOTE_FIXED_AT_AVERAGED_ENTRY: Final = "fixed at averaged entry"
+# O15 (015): the stop_out at-breakeven carrier — the level note that
+# states the OUTCOME at breakeven (never a price).
+_NOTE_AT_BREAKEVEN: Final = "at breakeven"
 
 # 011 B2: the chart-doubt uncertainty flags (facts.py closed set) whose
 # verbatim values ride the event's local.notes — the REASON an unfilled
@@ -419,8 +412,6 @@ def _exit_event(
         notes.append(NOTE_NEVER_ANNOUNCED_DEAL)
     if bu_suppressed:
         notes.append(NOTE_AUTO_BU_SUPPRESSION_REQUESTED_NOT_CARRYABLE)
-    if any(_BREAKEVEN_EXIT_RE.search(line) for line in fact.evidence):
-        notes.append(NOTE_READING_POINT_EXIT_AT_BREAKEVEN_VS_PRICE_RETURNED)
     return SignalEvent(
         message_id=fact.message_id,
         created_at=_unix_seconds(fact.time),
@@ -470,7 +461,15 @@ def _exit_percent(
 
 
 def _stop_out_event(fact: InterpretedFact) -> SignalEvent:
-    """STOP_OUT → stop_out (a broker-side execution report)."""
+    """STOP_OUT → stop_out (a broker-side execution report).
+
+    O15 (015): the at-breakeven level («в БУ», «в ноль») states WHERE
+    the stop sat — it rides ``stop_kind`` as ``БУ`` and never the
+    event's ``levels`` slot: the stop took the position out by itself
+    (no signal-side action, CONTRACTS §6), the event reports the
+    outcome, not an order. ``wire_support`` stays uncarryable with
+    ``broker_side_execution_report`` for the same reason.
+    """
     notes: list[str] = []
     if fact.deal_id is None:
         notes.append(NOTE_NO_SOURCE_BINDING)
@@ -480,7 +479,7 @@ def _stop_out_event(fact: InterpretedFact) -> SignalEvent:
         kind=EventKind.STOP_OUT,
         strategy_source_id=fact.deal_id,
         direction=fact.side,
-        levels=fact.levels,
+        stop_kind=_stop_kind(fact),
         notes=tuple(notes),
     )
 
@@ -705,6 +704,9 @@ def _stop_kind(fact: InterpretedFact) -> str | None:
         return None
     if level.note == _NOTE_FIXED_AT_AVERAGED_ENTRY:
         return "БУ"
+    if level.note == _NOTE_AT_BREAKEVEN:
+        # O15: the stop_out at-breakeven outcome carrier.
+        return "БУ"
     if level.note in _STOP_KIND_TOKENS:
         return level.note
     return None
@@ -722,7 +724,6 @@ __all__ = [
     "NOTE_O14_CONTINUATION_TO",
     "NOTE_O14_POST_CLOSE_NO_REOPEN",
     "NOTE_OVERCLOSE",
-    "NOTE_READING_POINT_EXIT_AT_BREAKEVEN_VS_PRICE_RETURNED",
     "NOTE_SIZE_KIND_REPORT",
     "NOTE_TRIGGERED_SEMANTICS_DEGRADED_TO_LIMIT",
     "NOTE_UNKNOWN_FRACTION",

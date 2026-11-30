@@ -2,7 +2,7 @@
 
 Turns channel text into channel-independent ``InterpretedFact`` records.
 Grammar sources: ``hermes/NOTES-text-grammar.md`` (survey) and
-``hermes/ORACLE.md`` (owner rulings O1–O13a — authority over every prior
+``hermes/ORACLE.md`` (owner rulings O1–O15 — authority over every prior
 reading). Scope: the 002 backbone, the 003 completions (stacking,
 negation semantics, the unprocessed rule), the 004 hardening (residual
 action shapes: mixed multi-tag attribution, deal-size reports, deferred
@@ -96,7 +96,13 @@ Readings where the spec/oracle leave room (documented decisions):
   «Стоп сразу в БУ», «Стоп стоит в БУ») is the fixed-stop statement;
   a motion verb between («стоп перевел в БУ», 9066) is the breakeven
   move; «выбил/вылетела … в БУ» is a stop-out; plain «БУ» elsewhere is
-  a breakeven move.
+  a breakeven move. O15 adds the position-subject zero exit:
+  «вышла/вышло/вышли … в ноль» is a stop-out (the breakeven stop was
+  hit) — trader-subject «вышел/закрыл в ноль» and approximate
+  «около ноля» stay exits. A stop-out whose evidence states the
+  breakeven outcome («в БУ», «в ноль») carries one
+  ``Level(None, False, "stop", note="at breakeven")`` — the outcome
+  form, never a price.
 - Vocabulary kept actionable per O4/CHANNEL-RULES: ГП = БУ →
   BREAKEVEN_MOVE; СЛ → STOP_SET; «на всю малину» → SIZE_OVERRIDE with
   size 1 СП. A size action with NO stated size at all gets
@@ -302,6 +308,17 @@ _CORRECTION_RE = re.compile(
 )
 # «выбил/вылетела … в БУ» — the stop took the position out (E11 family).
 _STOP_OUT_RE = re.compile(r"\b(?:выбил\w*|вылетел\w*)\b", re.IGNORECASE)
+# O15: «вышла/вышло/вышли … в ноль» — the POSITION itself left at
+# breakeven (the stop was hit; zero loss). Position-subject forms only:
+# the trader-subject «вышел/закрыл в ноль» (masculine, the trader acted)
+# and the approximate «около ноля» (genitive «ноля», not accusative
+# «ноль») never match — they stay exits.
+_BREAKEVEN_POS_SUBJ_RE = re.compile(
+    r"\b(?:вышла|вышло|вышли)\b[^\n]{0,30}?\bв\s+ноль\b", re.IGNORECASE
+)
+# «в БУ» as the stop-out's OUTCOME form (the выбил/вылетел family) —
+# the preposition form only, not any bare «БУ» mention.
+_BU_OUTCOME_RE = re.compile(r"\bв\s+бу\b", re.IGNORECASE)
 # A negated exit verb («шорты пока не закрываю», «которые не откупились»)
 # is not an exit action — it suppresses the exit category of its line.
 _NEG_EXIT_RE = re.compile(r"\bне\s+(?:закр\w+|откуп\w*)\b", re.IGNORECASE)
@@ -728,6 +745,11 @@ def _line_categories(line: str) -> tuple[str, ...]:
         # Policy statement («выходить по СТ я не планирую»): no actions.
         return ()
     if _STOP_OUT_RE.search(line):
+        return ("stop_out",)
+    if _BREAKEVEN_POS_SUBJ_RE.search(line):
+        # O15: «вышла … в ноль» — the position exited itself at the
+        # breakeven stop; not a market exit (the exit-verb matcher
+        # «вышла\w*» below never fires for this line).
         return ("stop_out",)
     categories: list[str] = []
     exit_line = (
@@ -1273,9 +1295,28 @@ class TradersTeamTextProfile:
     ) -> tuple[InterpretedFact, ...]:
         joined = " ".join(lines)
         if category == "stop_out":
+            # O15: a stop-out whose evidence states the outcome at
+            # breakeven («в БУ», «вышла … в ноль») carries the stop
+            # level — WHERE the stop sat, never a price (the phrase
+            # states the outcome, not a level price; no chart read
+            # involved).
+            levels = (
+                (Level(None, False, "stop", note="at breakeven"),)
+                if any(
+                    _BREAKEVEN_POS_SUBJ_RE.search(line)
+                    or _BU_OUTCOME_RE.search(line)
+                    for line in lines
+                )
+                else ()
+            )
             return (
                 self._fact(
-                    message, kind=FactKind.STOP_OUT, evidence=lines
+                    message, kind=FactKind.STOP_OUT, levels=levels,
+                    evidence=lines,
+                    # The at-breakeven level states a semantics, not a
+                    # chart-nominated price — LEVEL_ON_CHART would lie
+                    # (the 004 deferred-level precedent).
+                    no_level_uncertainty=True,
                 ),
             )
         if category == "exit":
