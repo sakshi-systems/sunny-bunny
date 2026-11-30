@@ -1164,3 +1164,13 @@ integrated.
   flight, nothing else dispatched by the concurrent sessions
   (verified: no task-015+ branches on origin, no payload/response
   files in scratch, no musafir work processes).
+
+## Owner-gate protocol (2026-11-30, live)
+
+- When the queue reaches a state where only the owner's word advances
+  it, the driver writes hermes/OWNER-GATE.md (what's ready + what's
+  needed) and PAUSES itself (cronjob testlab-mission-driver, pause).
+- Notifier cron testlab-owner-gate-notifier (script-only, 10m, deliver
+  origin) announces the gate file to the owner's Telegram ONCE; silent
+  otherwise; re-arms when the gate clears.
+- The manager (chat session) resumes the driver when the owner answers.

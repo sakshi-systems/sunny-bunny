@@ -1414,3 +1414,8 @@ Run card (provenance, keep current):
   today, O16 retrospective principle); recorded as a mirror-vs-narrative
   divergence finding (ltc_l_7 bulk_keep@9277 remaining 1/3) for the
   acceptance re-check.
+
+### 2026-11-30 — owner-gate protocol: the knock
+- Owner pointed out completion silence. Added: OWNER-GATE.md + driver
+  self-pause + script-only notifier cron (10m, deliver origin, once).
+  The queue now knocks; work no longer waits undiscovered.
