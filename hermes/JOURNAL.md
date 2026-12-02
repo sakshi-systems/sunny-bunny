@@ -2447,3 +2447,38 @@ Run card (provenance, keep current):
 - Gates this tick (docs-only change, code tree 3f69ab3): pyright
   "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
   last pytest line verbatim: "421 passed in 21.15s".
+
+### 2026-12-02 06:11 — task 022 dispatch recovered: re-dispatched (06:08 reactor, monitor wake on a25db4f)
+- Woke on the monitor diff f85ed58 → a25db4f (the 05:52 driver tick's
+  record push, 06:06:05). No driver processes, no live curls, no musafir
+  work processes; local == origin at a25db4f, tree clean — the cycle was
+  closed, not in progress.
+- Verified the tick's records before acting: a25db4f is docs-only
+  (git diff f85ed58 a25db4f -- src tests = 0 bytes; code tree 3f69ab3);
+  spec hermes/plans/022-text-cancel-binding.md FINAL in the commit;
+  payload ~/.hermes/cache/scratch/musafir-task-022.json present and
+  independently re-validated (model + role user + content).
+- DISPATCH FAILURE FOUND: the 06:10 entry records task 022 as
+  DISPATCHED completion-chained, but the field shows NO live curl, NO
+  musafir-task-022-response.json, and musafir gateway-only since 04:58 —
+  the chained launch never reached musafir (silent client-side failure;
+  exactly the fragile && chain the reactor lane warns about). Nothing
+  had been sent; the 08:10 watchdog in that entry was running on a task
+  that did not exist.
+- Musafir health probed first (carried addendum-5 note: owner-side
+  gateway restart 04:58): POST one-word completion → HTTP 200 in
+  1.66 s, content "READY", finish_reason "stop"; key file mtime
+  unchanged since 2026-11-29 (restart kept the key). No billing error.
+  Probe files deleted after read.
+- RE-DISPATCHED 06:11 with the SAME validated payload as-is: plain
+  background curl (--max-time 7200, no && chain; detection stays
+  response-file-or-branch-push), response file
+  musafir-task-022-response.json. Verified accepted: curl alive 18 s+
+  with no error file, musafir pyright-langserver up at 06:11
+  (PID 3361296) — the healthy in-flight signature.
+- Watchdog RESTARTS from the real dispatch 06:11: delivery still absent
+  by ~08:11 (2× the 45-60 min cap) on a later tick AND no musafir work
+  processes → mark STALLED, re-dispatch decomposed.
+- Gates re-run this cycle on the identical code tree before the record
+  commit: pyright "0 errors, 0 warnings, 0 informations", ruff "All
+  checks passed!", last pytest line verbatim: "421 passed in 18.84s".

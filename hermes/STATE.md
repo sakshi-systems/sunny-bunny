@@ -2479,8 +2479,14 @@ integrated.
    model/role/content), response file musafir-task-022-response.json,
    branch hermes/task-022-text-cancel-binding (musafir's own clone,
    base = this tick's pushed HEAD). Dispatch completion-chained
-   (curl && driver cycle) per the 13:05 pipeline fix. Watchdog:
-   delivery still absent by ~08:10 (2× the 45-60 min cap) on a later
+   (curl && driver cycle) per the 13:05 pipeline fix — **the chained
+   launch FAILED silently: 06:08 reactor found NO curl, NO response
+   file, musafir idle — nothing was sent; RE-DISPATCHED 06:11 by the
+   delivery reactor, plain background curl (no && chain), same
+   validated payload, API probed healthy first (HTTP 200 "READY");
+   accepted — curl alive + musafir pyright-langserver at 06:11
+   (JOURNAL 06:11 entry).** Watchdog from the REAL dispatch:
+   delivery still absent by ~08:11 (2× the 45-60 min cap) on a later
    tick AND no musafir work processes → mark STALLED, re-dispatch
    decomposed. Detection stays response-file-or-branch-push.
 2. [NEXT, manager] **task 023 spec draft + dispatch on the 022
