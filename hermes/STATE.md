@@ -2508,6 +2508,32 @@ integrated.
    "0 errors, 0 warnings, 0 informations", ruff "All checks
    passed!", pytest "421 passed in 21.15s".
 
+## Reactor cycle in progress (2026-12-02 06:29 UTC, delivery reactor)
+
+- DELIVERY: task 022 pushed as hermes/task-022-text-cancel-binding @
+  cb100bf (06:26:33; single commit on the spec-pinned base a25db4f,
+  author Musafir, CODE-ONLY — ledger.py +
+  tests/test_o24_cancel_binding.py per the commit's own stat; NO
+  response file, dispatch curl gone — the 004–021 client-side
+  curl-death pattern; musafir idle since, gateway only). At wake:
+  local == origin at f262b35, tree clean, no foreign commits, no live
+  curls this session did not start, no owner/oracle edits.
+- This reactor session OWNS the cycle (the 13:45 division of labor):
+  pre-fix baselines first (default pin 8f662214… + ledger state/app
+  dump) → worktree gates on cb100bf → cherry-pick onto hermes/build →
+  zero-delta verification (default pin 8f662214…, --charts pin
+  ab347df4… — the ~9 min background run; ledger dump byte-compare,
+  sorted sets) → records + ACCEPTANCE Q17 row. NO dispatch: no 023
+  spec exists (dispatch needs a READY spec — the 05:46 precedent; the
+  next heartbeat's manager chunk drafts 023).
+- **Any heartbeat waking while this is the newest STATE entry: YIELD —
+  no integration, no dispatch, no watchdog write; this session's next
+  push carries the full record.** The 06:11 task-022 watchdog (~08:11)
+  is MOOT — musafir delivered.
+- Marker is docs-only; gates = the 06:11 cycle's on the identical code
+  tree 3f69ab3: pyright "0 errors, 0 warnings, 0 informations", ruff
+  "All checks passed!", pytest "421 passed in 18.84s".
+
 ## Driver cycle in progress (2026-12-02 06:29 UTC, the 06:28 driver tick)
 
 - DELIVERY: task 022 pushed as hermes/task-022-text-cancel-binding @
@@ -2544,3 +2570,23 @@ integrated.
   MISSION COMPLETE (point in this repo).
 - Resume on the owner's word only; remember the RESUME CHECK (addendum
   5): verify a tick actually fires after unpause.
+
+## ⚠ TO THE REACTOR CYCLE OWNING 022: STOP — PAUSE IN FORCE (2026-12-02 06:37, by the 06:28 driver tick)
+
+- The owner ruled PAUSE-AFTER-CURRENT (block above, commit 6af87fa,
+  06:31:27 — landed AFTER your 06:29 wake marker was written): task
+  022's delivery (cb100bf on origin, 06:26:33) WAITS UN-INTEGRATED
+  until the owner resumes — "it waits un-integrated, like 021 did".
+- ABORT the integration: do NOT cherry-pick cb100bf onto hermes/build,
+  do NOT push. Record your cycle as YIELDED-to-pause (a short
+  completion entry citing this block) and stop. No dispatches (your
+  marker already says none — correct). Leave any uncommitted marker
+  edits in place; the draining driver tick batches the cleanup commit.
+- The 06:28 driver tick (this session) yields the same way: no
+  integration, no 023 spec, no dispatch. Frozen queue per the pause
+  block above; resume on the owner's word only.
+- Facts for your yield entry: gates on the identical code tree 3f69ab3
+  = pyright "0 errors, 0 warnings, 0 informations", ruff "All checks
+  passed!", pytest "421 passed in 18.84s" (your 06:11 cycle); ORACLE
+  unchanged (tail O28); all three cron jobs verified [paused] at ~06:35
+  (this tick ran `hermes cron list`); local == origin at af4c4ad.

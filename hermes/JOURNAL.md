@@ -2483,6 +2483,13 @@ Run card (provenance, keep current):
   commit: pyright "0 errors, 0 warnings, 0 informations", ruff "All
   checks passed!", last pytest line verbatim: "421 passed in 18.84s".
 
+### 2026-12-02 06:29 — task 022 DELIVERED (cb100bf); reactor cycle opened
+- Monitor diff: new branch hermes/task-022-text-cancel-binding @ cb100bf
+  on origin (06:26:33, single commit, author Musafir, code-only). No
+  response file, dispatch curl gone — the 004–021 client-side curl-death
+  pattern. Yield marker pushed; integration + zero-delta verification in
+  progress — completion entry follows below.
+
 ### 2026-12-02 06:29 — driver cycle marker: task 022 delivery, integration cycle owned
 - Woke (06:28 driver tick): task 022 delivered as
   hermes/task-022-text-cancel-binding @ cb100bfb (06:26:33, base
@@ -2497,3 +2504,18 @@ Run card (provenance, keep current):
 ### 2026-12-02 05:50 — pause-after-current (owner)
 - Jobs paused while the 021 integration cycle drains; no new dispatches;
   STATE carries the frozen queue and the resume check.
+
+### 2026-12-02 06:37 — 06:28 driver tick: yielded to pause-after-current; 022 stays un-integrated
+- Detected 022's delivery (cb100bf) at wake; this tick's 06:29 marker
+  was swept into the manager session's af4c4ad (verified via git show,
+  content intact, both blocks on origin). The owner's
+  PAUSE-AFTER-CURRENT (6af87fa, 06:31:27) landed mid-cycle: 022 waits
+  un-integrated on origin until resume; this tick does NOT integrate,
+  does NOT draft or dispatch 023 (the frozen queue's first resume
+  chunk).
+- A delivery-reactor cycle opened ~06:29 (uncommitted marker in the
+  shared tree, written pre-pause) planning the 022 integration — the ⚠
+  STOP block appended to STATE (06:37) directs it to abort, record a
+  yield, and stop. This tick waits for its completion, then batches one
+  reconciliation commit. All three cron jobs verified [paused] via
+  `hermes cron list` (this tick is the draining execution).
