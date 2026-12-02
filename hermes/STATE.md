@@ -3239,3 +3239,12 @@ integrated.
 5. Gates this tick (docs-only change, code tree 1713524): pyright
    "0 errors, 0 warnings, 0 informations", ruff "All checks
    passed!", pytest "481 passed in 24.14s".
+
+Dispatch verification (same tick, post-launch): the task-026 dispatch
+is REAL and ACCEPTED — the background curl alive 26 s post-launch
+(PID 3397770; no instant tiny response body, no response file — the
+API-error signature is absent) and musafir's hermes session process
+spawned at +23 s (PID 3397835, its process supervisor). Watchdog
+anchor: the actual curl-out ~18:16 → 2× the 45–60 min cap ≈ 20:16 on
+a later tick AND no musafir work processes → STALLED (probe the API
+for a quota wall first, then re-dispatch decomposed).
