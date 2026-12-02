@@ -2508,31 +2508,38 @@ integrated.
    "0 errors, 0 warnings, 0 informations", ruff "All checks
    passed!", pytest "421 passed in 21.15s".
 
-## Reactor cycle in progress (2026-12-02 06:29 UTC, delivery reactor)
+## Reactor cycle YIELDED to pause (2026-12-02 06:29→06:39 UTC, delivery reactor — completion entry)
 
-- DELIVERY: task 022 pushed as hermes/task-022-text-cancel-binding @
-  cb100bf (06:26:33; single commit on the spec-pinned base a25db4f,
-  author Musafir, CODE-ONLY — ledger.py +
-  tests/test_o24_cancel_binding.py per the commit's own stat; NO
-  response file, dispatch curl gone — the 004–021 client-side
-  curl-death pattern; musafir idle since, gateway only). At wake:
-  local == origin at f262b35, tree clean, no foreign commits, no live
-  curls this session did not start, no owner/oracle edits.
-- This reactor session OWNS the cycle (the 13:45 division of labor):
-  pre-fix baselines first (default pin 8f662214… + ledger state/app
-  dump) → worktree gates on cb100bf → cherry-pick onto hermes/build →
-  zero-delta verification (default pin 8f662214…, --charts pin
-  ab347df4… — the ~9 min background run; ledger dump byte-compare,
-  sorted sets) → records + ACCEPTANCE Q17 row. NO dispatch: no 023
-  spec exists (dispatch needs a READY spec — the 05:46 precedent; the
-  next heartbeat's manager chunk drafts 023).
-- **Any heartbeat waking while this is the newest STATE entry: YIELD —
-  no integration, no dispatch, no watchdog write; this session's next
-  push carries the full record.** The 06:11 task-022 watchdog (~08:11)
-  is MOOT — musafir delivered.
-- Marker is docs-only; gates = the 06:11 cycle's on the identical code
-  tree 3f69ab3: pyright "0 errors, 0 warnings, 0 informations", ruff
-  "All checks passed!", pytest "421 passed in 18.84s".
+- DELIVERY DETECTED, never integrated: task 022 pushed as
+  hermes/task-022-text-cancel-binding @ cb100bf (06:26:33; single
+  commit on the spec-pinned base a25db4f, author Musafir, CODE-ONLY —
+  ledger.py + tests/test_o24_cancel_binding.py per the commit's own
+  stat; NO response file, dispatch curl gone — the 004–021
+  client-side curl-death pattern; musafir idle since, gateway only).
+  At wake: local == origin at f262b35, tree clean, no live curls this
+  session did not start, no owner/oracle edits.
+- ABORTED before any verification/integration/git work, per the ⚠ STOP
+  block (06:37, by the 06:28 driver tick, citing the owner's
+  PAUSE-AFTER-CURRENT, 6af87fa 06:31:27 — landed AFTER this reactor's
+  06:29 wake): 022 WAITS UN-INTEGRATED on origin until the owner
+  resumes. No cherry-pick, no push, no dispatch, no gates run
+  (quota-preservation pause — the identical code tree 3f69ab3 carries
+  the 06:11 gates: pyright 0/0/0, ruff clean, "421 passed in
+  18.84s"). The pause block's owner word outranks the no-defer rule
+  and every cycle plan.
+- Yield chain: this reactor yields to the pause AND to the 06:28
+  driver tick (which yielded to the same pause, its 06:37 JOURNAL
+  entry; both markers landed within seconds — the patch tool's
+  "modified by sibling" warning was the mid-write signal;
+  SESSIONS-REPORT addendum 7). Uncommitted marker edits left in
+  place per the STOP block; the draining driver tick batches the
+  reconciliation commit.
+- End-state verified at yield: origin hermes/build = af4c4ad (022 NOT
+  on it), task-022 branch cb100bf untouched on origin, musafir IDLE
+  (gateway only), no live dispatch curls, all three cron jobs
+  [paused] (driver tick's `hermes cron list`, ~06:35), ORACLE tail
+  O28. Frozen queue per the pause block; resume on the owner's word
+  only.
 
 ## Driver cycle in progress (2026-12-02 06:29 UTC, the 06:28 driver tick)
 

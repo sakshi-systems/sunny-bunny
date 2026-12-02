@@ -454,3 +454,33 @@
   at musafir; it will land on origin and wait un-integrated until
   resume. 021 landed fully before the pause (WITHDRAWN semantics live,
   421 tests, Q15/Q16 closed).
+
+## Addendum 7 (2026-12-02 06:39) — delivery-reactor view: markers can race; a pause can land mid-marker
+
+- The 022 delivery (cb100bf on origin, 06:26:33) woke BOTH the 3m
+  monitor-gated reactor and the 20m driver heartbeat within ~2 minutes.
+  Both wrote ownership markers into STATE/JOURNAL (driver's file writes
+  06:31:55; the reactor's patches ~06:32, landing with the driver's
+  blocks already inside the patch diff context). The patch tool's
+  "modified by sibling subagent … after this agent's last read" warning
+  was the reliable mid-write signal — the reactor stopped before any
+  git work. Marker-race resolution, confirmed in practice: the session
+  whose marker was WRITTEN FIRST owns the cycle; the other yields (the
+  heartbeat-overlap rule applied symmetrically).
+- The owner's PAUSE-AFTER-CURRENT landed while both cycles were open
+  (6af87fa 06:31:27 by the manager session; the driver tick's marker was
+  even swept into the manager's next commit af4c4ad 06:32:09 — the
+  driver tick verified the sweep intact via git show). The draining
+  driver tick then wrote an explicit "⚠ TO THE REACTOR … STOP" block
+  into STATE (06:37) directing the open reactor cycle to abort, record
+  a yield citing it, and leave uncommitted edits for the driver's ONE
+  batched reconciliation commit — a working session-to-session protocol
+  over the shared STATE file with no process-to-process channel. The
+  reactor complied at 06:39 (yield entries + this addendum are the
+  uncommitted edits it left).
+- End state: 022 waits UN-INTEGRATED on origin (branch cb100bf, single
+  Musafir commit, code-only: ledger.py + tests/test_o24_cancel_binding.py)
+  until the owner resumes; all three jobs [paused]; musafir IDLE. The
+  zero-delta verification (pins 8f662214…/ab347df4…, gates, ledger
+  dumps — spec 022's integrator contract) is deferred to the resume
+  integration; no quota burned under the pause.

@@ -2483,12 +2483,20 @@ Run card (provenance, keep current):
   commit: pyright "0 errors, 0 warnings, 0 informations", ruff "All
   checks passed!", last pytest line verbatim: "421 passed in 18.84s".
 
-### 2026-12-02 06:29 — task 022 DELIVERED (cb100bf); reactor cycle opened
-- Monitor diff: new branch hermes/task-022-text-cancel-binding @ cb100bf
-  on origin (06:26:33, single commit, author Musafir, code-only). No
-  response file, dispatch curl gone — the 004–021 client-side curl-death
-  pattern. Yield marker pushed; integration + zero-delta verification in
-  progress — completion entry follows below.
+### 2026-12-02 06:39 — reactor cycle YIELDED to pause; 022 detected, NOT integrated
+- Cycle opened 06:29 on the monitor diff (task-022 branch cb100bf,
+  06:26:33, single commit, author Musafir, code-only; no response file —
+  the 004–021 curl-death pattern). Integration NEVER started: the
+  owner's PAUSE-AFTER-CURRENT (6af87fa, 06:31:27) and the 06:28 driver
+  tick's ⚠ STOP block (06:37) landed while this reactor's marker was
+  still being written — 022 waits UN-INTEGRATED on origin until the
+  owner resumes (the pause block's own wording). No cherry-pick, no
+  push, no dispatch, no gates (the identical code tree 3f69ab3 carries
+  the 06:11 gates — last pytest line verbatim: "421 passed in
+  18.84s"). Musafir IDLE (gateway only); all three cron jobs
+  [paused]; local == origin at af4c4ad; ORACLE tail O28. Marker edits
+  left uncommitted for the draining driver tick's reconciliation
+  commit, per the STOP block.
 
 ### 2026-12-02 06:29 — driver cycle marker: task 022 delivery, integration cycle owned
 - Woke (06:28 driver tick): task 022 delivered as
