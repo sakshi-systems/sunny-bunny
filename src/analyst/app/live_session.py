@@ -24,8 +24,14 @@ reconstruction source. Reconstruction stays what it is: recompute
 over the observations (the buffer IS the session's source truth). A
 restart carries nothing over — a fresh session sees only what Bot API
 still delivers (its ~24 h update window); deal context before session
-start is invisible to it. Deletes stay unobservable (012's
-wire-honesty gap: Bot API sends no delete events).
+start is invisible to it. Deletes ARE now observable on the MTProto
+wire (ORACLE O28: a user client receives channel-message deletion
+events; the Bot API path still sees none). The session performs the
+MECHANICAL truth only — remove the observation, recompute, and let
+the caller surface the deletion ids; WHAT a deleted deal message
+MEANS for the deal is a pending oracle ruling (O28's own note): no
+retraction facts, no exit events, no invented records for deleted
+messages, ever.
 
 Why recompute-all instead of incremental engine state: the engine is
 a pure function of the observation stream (the standing seam rule —
@@ -52,8 +58,9 @@ class LiveSession:
 
     Invariants: after every recompute there is one result per buffer
     entry (the projection's one-record-per-observation contract ⇒
-    ``_emitted`` keys == ``_buffer`` keys), and emission order is
-    source order — ascending ``message_id``, the order an export (and
+    ``_emitted`` keys == ``_buffer`` keys — deletions included: a
+    deleted id leaves both maps), and emission order is source
+    order — ascending ``message_id``, the order an export (and
     ``analyst events``) yields.
     """
 
@@ -66,26 +73,40 @@ class LiveSession:
         self._emitted: dict[int, dict[str, JsonValue]] = {}
 
     def apply(
-        self, observations: Iterable[SourceObservation]
+        self,
+        observations: Iterable[SourceObservation],
+        deletions: Iterable[int] = (),
     ) -> tuple[MessageResult, ...]:
         """Ingest a poll's observations; return the CHANGED results.
 
-        Empty input returns ``()`` without recompute (idle polls stay
-        cheap). Otherwise: ingest (each observation REPLACES its id's
-        buffer entry — an edit supersedes), recompute the whole
-        composition over the buffer in source order (ascending
-        ``message_id``: out-of-order arrivals sort into place), and
-        return the results whose ``message_id`` is new or whose
-        serialized record differs from the stored one (deep equality)
-        — in ascending ``message_id`` order. A change upstream
-        propagates: an edited take moves the base a later exit's
-        percent divides by, and that later message re-emits too.
+        Empty input with no deletions returns ``()`` without
+        recompute (idle polls stay cheap). Otherwise: ingest (each
+        observation REPLACES its id's buffer entry — an edit
+        supersedes), remove each deleted id from the buffer and the
+        emitted basis (a deletion of an id never buffered is a
+        no-op — the session honestly ignores what it never saw; the
+        source's deletion list still surfaces the wire fact), then
+        recompute the whole composition over the buffer in source
+        order (ascending ``message_id``: out-of-order arrivals sort
+        into place) and return the results whose ``message_id`` is
+        new or whose serialized record differs from the stored one
+        (deep equality) — in ascending ``message_id`` order. A
+        change upstream propagates: an edited take moves the base a
+        later exit's percent divides by, and that later message
+        re-emits too. A deleted id yields NO result and NO delta
+        line — its disappearance from the stream IS the delta (its
+        removal is mechanical only; the delete-semantics ruling is
+        owed, O28).
         """
         incoming = list(observations)
-        if not incoming:
+        removed = list(deletions)
+        if not incoming and not removed:
             return ()
         for observation in incoming:
             self._buffer[observation.message_id] = observation
+        for message_id in removed:
+            self._buffer.pop(message_id, None)
+            self._emitted.pop(message_id, None)
         ordered = [self._buffer[key] for key in sorted(self._buffer)]
         facts = list(
             TradersTeamTextProfile().parse_all(

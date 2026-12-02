@@ -146,3 +146,79 @@ def test_token_value_never_appears_in_validation_errors(
 
     assert "planted-secret-bot-token" not in str(exc_info.value)
     assert "planted-secret-bot-token" not in repr(exc_info.value)
+
+
+def test_mtproto_mode_names_each_missing_var_and_never_values(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Sentinel values planted for every PROVIDED var; the missing
+    # one is named by its ANALYST_* env name only, and no planted
+    # value is ever echoed into the rendered error.
+    sentinel_api_id = "424242"
+    sentinel_api_hash = "planted-mtproto-api-hash"
+    sentinel_session = "/planted/mtproto-session.string"
+    full = {
+        "ANALYST_CHANNEL_ID": "-1001234567890",
+        "ANALYST_MTPROTO_API_ID": sentinel_api_id,
+        "ANALYST_MTPROTO_API_HASH": sentinel_api_hash,
+        "ANALYST_MTPROTO_SESSION": sentinel_session,
+    }
+    for missing in (
+        "ANALYST_CHANNEL_ID",
+        "ANALYST_MTPROTO_API_ID",
+        "ANALYST_MTPROTO_API_HASH",
+        "ANALYST_MTPROTO_SESSION",
+    ):
+        for name, value in full.items():
+            monkeypatch.setenv(name, value)
+        monkeypatch.setenv("ANALYST_SOURCE_MODE", "mtproto")
+        monkeypatch.delenv(missing, raising=False)
+
+        with pytest.raises(ValidationError) as exc_info:
+            AnalystSettings()
+
+        assert any(
+            error["type"] == "value_error" and missing in error["msg"]
+            for error in exc_info.value.errors()
+        ), missing
+        rendered = str(exc_info.value)
+        assert sentinel_api_id not in rendered
+        assert sentinel_api_hash not in rendered
+        assert sentinel_session not in rendered
+        assert "-1001234567890" not in rendered
+
+
+def test_mtproto_mode_loads_with_all_four(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("ANALYST_SOURCE_MODE", "mtproto")
+    monkeypatch.setenv("ANALYST_CHANNEL_ID", "-1001234567890")
+    monkeypatch.setenv("ANALYST_MTPROTO_API_ID", "424242")
+    monkeypatch.setenv("ANALYST_MTPROTO_API_HASH", "planted-mtproto-api-hash")
+    monkeypatch.setenv("ANALYST_MTPROTO_SESSION", "/planted/mtproto-session")
+
+    settings = AnalystSettings()
+
+    assert settings.source_mode == "mtproto"
+    assert settings.channel_id == -1001234567890
+    assert settings.mtproto_api_id == 424242
+    assert settings.mtproto_api_hash == "planted-mtproto-api-hash"
+    assert settings.mtproto_session == "/planted/mtproto-session"
+
+    # The export default keeps the mtproto surface unset (the
+    # telegram branch's regression proof is the existing tests).
+    monkeypatch.setenv("ANALYST_SOURCE_MODE", "export")
+    monkeypatch.delenv("ANALYST_CHANNEL_ID", raising=False)
+    for name in (
+        "ANALYST_MTPROTO_API_ID",
+        "ANALYST_MTPROTO_API_HASH",
+        "ANALYST_MTPROTO_SESSION",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    default = AnalystSettings()
+
+    assert default.source_mode == "export"
+    assert default.channel_id is None
+    assert default.mtproto_api_id is None
+    assert default.mtproto_api_hash is None
+    assert default.mtproto_session is None

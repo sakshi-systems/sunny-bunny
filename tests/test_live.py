@@ -695,3 +695,95 @@ def test_photo_cache_reads_once_until_the_file_changes(
     assert inner.reads[0] == inner.reads[1]
     photo = media_dir / f"{CHANNEL_ID}_8700_0.jpg"
     assert photo.read_bytes() == b"photo-v2-bytes-longer"
+
+
+# -- 11: session deletions (O28 part 1: the mechanical truth only) ---
+
+
+def test_delete_removes_the_buffered_id() -> None:
+    session = LiveSession()
+    session.apply([_obs(100, TAKE_TWO_THIRDS), _obs(103, COMMENTARY_9176)])
+
+    session.apply([], deletions=[100])
+
+    # The deleted id leaves BOTH maps — the invariant extended.
+    assert 100 not in session._buffer  # pyright: ignore[reportPrivateUsage]
+    assert set(session._emitted) == set(session._buffer)  # pyright: ignore[reportPrivateUsage]
+    # And it is gone from a subsequent apply's output.
+    delta = session.apply([_obs(104, RESEND_8701)])
+    assert [result.message_id for result in delta] == [104]
+
+
+def test_delete_changes_a_downstream_result_and_reemits() -> None:
+    # The 013 pair: the exit's percent divides its original-scope
+    # share by what remains (1 − Σ consumed takes strictly before
+    # it). Deleting the take empties the consumed sum, so the exit's
+    # percent moves and the exit RE-EMITS — although no observation
+    # arrived this poll. The deleted id itself yields no result and
+    # no delta line: its disappearance from the stream IS the delta.
+    session = LiveSession()
+    first = session.apply([_obs(100, TAKE_TWO_THIRDS), _obs(101, EXIT_ONE_THIRD)])
+    before = {result.message_id: serialize(result) for result in first}
+    before_events = cast(list[dict[str, Any]], before[101]["events"])
+    assert before_events[0]["percent"] == "0.9999999999999999"
+
+    delta = session.apply([], deletions=[100])
+
+    assert [result.message_id for result in delta] == [101]
+    after_events = cast(list[dict[str, Any]], serialize(delta[0])["events"])
+    assert after_events[0]["percent"] == "0.3333333333333333"
+
+
+def test_delete_without_downstream_change_emits_nothing() -> None:
+    session = LiveSession()
+    session.apply([_obs(100, TAKE_TWO_THIRDS), _obs(103, COMMENTARY_9176)])
+
+    # The recompute ran; the take's result does not depend on the
+    # commentary, so nothing re-emits (no tombstone line, no
+    # wholesale re-emission — the delete-semantics ruling is owed).
+    assert session.apply([], deletions=[103]) == ()
+
+
+def test_unknown_id_deletion_is_a_noop() -> None:
+    session = LiveSession()
+    session.apply([_obs(100, TAKE_TWO_THIRDS)])
+
+    # A deletion of an id never buffered: ignored honestly, no error
+    # (the source's deletion list still surfaces the wire fact).
+    assert session.apply([], deletions=[999]) == ()
+    assert set(session._emitted) == set(session._buffer)  # pyright: ignore[reportPrivateUsage]
+
+
+def test_deletions_only_poll_still_recomputes(tmp_path: Path) -> None:
+    # The idle shortcut applies only when NOTHING arrived: a
+    # deletions-only poll recomputes the whole session. The proof is
+    # the chart reader's call count — the profile consults it once
+    # per message photo per recompute (the read cache is the CLI's
+    # wrapper, never the session's).
+    _CountingReader.instances = []
+    _CountingReader.answers = [ChartReading((), ()), ChartReading((), ())]
+    photo = tmp_path / "photo.jpg"
+    photo.write_bytes(b"planted-chart-bytes")
+    session = LiveSession(_CountingReader())
+    session.apply(
+        [
+            SourceObservation(
+                message_id=8700,
+                time=UTC_TIME,
+                from_name=DEFAULT_FROM,
+                text=PENDING_ANNOUNCE_8700,
+                photo_paths=(str(photo),),
+                thumb_paths=(),
+                edited=False,
+                reply_to_message_id=None,
+                source_page="telegram_live",
+            )
+        ]
+    )
+    (reader,) = _CountingReader.instances
+    assert len(reader.reads) == 1
+
+    # Even an unknown-id deletion (a no-op delete) is still a
+    # non-idle poll: the recompute re-reads the photo.
+    assert session.apply([], deletions=[999]) == ()
+    assert len(reader.reads) == 2
