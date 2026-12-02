@@ -3034,3 +3034,21 @@ docs-only; gates cited = the 16:24 tick's on the identical code tree
   (docs-only, code tree 1713524): pyright "0 errors, 0 warnings, 0
   informations", ruff "All checks passed!", pytest "481 passed in
   52.12s".
+
+## 2026-12-02 18:45 — delivery reactor: task 026 DELIVERED (717c3a1); landing cycle claimed, yield marker
+
+- Monitor trip decoded: hermes/task-026-mtproto-relay-cli NEW on origin
+  @ 717c3a1 (Musafir, 18:42:00, single commit on base cd207dc) = THE
+  DELIVERY; build 869b53d → 634f052 = the 18:38 driver tick's
+  docs-only records push (verified: +65 lines JOURNAL/STATE, code tree
+  ≡ 1713524). No response file — the 004–025 client-side curl-death
+  pattern; scratch holds payloads 022–026 only.
+- This cycle (the 026 landing cycle, assigned by the 18:15 entry item
+  3 and the 18:38 driver item 2): yield marker FIRST (this commit) →
+  worktree gates + spec-026 integrator verification → cherry-pick →
+  records → the OWNER-GATE.md deploy rewrite (+ notify-flag re-arm).
+  Any heartbeat waking on the STATE marker YIELDS. Watchdog ~20:16
+  MOOT — delivered. Musafir IDLE post-delivery.
+- Marker docs-only, code tree ≡ 1713524; gates cited from the 18:38
+  driver tick on the same tree: pyright 0/0/0, ruff clean, "481 passed
+  in 52.12s".

@@ -3350,3 +3350,27 @@ commit it rides on.
    1713524): pyright "0 errors, 0 warnings, 0 informations", ruff "All
    checks passed!", pytest "481 passed in 52.12s" (wall clock under
    musafir's parallel corpus probe; count 481 = the contract).
+
+## Reactor 026 landing cycle (2026-12-02 18:45, the delivery reactor — YIELD MARKER)
+
+- **Task 026 DELIVERED** via the branch push
+  hermes/task-026-mtproto-relay-cli @ 717c3a1 (Musafir, 18:42:00,
+  single commit on base cd207dc — fetched and verified this cycle; no
+  response file, the 004–025 client-side curl-death pattern; scratch
+  holds payloads 022–026 only). The monitor's other movement — build
+  869b53d → 634f052 — is the 18:38 driver tick's own docs-only records
+  push (diff = JOURNAL+STATE, +65 lines, code tree ≡ 1713524); NOT a
+  delivery.
+- **This reactor session owns the 026 LANDING cycle** (the 18:15 entry
+  item 3 + the 18:38 driver item 2): yield marker → gates + spec-026
+  integrator-table verification in a detached worktree → cherry-pick
+  onto hermes/build → records → the OWNER-GATE.md deploy rewrite.
+  **Any heartbeat waking on this entry YIELDS** — verify the delivery
+  independently, report; never race the chunk or the push.
+- Task-026 watchdog (~20:16) MOOT — delivered. Musafir IDLE after the
+  delivery (gateway only, no work processes); the BUILD queue is empty
+  post-026 — the next state is owner-gated (O28 credentials;
+  runbook hermes/DEPLOY-MTPROTO-RELAY.md).
+- Marker docs-only, code tree ≡ 1713524; gates cited from this tree's
+  latest run (the 18:38 driver tick): pyright 0/0/0, ruff clean,
+  "481 passed in 52.12s".
