@@ -3466,3 +3466,20 @@ commit it rides on.
 4. MISSION COMPLETE not declared (the verdict is the owner's, after
    the relay feeds). Docs-only records commit on code tree c2d2e1d;
    gates this tick quoted in JOURNAL verbatim.
+
+## ⏸ FULL PAUSE (owner's word, 2026-12-02 19:15)
+
+- Owner: «останови всё, скажу когда продолжим». Everything frozen:
+  forward-petlya killed (live-real.jsonl preserved), driver paused at
+  the owner gate (its own 19:03 tick, b04c65b), reactor + notifier
+  paused by the manager 19:21.
+- Where the mission actually stands: O28 code is COMPLETE — 024 (typed
+  seam) → 025 → 026 all landed and verified (503 tests, gates clean).
+  What remains is purely owner-gated:
+    1. LIVE LOGIN ceremony: api_id/api_hash already placed by the owner
+       (~/projects/.secrets/telegram-mtproto.env, format verified) —
+       still needed: the one-time login code (owner relays) + the REAL
+       channel id of «Traders team by Mozart»;
+    2. delete-semantics ruling (what a deleted deal message means);
+    3. final verdict → MISSION COMPLETE.
+- Resume on the owner's word only; RESUME CHECK (addendum 5) applies.

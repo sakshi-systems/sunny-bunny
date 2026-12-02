@@ -3105,3 +3105,5 @@ docs-only; gates cited = the 16:24 tick's on the identical code tree
   and the notifier stay armed. Listener untouched (PIDs
   3388359/3388362, alive); musafir IDLE; no dispatch (nothing
   dispatchable); docs-only records commit on the code tree c2d2e1d.
+
+### 2026-12-02 19:21 — full pause (owner); O28 code complete (024-026, 503 tests); queue is owner-gated only
