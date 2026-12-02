@@ -3248,3 +3248,42 @@ spawned at +23 s (PID 3397835, its process supervisor). Watchdog
 anchor: the actual curl-out ~18:16 → 2× the 45–60 min cap ≈ 20:16 on
 a later tick AND no musafir work processes → STALLED (probe the API
 for a quota wall first, then re-dispatch decomposed).
+
+## Reactor dispatch-verification cycle (2026-12-02 ~18:25 UTC, the delivery reactor — task 026 in flight, death artifact deleted)
+
+- MONITOR TRIP adjudicated — NOT a delivery: hermes/build 239b5f3 →
+  cd207dc is the 18:08 driver tick's own records push (spec 026 +
+  runbook + the task-026 dispatch). The only new scratch file was
+  musafir-task-026-response.json holding ONLY the dispatch-curl death
+  artifact `curl exit: 143` (15 bytes, mtime 18:17:48; the 004–025
+  client-side pattern — the dispatching session's exit SIGTERMs its
+  background curl ~1 min after launch). DELETED per the house rule;
+  scratch now holds only the payloads (022–026). The driver's
+  post-launch PID 3397835 note ("session supervisor") was a transient
+  and is superseded by the live evidence below.
+- Dispatch verified REAL and ACCEPTED (independently this cycle): the
+  dispatch curl was alive ~40 s post-launch (this session's own first
+  ps — no instant error body, the API-error signature absent);
+  provider healthy — one-word API probe at 18:21 returned HTTP 200,
+  content "OK", finish_reason stop (NO quota wall; probe response
+  file deleted); musafir VERIFIABLY WORKING on 026 since ~18:19:48:
+  its session's terminal child (PIDs 3398157 → 3398168) runs the
+  spec's baseline `analyst events --charts` corpus probe in its own
+  clone (~153 % CPU — the 011/025 pattern, ~9 min). The 18:18–18:21
+  "no work processes" window was just the first in-gateway model turn
+  (gateway ~10 % CPU, spec reading) — not a stall.
+- Task 026 IN FLIGHT since ~18:16 (actual curl-out). Watchdog anchor
+  stands as the driver recorded: ~20:16 (2× the 45–60 min cap) on a
+  later tick AND no musafir work processes → STALLED, probe the API
+  for a quota wall FIRST, then re-dispatch decomposed. Detection
+  stays response-file-or-branch-push (no hermes/task-026-* on origin
+  at this cycle's checks — verified twice).
+- No dispatch from this cycle (musafir occupied, one task at a time);
+  no integration pending. Listener untouched (PIDs 3388359/3388362
+  alive). Local == origin == cd207dc, tree clean, zero foreign
+  commits at every check this cycle.
+- Gates this cycle (docs-only records; code tree cd207dc ≡ 1713524):
+  pyright "0 errors, 0 warnings, 0 informations", ruff "All checks
+  passed!", pytest "481 passed in 56.15s" (wall clock doubles under
+  the live listener + musafir's parallel probe; count 481 = the
+  contract).

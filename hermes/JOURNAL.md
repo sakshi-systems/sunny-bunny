@@ -2969,3 +2969,33 @@ docs-only; gates cited = the 16:24 tick's on the identical code tree
 - Gates this tick (docs-only change, code tree 1713524): pyright "0
   errors, 0 warnings, 0 informations", ruff "All checks passed!",
   pytest "481 passed in 24.14s".
+
+## 2026-12-02 ~18:25 — delivery reactor: task-026 dispatch verified in flight; curl-death artifact deleted
+
+- Monitor trip (hermes/build 239b5f3 → cd207dc) = the 18:08 tick's
+  own records push (spec 026 + runbook + dispatch), not a musafir
+  delivery. The only new scratch file: musafir-task-026-response.json
+  = the 15-byte dispatch-curl death artifact `curl exit: 143` (mtime
+  18:17:48, the 004–025 client-side pattern) — deleted per the house
+  rule; scratch holds payloads 022–026 only.
+- Dispatch verified accepted three ways: (1) this session's first ps
+  caught the dispatch curl alive ~40 s post-launch (no instant error
+  body — the API-error signature absent); (2) one-word API probe at
+  18:21 — HTTP 200, content "OK", finish_reason stop → NO provider
+  quota wall (probe response file deleted); (3) musafir working since
+  ~18:19:48 — its session's terminal child (PID 3398157 → 3398168)
+  runs the spec's baseline `analyst events --charts` corpus probe in
+  its clone at ~153 % CPU. Client curl death does not abort the
+  server-side session (the 007–025 evidence) — NO re-dispatch.
+- The 18:18–18:21 "no work processes" window was the first
+  in-gateway model turn (gateway ~10 % CPU, spec reading) — not a
+  stall; the driver's transient PID 3397835 note is superseded by the
+  live evidence.
+- In-flight bookkeeping: task 026 since ~18:16; watchdog ~20:16 (2×
+  the cap) on a later tick AND no work processes → STALLED, quota
+  probe first, re-dispatch decomposed; no hermes/task-026-* on origin
+  (checked 18:16 and 18:24); listener PIDs 3388359/3388362 untouched;
+  local == origin == cd207dc throughout.
+- Gates (docs-only; code tree ≡ 1713524): pyright "0 errors, 0
+  warnings, 0 informations", ruff "All checks passed!", pytest "481
+  passed in 56.15s".
