@@ -3058,3 +3058,43 @@ integrated.
 6. Gates this tick (docs-only change, code tree aa25f36): pyright
    "0 errors, 0 warnings, 0 informations", ruff "All checks
    passed!", pytest "461 passed in 23.51s".
+
+## Reactor dispatch-verification cycle (2026-12-02 ~17:32 UTC, the delivery reactor — task 025 in flight, death artifact deleted)
+
+- MONITOR TRIP adjudicated — NOT a delivery: the new
+  musafir-task-025-response.json held ONLY the dispatch-curl death
+  artifact `curl exit: 143` (15 bytes, mtime 17:25; the 004–024
+  client-side pattern — the dispatching session's exit SIGTERMs its
+  background curl ~1 min after launch). DELETED per the house rule so
+  no later tick misreads it as musafir's answer; scratch now holds
+  only the payloads (022/023/024/025), no response files.
+- The 17:18 tick's DISPATCHED claim is verified REAL: spec-025 commit
+  155c9da is docs-only (diff vs aa25f36 over src/tests/pyproject/
+  uv.lock = EMPTY, proven this cycle); payload musafir-task-025.json
+  (5316 B, 17:24, driver-validated) reached musafir — at this cycle's
+  wake user hermes-musafir was RUNNING the task-025 baseline probe
+  (`uv run analyst events … --charts` → its scratch o25/, PIDs
+  3394010/3394021/3394026, elapsed ~1:42) with no instant API error
+  body. Client curl death does not abort the server-side session (the
+  007–024 evidence); NO re-dispatch — the 06:08 re-send lesson binds
+  only when nothing was ever sent.
+- **Task 025 IN FLIGHT since ~17:24** (actual curl-out per
+  payload/artifact mtimes; the "~17:35" in the 17:18 entry was the
+  tick's estimate). Detection stays response-file-or-branch-push
+  (expect hermes/task-025-telethon-transport on origin; verified NOT
+  there yet at ~17:30). Watchdog per the standing rule: delivery
+  still absent by ~19:25 (2× the 45–60 min cap from the actual
+  curl-out) on a later tick AND no musafir work processes → mark
+  STALLED, probe the API for a quota wall first, then re-dispatch
+  decomposed.
+- No dispatch from this cycle (musafir occupied, one task at a time;
+  the 026 spec is the 025-landing cycle's chunk per the 17:18 entry
+  item 3). Listener untouched (PIDs 3388359/3388362 alive); musafir
+  gateway up (PID 3354475); no live dispatch curls; no `hermes chat`
+  driver mid-loop at wake (the 17:18 tick had already exited — its
+  cleanup is what killed the curl).
+- Gates this cycle (docs-only records; code tree 155c9da ≡ aa25f36):
+  pyright "0 errors, 0 warnings, 0 informations", ruff "All checks
+  passed!", pytest "461 passed in 55.53s" (wall clock slower than the
+  driver's 23.51s — the live listener + musafir's parallel corpus run
+  share the CPU; the count is the contract: 461).

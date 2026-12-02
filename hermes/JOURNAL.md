@@ -2828,3 +2828,29 @@ docs-only; gates cited = the 16:24 tick's on the identical code tree
   hermes/task-025-telethon-transport cut from this commit. Watchdog:
   ~2× the 45–60 min cap from the actual curl-out; detection stays
   response-file-or-branch-push.
+
+### 2026-12-02 ~17:32 — delivery reactor: 025 dispatch verified in flight; curl-death artifact deleted
+
+- Monitor trip = new musafir-task-025-response.json; its whole content
+  was `curl exit: 143` (15 bytes, mtime 17:25 — the client-side
+  dispatch-curl death artifact, the 004–024 pattern: the driver
+  session's exit SIGTERMs its background curl ~1 min after launch,
+  while musafir's server-side session continues). DELETED per the
+  house rule — never leave an error-response file for the next tick.
+- Dispatch verified REAL (the 155c9da DISPATCHED entry is a claim;
+  this cycle checked it): docs-only commit (code-tree diff vs
+  aa25f36 empty), payload 5316 B @ 17:24, and musafir verifiably
+  working — the o25 `--charts` baseline run live in its own clone
+  (PIDs 3394010/3394021/3394026, up ~1:42 at wake). Task 025 IN
+  FLIGHT since ~17:24; no re-dispatch (the 06:08 lesson does not
+  bind — the task demonstrably reached musafir).
+- Detection: response-file-or-branch-push
+  (hermes/task-025-telethon-transport; not on origin yet at ~17:30).
+  Watchdog: absent by ~19:25 (2× the 45–60 min cap from the actual
+  curl-out ~17:25) + no work processes → STALLED → API probe (quota
+  wall) → re-dispatch decomposed.
+- No other changes: no foreign commits on origin (local == origin at
+  155c9da before this cycle's records commit), listener PIDs
+  3388359/3388362 alive, gateway PID 3354475. Gates on the records
+  tree (≡ aa25f36): pyright "0 errors, 0 warnings, 0 informations",
+  ruff "All checks passed!", pytest "461 passed in 55.53s".
