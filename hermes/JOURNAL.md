@@ -2872,3 +2872,70 @@ docs-only; gates cited = the 16:24 tick's on the identical code tree
   cycle's on the identical code tree (155c9da ≡ aa25f36): pyright
   "0 errors, 0 warnings, 0 informations", ruff "All checks
   passed!", pytest "461 passed in 55.53s".
+
+### 2026-12-02 ~18:20 — delivery reactor: task 025 INTEGRATED + INDEPENDENTLY VERIFIED (landing cycle complete)
+
+- Delivery: hermes/task-025-telethon-transport @ e36d14c (single
+  Musafir commit on the dispatch base 155c9da; no response file —
+  the 004–024 client-side curl-death pattern). Cherry-picked linear
+  (author Musafir preserved) → **1713524** on hermes/build, pushed
+  (b29ec87..1713524). The yield marker b29ec87 preceded verification;
+  zero foreign commits on origin through the whole cycle (local ==
+  origin at every check).
+- Gates: worktree /tmp/wt025 (fresh uv sync incl. telethon==1.46.0):
+  pyright "0 errors, 0 warnings, 0 informations", ruff "All checks
+  passed!", pytest "481 passed in 24.99s" (461 + 20 new, exactly at
+  musafir's claim; the spec's ≈477 estimate superseded — 20 tests
+  pin every listed behavior); integrated main checkout after uv
+  sync: pyright 0/0/0, ruff clean, "481 passed in 21.31s".
+- ZERO corpus delta proven FRESH on the final tree (not relying on
+  musafir's mid-run caveat): default pin 8f662214fd689b4bf89253e4612
+  0646ded2b38f21a78ca229a0bd39a29a1d606 (576 lines) reproduced in
+  the worktree AND on the integrated HEAD; --charts pin
+  43445756c75786220c9543fe4dfc508be2494cd6922e2c7c6c24e5aa46b92711
+  (576 lines) reproduced in the worktree and carried to the
+  integrated HEAD by code-tree identity (git diff e36d14c 1713524 --
+  src tests pyproject.toml uv.lock = empty — the 013 pattern).
+- Independent verification (scratch check_task025.py, **35/35 ALL
+  PASS**, own fakes outside musafir's pytest): module import never
+  loads telethon (and stays unloaded through the whole exercise);
+  full Protocol surface (poll_events/download_photo/ack/connect/
+  close); repr credential-free (api_hash/session sentinels absent);
+  connect registers exactly the 3 builders (new/edited/deleted) in
+  order; NewMessage/Edited conversions field-by-field (chat_id,
+  message_id, date object-identity verbatim, text, photo_handle ==
+  str(id), reply_to, from_name post_author-wins); the from_name
+  chain username/first_name/fetched-sender/None/None-on-fetch-
+  failure; MessageDeleted with chat_id None pushed verbatim in wire
+  order; the 024 batch/ack contract through the real queue
+  (un-acked re-serve verbatim, ack → empty); download via
+  get_messages + download_media(file=bytes); missing message and
+  client failure → MtprotoTransportError with the reason = the
+  exception CLASS NAME (library text never stringified — sentinel
+  api_hash/session planted inside the raised exception and absent
+  from the surfaced error); close disconnects + idempotent; dead
+  loop → MtprotoTransportError; the code_callback object reaches
+  client.start; unauthorized + no callback fails fast "login
+  required" (never stdin).
+- Static contract: diff vs base EXACTLY the four spec files
+  (pyproject.toml +1, uv.lock +42, telethon_transport.py new 413,
+  test_telethon_transport.py new 670); mtproto.py / live_session.py
+  / settings.py / cli/ / bot_api.py untouched (empty diff); exactly
+  ONE telethon import in src/ (the lazy import inside the default
+  factory, line 140) and exactly ONE pyright pragma in all of src/
+  (reportMissingTypeStubs at that import site) — the spec's
+  narrowest-pragma strategy holds; no network in the new tests
+  (grep: the group-1 docstring only); test_mtproto_source.py's
+  "telethon" is a pre-existing 024 comment, not an import.
+- Musafir's honest deviation flag adjudicated: its --charts baseline
+  run was started mid-implementation and a dead parameter was
+  removed from telethon_transport.py while it ran (a leaf module no
+  import graph reaches); the integrator's FRESH post-fix runs on
+  the final tree make the caveat moot — both pins byte-identical
+  regardless.
+- Musafir IDLE after delivery (gateway PID 3354475 only, verified);
+  listener PIDs 3388359/3388362 alive through the whole cycle. O28
+  part 2 (the Telethon wire half) is LANDED; task 026 (CLI wiring +
+  tombstone lines + backfill + config-gate + deploy/login runbook)
+  is the next driver tick's manager chunk per the marker — no
+  dispatch this cycle (no ready spec; the 16:56/17:10 precedent).

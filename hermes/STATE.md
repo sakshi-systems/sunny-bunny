@@ -3126,3 +3126,56 @@ integrated.
   cited = the 17:32 reactor cycle's on the identical code tree:
   pyright "0 errors, 0 warnings, 0 informations", ruff "All checks
   passed!", pytest "461 passed in 55.53s".
+
+## Queue update (2026-12-02 ~18:20, by the delivery reactor — 025 landing cycle complete)
+
+1. [INTEGRATED + INDEPENDENTLY VERIFIED ~18:20] **task 025 — O28
+   part 2 (TelethonMtprotoTransport: the real MTProto wire half)**:
+   delivery via the branch push
+   hermes/task-025-telethon-transport @ e36d14c (17:51:31; no
+   response file — the 004–024 client-side curl-death pattern).
+   Cherry-picked linear (author Musafir preserved) → **1713524** on
+   hermes/build, pushed (b29ec87..1713524). Gates: worktree
+   /tmp/wt025 (fresh sync, telethon==1.46.0): pyright "0 errors,
+   0 warnings, 0 informations", ruff "All checks passed!", pytest
+   "481 passed in 24.99s"; integrated main checkout: pyright
+   0/0/0, ruff clean, "481 passed in 21.31s". Independent
+   verification (scratch check_task025.py, 35/35 ALL PASS — full
+   detail in JOURNAL ~18:20): both corpus pins reproduced FRESH
+   byte-identical on the final tree (default 8f662214… on the
+   branch tip AND the integrated HEAD; --charts 43445756… on the
+   branch tip, carried to the integrated HEAD by the empty
+   code-tree diff — the 013 pattern); diff exactly the four spec
+   files; 024's modules + cli/ untouched; exactly one telethon
+   import (lazy, inside the default factory) and one pyright
+   pragma (reportMissingTypeStubs) in all of src/; the batch/ack
+   contract, the conversion table, credential hygiene
+   (class-name-only error reasons), fail-fast login, idempotent
+   close, code_callback passthrough — all probed with own fakes.
+   ZERO corpus delta: the first dependency addition since 010
+   (telethon) touched pyproject/uv.lock only. **O28 part 2
+   LANDED.**
+2. [NEXT, manager — the next driver tick's chunk] **task 026 spec
+   on THIS landed HEAD (1713524)** — O28 part 3 per spec 025's
+   NOT-in-scope section: CLI wiring (the `analyst live` mtproto
+   branch or a `relay` subcommand — decided on the landed tree),
+   the delete tombstone line shape (`{"message_id": N, "deleted":
+   true}`, live-only), backfill from channel history, the
+   config-gate extension for ANALYST_MTPROTO_*, the deploy/login
+   runbook (owner-gated credentials: api_id/api_hash + one-time
+   code; the session file never enters the repo). NO DISPATCH this
+   reactor cycle — no ready spec exists (no-defer binds on a ready
+   spec; the 16:56/17:10 precedent).
+3. [RUNNING, not touched] the real-channel phase-1 live listener
+   (PIDs 3388359/3388362, up since ~16:18) — stream
+   ~/inbox/live-real.jsonl; it stays until the relay replaces the
+   forward workaround.
+4. [AWAITING OWNER] the final verdict AFTER the relay lands and
+   feeds (the 16:25 re-order); O28 credentials at task 026's
+   deploy.
+5. Musafir IDLE (025 integrated; gateway PID 3354475 only; no
+   response files pending; scratch holds only the journaled
+   payloads 022–025).
+6. Concurrency: the yield marker b29ec87 was pushed BEFORE
+   verification; zero foreign commits on origin through the whole
+   cycle (origin == this session's pushes at every check).
