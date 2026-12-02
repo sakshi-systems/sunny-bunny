@@ -2829,3 +2829,16 @@ integrated.
    since the 09:12 integration): pyright "0 errors, 0 warnings, 0
    informations", ruff "All checks passed!", pytest "443 passed in
    20.90s".
+
+## Real-channel live run (owner's word, 2026-12-02 ~07:35)
+
+- Owner wants the engine running against the REAL channel now ("even
+  just in logs"). Phase 1 (today, zero build): `analyst live` listens
+  on the test channel; the owner FORWARDS fresh messages from «Traders
+  team by Mozart» into it; each forward processes live (deltas in
+  ~/inbox/live-real.jsonl). Caveat: forward time is used as observation
+  time (no unwrapping yet — the O26-honest arrival-time reading).
+- Phase 2: O28 MTProto relay BUMPED TO THE QUEUE FRONT (direct feed
+  from the real channel, deletes visible). Needs from the owner:
+  api_id/api_hash (my.telegram.org) + a one-time login code relay for
+  the account session.
