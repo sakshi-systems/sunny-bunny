@@ -3309,3 +3309,44 @@ cycle: re-run git log/ls-remote immediately BEFORE committing
 records — the wake-time snapshot is stale within minutes, and the
 read-before-commit diff anchor only proves the FILE tail, not the
 commit it rides on.
+
+## Queue update (2026-12-02 18:38, by the 18:38 driver tick — detection only)
+
+1. [IN FLIGHT, healthy] **task 026 — O28 part 3 (the relay CLI)**:
+   ~22 min in flight (actual curl-out ~18:16; dispatch verified REAL
+   and ACCEPTED by the 18:25 reactor cycle) — under the 45–60 min
+   cap. No response file (scratch holds only the payloads 022–026),
+   no `hermes/task-026-mtproto-relay-cli` on origin (ls-remote this
+   tick), no live dispatch curls (client-side curl death, the 004–025
+   pattern — the reactor owns detection). Musafir VERIFIABLY WORKING,
+   now in the POST-FIX verification phase: pyright-langserver under
+   hermes-musafir up ~12 min (PID 3398637) plus a fresh
+   `analyst events --charts` corpus run in its own clone at ~185 %
+   CPU since ~18:33 (PID 3399442, output post_charts.out — the
+   baseline probe the 18:25 reactor saw at 18:19–18:24 has COMPLETED;
+   this run is POST-fix, so the implementation is likely done and the
+   spec's verification table is being checked). Watchdog stands
+   unchanged: delivery still absent by ~20:16 (2× cap) on a later
+   tick AND no musafir work processes → STALLED, probe the API for a
+   quota wall FIRST, re-dispatch decomposed.
+2. [NO DISPATCH, NO MANAGER CHUNK this tick] Musafir occupied (one
+   task at a time — the standing rule); the queue's remaining chunks
+   belong to the 026 LANDING cycle (reactor: integrate + verify per
+   the spec's integrator table + records) and then the OWNER-GATE.md
+   rewrite for the deploy (O28 credentials api_id/api_hash + the
+   one-time login code; procedure = hermes/DEPLOY-MTPROTO-RELAY.md;
+   then the final verdict after the relay feeds) — already assigned
+   by the 18:15 entry item 3. Nothing for this tick to defer.
+3. [RUNNING, verified alive] the phase-1 live listener (PIDs
+   3388359/3388362, up ~2h21m) — ~/inbox/live-real.jsonl unchanged
+   since 16:21 (the verified xag deferred_entry delta).
+4. [AWAITING OWNER] the final verdict AFTER the relay lands and feeds
+   (the 16:25 re-order); O28 credentials at the deploy.
+5. Verified at wake BEFORE acting: local == origin at 869b53d (the
+   18:25 reactor cycle's 18:30 correction — that cycle is COMPLETE,
+   no session mid-loop), tree clean, zero foreign commits, no owner/
+   oracle edits (ORACLE tail O28), no response files.
+6. Gates this tick (docs-only change, code tree unchanged since
+   1713524): pyright "0 errors, 0 warnings, 0 informations", ruff "All
+   checks passed!", pytest "481 passed in 52.12s" (wall clock under
+   musafir's parallel corpus probe; count 481 = the contract).
