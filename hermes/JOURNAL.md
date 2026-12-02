@@ -2939,3 +2939,33 @@ docs-only; gates cited = the 16:24 tick's on the identical code tree
   tombstone lines + backfill + config-gate + deploy/login runbook)
   is the next driver tick's manager chunk per the marker — no
   dispatch this cycle (no ready spec; the 16:56/17:10 precedent).
+
+## 2026-12-02 ~18:15 — driver tick 18:08: spec 026 FINAL + runbook + task 026 dispatched
+
+- Wake verification: local == origin at 239b5f3 (the reactor's 025
+  landing records; code tree 1713524), tree clean, no foreign commits,
+  no live dispatch curls, no response files (scratch = payloads
+  022–025 only), musafir IDLE (gateway PID only). The reactor's ~18:20
+  STATE entry records 025 complete — nothing to integrate this cycle;
+  the queue top was the 026 manager chunk (its own assignment).
+- Manager chunk: spec 026 drafted AND FINAL —
+  hermes/plans/026-mtproto-relay-cli.md. Every API fact verified
+  against the landed source (cli/live.py, cli/__init__.py,
+  settings.py, mtproto.py, telethon_transport.py, live_session.py —
+  all read fresh on the current tree) and the installed telethon
+  1.46.0 (get_messages newest→oldest, client/messages.py lines
+  369/462; marked channel ids = the Bot API format, utils.get_peer_id
+  — the same format ANALYST_CHANNEL_ID already carries). Design
+  decision pinned: separate `analyst relay` subcommand (run_live
+  untouched — 025 acceptance #5 + the running listener); tombstones
+  before batch deltas; backfill direct-return + apply-first (the
+  queue-push race measured away). Runbook written:
+  hermes/DEPLOY-MTPROTO-RELAY.md (manager doc; owner-gated deploy:
+  prerequisites, one-time login helper, launch recipe, the owed
+  delete-semantics ruling). Payload musafir-task-026.json written and
+  validated; dispatched as a PLAIN background curl after this push
+  (base sha = this commit; the addendum-6 lesson — no && chain, the
+  reactor owns detection).
+- Gates this tick (docs-only change, code tree 1713524): pyright "0
+  errors, 0 warnings, 0 informations", ruff "All checks passed!",
+  pytest "481 passed in 24.14s".

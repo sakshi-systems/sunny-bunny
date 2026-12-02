@@ -3179,3 +3179,63 @@ integrated.
 6. Concurrency: the yield marker b29ec87 was pushed BEFORE
    verification; zero foreign commits on origin through the whole
    cycle (origin == this session's pushes at every check).
+
+## Queue update (2026-12-02 ~18:15, by the 18:08 driver tick)
+
+1. [DISPATCHED ~18:15] **task 026 — O28 part 3 (the relay CLI: MTProto
+   wiring, tombstones, backfill, config gate)**: spec FINAL
+   hermes/plans/026-mtproto-relay-cli.md (manager chunk this tick —
+   drafted AND finalized, the 021/022/024/025 pattern; musafir IDLE at
+   wake, nothing in flight — verified: gateway PID only, no live
+   dispatch curls, no response files in scratch, local == origin at
+   239b5f3, no task-026 branch on origin). Design pinned in the spec:
+   a separate `analyst relay` subcommand (run_live's Bot API contract
+   is pinned by 025 acceptance #5 + the RUNNING listener; relay.py
+   mirrors run_live, live.py untouched); tombstone lines
+   `{"message_id": N, "deleted": true}` emitted BEFORE a batch's
+   deltas, wire order, no dedup, ids never buffered included,
+   live-only (the export path never emits them); backfill =
+   transport-side `backfill(limit)` returning ascending records
+   DIRECT (never queued — avoids an older snapshot revision
+   overwriting a live edit; docstring-pinned), applied before the
+   poll loop, photo-download failures skip the photo + stderr skip
+   line (no batch to re-serve), fetch failure → exit 2; additive
+   `MtprotoBackfill` runtime-checkable Protocol +
+   `MtprotoLiveSource.backfill_observations` in mtproto.py; the
+   Telethon `backfill` on the loop (get_messages newest→oldest
+   reversed to ascending — verified in the installed telethon
+   1.46.0; from_name post_author-or-None, no sender fetch). ZERO
+   corpus delta: both CLI pins stay byte-identical (default
+   8f662214…, --charts 43445756…); pyproject/uv.lock untouched.
+   Runbook hermes/DEPLOY-MTPROTO-RELAY.md written this tick (manager
+   doc: prerequisites, the one-time login helper, the launch recipe,
+   exit-2 semantics, the owed delete-semantics ruling at the relay's
+   acceptance). Payload
+   ~/.hermes/cache/scratch/musafir-task-026.json (validated
+   model/role/content; the <BASE_SHA> placeholder patched to this
+   commit's pushed sha AFTER the push), response file
+   musafir-task-026-response.json, branch
+   hermes/task-026-mtproto-relay-cli (musafir's own clone, base =
+   this commit's pushed HEAD). Dispatch: PLAIN background curl (the
+   addendum-6 lesson — no && chain; the reactor owns detection),
+   after this commit is pushed. Watchdog: delivery still absent by
+   ~2× the 45–60 min cap from the actual curl-out on a later tick AND
+   no musafir work processes → mark STALLED, probe the API for a
+   quota wall first, re-dispatch decomposed.
+2. [RUNNING, not touched] the real-channel phase-1 live listener
+   (PIDs 3388359/3388362, up since ~16:18) — stream
+   ~/inbox/live-real.jsonl (first delta: msg 8, xag, deferred_entry
+   limit, 16:21); retired when the relay feeds (the runbook).
+3. [NEXT, manager] the 026 landing cycle (reactor or heartbeat):
+   integrate + verify per the spec's integrator table (both pins
+   byte-identical, diff stat EXACTLY the six spec files, appended-only
+   tests, pragma inventory = ONE in src/, run_live untouched) — then
+   the BUILD queue is empty and owner-gated for the DEPLOY:
+   OWNER-GATE.md rewritten (needed: O28 credentials — api_id/api_hash
+   + the one-time login code, procedure = the runbook; then the final
+   verdict after the relay feeds).
+4. [AWAITING OWNER] the final verdict AFTER the relay lands and feeds
+   (the 16:25 re-order); O28 credentials at the deploy.
+5. Gates this tick (docs-only change, code tree 1713524): pyright
+   "0 errors, 0 warnings, 0 informations", ruff "All checks
+   passed!", pytest "481 passed in 24.14s".
