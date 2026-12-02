@@ -2686,3 +2686,27 @@ integrated.
    healthy first). Reactor/notifier ticks 07:42–07:59 yielded
    silently to this cycle's marker (cron history verified; zero
    foreign commits — origin == this cycle's pushes).
+## Driver cycle in progress (2026-12-02 08:41 UTC, the 08:37 driver tick)
+
+- DELIVERY: task 023 pushed as hermes/task-023-ocr-decoy-filters @ dcad88c
+  (08:35:46; single commit on the spec-pinned base 18b9a77, author Musafir,
+  code-only: chart_ocr.py + tests/test_chart_ocr.py per the commit stat; NO
+  response file — the 004-022 client-side curl-death pattern; musafir idle
+  since, gateway only). At wake: local == origin at 18b9a77, tree clean, no
+  live dispatch curls, no foreign commits, no musafir work processes —
+  verified before acting.
+- This driver session OWNS the cycle: worktree gates + independent
+  verification (default pin 8f662214... stays byte-identical; --charts
+  moves by design, musafir's claimed new pin 43445756...; per-message diff
+  exactly {8763, 8792, 9111}) -> cherry-pick onto hermes/build -> push ->
+  records. NO dispatch — 023 is the LAST queued fix task (the Phase-8
+  tallies rebuild is the next tick's manager chunk; MTProto O28 and the
+  verdict are owner-gated).
+- **Any reactor or heartbeat waking while this is the newest STATE entry:
+  YIELD — no integration, no dispatch, no watchdog write; this session's
+  next push carries the full record.** The 08:25 task-023 watchdog is MOOT
+  — musafir delivered.
+- Marker is docs-only; code tree unchanged since 77d63a1 -> gates cited =
+  the 08:25 cycle's on the identical code tree: pyright "0 errors, 0
+  warnings, 0 informations", ruff "All checks passed!", pytest "432
+  passed in 17.36s".

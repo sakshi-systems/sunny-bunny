@@ -2596,3 +2596,15 @@ Run card (provenance, keep current):
   pause; this cycle verifies the zero-delta contract, integrates, then
   drafts + dispatches 023 (O24b) per the no-defer rule. Concurrent
   reactor/heartbeat sessions yield per the STATE marker.
+## 08:41 UTC — cycle marker (the 08:37 driver tick)
+
+Task 023 delivery detected on origin (hermes/task-023-ocr-decoy-filters @
+dcad88c, 08:35:46, author Musafir, base 18b9a77, no response file — the
+004-022 curl-death pattern; musafir idle since). This session owns the
+landing cycle: worktree gates + independent verification (default pin
+8f662214... byte-identical; --charts diff exactly {8763, 8792, 9111}) ->
+cherry-pick onto hermes/build -> push -> full records. NO dispatch — 023
+is the last queued fix task; the tallies rebuild is the next tick's
+manager chunk. Marker docs-only; gates cited = the 08:25 cycle's on the
+identical code tree (pyright 0/0/0, ruff clean, "432 passed in 17.36s").
+Any reactor/heartbeat waking on this marker yields.
