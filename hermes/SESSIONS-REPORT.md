@@ -404,3 +404,21 @@
   O26's append) — it remains the reliable mid-write detector.
 - No concurrent reactor or heartbeat wakes throughout the ~30-minute
   burst (driver paused; only this session's cron worker alive in ps).
+
+## Addendum 4 (2026-12-02 05:20) — downtime blindness of the monitor
+
+- Facts: mission paused Nov 30 17:40 (owner, quota), resumed 17:52;
+  musafir's 021 landed on origin 17:46; the gateway/cron daemon was
+  down from ~18:00 Nov 30 until ~00:20 Dec 2 (1d 11h). On return, the
+  reactor's monitor RE-BASELINED (the 021 branch entered the digest as
+  pre-existing normal) — the monitor diff cannot see changes that
+  happened DURING downtime. The driver's 05:02 tick caught the
+  un-integrated branch via STATE reconciliation instead.
+- Lesson (add to any monitor-gated design): after a daemon restart the
+  first tick must RECONCILE against the durable queue state (STATE /
+  JOURNAL: "what deliveries are recorded as integrated?") — not just
+  diff the monitor from a fresh baseline. Monitor diffs cover the
+  steady state; only STATE covers gaps.
+- Open question to the owner: was the gateway outage an owner stop
+  (quota) or a crash — exit-diag's tail shows nothing recent, so the
+  cause is not machine-visible from inside.
