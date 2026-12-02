@@ -2738,3 +2738,46 @@ unwritten (manager chunk on the landed-024 HEAD, the next driver tick
 owns it). Any reactor/heartbeat waking on this marker yields. Marker
 docs-only; gates cited = the 16:24 tick's on the identical code tree
 (pyright 0/0/0, ruff clean, "443 passed in 22.08s").
+
+### 2026-12-02 ~17:10 — the delivery reactor: task 024 landed (O28 part 1)
+
+- DELIVERY: hermes/task-024-mtproto-intake @ 0c006628 (16:52:59, author
+  Musafir, single commit on the spec-pinned base 15f012d, code-only:
+  mtproto.py new / live_session.py / settings.py / three test files;
+  no response file — the 004–023 client-side curl-death pattern;
+  musafir idle since, gateway only). Cycle marker cf2400b pushed BEFORE
+  any verification (the 08:41 pattern); zero foreign commits on origin
+  through the whole cycle (verified at every checkpoint).
+- VERIFIED + INTEGRATED: worktree /tmp/wt024 (fresh sync) gates —
+  pyright "0 errors, 0 warnings, 0 informations", ruff "All checks
+  passed!", pytest "461 passed in 55.91s" (443 base + 18 new, exactly
+  the spec's ≈461; wall time inflated by the parallel charts pin run
+  sharing the cores). Zero-delta contract proven: default pin
+  8f662214… byte-identical AND --charts pin 43445756… byte-identical
+  (576 lines each) — the composition path untouched. diff stat EXACTLY
+  the spec's six files; pyproject/uv.lock untouched (uv sync: no
+  drift); no telethon import anywhere (grep empty); cli/ untouched
+  (run_live / the Bot API path unchanged — the phase-1 live listener
+  ran through the whole cycle). Independent verification (scratch
+  check_task024.py, 33/33 ALL PASS): the batch/ack delivery contract
+  (un-acked re-serve verbatim, ack drop, timeout → [], cross-thread
+  push wake), the 012-mirrored mapping table (watched filter,
+  deletions in wire order, ack on full success only, normalize_text
+  shared helper, 012 photo naming + absolute resolved path), the retry
+  contract (download failure propagates with NO ack; the next poll
+  re-serves the same batch and re-downloads the photo), LiveSession
+  deletions (mechanical removal from BOTH maps, _emitted==_buffer
+  invariant, unknown-id no-op, re-arrival re-emits, a deletion emits
+  no delta line of its own), settings (mtproto branch requires all
+  four; messages name ANALYST_* env vars only — planted sentinel
+  absent). Cherry-picked (author preserved) → **aa25f36** on
+  hermes/build, pushed; integrated main checkout re-run: pyright
+  0/0/0, ruff clean, "461 passed in 23.41s".
+- NO DISPATCH: the 025 spec does not exist yet — it is written on THIS
+  landed HEAD (TelethonMtprotoTransport + CLI wiring + tombstone lines
+  + backfill + deploy/login runbook, per spec 024's NOT-in-scope
+  section); the next driver tick owns draft+finalize+dispatch (the
+  no-defer rule binds on a READY spec — the 09:12 precedent). Musafir
+  IDLE (024 delivered and integrated; no response files pending). The
+  real-channel phase-1 listener (PIDs 3388359/3388362) untouched and
+  alive through the whole cycle.

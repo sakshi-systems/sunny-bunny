@@ -2950,3 +2950,48 @@ integrated.
   = the 16:24 tick's on the identical code tree: pyright "0 errors, 0
   warnings, 0 informations", ruff "All checks passed!", pytest "443
   passed in 22.08s".
+
+## Queue update (2026-12-02 ~17:10, by the delivery reactor — 024 landing cycle complete)
+
+1. [INTEGRATED + INDEPENDENTLY VERIFIED ~17:10] **task 024 — O28 part 1
+   (MTProto intake adapter: typed seam, source, session deletions,
+   settings)**: delivery via the branch push
+   hermes/task-024-mtproto-intake @ 0c006628 (16:52:59; no response
+   file — the 004–023 client-side curl-death pattern; musafir idle
+   since, gateway only). Cherry-picked linear (author Musafir
+   preserved) → **aa25f36** on hermes/build, pushed. Gates: worktree
+   /tmp/wt024 — pyright "0 errors, 0 warnings, 0 informations", ruff
+   "All checks passed!", pytest "461 passed in 55.91s" (443 + 18 new,
+   exactly at spec); integrated main checkout: pyright 0/0/0, ruff
+   clean, "461 passed in 23.41s". Independent verification (scratch
+   check_task024.py, **33/33 ALL PASS**): zero corpus delta proven on
+   BOTH CLI paths (default 8f662214… and --charts 43445756…
+   byte-identical, 576 lines each); diff stat exactly the spec's six
+   files; pyproject/uv.lock untouched, no telethon import, cli/
+   untouched (the Bot API live path unchanged); the batch/ack
+   delivery contract, the 012-mirrored mapping table, the retry
+   contract (no ack on failure, verbatim re-serve), LiveSession
+   deletion mechanics + _emitted==_buffer invariant, and the settings
+   surface (env-var-names-only errors, no value echo) all probed
+   directly.
+2. [NEXT, manager — the next driver tick's chunk] **task 025 spec on
+   THIS landed HEAD (aa25f36)** — O28 part 2 per spec 024's
+   NOT-in-scope section: TelethonMtprotoTransport (telethon 1.46.0,
+   resolution probe recorded in spec 024), CLI wiring + the tombstone
+   line shape, backfill, deploy/login runbook (owner-gated
+   credentials: api_id/api_hash + one-time code; the session file
+   never enters the repo). NO DISPATCH this reactor cycle — no ready
+   spec exists (no-defer binds on a ready spec; the 09:12 precedent).
+3. [RUNNING, not touched] the real-channel phase-1 live listener
+   (PIDs 3388359/3388362, up since ~16:18) — stream
+   ~/inbox/live-real.jsonl holds the verified first delta (msg 8, xag,
+   deferred_entry limit, 16:21); it stays until the relay replaces the
+   forward workaround.
+4. [AWAITING OWNER] the final verdict AFTER the relay lands and feeds
+   (the 16:25 re-order); O28 credentials at task 025's deploy.
+5. Musafir IDLE (024 integrated; no response files pending; scratch
+   holds only the journaled 022/023/024 payloads).
+6. Concurrency: cycle marker cf2400b pushed BEFORE verification; zero
+   foreign commits on origin through the whole cycle (origin == this
+   session's pushes at every check; any heartbeat waking on the
+   marker yields).

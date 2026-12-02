@@ -5,7 +5,7 @@
 > acceptance authority. Rulings you give here extend the oracle as new
 > O-numbers, verbatim.
 
-## Status of the build (code tree 6bcf739 — VERDICT-READY: oracle fixes 014–023 all landed, question set exhausted O1–O28, Phase 9 void per O27; Phase-8 tallies REBUILT fresh on this tree 2026-12-02 — the stop census below, pin reproduced byte-identical; live smoke PASSED 2026-11-30; the queue is owner-gated per OWNER-GATE.md 2026-12-02: the verdict is the one remaining step, optionally preceded by the MTProto intake adapter O28 on your credentials)
+## Status of the build (code tree aa25f36 — O28 relay part 1 LANDED 2026-12-02, task 024: the typed MTProto intake seam, live source with observable deletions, settings surface — zero corpus delta, both pins byte-identical; part 2 (Telethon transport + CLI wiring + login/deploy) is the ACTIVE BUILD next on your credentials per your 16:25 re-order, the verdict follows once the relay lands and feeds; oracle fixes 014–023 all landed, question set exhausted O1–O28, Phase 9 void per O27; Phase-8 tallies REBUILT fresh 2026-12-02; live smoke PASSED 2026-11-30; OWNER-GATE.md 2026-12-02 stands for the verdict)
 
 | Roadmap phase | State | Where |
 |---|---|---|
@@ -17,11 +17,13 @@
 | 6 — composed local path + wire adapter | Landed (task 008) | `analyst events` |
 | 7 — live Telegram receipt | Landed (tasks 012+013): transport + mapping + live loop + `analyst live` CLI | src/analyst/ |
 
-Gates at HEAD: pyright 0/0/0, ruff clean, pytest **443 passed** (2026-12-02
-09:12, the 08:37 driver tick's landing cycle, task 023 integrated, 6bcf739;
-+11 O24(b) tests; fresh worktree: "443 passed in 84.71s" — two parallel
-corpus OCR runs shared the cores; integrated main checkout: "443
-passed in 22.19s").
+Gates at HEAD: pyright 0/0/0, ruff clean, pytest **461 passed** (2026-12-02
+~17:10, the delivery reactor's 024 landing cycle, task 024 integrated,
+aa25f36; +18 MTProto intake tests over the 443 baseline; fresh worktree:
+"461 passed in 55.91s" — the parallel charts pin run shared the cores;
+integrated main checkout: "461 passed in 23.41s"; zero corpus delta:
+default pin 8f662214… and --charts pin 43445756… byte-identical, 576
+lines each).
 Oracle fixes since 00:45: **O14** (task 014 — landed, 9fd517e);
 **O15** (task 015 — landed, 3d5a223: breakeven stop-out + auto-BU
 default as ledger state; 9274 stop_out@БУ, ada_l_18 closes stop_out,
