@@ -2332,3 +2332,24 @@ integrated.
   tick picks up musafir's 021 branch from origin (or its in-flight
   completion) and integrates; queue continues: 021 → 022-023 → tallies
   → MTProto (O28) → verdict.
+
+## Driver cycle in progress (2026-12-02 05:02, the 05:01 driver tick)
+
+- DAEMON GAP discovered: the hermes cron daemon ran NOTHING from
+  2026-11-30 ~17:45 to 2026-12-02 05:01:28 (catch-up fired this tick,
+  1d 11h late; host uptime continuous since Nov 13 — the daemon, not
+  the host, was down). Musafir delivered task 021 right at the pause
+  boundary (branch push hermes/task-021-withdrawn-status @ 5b996af,
+  17:45:54 Nov 30) and it has waited un-integrated on origin ~35 h.
+  No owner/oracle edits since db07a18 (local == origin at wake,
+  ORACLE tail = O28).
+- **This driver session OWNS the cycle**: task 021 integration in
+  progress (worktree verification → cherry-pick onto hermes/build →
+  push → records). **Any reactor or heartbeat waking while this is
+  the newest STATE entry: YIELD — no integration, no dispatch, no
+  watchdog write; this session's next push carries the full record.**
+  The 17:35 task-021 watchdog (~19:35) is MOOT — musafir delivered.
+- Marker is docs-only; code tree unchanged since e50a6c2 (verified
+  `git diff e50a6c2 db07a18 -- src tests` empty) → gates = the 17:35
+  tick's on the same code tree: pyright 0/0/0, ruff clean, "403
+  passed in 17.84s".
