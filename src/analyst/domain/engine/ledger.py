@@ -101,13 +101,22 @@ Decisions where the spec leaves room (recorded, not guessed):
   while the math already said ``remaining == 0.0`` — the bulk-resolved
   exits read it). Nothing gates, drops or rewrites on either; the
   ledger's state math is untouched by the annotation.
-- O17 (017) — pending cancels: an ENTRY_CANCEL clears ``entry_levels``
-  with a ``cancelled N pending level(s)`` note and NEVER activates (a
-  cancel is not an entry action; an ACTIVE deal keeps its status). An
-  ANNOUNCED deal stays ANNOUNCED only when the O22/O23 blueprint rule
-  below does not fire. ENTRY_CANCEL is not a level kind (the
-  closing-pair no-op never takes it; a post-close cancel routes
-  through the post-close family).
+- O17 (017) + O24 (022) — pending cancels: an ENTRY_CANCEL cancels the
+  levels the TEXT references — every fact level is a reference that
+  binds ONE live ``entry_levels`` entry by INDEX (positional for
+  on-chart references, the O9 next-Take pattern applied to pendings;
+  price-match for a priced one, an honest unmatched note when no live
+  level carries the price), with a ``cancelled N pending level(s)``
+  note, and NEVER activates (a cancel is not an entry action; an
+  ACTIVE deal keeps its status). Withdrawal fires only when the
+  binding EMPTIES the blueprint (the O22/O23 rule below) — the
+  blanket clear-all is superseded (a reference-less cancel fact, a
+  shape the profile never emits, keeps 017's clear-all), and the
+  chart never arbitrates a cancel (drawn-but-cancelled lines are
+  irrelevant). An ANNOUNCED deal
+  stays ANNOUNCED only when the O22/O23 blueprint rule below does not
+  fire. ENTRY_CANCEL is not a level kind (the closing-pair no-op never
+  takes it; a post-close cancel routes through the post-close family).
 - O22/O23 (021) — withdrawal: a pending (отложка) is the deal's
   blueprint. A bound ENTRY_CANCEL that leaves a never-activated
   deal without levels (ANNOUNCED, pending mode, really announced,
@@ -595,25 +604,79 @@ class _Engine:
             state.entry_levels = new_levels
             self._activate(state)
         elif kind is FactKind.ENTRY_CANCEL:
-            # O17 (017): «снял/убрал отложку» — cancel-only: the pending
-            # levels go, NO _activate (a cancel is not an entry action;
-            # an ACTIVE deal keeps its status). A deal that re-places
-            # later (dusk_l_4: cancel@8716 → «вернул отложку» @8732)
-            # re-places and activates through ENTRY_CHANGE.
-            notes.append(
-                f"cancelled {len(state.entry_levels)} pending level(s)"
-            )
-            state.entry_levels = ()
+            # O17 (017) + O24 (022): «снял/убрал отложку» — cancel-only:
+            # the pending levels go, NO _activate (a cancel is not an
+            # entry action; an ACTIVE deal keeps its status). O24 makes
+            # the cancel TEXT-AUTHORITATIVE and BINDING: the fact's
+            # levels are the TEXT's level references — each binds ONE
+            # live pending level by INDEX (never equality: two on-chart
+            # levels compare equal, an equality removal would drop
+            # both): a priced reference binds the first not-yet-bound
+            # live level at that price (no such level → the reference
+            # is unmatched, counted and noted); an on-chart reference
+            # binds the first not-yet-bound live level (positional —
+            # the O9 next-Take pattern applied to pendings); surplus
+            # references bind nothing (a stub's «cancelled 0» stays
+            # honest). Only the BOUND levels go — the blanket clear-all
+            # is superseded; the chart NEVER arbitrates a cancel.
+            # A deal that re-places later (dusk_l_4: cancel@8716 →
+            # «вернул отложку» @8732) re-places and activates through
+            # ENTRY_CHANGE.
+            live = state.entry_levels
+            if not fact.levels:
+                # A bound cancel with NO level reference at all — a
+                # shape the profile never emits (every real cancel
+                # fact carries its reference, one Level per fact):
+                # the text cancelled the pending as a whole, 017's
+                # blanket clear-all stands.
+                state.entry_levels = ()
+                notes.append(f"cancelled {len(live)} pending level(s)")
+            else:
+                bound: set[int] = set()
+                unmatched = 0
+                for ref in fact.levels:
+                    if ref.price is not None:
+                        match = next(
+                            (
+                                position
+                                for position, level in enumerate(live)
+                                if position not in bound and level.price == ref.price
+                            ),
+                            None,
+                        )
+                        if match is None:
+                            unmatched += 1
+                        else:
+                            bound.add(match)
+                    else:
+                        position = next(
+                            (free for free in range(len(live)) if free not in bound),
+                            None,
+                        )
+                        if position is not None:
+                            bound.add(position)
+                state.entry_levels = tuple(
+                    level
+                    for position, level in enumerate(live)
+                    if position not in bound
+                )
+                notes.append(f"cancelled {len(bound)} pending level(s)")
+                if state.entry_levels:
+                    notes.append(f"{len(state.entry_levels)} pending level(s) remain")
+                if unmatched:
+                    notes.append(f"{unmatched} unmatched level reference(s)")
             if (
-                state.status is DealStatus.ANNOUNCED
+                not state.entry_levels
+                and state.status is DealStatus.ANNOUNCED
                 and state.mode == "pending"
                 and not state.never_announced
             ):
-                # O22 (021): the blueprint is gone and the deal never
-                # activated — the withdrawal is TERMINAL. Withdrawal
-                # is not a closure (closed stays None) and touches no
-                # other state; a later fact reopens through the
-                # post-close family.
+                # O22 (021): the binding emptied the blueprint and the
+                # deal never activated — the withdrawal is TERMINAL.
+                # Withdrawal is not a closure (closed stays None) and
+                # touches no other state; a later fact reopens through
+                # the post-close family. A partial cancel (O22) leaves
+                # the deal ANNOUNCED with the remaining blueprint.
                 state.status = DealStatus.WITHDRAWN
                 state.withdrawn = (fact.message_id, fact.time)
                 withdrew = True
@@ -835,6 +898,15 @@ class _Engine:
         006 shapes beside the plain replace: a split group (every level
         note 'split') performs the O13a substitution; a single-level
         ordinal fact (note «последний»/«верхний») revises one rung only.
+
+        O24 (022) pins the take-cancel side: a text take-cancel binds
+        to the deal's NEXT Take — the ladder's first rung, the
+        channel's own ordinal («первый тейк» = next Take per O9). The
+        chart NEVER arbitrates a cancel: its drawn lines never
+        nominate the binding target (8776's three green lines carry
+        no authority). An empty ladder keeps the honest ``no ladder
+        level to cancel (O9)`` note — 8776, the corpus's only
+        take-cancel site, exercises exactly that no-op.
         """
         group_indices = tp_groups.get((fact.message_id, fact.deal_id), [index])
         if group_indices[0] != index:
@@ -882,8 +954,13 @@ class _Engine:
             if old_ladder:
                 notes.append(f"supersedes {len(old_ladder)}-level ladder")
         elif cancels:
-            # O9: the closed level is cancelled — remove the FIRST
-            # ladder level per cancellation fact.
+            # O9 + O24 (022): the closed level is cancelled — remove
+            # the FIRST ladder level per cancellation fact (the
+            # next-Take binding: «первый тейк» = the ladder's first
+            # rung, the channel's own ordinal). The chart never
+            # arbitrates a cancel — its drawn lines never nominate the
+            # binding target (8776's three green lines carry no
+            # authority); an empty ladder keeps the honest no-op note.
             removed = 0
             for _ in range(cancels):
                 if state.tp_ladder:
