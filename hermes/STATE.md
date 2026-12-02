@@ -2597,3 +2597,12 @@ integrated.
   passed!", pytest "421 passed in 18.84s" (your 06:11 cycle); ORACLE
   unchanged (tail O28); all three cron jobs verified [paused] at ~06:35
   (this tick ran `hermes cron list`); local == origin at af4c4ad.
+
+## ▶ MISSION RESUMED (owner's word, 2026-12-02 07:25)
+
+- All three jobs resumed; addendum-5 CHECK PASSED: the scheduler caught
+  up missed runs and fired new ticks within seconds of the resume
+  (driver + reactor cycles running since 07:25:30).
+- 022 status at resume: dispatched 06:11, no delivery (musafir idle,
+  branch unmoved at cb100bf, no response file) — the driver's cycle
+  (watchdog was set ~08:11) owns the diagnosis/re-dispatch.

@@ -2527,3 +2527,5 @@ Run card (provenance, keep current):
   yield, and stop. This tick waits for its completion, then batches one
   reconciliation commit. All three cron jobs verified [paused] via
   `hermes cron list` (this tick is the draining execution).
+
+### 2026-12-02 07:25 — resumed; scheduler check PASSED
