@@ -2608,3 +2608,42 @@ is the last queued fix task; the tallies rebuild is the next tick's
 manager chunk. Marker docs-only; gates cited = the 08:25 cycle's on the
 identical code tree (pyright 0/0/0, ruff clean, "432 passed in 17.36s").
 Any reactor/heartbeat waking on this marker yields.
+### 2026-12-02 09:12 — the 08:37 driver tick: task 023 landed (the LAST queued fix)
+
+- DELIVERY: hermes/task-023-ocr-decoy-filters @ dcad88c (08:35:46,
+  author Musafir, single commit on the spec-pinned base 18b9a77,
+  code-only: chart_ocr.py +15/-2, tests/test_chart_ocr.py +165; no
+  response file — the 004-022 pattern; musafir idle, gateway only).
+  Cycle marker dffdbe1 pushed 08:42 BEFORE any verification (the
+  reactor monitor tripped 08:39:31 — its agent wake and the 08:57:28
+  heartbeat yielded to the marker; zero foreign commits all cycle).
+- VERIFIED + INTEGRATED: worktree /tmp/wt023 (fresh sync) gates —
+  pyright "0 errors, 0 warnings, 0 informations", ruff "All checks
+  passed!", pytest "443 passed in 84.71s" (two parallel corpus OCR
+  runs shared the cores; the integrated main checkout re-ran clean:
+  "443 passed in 22.19s"). o23_verify.py 32/32 ALL PASS (one
+  path-classifier artifact fixed in the check script itself — the
+  printed deltas were already confined to the allowed slots): pre-fix
+  --charts pin ab347df4… reproduced byte-identical FIRST (576 lines,
+  385974 bytes); post default pin 8f662214… byte-identical (also on
+  the integrated HEAD); post --charts pin 43445756… = musafir's claim
+  exactly; per-message diff EXACTLY {8763, 8792, 9111} (8763 fills
+  0.02287/0.02449 ascending + candidates -> alignment, doubt stays;
+  8792 candidates lose 07:39:30, still ambiguous, no fill; 9111 fills
+  0.5644, candidates + doubt vanish); 8776 + 573 other lines
+  byte-identical; deltas confined to local.levels[].price +
+  local.notes (011 invariant); tallies 675 events / wire 203/142/330 /
+  no_signal {56, 2, 1, 4} unchanged; doubt 72 -> 71 on 61 messages
+  (flags 50/15/6, kinds 45/19/3/3/1). Cherry-picked (author
+  preserved) -> **6bcf739** on hermes/build, pushed with the records.
+- ACCEPTANCE updated: status header (queued fix queue EMPTY, code
+  tree 6bcf739), gates 443, default pin annotated (charts-only fix,
+  reproduced again), --charts pin re-pinned 43445756…, chart-doubt
+  line 71/take_level 19/flags 50-15-6 + the O24(b) provenance note,
+  Q17 row: task 023 LANDED with the measured delta, rulings item:
+  tasks 021-023 ALL LANDED.
+- NO DISPATCH (no-defer binds on a ready spec; none exists — the
+  MTProto adapter O28 needs owner credentials at task start, its spec
+  is unwritten): the remaining build work is the Phase-8 tallies
+  rebuild (the next tick's manager chunk), then owner-gate (verdict +
+  O28 credentials).

@@ -2710,3 +2710,68 @@ integrated.
   the 08:25 cycle's on the identical code tree: pyright "0 errors, 0
   warnings, 0 informations", ruff "All checks passed!", pytest "432
   passed in 17.36s".
+## Queue update (2026-12-02 09:12, by the 08:37 driver tick — 023 landing cycle complete)
+
+1. [INTEGRATED + INDEPENDENTLY VERIFIED 09:12] **task 023 — O24(b) fix
+   (OCR decoy filters, the timer colon family)**: delivery via the
+   branch push hermes/task-023-ocr-decoy-filters @ dcad88c (08:35:46;
+   single commit on the spec-pinned base 18b9a77, author Musafir,
+   code-only: chart_ocr.py + tests/test_chart_ocr.py; no response
+   file — the 004-022 client-side curl-death pattern; musafir idle
+   since, gateway only). Cherry-picked linear (author Musafir
+   preserved) -> **6bcf739** on hermes/build (on this cycle's 08:42
+   marker dffdbe1); pushed. Gates: worktree /tmp/wt023 (fresh sync) —
+   pyright "0 errors, 0 warnings, 0 informations", ruff "All checks
+   passed!", pytest "443 passed in 84.71s" (432 + 11 O24(b) tests;
+   wall time inflated by the two parallel corpus OCR runs sharing the
+   cores); integrated main checkout after the cherry-pick: pyright
+   0/0/0, ruff clean, pytest "443 passed in 22.19s". Independent
+   verification (scratch o23_verify.py, **32/32 ALL PASS** — one
+   check-script path-classifier artifact fixed in the CHECK script
+   itself (leading-dot split mislabelled every path OTHER); the
+   delivery needed nothing): pre-fix --charts pin ab347df4…
+   reproduced byte-identical FIRST (576 lines, 385974 bytes); post-fix
+   DEFAULT pin 8f662214… UNMOVED (byte-identical, 576 lines — the fix
+   is charts-only; also re-verified on the integrated HEAD); post-fix
+   --charts pin
+   43445756c75786220c9543fe4dfc508be2494cd6922e2c7c6c24e5aa46b92711
+   (musafir's claimed pin, exact); per-message diff EXACTLY {8763,
+   8792, 9111} — 8763 both take_level events fill pairwise ascending
+   0.02287/0.02449 (level_on_chart -> chart_price, candidates ->
+   chart_alignment_by_price_order, chart_doubt_count: 1 stays); 8792
+   both take_level events' candidates lose 07:39:30 (still ambiguous,
+   no fill — honest); 9111 take fills 0.5644 (candidates note AND
+   doubt count vanish); 8776 + all 573 other lines byte-identical;
+   field-level deltas confined to local.levels[].price and
+   local.notes (011 invariant); tallies unchanged — events 675, wire
+   203/142/330, no_signal {commentary 56, voice 2, unprocessed 1,
+   channel_meta 4}; chart_doubt_count events 72 -> 71 on 61 messages
+   (kinds st45/tk19/de3/en3/re1; flags no_chart 50 / ambiguous 15 /
+   alignment 6). ACCEPTANCE updated this cycle: status header (fix
+   queue EMPTY, code tree 6bcf739), gates 443, pins re-pinned
+   (default annotated + charts 43445756…), doubt line 71, Q17
+   task-023 LANDED, rulings item tasks 021-023 all landed.
+   **The queued fix queue is now EMPTY: every oracle ruling that
+   demanded code (O14-O24 via tasks 014-023) has its landed, verified
+   fix.**
+2. [NEXT, manager — the next tick's chunk] **Phase-8 tallies final
+   rebuild** on 6bcf739: fold the O26 later-stop count + the
+   O22/O23/O24 tallies into ACCEPTANCE's measured-content block (most
+   numbers already re-pinned this cycle), then the queue is
+   owner-gated: OWNER-GATE.md per the protocol (the MTProto intake
+   adapter O28 needs owner credentials at task start — never in the
+   repo; the final verdict is the owner's; live smoke PASSED Nov 30
+   17:40).
+3. Musafir IDLE (023 delivered and integrated; no response files
+   pending; no task in flight). NO DISPATCH this cycle — the no-defer
+   rule binds on a ready (or easily finalizable) spec and none
+   exists: the MTProto adapter spec is unwritten AND blocked on
+   owner-provided credentials; the tallies rebuild is manager docs
+   work. MISSION COMPLETE not declared (the verdict is the owner's).
+4. [AWAITING OWNER] the final verdict only (question set exhausted
+   O1-O28; live smoke PASSED).
+5. Concurrency verified at every step: cycle marker dffdbe1 pushed
+   08:42 BEFORE verification (the reactor's monitor had already
+   tripped 08:39:31, its agent wake 08:42:28 + the 08:57:28 heartbeat
+   yielded to the marker — zero foreign commits on origin through the
+   whole cycle; local == origin verified again at push time).

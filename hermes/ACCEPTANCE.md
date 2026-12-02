@@ -5,7 +5,7 @@
 > acceptance authority. Rulings you give here extend the oracle as new
 > O-numbers, verbatim.
 
-## Status of the build (code tree 77d63a1; oracle fixes 014–022 landed; oracle burst O22–O27 ruled 2026-11-30 16:26–16:56 — question set exhausted, Phase 9 void per O27; fix task 023 dispatched — the last queued fix)
+## Status of the build (code tree 6bcf739; oracle fixes 014–023 landed — the queued fix queue is EMPTY; oracle burst O22–O27 ruled 2026-11-30 16:26–16:56 — question set exhausted, Phase 9 void per O27; remaining build work: Phase-8 tallies rebuild + MTProto intake adapter O28, then the owner's verdict)
 
 | Roadmap phase | State | Where |
 |---|---|---|
@@ -17,10 +17,11 @@
 | 6 — composed local path + wire adapter | Landed (task 008) | `analyst events` |
 | 7 — live Telegram receipt | Landed (tasks 012+013): transport + mapping + live loop + `analyst live` CLI | src/analyst/ |
 
-Gates at HEAD: pyright 0/0/0, ruff clean, pytest **432 passed** (2026-12-02
-07:25 driver tick, task 022 integrated, 77d63a1; +11 O24(a) tests; fresh
-worktree: "432 passed in 23.23s"; integrated main checkout: "432
-passed in 17.36s").
+Gates at HEAD: pyright 0/0/0, ruff clean, pytest **443 passed** (2026-12-02
+09:12, the 08:37 driver tick's landing cycle, task 023 integrated, 6bcf739;
++11 O24(b) tests; fresh worktree: "443 passed in 84.71s" — two parallel
+corpus OCR runs shared the cores; integrated main checkout: "443
+passed in 22.19s").
 Oracle fixes since 00:45: **O14** (task 014 — landed, 9fd517e);
 **O15** (task 015 — landed, 3d5a223: breakeven stop-out + auto-BU
 default as ledger state; 9274 stop_out@БУ, ada_l_18 closes stop_out,
@@ -48,8 +49,10 @@ chart-doubt events on 61 messages gain `chart_doubt_count: 1`
 (--charts path only, note-only, N=1 uniformly, sum 72; the default
 path stays byte-identical — pin `d58cb53d…` unmoved; new --charts
 pin `b1e8eac6…`, verified 15:23); **O21 ruled 09:31 — point 9 CLOSED,
-measured, no code change needed** (see row 9). All nine reading points
-are ruled and all their fixes are landed.
+measured, no code change needed** (see row 9); the O22–O27 burst's fixes — tasks 021–023 — all landed
+2026-12-02 (WITHDRAWN status 3f69ab3, cancel binding 77d63a1, OCR
+decoy filters 6bcf739; O25/O26 ruled as-is, no code change). All nine
+reading points are ruled and all their fixes are landed.
 
 ## How to verify locally (re-verified this tick on the integrated HEAD)
 
@@ -62,8 +65,8 @@ uv run analyst events ~/inbox/corpus/ChatExport_2026-11-02_sample --charts   # ~
 Both print 576 JSON lines — one record per observation, each either
 `events` or a `no_signal` reason. Output contracts (byte-stable pins):
 
-- default path sha256 `8f662214fd689b4bf89253e46120646ded2b38f21a78ca229a0bd39a29a1d606` (re-pinned 2026-12-02 on 3f69ab3, task 021 integrated; the pre-021 tree reproduced `d58cb53d…` byte-identical first — moves by design: exactly {9277}, the 81→74 bulk-closure set of the withdrawn blueprints)
-- `--charts` sha256 `ab347df4a1de4064ba19892eeb4b8e406aa7b467576ac347e17c3cb4ebfb7cd1` (re-pinned 2026-12-02 on 3f69ab3; the pre-021 tree reproduced `b1e8eac6…` byte-identical first — the engine-layer fix moves both paths identically; 011 invariant intact)
+- default path sha256 `8f662214fd689b4bf89253e46120646ded2b38f21a78ca229a0bd39a29a1d606` (re-pinned 2026-12-02 on 3f69ab3, task 021 integrated; the pre-021 tree reproduced `d58cb53d…` byte-identical first — moves by design: exactly {9277}, the 81→74 bulk-closure set of the withdrawn blueprints; task 023 — a charts-only fix — reproduced byte-identical again on 6bcf739)
+- `--charts` sha256 `43445756c75786220c9543fe4dfc508be2494cd6922e2c7c6c24e5aa46b92711` (re-pinned 2026-12-02 on 6bcf739, task 023 integrated; the pre-fix tree reproduced `ab347df4…` byte-identical first — moves by design: exactly {8763, 8792, 9111}, the timer-decoy resolution sites; 011 invariant intact — deltas confined to local.levels[].price and local.notes)
 
 Measured content on the sample corpus:
 
@@ -85,11 +88,13 @@ Measured content on the sample corpus:
   on 225 messages of the 141 never-stop deals; O17: отложка resends →
   degraded `6.2` execution_type limit; ENTRY_CANCEL → uncarryable
   `6.4`, no cancel carrier on today's wire)
-- chart-doubt visibility (--charts only, O20): 72 doubt events on 61
+- chart-doubt visibility (--charts only, O20): 71 doubt events on 61
   messages carry `chart_doubt_count: 1` — flags no_chart_candidate 50 /
-  ambiguous 18 / alignment 4; kinds stop_statement 45 / take_level 20 /
+  ambiguous 15 / alignment 6; kinds stop_statement 45 / take_level 19 /
   deferred_entry 3 / entry 3 / entry_resend 1; the count note rides
-  local.notes, never wire_notes; the default path carries none
+  local.notes, never wire_notes; the default path carries none; O24(b)
+  (task 023): the timer decoy filter resolved 9111's take event and
+  turned 8763's two ambiguities into price-ordered alignments — 72 → 71
 - deal ledger: 190 deals — 169 closed (exit_final 72, stop_out 4,
   bulk_keep 76, exit_bulk 17), 13 open, 3 untargeted, 10
   unknown-remaining, 8 withdrawn (O22/O23, task 021: terminal WITHDRAWN
@@ -109,8 +114,8 @@ boundaries, including uncertain and currently unsupported outcomes**.
 
 1. **Rulings — COMPLETE**: all nine reading points AND all pending
    sub-rulings are ruled (O14–O27; the 2026-11-30 16:26–16:56 burst
-   closed Q15–Q19 + the O20 count reading). The rulings' fixes land
-   as tasks 022–023 (021 landed 2026-12-02).
+   closed Q15–Q19 + the O20 count reading). The rulings' fixes landed
+   as tasks 021–023 — ALL LANDED 2026-12-02 (023: 6bcf739).
 2. **Live smoke prerequisites** (gates the live-boundary check; procedure
    in spec 013 § Real smoke): provide `ANALYST_TELEGRAM_BOT_TOKEN` (env,
    never the repo) for a bot added as ADMIN to an owner-controlled TEST
@@ -195,8 +200,11 @@ the notes as they exist in the output).
   (chart_doubt) and never silently overrides text. → fix task 022
   (level binding) **LANDED** (77d63a1, 2026-12-02: zero-delta
   verified — both pins and the ledger byte-identical, 432 passed);
-  task 023 (decoy filters) DISPATCHED (the timer colon family;
-  expected --charts delta exactly {8763, 8792, 9111}).
+  task 023 (decoy filters) **LANDED** (6bcf739, 2026-12-02 09:12:
+  the timer colon family; --charts delta exactly {8763, 8792, 9111} —
+  8763 fills 0.02287/0.02449, 9111 fills 0.5644, 8792's candidates
+  cleaned (timer gone) but honestly still ambiguous; doubt 72 → 71;
+  default path byte-identical; 443 passed).
 - **Q18 — multi-zone pending renders ONE signal_price — CLOSED by
   O25.** Live: 8742's deferred_entry renders signal_price `"71560.0"`
   (first level ascending); both pendings live in local.levels and
