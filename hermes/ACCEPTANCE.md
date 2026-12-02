@@ -5,7 +5,7 @@
 > acceptance authority. Rulings you give here extend the oracle as new
 > O-numbers, verbatim.
 
-## Status of the build (code tree aa25f36 — O28 relay part 1 LANDED 2026-12-02, task 024: the typed MTProto intake seam, live source with observable deletions, settings surface — zero corpus delta, both pins byte-identical; part 2 (Telethon transport + CLI wiring + login/deploy) is the ACTIVE BUILD next on your credentials per your 16:25 re-order, the verdict follows once the relay lands and feeds; oracle fixes 014–023 all landed, question set exhausted O1–O28, Phase 9 void per O27; Phase-8 tallies REBUILT fresh 2026-12-02; live smoke PASSED 2026-11-30; OWNER-GATE.md 2026-12-02 stands for the verdict)
+## Status of the build (code tree c2d2e1d — the O28 relay is FULLY BUILT, all three parts landed and verified: task 024 the typed MTProto intake seam, task 025 the Telethon transport, task 026 the relay CLI — backfill, delete tombstones, names-only config gate; zero corpus delta on every landing, both pins byte-identical; the DEPLOY is owner-gated on your credentials (api_id/api_hash + the one-time login code; runbook hermes/DEPLOY-MTPROTO-RELAY.md), the verdict follows once the relay feeds; oracle fixes 014–023 all landed, question set exhausted O1–O28, Phase 9 void per O27; Phase-8 tallies REBUILT fresh 2026-12-02; live smoke PASSED 2026-11-30; OWNER-GATE.md rewritten 2026-12-02 for the deploy)
 
 | Roadmap phase | State | Where |
 |---|---|---|
@@ -17,13 +17,13 @@
 | 6 — composed local path + wire adapter | Landed (task 008) | `analyst events` |
 | 7 — live Telegram receipt | Landed (tasks 012+013): transport + mapping + live loop + `analyst live` CLI | src/analyst/ |
 
-Gates at HEAD: pyright 0/0/0, ruff clean, pytest **461 passed** (2026-12-02
-~17:10, the delivery reactor's 024 landing cycle, task 024 integrated,
-aa25f36; +18 MTProto intake tests over the 443 baseline; fresh worktree:
-"461 passed in 55.91s" — the parallel charts pin run shared the cores;
-integrated main checkout: "461 passed in 23.41s"; zero corpus delta:
-default pin 8f662214… and --charts pin 43445756… byte-identical, 576
-lines each).
+Gates at HEAD: pyright 0/0/0, ruff clean, pytest **503 passed** (2026-12-02
+~19:05, the delivery reactor's 026 landing cycle, task 026 integrated,
+c2d2e1d; +42 relay/transport tests over the 461 of the 024 landing
+(+20 task 025 transport, +22 task 026 relay/backfill); fresh worktree:
+"503 passed in 24.59s"; integrated main checkout: "503 passed in
+22.85s"; zero corpus delta: default pin 8f662214… and --charts pin
+43445756… byte-identical, 576 lines each).
 Oracle fixes since 00:45: **O14** (task 014 — landed, 9fd517e);
 **O15** (task 015 — landed, 3d5a223: breakeven stop-out + auto-BU
 default as ledger state; 9274 stop_out@БУ, ada_l_18 closes stop_out,

@@ -1,54 +1,52 @@
-# OWNER GATE — the testlab mission is verdict-ready
+# OWNER GATE — the relay is built; the deploy needs your credentials
 
-Raised 2026-12-02 09:32 by the mission driver: every queued fix is
-landed and independently verified (tasks 014–023, rulings O14–O24),
-the Phase-8 tallies are rebuilt fresh on the current tree, and the
-live smoke passed. Only your word advances the mission from here.
+REWRITTEN 2026-12-02 ~19:05 by the delivery reactor (the task-026
+landing cycle). This supersedes the 09:32 verdict-ready gate: O28
+added the MTProto relay to the mission, you ruled it in, and it is
+now fully built. The BUILD queue is empty — only your word advances
+the mission from here.
 
-## Ready (code tree 6bcf739 on hermes/build; this gate and the
-tallies-rebuild records ride the tip)
+## Ready (hermes/build, code tree c2d2e1d)
 
-- The engine, product phases 1–7 + every oracle fix: pyright 0 errors,
-  ruff clean, pytest **443 passed** (fresh worktree "443 passed in
-  84.71s", integrated main "443 passed in 22.19s", 2026-12-02 09:12).
-- The question set is exhausted: ORACLE.md **O1–O28**; every ruling
-  that demanded code has its landed, verified fix (014 add-on
-  accounting … 023 OCR decoy filters).
-- Output pins on the sample corpus (576 lines, byte-stable): default
-  `8f662214…` (reproduced byte-identical this cycle), `--charts`
-  `43445756…`.
-- Phase-8 tallies rebuilt fresh this cycle (ACCEPTANCE.md, measured
-  content): 675 events / no-signal 63 / wire 203–142–330 / ledger
-  190 = 169 closed + 13 open + 8 withdrawn + 3 untargeted; the O26
-  stop census folded in — 49 stop-statement deals, 4 breakeven
-  stop_outs, every stop word after the first placement (all 73
-  stop-word-deal placements render `stop_price: null`), 227 stop-less
-  placements on the 137 no-stop-level deals that place, 43
-  suppressed-BU divergence markers.
-- Live smoke **PASSED 2026-11-30** (your channel «Mozart Analyst
-  Test», 7 deltas on your replay, every oracle semantic fired live,
-  edit re-projected, delete invisible as the Bot API boundary
-  predicts; evidence hermes/live-smoke/2026-11-30-output.jsonl).
+- The complete O28 relay, all three buildable parts landed and
+  independently verified: **024** (typed MTProto intake seam, live
+  source with observable deletions, settings), **025** (the Telethon
+  transport), **026** (the `analyst relay` CLI: backfill of channel
+  history before the loop, delete tombstone lines on stdout, the
+  names-only config gate). Gates: pyright 0 errors, ruff clean,
+  pytest **503 passed** (fresh worktree "503 passed in 24.59s",
+  integrated main checkout "503 passed in 22.85s", 2026-12-02).
+- Zero corpus delta on every landing: both output pins byte-identical
+  and reproduced fresh (default `8f662214…`, --charts `43445756…`,
+  576 lines each).
+- The deploy runbook: `hermes/DEPLOY-MTPROTO-RELAY.md` — the one-time
+  login helper, the launch recipe, exit-2 semantics.
 
-## Needed from you
+## Needed from you (the deploy — nothing else is dispatchable)
 
-1. **The final acceptance verdict** — hermes/ACCEPTANCE.md is the
-   one-page brief (status, pins, tallies, every ruled point with its
-   landed data, the smoke evidence). Confirm or correct the composed
-   behavior; corrections land as fix tasks before anything else. On
-   the verdict: MISSION COMPLETE per O27 — the engine stays finished
-   in this repo, no Analyst transfer, the driver self-removes and
-   writes FINAL-REPORT.md.
-2. **Optional, your call — the production intake (O28)**: the MTProto
-   userbot relay (pure Python, a third input adapter behind the same
-   observation port; makes deletes observable and removes the 24 h
-   window). If you want it in this mission, say the word and provide
-   the relay credentials (API_ID/API_HASH + a dedicated account
-   session) at task start — never in the repo; a delete-semantics
-   ruling will be owed at its landing. Otherwise the engine stands as
-   the deliverable per O27.
+1. **api_id + api_hash** from https://my.telegram.org → API
+   development tools (your account). Send them in chat or drop them
+   at ~/projects/.secrets/ — they never enter the repo.
+2. **A one-time Telegram login code** — Telegram sends it to your
+   device when the login step runs; relay it in chat while the
+   manager runs the ~2-minute login helper. The session file (full
+   account access) lives outside the repo, mode 600, never printed,
+   never committed.
+3. The channel id of «Traders team by Mozart» — the same `-100…` id
+   the Bot API path already uses; if you only know the @username, the
+   login helper resolves and prints the marked id.
+
+After the credentials: the manager logs in once, launches
+`analyst relay --charts --backfill 200` (the runbook recipe), the
+relay feeds the real channel directly (no forwards, deletes
+observable, no 24 h window) — and two items surface for your ruling:
+the **delete-semantics ruling** (what a deleted deal message MEANS —
+the relay reports the wire fact, the engine interprets nothing; O28's
+owed ruling) and then the **final verdict** (hermes/ACCEPTANCE.md is
+the one-page brief; on the verdict the mission ends IN-REPO per O27 —
+the engine stays finished in this repo, no Analyst transfer).
 
 Nothing self-grades: hermes/ORACLE.md is the acceptance authority.
-When you answer, the manager resumes the mission driver (cronjob
-resume) and the queue picks up from your word; the delivery reactor
-stays armed meanwhile.
+The mission driver pauses itself at this gate on its next heartbeat;
+when you answer, the manager resumes it (cronjob resume). The
+delivery reactor stays armed meanwhile.

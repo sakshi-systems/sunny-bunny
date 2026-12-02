@@ -3052,3 +3052,36 @@ docs-only; gates cited = the 16:24 tick's on the identical code tree
 - Marker docs-only, code tree ≡ 1713524; gates cited from the 18:38
   driver tick on the same tree: pyright 0/0/0, ruff clean, "481 passed
   in 52.12s".
+
+## 2026-12-02 ~19:05 — delivery reactor: task 026 LANDED (c2d2e1d); OWNER-GATE rewritten for the deploy
+
+- Task 026 (O28 part 3, the relay CLI) delivered via the branch push
+  717c3a1 (Musafir, 18:42:00, single commit on base cd207dc; no
+  response file — the 004–025 client-side curl-death pattern). Yield
+  marker 970ac87 pushed FIRST (any heartbeat waking mid-cycle
+  yields).
+- Gates (detached worktree /tmp/wt026, fresh uv sync): pyright "0
+  errors, 0 warnings, 0 informations", ruff "All checks passed!",
+  pytest "503 passed in 24.59s"; integrated main checkout "503 passed
+  in 22.85s". Cherry-picked linear (author Musafir preserved) →
+  **c2d2e1d** on hermes/build; pushed with the records commit.
+- Independent verification (scratch check_task026.py, 8 probes — 7
+  PASS + 1 adjudicated): zero corpus delta FRESH (default 8f662214…,
+  --charts 43445756…, 576 lines each, byte-identical); diff stat
+  exactly the six spec files; tests appended only (zero '-' lines);
+  pyproject/uv.lock + every pinned module untouched; pragma
+  inventory unchanged; telethon import seam holds (the one FAIL was
+  my probe matching the analyst module path 'telethon_transport' +
+  the seam's own docstring — zero actual telethon-library imports,
+  confirmed by grep and both behavioral import checks); relay --help
+  four flags; config gate names-only + sentinel redaction + wrong
+  mode named; export path emits no tombstones. Musafir's report
+  verified in full — no deviation found.
+- OWNER-GATE.md REWRITTEN for the deploy (O28 credentials: api_id/
+  api_hash, the one-time login code, the channel id; then the
+  delete-semantics ruling + the final verdict after the relay feeds);
+  notify flag ~/.hermes/owner-gate-notified deleted (re-armed);
+  ACCEPTANCE.md status header + gates line updated (c2d2e1d, 503
+  passed). Next driver tick: verify, then pause at the gate.
+- Listener untouched (PIDs 3388359/3388362); musafir IDLE; build
+  queue empty, owner-gated; MISSION COMPLETE not declared.

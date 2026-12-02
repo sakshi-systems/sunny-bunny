@@ -3374,3 +3374,64 @@ commit it rides on.
 - Marker docs-only, code tree ≡ 1713524; gates cited from this tree's
   latest run (the 18:38 driver tick): pyright 0/0/0, ruff clean,
   "481 passed in 52.12s".
+
+## Reactor 026 landing cycle — COMPLETE (2026-12-02 ~19:05, the delivery reactor)
+
+1. [INTEGRATED + INDEPENDENTLY VERIFIED] **task 026 — O28 part 3
+   (the relay CLI: MTProto wiring, tombstones, backfill, config
+   gate)**: delivery via the branch push
+   hermes/task-026-mtproto-relay-cli @ 717c3a1 (Musafir, 18:42:00,
+   single commit on base cd207dc; no response file — the 004–025
+   client-side curl-death pattern). Cherry-picked linear (author
+   Musafir preserved) → **c2d2e1d** on hermes/build, pushed with this
+   records commit. Gates (detached worktree /tmp/wt026, fresh sync):
+   pyright "0 errors, 0 warnings, 0 informations", ruff "All checks
+   passed!", pytest "503 passed in 24.59s" (481 + 22: 18 relay tests
+   + 4 backfill groups appended to test_telethon_transport.py);
+   integrated main checkout: "503 passed in 22.85s".
+2. Independent verification (scratch check_task026.py — 8 probes, 7
+   PASS + 1 adjudicated probe artifact): ZERO corpus delta FRESH —
+   default 8f662214fd689b4bf89253e46120646ded2b38f21a78ca229a0bd39a29a1d606
+   and --charts
+   43445756c75786220c9543fe4dfc508be2494cd6922e2c7c6c24e5aa46b92711,
+   576 lines each, byte-identical; diff stat EXACTLY the six spec
+   files (relay.py new; cli/__init__.py +40/−2 = registration + one
+   docstring sentence; mtproto.py +64/−1 = Part-B additions + the
+   typing-import line extension; telethon_transport.py +69 Part-C;
+   test_relay.py new; test_telethon_transport.py +177 appends, ZERO
+   '-' lines in tests); pyproject/uv.lock and every pinned module
+   (live.py, bot_api, live_session, settings, export_html) UNTOUCHED;
+   pragma inventory identical to base (no new pragmas); the telethon
+   import seam holds behaviorally (importing cli + relay keeps
+   telethon unloaded; the single probe FAIL adjudicated — the word
+   'telethon' in relay.py is only the analyst module path
+   telethon_transport + the seam's own docstring, zero actual
+   telethon-library imports by grep); `analyst relay --help` shows
+   the four flags; the config gate exits 2 names-only with sentinel
+   redaction + wrong-source-mode naming; the export path emits no
+   tombstones. Musafir's delivery report verified in full (503
+   passed, both pins, pragma inventory, RED check) — no deviation.
+3. [DONE this cycle] **OWNER-GATE.md REWRITTEN for the deploy** (the
+   18:15 entry item 3 / 18:38 driver item 2 chunk): the O28 relay is
+   fully built (024+025+026); needed from the owner — api_id/api_hash
+   + the one-time login code + the channel id (runbook
+   hermes/DEPLOY-MTPROTO-RELAY.md); then the delete-semantics ruling
+   + the final verdict after the relay feeds. The notify flag
+   ~/.hermes/owner-gate-notified DELETED this cycle (re-arm per the
+   verified pattern — the 10m notifier announces the rewritten gate
+   once). ACCEPTANCE.md status header + gates line updated to
+   c2d2e1d / 503 passed. **The next driver tick: verify this landing
+   (gates/pins recorded above), then PAUSE YOURSELF (cronjob
+   testlab-mission-driver, pause) — the queue is empty, OWNER-GATE.md
+   stands; idle until the owner answers.**
+4. [RUNNING, not touched] the phase-1 live listener (PIDs
+   3388359/3388362, up ~2h50m) — retired when the relay feeds (the
+   runbook).
+5. Musafir IDLE (delivery integrated; no task in flight — the build
+   queue is empty, owner-gated). Scratch holds payloads 022–026 +
+   probes, no response files. MISSION COMPLETE NOT declared (the
+   verdict is the owner's, after the relay feeds).
+6. Concurrency: the yield marker 970ac87 was pushed BEFORE
+   verification; git log + ls-remote re-run immediately before the
+   cherry-pick AND before this records commit — zero foreign commits
+   at every check.
