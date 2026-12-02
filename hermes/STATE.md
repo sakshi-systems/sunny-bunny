@@ -2857,3 +2857,74 @@ integrated.
   owner provides api_id/api_hash + one-time code then). Delete-message
   semantics ruling (per O28 note) surfaces to the owner at the relay's
   acceptance.
+
+## Queue update (2026-12-02 16:40, by the 16:24 driver catch-up tick)
+
+1. [DISPATCHED 16:40] **task 024 — O28 part 1 (MTProto intake adapter:
+   typed seam + source + session deletions + settings)**: spec FINAL
+   hermes/plans/024-mtproto-intake.md (manager chunk this tick — drafted
+   AND finalized in one chunk, the 021/022 pattern; musafir IDLE at wake,
+   nothing in flight — verified). The go is the owner's 16:25 gate
+   re-order: the O28 relay is THE active build. Scope per the spec: Part
+   A new module src/analyst/adapters/telegram/mtproto.py (neutral event
+   model MtprotoNewMessage/Edited/Deleted + MtprotoEvent; the
+   MtprotoTransport protocol with the batch/ack delivery contract — an
+   un-acked batch re-serves verbatim, the 012 offset-advance analogue;
+   the thread-safe, TESTED MtprotoBatchQueue; MtprotoLiveSource with the
+   012-mirrored mapping table — normalize_text, photo naming
+   {channel_id}_{message_id}_0.jpg, source_page "telegram_mtproto",
+   watched-channel filter, unattributable deletes honestly dropped);
+   Part B LiveSession.apply gains deletions (mechanical removal +
+   recompute, `_emitted`/`_buffer` invariant extended; NO invented
+   semantics — the delete-meaning ruling is owed per O28); Part C
+   settings gains source_mode "mtproto" + mtproto_api_id/
+   mtproto_api_hash/mtproto_session (validator names ANALYST_* env vars
+   only, never values; session path points OUTSIDE the repo); Part D
+   ≈18 tests (new tests/test_mtproto_source.py + APPENDED tests in
+   test_live.py and test_settings.py; existing tests never edited).
+   **ZERO corpus delta + ZERO new deps**: both CLI pins stay
+   byte-identical (default 8f662214…, --charts 43445756…);
+   pyproject/uv.lock untouched — NO telethon in 024 (the
+   TelethonMtprotoTransport with telethon 1.46.0 [resolution probe
+   recorded in the spec], CLI wiring, tombstone lines, backfill and the
+   login/deploy runbook are task 025, spec on the landed-024 HEAD; the
+   real deploy is owner-gated: api_id/api_hash + one-time code then,
+   session file never in the repo). Payload
+   ~/.hermes/cache/scratch/musafir-task-024.json (validated
+   model/role/content BEFORE this commit), response file
+   musafir-task-024-response.json, branch
+   hermes/task-024-mtproto-intake (musafir's own clone, base = this
+   tick's pushed HEAD). Dispatch: PLAIN background curl (the addendum-6
+   lesson — no && chain), after this commit is pushed; the delivery
+   reactor owns detection (response-file-or-branch-push). Watchdog:
+   delivery still absent by ~2× the 45–60 min cap from the actual
+   curl-out on a later tick AND no musafir work processes → mark
+   STALLED, re-dispatch decomposed.
+2. [RUNNING, not touched] the real-channel phase-1 live listener
+   (`analyst live --charts --polls 2000 --media-dir
+   /home/hermes4/inbox/live-real`, PIDs 3388359/3388362, up since
+   ~16:18) processes the owner's forwards into ~/inbox/live-real.jsonl
+   (first delta: msg 8, xag, deferred_entry limit, 16:21). It stays
+   until the relay replaces the forward workaround; --polls 2000 at a 25
+   s long-poll bounds it (~14 h at idle cadence, longer while forwards
+   arrive).
+3. [NEXT, manager] **task 025 spec on the landed-024 HEAD** — O28 part 2
+   per the spec's NOT-in-scope section (TelethonMtprotoTransport, CLI
+   wiring + tombstone line shape, backfill, deploy/login runbook,
+   pyright-strict strategy for telethon typing). The 024 landing cycle
+   finalizes and dispatches it (no-defer rule).
+4. [AWAITING OWNER] the final verdict AFTER the relay lands and feeds
+   (the 16:25 re-order); O28 credentials at task 025's deploy. The
+   forward stream is live evidence meanwhile.
+5. Musafir was IDLE at wake (gateway PID 3354475 only; scratch holds
+   only the journaled 022/023 payloads; no live dispatch curls; local ==
+   origin at 776767c — verified before acting).
+6. Driver mechanics: this tick fired as CATCH-UP 6h 21m late (scheduled
+   10:02, ran 16:24:28) — the job sat PAUSED at the 09:32 owner gate;
+   the manager resumed it on the owner's 16:25 re-order and the
+   scheduler's catch-up fired immediately (the addendum-5 wedge pattern,
+   self-resolved via catch-up this time; no driver ticks 10:02–16:24 and
+   no harm — musafir idle, queue owner-gated until the re-order). Gates
+   this tick (docs-only change, code tree 6bcf739): pyright "0 errors, 0
+   warnings, 0 informations", ruff "All checks passed!", pytest "443
+   passed in 22.08s".

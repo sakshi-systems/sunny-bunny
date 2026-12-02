@@ -2678,3 +2678,50 @@ Any reactor/heartbeat waking on this marker yields.
 - Gates (docs-only change, code tree 6bcf739): pyright "0 errors, 0
   warnings, 0 informations", ruff "All checks passed!", pytest "443
   passed in 20.90s".
+
+### 2026-12-02 16:40 — the 16:24 driver catch-up tick: gate re-ordered (O28 relay first); task 024 spec FINAL + dispatched
+
+- Context at wake: the driver fired as catch-up 6h 21m late (scheduled
+  10:02, ran 16:24:28 — the job sat PAUSED at the 09:32 owner gate; the
+  manager resumed it on the owner's 16:25 re-order and the scheduler's
+  catch-up fired immediately). The manager session's two commits landed
+  pushed: d8f3584 (real-channel phase-1 forwards + O28 to the queue
+  front) and 776767c (gate re-ordered: O28 relay active NOW, verdict
+  after). Working tree clean, local == origin at 776767c, musafir IDLE
+  (gateway PID 3354475 only), no live dispatch curls, no new response
+  files — verified before acting. The phase-1 live listener (`analyst
+  live --charts --polls 2000 --media-dir /home/hermes4/inbox/live-real`)
+  is RUNNING and processed the owner's first forward (msg 8, xag,
+  deferred_entry limit, 16:21) — not touched by this tick.
+- Manager chunk (the queue top after the re-order): task 024 spec —
+  hermes/plans/024-mtproto-intake.md, drafted AND finalized in one chunk
+  (the 021/022 pattern). Facts read/measured into the spec: the 012 seam
+  inventory (TelegramTransport/TelegramLiveSource shapes, photo naming,
+  normalize_text, source_page convention, fail-fast transport +
+  offset-advances-only-on-success retry semantics), LiveSession.apply,
+  the settings validator style, the FakeTransport test style (012/013
+  test files); a telethon resolution probe (`uv pip install --dry-run
+  telethon` → telethon==1.46.0 + pyaes 1.6.1 / pyasn1 0.6.5 / rsa 4.9.1,
+  recorded in the spec for 025); the zero-delta anchors (both CLI pins
+  quoted; `git diff 6bcf739 HEAD -- src tests` = empty verified). The
+  task is deliberately split per the 45–60 min cap: **024 = the typed
+  seam + MtprotoLiveSource + LiveSession deletions + settings (≈18
+  tests, zero corpus delta, ZERO deps — no telethon import at all)**;
+  025 = the TelethonMtprotoTransport + CLI wiring + login/deploy
+  (owner-gated credentials). The batch/ack delivery contract (un-acked
+  batch re-served verbatim — the 012 offset-advance analogue, so a
+  photo-download failure loses nothing) is 024's core design decision,
+  with the thread-safe MtprotoBatchQueue tested NOW so 025's wrapper
+  ships no untested queue logic.
+- Task 024 DISPATCHED (PLAIN background curl — the addendum-6 lesson, no
+  && chain; the delivery reactor owns detection): payload
+  ~/.hermes/cache/scratch/musafir-task-024.json (validated
+  model/role/content before the commit), response file
+  musafir-task-024-response.json, branch
+  hermes/task-024-mtproto-intake (musafir's own clone, base = this
+  tick's pushed HEAD). Expected at integration: both CLI pins
+  byte-identical, pyproject/uv.lock untouched, pytest 443 → ≈461, git
+  diff --stat exactly the six files the spec names.
+- Gates this tick (docs-only change, code tree 6bcf739): pyright "0
+  errors, 0 warnings, 0 informations", ruff "All checks passed!", pytest
+  "443 passed in 22.08s".
