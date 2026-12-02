@@ -2482,3 +2482,7 @@ Run card (provenance, keep current):
 - Gates re-run this cycle on the identical code tree before the record
   commit: pyright "0 errors, 0 warnings, 0 informations", ruff "All
   checks passed!", last pytest line verbatim: "421 passed in 18.84s".
+
+### 2026-12-02 05:50 — pause-after-current (owner)
+- Jobs paused while the 021 integration cycle drains; no new dispatches;
+  STATE carries the frozen queue and the resume check.

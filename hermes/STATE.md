@@ -2507,3 +2507,18 @@ integrated.
 6. Gates this tick (docs-only change, code tree 3f69ab3): pyright
    "0 errors, 0 warnings, 0 informations", ruff "All checks
    passed!", pytest "421 passed in 21.15s".
+
+## ⏸ PAUSE-AFTER-CURRENT (owner's word, 2026-12-02 ~05:50)
+
+- After the in-flight work (021 integration cycle) completes: NO new
+  dispatches. All three jobs are paused at this moment (pausing does
+  not kill running cycles — they drain and stop).
+- If the draining cycle dispatched a follow-up task (022) under the
+  no-defer rule, let it LAND on origin — it waits un-integrated, like
+  021 did, until the owner resumes.
+- Frozen queue for the next resume: integrate whatever landed → 022-023
+  (O23 bulk withdrawal / O24 cancel-binding + decoy filter) → tallies
+  rebuild → MTProto intake adapter (O28) → owner's final verdict →
+  MISSION COMPLETE (point in this repo).
+- Resume on the owner's word only; remember the RESUME CHECK (addendum
+  5): verify a tick actually fires after unpause.
