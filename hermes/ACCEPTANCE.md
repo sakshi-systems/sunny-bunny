@@ -5,7 +5,7 @@
 > acceptance authority. Rulings you give here extend the oracle as new
 > O-numbers, verbatim.
 
-## Status of the build (code tree 3f69ab3; oracle fixes 014–021 landed; oracle burst O22–O27 ruled 2026-11-30 16:26–16:56 — question set exhausted, Phase 9 void per O27; fix tasks 022–023 queued)
+## Status of the build (code tree 77d63a1; oracle fixes 014–022 landed; oracle burst O22–O27 ruled 2026-11-30 16:26–16:56 — question set exhausted, Phase 9 void per O27; fix task 023 dispatched — the last queued fix)
 
 | Roadmap phase | State | Where |
 |---|---|---|
@@ -17,10 +17,10 @@
 | 6 — composed local path + wire adapter | Landed (task 008) | `analyst events` |
 | 7 — live Telegram receipt | Landed (tasks 012+013): transport + mapping + live loop + `analyst live` CLI | src/analyst/ |
 
-Gates at HEAD: pyright 0/0/0, ruff clean, pytest **421 passed** (2026-12-02
-05:01 driver tick, task 021 integrated, 3f69ab3; +18 O22 tests; fresh
-worktree: "421 passed in 23.30s"; integrated main checkout: "421
-passed in 62.64s").
+Gates at HEAD: pyright 0/0/0, ruff clean, pytest **432 passed** (2026-12-02
+07:25 driver tick, task 022 integrated, 77d63a1; +11 O24(a) tests; fresh
+worktree: "432 passed in 23.23s"; integrated main checkout: "432
+passed in 17.36s").
 Oracle fixes since 00:45: **O14** (task 014 — landed, 9fd517e);
 **O15** (task 015 — landed, 3d5a223: breakeven stop-out + auto-BU
 default as ledger state; 9274 stop_out@БУ, ada_l_18 closes stop_out,
@@ -192,8 +192,11 @@ the notes as they exist in the output).
   family (018 as landed). (2) Chart parse quality is a separate
   axis: OCR noise (leaked timer/axis texts, 8763/8792/9111) must be
   CAUGHT by extended decoy filters; what slips through is flagged
-  (chart_doubt) and never silently overrides text. → fix tasks 022
-  (level binding) + 023 (decoy filters).
+  (chart_doubt) and never silently overrides text. → fix task 022
+  (level binding) **LANDED** (77d63a1, 2026-12-02: zero-delta
+  verified — both pins and the ledger byte-identical, 432 passed);
+  task 023 (decoy filters) DISPATCHED (the timer colon family;
+  expected --charts delta exactly {8763, 8792, 9111}).
 - **Q18 — multi-zone pending renders ONE signal_price — CLOSED by
   O25.** Live: 8742's deferred_entry renders signal_price `"71560.0"`
   (first level ascending); both pendings live in local.levels and

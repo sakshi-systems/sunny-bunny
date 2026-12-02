@@ -2530,6 +2530,64 @@ Run card (provenance, keep current):
 
 ### 2026-12-02 07:25 — resumed; scheduler check PASSED
 
+### 2026-12-02 08:25 — driver cycle complete: 022 INTEGRATED (zero-delta verified); 023 spec FINAL + dispatched
+- Owner's word (gateway log verbatim): «снимайся с паузы, продолжаем»
+  (07:24:55); the manager session resumed all three jobs 07:25:12
+  (7d4264b; the addendum-5 check passed — the catch-up sweep fired
+  driver+reactor+notifier together at 07:25:28). This tick = the
+  catch-up driver. CORRECTION of the resume record: task 022 WAS
+  delivered (cb100bf, 06:26:33, author Musafir, code-only) — "no
+  delivery" was a misread of the idle branch; 022 waited
+  un-integrated through the pause exactly as the pause block
+  designed (the 07:37 marker recorded the correction first).
+- INTEGRATED + INDEPENDENTLY VERIFIED: cb100bf cherry-picked linear
+  (author preserved) → **77d63a1** on hermes/build, pushed. Gates:
+  worktree /tmp/wt022 (fresh sync) — pyright "0 errors, 0 warnings,
+  0 informations", ruff "All checks passed!", pytest "432 passed in
+  23.23s" (421 + 11 O24(a) tests); integrated main checkout re-run
+  "432 passed in 17.36s". Zero-delta contract verified per spec 022:
+  the pre-fix default pin 8f662214… reproduced byte-identical on the
+  base FIRST; post-fix default byte-identical (576 lines); the
+  --charts pin ab347df4… reproduced byte-identical post-fix (576
+  lines, 385974 bytes); ledger + facts full-state dumps
+  byte-identical (815067 bytes each, cmp clean, sets sorted). Every
+  claim in musafir's commit-message report held under independent
+  verification.
+- Manager chunk, same cycle (the no-defer rule: landing + spec +
+  dispatch): **task 023 spec FINAL**
+  hermes/plans/023-ocr-decoy-filters.md — the O24(b) OCR
+  decoy-filter fix. Measured grounding (scratch probes
+  o23_probeA/A2/B/B2/C/C2/D): the timer leak family = a COLON
+  BETWEEN DIGITS (216 boxes corpus-wide: 162 full HH:MM:SS + 54
+  MM:SS/malformed shapes the old regex misses; all green-classified;
+  exactly ONE non-timer unparsable candidate «209.9K» — stays
+  flagged, out of scope); the fix = universal timer rejection as the
+  first gate of classify_boxes (every bucket) + `_TIMER_RE` becomes
+  the colon family + the red belt's timers list follows; TWO
+  full-corpus simulations (old-regex rejection vs the colon family
+  with the belt widened) produce BYTE-IDENTICAL serialized output —
+  the expected --charts diff is EXACTLY {8763, 8792, 9111} (8763 and
+  9111 take levels gain prices via 1:1 fills: 0.02287/0.02449,
+  0.5644; 8792's candidates lose the timer, still ambiguous; doubt
+  notes 72→71; all tallies unchanged); 8776 byte-identical (the
+  ghost never surfaced in events); the default path stays
+  byte-identical (pin 8f662214… unmoved).
+- DISPATCHED (after this records commit is pushed — the payload base
+  = this commit's sha): task 023 to musafir. Payload
+  ~/.hermes/cache/scratch/musafir-task-023.json (validated
+  model/role/content), response file musafir-task-023-response.json,
+  branch hermes/task-023-ocr-decoy-filters (musafir's own clone).
+  PLAIN background curl — the addendum-6 lesson (the && chain died
+  silently twice; the reactor's 3m monitor owns completion
+  detection). Watchdog: delivery still absent by ~2× the 45–60 min
+  cap from the actual curl-out on a later tick AND no musafir work
+  processes → mark STALLED, re-dispatch decomposed. Detection stays
+  response-file-or-branch-push.
+- Reactor + notifier ticks through this cycle (07:42–07:59) yielded
+  silently to this cycle's STATE marker — verified via cron history
+  (all completed, zero foreign commits, origin == this cycle's
+  pushes).
+
 ### 2026-12-02 07:37 — driver cycle marker (catch-up tick): 022 integration owned
 - Owner's word (gateway log verbatim): «снимайся с паузы, продолжаем»
   (07:24:55); jobs resumed 07:25:12; catch-up fired this driver tick

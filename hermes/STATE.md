@@ -2635,3 +2635,54 @@ integrated.
   06:11 cycle on the identical code tree: pyright "0 errors, 0
   warnings, 0 informations", ruff "All checks passed!", pytest "421
   passed in 18.84s".
+
+## Queue update (2026-12-02 08:25, by the 07:25 driver tick — post-resume cycle complete)
+
+1. [INTEGRATED + INDEPENDENTLY VERIFIED 08:25] **task 022 — O24(a)
+   text-cancel level binding**: delivered through the pause as
+   hermes/task-022-text-cancel-binding @ cb100bf (06:26:33; the
+   manager's 07:27 resume record misread the idle branch as "no
+   delivery" — corrected by this cycle's 07:37 marker and JOURNAL
+   entry). Cherry-picked linear (author Musafir preserved) →
+   **77d63a1** on hermes/build, pushed. Gates: worktree "432 passed
+   in 23.23s" / integrated main "432 passed in 17.36s"; pyright
+   "0 errors, 0 warnings, 0 informations", ruff "All checks
+   passed!" both trees. Zero-delta contract verified per spec 022:
+   default pin 8f662214… reproduced on the base FIRST + byte-
+   identical post-fix; --charts pin ab347df4… byte-identical
+   post-fix; ledger + facts full-state dumps byte-identical (sets
+   sorted). ACCEPTANCE Q17 row updated (022 LANDED).
+2. [DISPATCHED 08:25] **task 023 — O24(b) OCR decoy filters (the
+   timer colon family)**: spec FINAL
+   hermes/plans/023-ocr-decoy-filters.md (manager chunk this cycle —
+   the no-defer rule: landing + spec + dispatch in one cycle). The
+   timer family = a colon between digits (no price label ever
+   carries one; 216 leak boxes corpus-wide, all green); universal
+   rejection as classify_boxes' first gate (every bucket) + the
+   regex extension + the red belt's timers list follows. Measured
+   expectations: the --charts diff EXACTLY {8763, 8792, 9111} (two
+   1:1 fills 0.02287/0.02449 + 0.5644, one cleaned candidates list,
+   doubt 72→71, tallies unchanged); the default path byte-identical
+   (pin 8f662214… stays; pre-fix --charts pin ab347df4… in the
+   spec). Payload ~/.hermes/cache/scratch/musafir-task-023.json
+   (validated model/role/content), response file
+   musafir-task-023-response.json, branch
+   hermes/task-023-ocr-decoy-filters (musafir's own clone, base =
+   this commit's pushed HEAD). Dispatch: PLAIN background curl (the
+   addendum-6 lesson — no && chain), after this commit is pushed.
+   Watchdog: delivery still absent by ~2× the 45–60 min cap from the
+   actual curl-out on a later tick AND no musafir work processes →
+   mark STALLED, re-dispatch decomposed. Detection stays
+   response-file-or-branch-push.
+3. [NEXT] The 023 landing is the LAST queued fix task; after it: the
+   Phase-8 tallies rebuild (the O26 later-stop count + the
+   O22/O23/O24 tallies), the MTProto intake adapter (O28 — task 024;
+   owner credentials at task start, never the repo), the owner's
+   final verdict → MISSION COMPLETE per the O27 endpoint (Phase 9
+   VOID).
+4. [AWAITING OWNER] the final verdict only (question set exhausted
+   O1–O28; live smoke PASSED Nov 30).
+5. Musafir was IDLE at dispatch (gateway only; the API probed
+   healthy first). Reactor/notifier ticks 07:42–07:59 yielded
+   silently to this cycle's marker (cron history verified; zero
+   foreign commits — origin == this cycle's pushes).
