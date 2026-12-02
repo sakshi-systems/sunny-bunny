@@ -2842,3 +2842,18 @@ integrated.
   from the real channel, deletes visible). Needs from the owner:
   api_id/api_hash (my.telegram.org) + a one-time login code relay for
   the account session.
+
+
+## Gate re-ordered (owner's word, 2026-12-02 16:25)
+
+- O28 MTProto relay is NOW THE ACTIVE BUILD (owner: «хочу именно это,
+  сейчас»); the final verdict moves AFTER the relay. The owner-gate
+  stands for the verdict only, once the relay lands and feeds.
+- First real-channel live result via forwards already seen (msg 8,
+  xag, 16:21 — deferred_entry limit; live-real.jsonl).
+- Next: spec 024 (MTProto intake adapter: Telethon, third adapter
+  behind SourceObservationProtocol, channel subscription, real-time
+  events incl. deletes; mocked-session tests; real login at deploy —
+  owner provides api_id/api_hash + one-time code then). Delete-message
+  semantics ruling (per O28 note) surfaces to the owner at the relay's
+  acceptance.
