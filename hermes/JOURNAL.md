@@ -2529,3 +2529,12 @@ Run card (provenance, keep current):
   `hermes cron list` (this tick is the draining execution).
 
 ### 2026-12-02 07:25 — resumed; scheduler check PASSED
+
+### 2026-12-02 07:37 — driver cycle marker (catch-up tick): 022 integration owned
+- Owner's word (gateway log verbatim): «снимайся с паузы, продолжаем»
+  (07:24:55); jobs resumed 07:25:12; catch-up fired this driver tick
+  07:25:28. Correction of the resume block: 022 IS delivered (cb100bf,
+  06:26:33, author Musafir) — it waited un-integrated through the
+  pause; this cycle verifies the zero-delta contract, integrates, then
+  drafts + dispatches 023 (O24b) per the no-defer rule. Concurrent
+  reactor/heartbeat sessions yield per the STATE marker.

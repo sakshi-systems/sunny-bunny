@@ -2606,3 +2606,32 @@ integrated.
 - 022 status at resume: dispatched 06:11, no delivery (musafir idle,
   branch unmoved at cb100bf, no response file) — the driver's cycle
   (watchdog was set ~08:11) owns the diagnosis/re-dispatch.
+
+## Driver cycle in progress (2026-12-02 07:25 UTC, the catch-up driver tick — post-resume)
+
+- OWNER RESUMED (gateway log, verbatim): 07:24:55 inbound Telegram
+  from Max Nizhurin — «снимайся с паузы, продолжаем»; the manager
+  session resumed all three jobs 07:25:12; the addendum-5 catch-up
+  fired this tick 07:25:28. The MISSION RESUMED block above is in
+  force; the frozen queue continues: integrate 022 → 023 (O24b) →
+  tallies rebuild → MTProto (O28) → verdict → MISSION COMPLETE.
+- CORRECTION of the resume block's item 2: task 022 WAS DELIVERED —
+  hermes/task-022-text-cancel-binding @ cb100bf (06:26:33, single
+  commit on the spec-pinned base a25db4f, author Musafir, code-only:
+  ledger.py + tests/test_o24_cancel_binding.py; no response file —
+  the 004–021 pattern). "Branch unmoved at cb100bf" = post-delivery
+  idle, not non-delivery (the 06:28 tick, the reactor's 06:39 yield
+  and 82469e2 all recorded the delivery; it waited un-integrated
+  through the pause exactly as designed). The ~08:11 watchdog is MOOT.
+- This driver session OWNS the cycle (the resume block assigns the 022
+  follow-up to the driver's cycle): zero-delta verification per spec
+  022 → cherry-pick cb100bf onto hermes/build → push → 023 spec (O24b
+  OCR decoy filters) draft + finalize → dispatch 023 (no-defer rule) →
+  records. **Any reactor or heartbeat waking while this is the newest
+  STATE entry: YIELD — no integration, no dispatch, no watchdog write;
+  this session's next push carries the full record.**
+- Marker is docs-only; code tree unchanged since 3f69ab3 (verified:
+  git diff 3f69ab3 7d4264b -- src tests empty) → gates cited = the
+  06:11 cycle on the identical code tree: pyright "0 errors, 0
+  warnings, 0 informations", ruff "All checks passed!", pytest "421
+  passed in 18.84s".
