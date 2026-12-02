@@ -2447,3 +2447,57 @@ integrated.
    pushed). Verify origin/hermes/build, yield silently, do not
    re-integrate. The next real work item is item 2 (the 022 spec
    draft — a manager chunk, heartbeat's lane).
+
+## Queue update (2026-12-02 06:10, by the 05:52 driver tick)
+
+1. [DISPATCHED 06:10] **task 022 — O24(a) fix (text-cancel level binding
+   in the ledger)**: spec FINAL
+   hermes/plans/022-text-cancel-binding.md (manager chunk this tick —
+   drafted AND finalized, the 021 pattern; nothing in flight; every
+   number measured fresh via scratch probes o22_probe1–6 on the code
+   tree 3f69ab3; the default pin 8f662214… reproduced byte-identical
+   FIRST). Measured grounding: the bound ENTRY_CANCEL binding table —
+   fact refs R == live levels L at EVERY bound site (8706 stub 0 live;
+   the 9 bound sites 1/1; 8803's «эти 2 лимитки» = 2 facts × 1 ref
+   each via per-tag attribution; no multi-level live deal near any
+   cancel site, no priced cancel refs, no negated cancels) → binding ==
+   full cancel on this corpus → **ZERO-DELTA contract**: both CLI pins
+   stay UNCHANGED (default 8f662214…, --charts ab347df4… — the 021
+   integration pins), ledger state + applications byte-identical; the
+   change is the RULE (index-based positional/price binding, partial
+   cancel keeps the deal open, withdrawal only when the binding empties
+   the blueprint) + synthetic tests + the O24 take-side docstring
+   pinning. 8776 (the only take-cancel) = the empty-ladder no-op guard:
+   the O9 branch already binds next-Take and records the honest note —
+   measured: NO price fill on the cancelled take level (chart never
+   arbitrates, O24 satisfied today); entry-cancel messages carry no
+   photos at all. «Отмена» sites ruled GUARDS with evidence: 8824
+   (reply target 8823 ABSENT from the export; xaut_l_1/xag_l_1
+   current-mode ran to full exits — commentary stays), 9165 (reversal
+   prose — UNPROCESSED stays). Payload
+   ~/.hermes/cache/scratch/musafir-task-022.json (validated
+   model/role/content), response file musafir-task-022-response.json,
+   branch hermes/task-022-text-cancel-binding (musafir's own clone,
+   base = this tick's pushed HEAD). Dispatch completion-chained
+   (curl && driver cycle) per the 13:05 pipeline fix. Watchdog:
+   delivery still absent by ~08:10 (2× the 45-60 min cap) on a later
+   tick AND no musafir work processes → mark STALLED, re-dispatch
+   decomposed. Detection stays response-file-or-branch-push.
+2. [NEXT, manager] **task 023 spec draft + dispatch on the 022
+   landing** (O24(b) — OCR decoy filters: timer/axis leaks 8763/8792/
+   9111 caught at the reader; what slips stays flagged) — the no-defer
+   rule applies (landing cycle dispatches in the SAME cycle).
+3. [QUEUED] after 023: Phase-8 tallies rebuild (incl. the O26
+   later-stop count + the O22/O23 withdrawal tallies), MTProto intake
+   adapter (O28 — task 024; owner credentials at task start, never the
+   repo), owner's final verdict → MISSION COMPLETE per the O27
+   endpoint (Phase 9 VOID).
+4. [AWAITING OWNER] live-smoke prerequisites are DONE (smoke PASSED
+   2026-11-30 17:40, JOURNAL); remaining owner items: the final
+   verdict only (question set exhausted O1–O28).
+5. Musafir was IDLE at wake (021 integrated by the 05:01 tick; no new
+   response files, no live dispatch curls, no foreign commits — local
+   == origin at f85ed58, verified before acting).
+6. Gates this tick (docs-only change, code tree 3f69ab3): pyright
+   "0 errors, 0 warnings, 0 informations", ruff "All checks
+   passed!", pytest "421 passed in 21.15s".

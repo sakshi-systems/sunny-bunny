@@ -2404,3 +2404,46 @@ Run card (provenance, keep current):
   cron scheduler inside it slept from the pause→resume boundary —
   "daemon down" in this entry's first bullet reads as the scheduler,
   not the gateway process.
+
+### 2026-12-02 06:10 — task 022 spec FINAL + dispatch (05:52 driver tick)
+- Woke 05:52: no new musafir responses (scratch holds none), no
+  `hermes/task-022-*` on origin, no live dispatch curls, musafir
+  gateway-only (IDLE), local == origin at f85ed58 — verified before
+  acting. This tick's chunk per the 05:46 STATE item 2: the task 022
+  spec (O24a text-cancel level binding).
+- Spec hermes/plans/022-text-cancel-binding.md drafted AND finalized in
+  one chunk (the 021 pattern; nothing in flight), every number measured
+  on the code tree 3f69ab3 via scratch probes o22_probe1–6; the default
+  pin 8f662214… reproduced byte-identical FIRST (576 lines).
+  Measurements: (1) the bound ENTRY_CANCEL binding table — fact refs
+  R == live levels L at EVERY bound site (8706 stub 0 live; the 9 bound
+  sites 1/1; 8803's «эти 2 лимитки» = 2 facts × 1 ref via per-tag
+  attribution; no multi-level live deal near any cancel site, no priced
+  cancel refs, no negated cancels) → binding == full cancel on this
+  corpus → the task's contract is ZERO DELTA (both CLI pins unchanged,
+  ledger/applications byte-identical; the change is the rule +
+  synthetic tests); (2) 8776 (cc_l_1, the only take-cancel: «первый
+  тейк закрыл вручную») — the ladder is EMPTY at the site (announcement
+  8753, current-mode, stated no takes), the O9 branch no-ops with the
+  honest note 'no ladder level to cancel (O9)'; single-photo chart
+  probe: NO price fill on the cancelled take level (uncertainty flags
+  only) — the 3 drawn green lines never enter the binding (O24
+  satisfied today; guard); (3) «первый тейк» without «вручную» (8796
+  hype_l_8, 9255 sol_l_24) = plain filled takes, not cancels; (4)
+  «Отмена» 8824: reply target 8823 ABSENT from the export, and the two
+  just-announced commodity deals (xaut_l_1 @8821, xag_l_1 @8822,
+  current-mode) ran to full exits (closed 8834/8891) — commentary
+  stays; 9165 «Отмена, откупаю…» = reversal prose on the 9164 bulk
+  close — UNPROCESSED stays; (5) the entry-cancel messages carry NO
+  photos (8706/8803/9200) — the chart cannot touch entry cancels.
+- Task 022 DISPATCHED completion-chained (curl && driver cycle, the
+  13:05 pipeline fix): payload
+  ~/.hermes/cache/scratch/musafir-task-022.json (validated
+  model/role/content), response file musafir-task-022-response.json,
+  branch hermes/task-022-text-cancel-binding (musafir's own clone, base
+  = this tick's pushed HEAD). Watchdog ~08:10 (2× the 45-60 min cap) +
+  no work processes → STALLED, re-dispatch decomposed. Detection stays
+  response-file-or-branch-push.
+- Gates this tick (docs-only change, code tree 3f69ab3): pyright
+  "0 errors, 0 warnings, 0 informations", ruff "All checks passed!",
+  last pytest line verbatim: "421 passed in 21.15s".
