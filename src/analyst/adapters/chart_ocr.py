@@ -30,7 +30,16 @@ Measured gates (the 8700/8779 sample charts, photo_5759/photo_5825):
   ((255,17,0)). The spec's decoy belt — a red box below 0.85 or a
   timer text in the same y-band — rides on top verbatim (the 0.85
   clause is unreachable under the 0.9 classification gate; kept for
-  the letter, the timer clause stays live).
+  the letter, the timer clause stays live). O24(b): timer-shaped
+  texts — the colon family, a digit-colon-digit substring, which no
+  price label ever carries — are decoys in EVERY bucket, rejected
+  before the color measurement (measured sites 8763/8792/9111
+  own-line + the 8776 band-ghost, 216 boxes corpus-wide); one family
+  regex feeds both that universal rejection and the belt's timer
+  list; the axis-text clause is held by the colored-fraction gate
+  with the corpus census as proof (exactly one unparsable non-timer
+  candidate corpus-wide, «209.9K», which stays flagged); what slips
+  past both is flagged chart_doubt, never a price.
 - Colored fraction: the winning bucket must hold >= 0.5 of the box
   rect's pixels. A plain white axis label whose rect grazes a
   neighbour's signal line reads that line's color on a slice of its
@@ -75,7 +84,7 @@ _MIN_COLOR_FRACTION = 0.5
 _DECOY_SAT_MAX = 0.85
 _BAND_GAP_PX = 3
 _GHOST_SCORE_MIN = 0.7
-_TIMER_RE = re.compile(r"\d{1,2}:\d{2}:\d{2}")
+_TIMER_RE = re.compile(r"\d:\d")
 _GROUP_PRICE_RE = re.compile(r"^(\d{1,3})((?:[,.\-]\d{3})+)(\.\d{1,4})?$")
 
 
@@ -231,6 +240,8 @@ def classify_boxes(
     timers = [box for box in strip if _TIMER_RE.search(box.text)]
     candidates: list[tuple[OcrBox, ChartColor]] = []
     for box in strip:
+        if _TIMER_RE.search(box.text):
+            continue  # timer-shaped text: a decoy in EVERY bucket (O24(b))
         dom = dominant_color(hue, sat, val, box)
         if dom.color is None or dom.fraction < _MIN_COLOR_FRACTION:
             continue  # plain axis text, non-signal hue or a pad-bleed leak

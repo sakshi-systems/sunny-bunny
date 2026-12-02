@@ -411,3 +411,168 @@ def _blob(reading: ChartReading) -> str:
         if line.note is not None:
             parts.append(line.note)
     return " ".join(parts)
+
+
+# --- O24(b): the timer colon family — decoys in every bucket -----------------
+
+
+def test_green_painted_timer_box_is_not_a_line() -> None:
+    arrays = _arrays(_W, _H)
+    timer = _box(250, 40, 290, 80, "13:18:30")
+    _paint(arrays, timer, _SIGNAL_RGB[ChartColor.GREEN])
+    reading = classify_boxes([timer], _W, *arrays)
+    assert reading.lines == ()
+    assert reading.notes == ()
+
+
+def test_cyan_and_purple_timer_boxes_are_not_lines() -> None:
+    arrays = _arrays(_W, _H)
+    cyan = _box(250, 40, 290, 80, "13:18:30")
+    purple = _box(250, 90, 290, 130, "07:39:30")
+    _paint(arrays, cyan, _SIGNAL_RGB[ChartColor.CYAN])
+    _paint(arrays, purple, _SIGNAL_RGB[ChartColor.PURPLE])
+    reading = classify_boxes([cyan, purple], _W, *arrays)
+    assert reading.lines == ()
+    assert reading.notes == ()
+
+
+def test_colon_family_shapes_beyond_hhmmss_are_decoys() -> None:
+    # The colon discriminator, not the old HH:MM:SS shape: an MM:SS
+    # countdown and malformed OCR reads all carry a colon between digits.
+    arrays = _arrays(_W, _H)
+    boxes = [
+        _box(250, 40, 290, 80, "33:18"),
+        _box(250, 90, 290, 130, "01:20:5"),
+        _box(250, 140, 290, 180, "01:46:"),
+    ]
+    for box in boxes:
+        _paint(arrays, box, _SIGNAL_RGB[ChartColor.GREEN])
+    reading = classify_boxes(boxes, _W, *arrays)
+    assert reading.lines == ()
+    assert reading.notes == ()
+
+
+def test_red_timer_box_is_rejected_by_the_universal_rule() -> None:
+    arrays = _arrays(_W, _H)
+    full = _box(250, 40, 290, 80, "13:18:30")  # the belt's own-timer case
+    countdown = _box(250, 90, 290, 130, "33:18")  # the widened family
+    for box in (full, countdown):
+        _paint(arrays, box, _SIGNAL_RGB[ChartColor.RED])
+    reading = classify_boxes([full, countdown], _W, *arrays)
+    assert reading.lines == ()
+    assert reading.notes == ()
+
+
+def test_timer_never_rides_a_real_line_band_as_a_ghost() -> None:
+    # The 8776 shape: the timer's band merges into the real green
+    # label's band (<= 3 px gap); the label stands alone, its note
+    # free of the ghost.
+    arrays = _arrays(_W, _H)
+    label = _box(250, 40, 290, 80, "0.19304", score=1.0)
+    timer = _box(250, 55, 290, 90, "03:06:11", score=0.79)
+    for box in (label, timer):
+        _paint(arrays, box, _SIGNAL_RGB[ChartColor.GREEN])
+    reading = classify_boxes([label, timer], _W, *arrays)
+    assert [(line.color, line.price, line.note) for line in reading.lines] == [
+        (ChartColor.GREEN, 0.19304, None)
+    ]
+
+
+def test_strip_of_only_a_timer_answers_an_empty_reading() -> None:
+    arrays = _arrays(_W, _H)
+    timer = _box(250, 40, 290, 80, "13:18:30")
+    _paint(arrays, timer, _SIGNAL_RGB[ChartColor.GREEN])
+    reading = classify_boxes([timer], _W, *arrays)
+    assert reading.lines == ()
+    assert reading.notes == ()  # the strip check passed first: no notes
+
+
+def test_red_belt_drops_non_timer_red_box_in_a_timer_band() -> None:
+    # The belt's y-band clause stays live on the widened family (the
+    # current-price label next to a countdown timer is still a decoy).
+    arrays = _arrays(_W, _H)
+    price = _box(250, 40, 290, 80, "760.00")
+    timer = _box(250, 82, 290, 120, "33:18")  # 2 px below the price box
+    _paint(arrays, price, _SIGNAL_RGB[ChartColor.RED])
+    _paint(arrays, timer, _SIGNAL_RGB[ChartColor.RED])
+    reading = classify_boxes([price, timer], _W, *arrays)
+    assert reading.lines == ()
+
+
+# --- O24(b): real-photo corpus locks -----------------------------------------
+
+
+_PHOTO_8763 = _CORPUS / "photos" / "photo_5811@29-01-2026_16-42-22.jpg"
+_PHOTO_8792 = _CORPUS / "photos" / "photo_5831@02-02-2026_22-21-25.jpg"
+_PHOTO_9111 = _CORPUS / "photos" / "photo_6086@13-05-2026_16-23-37.jpg"
+_PHOTO_8776 = _CORPUS / "photos" / "photo_5822@31-01-2026_22-54-31.jpg"
+
+requires_8763 = pytest.mark.skipif(
+    not _PHOTO_8763.exists(), reason="sample photo 8763 not on this host"
+)
+requires_8792 = pytest.mark.skipif(
+    not _PHOTO_8792.exists(), reason="sample photo 8792 not on this host"
+)
+requires_9111 = pytest.mark.skipif(
+    not _PHOTO_9111.exists(), reason="sample photo 9111 not on this host"
+)
+requires_8776 = pytest.mark.skipif(
+    not _PHOTO_8776.exists(), reason="sample photo 8776 not on this host"
+)
+
+
+@requires_8763
+def test_8763_reads_exactly_the_three_signal_lines(
+    reader: RapidOcrChartReader,
+) -> None:
+    reading = reader.read_chart(_PHOTO_8763)
+    assert [(line.color, line.price) for line in reading.lines] == [
+        (ChartColor.PURPLE, 0.01871),
+        (ChartColor.GREEN, 0.02449),
+        (ChartColor.GREEN, 0.02287),
+    ]
+    assert reading.notes == ()
+    assert "13:18:30" not in _blob(reading)  # the timer
+
+
+@requires_8792
+def test_8792_reads_exactly_the_four_signal_lines(
+    reader: RapidOcrChartReader,
+) -> None:
+    reading = reader.read_chart(_PHOTO_8792)
+    assert [(line.color, line.price) for line in reading.lines] == [
+        (ChartColor.PURPLE, 1.519),
+        (ChartColor.GREEN, 1.993),
+        (ChartColor.GREEN, 1.788),
+        (ChartColor.GREEN, 1.6509),
+    ]
+    assert reading.notes == ()
+    assert "07:39:30" not in _blob(reading)  # the timer
+
+
+@requires_9111
+def test_9111_reads_exactly_the_two_signal_lines(
+    reader: RapidOcrChartReader,
+) -> None:
+    reading = reader.read_chart(_PHOTO_9111)
+    assert [(line.color, line.price) for line in reading.lines] == [
+        (ChartColor.PURPLE, 0.431),
+        (ChartColor.GREEN, 0.5644),
+    ]
+    assert reading.notes == ()
+    assert "01:37:45" not in _blob(reading)  # the timer
+
+
+@requires_8776
+def test_8776_green_line_note_is_free_of_the_timer_ghost(
+    reader: RapidOcrChartReader,
+) -> None:
+    reading = reader.read_chart(_PHOTO_8776)
+    assert [(line.color, line.price) for line in reading.lines] == [
+        (ChartColor.PURPLE, 0.1677),
+        (ChartColor.GREEN, 0.2139),
+        (ChartColor.GREEN, 0.1978),
+        (ChartColor.GREEN, 0.19304),
+    ]
+    assert reading.lines[-1].note is None  # the ghost gone
+    assert "03:06:11" not in _blob(reading)
