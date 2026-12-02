@@ -668,3 +668,180 @@ def test_dead_loop_surfaces_mtproto_transport_error() -> None:
     with pytest.raises(MtprotoTransportError) as connect_info:
         transport.connect()
     assert "transport is closed" in str(connect_info.value)
+
+
+# -- 12: backfill (026 Part C: the history snapshot) -----------------------
+
+
+class FakeHistoryClient:
+    """The ``get_messages(limit)`` surface backfill reads, newest→oldest.
+
+    A standalone duck of the client surface (the 025 fake's shape plus
+    the history call), built ON the transport's loop by its factory —
+    zero network, zero telethon.
+    """
+
+    mtproto_event_builders = (
+        NEW_MESSAGE_SPEC,
+        EDITED_MESSAGE_SPEC,
+        DELETED_MESSAGES_SPEC,
+    )
+
+    def __init__(self, history: list[FakeWireMessage]) -> None:
+        self.history = list(history)
+        self.get_history_calls: list[dict[str, object]] = []
+        self.get_messages_error: Exception | None = None
+        self.disconnect_calls = 0
+        self.handlers: list[tuple[object, Callable[[object], Awaitable[None]]]] = []
+
+    def add_event_handler(
+        self, callback: Callable[[object], Awaitable[None]], event: object = None
+    ) -> None:
+        self.handlers.append((event, callback))
+
+    async def start(self, **kwargs: object) -> None:
+        pass
+
+    async def is_user_authorized(self) -> bool:
+        return True
+
+    async def disconnect(self) -> None:
+        self.disconnect_calls += 1
+
+    async def get_messages(
+        self, entity: int, ids: int | None = None, limit: int | None = None
+    ) -> list[FakeWireMessage]:
+        self.get_history_calls.append(
+            {"entity": entity, "ids": ids, "limit": limit}
+        )
+        if self.get_messages_error is not None:
+            raise self.get_messages_error
+        return list(self.history)
+
+
+class _HistoryClientFactory:
+    """Builds the history fake on the transport's loop; keeps the handle."""
+
+    def __init__(self, history: list[FakeWireMessage]) -> None:
+        self._history = history
+        self.client: FakeHistoryClient | None = None
+
+    def __call__(
+        self, *, session: str, api_id: int, api_hash: str
+    ) -> FakeHistoryClient:
+        self.client = FakeHistoryClient(self._history)
+        return self.client
+
+
+def _make_history_transport(
+    history: list[FakeWireMessage],
+) -> tuple[TelethonMtprotoTransport, FakeHistoryClient]:
+    """A connected transport over a fresh history fake."""
+    factory = _HistoryClientFactory(history)
+    transport = TelethonMtprotoTransport(
+        API_ID,
+        SENTINEL_API_HASH,
+        SENTINEL_SESSION,
+        CHANNEL_ID,
+        client_factory=factory,
+    )
+    transport.connect()
+    assert factory.client is not None
+    return transport, factory.client
+
+
+def test_backfill_reverses_newest_first_and_converts_field_by_field() -> None:
+    # telethon's get_messages returns NEWEST→OLDEST (1.46.0); the
+    # transport reverses to ASCENDING and converts through the same
+    # field table as the live path, minus the sender fetch.
+    oldest = FakeWireMessage(
+        100,
+        text="Отложка",
+        post_author="Mozart",
+        has_photo=True,
+        reply_to_msg_id=99,
+    )
+    middle = FakeWireMessage(101, text="Правка")
+    newest = FakeWireMessage(102, text="Выход", post_author="Mozart")
+    transport, fake = _make_history_transport([newest, middle, oldest])
+    try:
+        records = transport.backfill(3)
+
+        # The channel asked, the limit passed through.
+        assert fake.get_history_calls == [
+            {"entity": CHANNEL_ID, "ids": None, "limit": 3}
+        ]
+        assert [record.message_id for record in records] == [100, 101, 102]
+        assert all(isinstance(record, MtprotoNewMessage) for record in records)
+        first, second, third = records
+        # chat_id is the channel we asked; the date verbatim.
+        assert [record.chat_id for record in records] == [CHANNEL_ID] * 3
+        assert first.date is UTC_DATE
+        assert first.text == "Отложка"
+        assert first.from_name == "Mozart"
+        assert first.photo_handle == "100"
+        assert first.reply_to_message_id == 99
+        # post_author-or-None: no sender fetch, no fallback chain.
+        assert second.from_name is None
+        assert second.photo_handle is None
+        assert second.reply_to_message_id is None
+        assert third.from_name == "Mozart"
+    finally:
+        transport.close()
+
+
+def test_backfill_not_connected() -> None:
+    factory = _HistoryClientFactory([])
+    transport = TelethonMtprotoTransport(
+        API_ID,
+        SENTINEL_API_HASH,
+        SENTINEL_SESSION,
+        CHANNEL_ID,
+        client_factory=factory,
+    )
+    try:
+        with pytest.raises(MtprotoTransportError) as exc_info:
+            transport.backfill(5)
+
+        text = str(exc_info.value)
+        assert "backfill" in text
+        assert "not connected" in text
+        # No client was ever built or started.
+        assert factory.client is None
+    finally:
+        transport.close()
+
+
+def test_backfill_get_messages_error_class_name_only() -> None:
+    transport, fake = _make_history_transport([])
+    try:
+        fake.get_messages_error = RuntimeError(
+            f"wire failed for {SENTINEL_API_HASH} and {SENTINEL_SESSION}"
+        )
+        with pytest.raises(MtprotoTransportError) as exc_info:
+            transport.backfill(5)
+
+        # The operation is named; the reason is the exception CLASS
+        # only — the planted credential strings never leak.
+        text = str(exc_info.value)
+        assert "backfill" in text
+        assert "RuntimeError" in text
+        assert SENTINEL_API_HASH not in text
+        assert SENTINEL_SESSION not in text
+    finally:
+        transport.close()
+
+
+def test_backfill_leaves_the_queue_empty() -> None:
+    transport, _fake = _make_history_transport(
+        [FakeWireMessage(102), FakeWireMessage(101), FakeWireMessage(100)]
+    )
+    try:
+        records = transport.backfill(3)
+
+        # Direct-return: the records came back, NOTHING was pushed
+        # into the batch queue.
+        assert len(records) == 3
+        assert transport.poll_events(0.05) == []
+    finally:
+        transport.close()

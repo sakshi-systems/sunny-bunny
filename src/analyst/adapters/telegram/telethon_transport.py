@@ -244,6 +244,75 @@ class TelethonMtprotoTransport:
         """Mark the served batch delivered (delegates to the queue)."""
         self._queue.ack()
 
+    # -- the 026 MtprotoBackfill surface ----------------------------------
+
+    def backfill(self, limit: int) -> list[MtprotoNewMessage]:
+        """The ``limit`` most recent channel messages, ASCENDING.
+
+        A history snapshot: each record is the message's CURRENT
+        revision — edits that happened before the relay started are
+        already folded into the snapshot; edits after start arrive
+        live. Telethon's ``get_messages(channel, limit=...)`` returns
+        NEWEST→OLDEST (verified in the installed 1.46.0); the records
+        are reversed to ASCENDING message order. Not connected →
+        :class:`MtprotoTransportError` ``("backfill", "not
+        connected")``.
+
+        The records are RETURNED directly, never pushed into
+        :class:`MtprotoBatchQueue`: the relay applies backfill
+        BEFORE its poll loop, so any live event that queued during
+        the fetch applies AFTER the snapshot — the buffer always
+        ends at the newest revision (the queue-push alternative
+        could apply an older snapshot revision over a live edit;
+        direct-return + apply-first avoids that race).
+
+        ``from_name`` is ``message.post_author`` or ``None`` — NO
+        sender fetch here: resolving N historical senders is N API
+        calls for a decorative field, and the live chain
+        (post_author → username → first_name) is the live wire's
+        business (:meth:`_convert_message`).
+        """
+        if self._client is None:
+            raise MtprotoTransportError("backfill", "not connected")
+        return self._run_on_loop("backfill", self._backfill_on_loop(limit))
+
+    async def _backfill_on_loop(self, limit: int) -> list[MtprotoNewMessage]:
+        """Fetch the history slice on the loop and convert it."""
+        client = self._client
+        if client is None:
+            # The race guard: close() may have run since the sync
+            # check in backfill().
+            raise MtprotoTransportError("backfill", "not connected")
+        messages = await client.get_messages(self._channel_id, limit=limit)
+        records: list[MtprotoNewMessage] = []
+        for message in reversed(messages):
+            # The same reply-header extraction as _convert_message.
+            reply_to_message_id: int | None = None
+            reply_header = message.reply_to
+            if reply_header is not None:
+                reply_id = getattr(reply_header, "reply_to_msg_id", None)
+                if isinstance(reply_id, int):
+                    reply_to_message_id = reply_id
+            post_author = getattr(message, "post_author", None)
+            records.append(
+                MtprotoNewMessage(
+                    chat_id=self._channel_id,
+                    message_id=message.id,
+                    date=message.date,
+                    from_name=(
+                        post_author
+                        if isinstance(post_author, str) and post_author
+                        else None
+                    ),
+                    text=message.message or "",
+                    photo_handle=str(message.id)
+                    if message.photo is not None
+                    else None,
+                    reply_to_message_id=reply_to_message_id,
+                )
+            )
+        return records
+
     # -- the asyncio bridge ----------------------------------------------
 
     def _ensure_loop(self) -> asyncio.AbstractEventLoop:

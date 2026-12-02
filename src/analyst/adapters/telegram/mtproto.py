@@ -77,10 +77,11 @@ construction.
 from __future__ import annotations
 
 import threading
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from analyst.adapters.telegram.export_html import normalize_text
 from analyst.domain.channel.observation import SourceObservation
@@ -198,6 +199,25 @@ class MtprotoTransport(Protocol):
         ...
 
 
+@runtime_checkable
+class MtprotoBackfill(Protocol):
+    """The backfill seam: the transport can serve channel history.
+
+    A SEPARATE protocol (not a method on :class:`MtprotoTransport`)
+    so the 024 contract and its fakes stay valid untouched; the relay
+    gates on ``isinstance`` — a presence check only, the
+    ``runtime_checkable`` semantics. The records are ASCENDING
+    ``MtprotoNewMessage`` events (the current revision of each
+    message), and the live batch/ack contract is untouched by
+    backfill.
+    """
+
+    def backfill(self, limit: int) -> list[MtprotoNewMessage]:
+        """The ``limit`` most recent channel messages as ascending
+        neutral events, returned directly (never queued)."""
+        ...
+
+
 class MtprotoBatchQueue:
     """Thread-safe queue implementing the batch/ack delivery contract.
 
@@ -297,6 +317,49 @@ class MtprotoLiveSource:
             observations.append(self._to_observation(event))
         self._transport.ack()
         return observations, deletions
+
+    def backfill_observations(
+        self, events: Iterable[MtprotoNewMessage | MtprotoEditedMessage]
+    ) -> tuple[list[SourceObservation], list[int]]:
+        """Map a history snapshot; return ``(observations, skipped_ids)``.
+
+        The SAME mapping table as :meth:`poll` (single-sourced:
+        :meth:`_to_observation` — the same normalizer, the same
+        ``{channel_id}_{message_id}_0.jpg`` photo naming, the same
+        absolute resolved paths), EXCEPT the photo policy: a snapshot
+        is not the queued live wire — there is no batch to re-serve —
+        so a :class:`MtprotoTransportError` raised by
+        ``download_photo`` does NOT propagate and is NOT retried: the
+        observation maps through the same table with the photo leg
+        empty (``photo_paths=()``) and the message id lands in the
+        returned skipped list — the caller logs the ids, nothing
+        else. There is NO ack interplay: this method never calls
+        ``ack()`` (the live batch contract is untouched by backfill).
+        Order in = order out (the transport guarantees ascending).
+        """
+        observations: list[SourceObservation] = []
+        skipped_ids: list[int] = []
+        for event in events:
+            try:
+                observations.append(self._to_observation(event))
+            except MtprotoTransportError:
+                # The photo policy above: the same table, photo leg
+                # empty, the id collected for the caller's log line.
+                skipped_ids.append(event.message_id)
+                observations.append(
+                    SourceObservation(
+                        message_id=event.message_id,
+                        time=event.date,
+                        from_name=event.from_name,
+                        text=normalize_text(event.text),
+                        photo_paths=(),
+                        thumb_paths=(),
+                        edited=isinstance(event, MtprotoEditedMessage),
+                        reply_to_message_id=event.reply_to_message_id,
+                        source_page=SOURCE_PAGE,
+                    )
+                )
+        return observations, skipped_ids
 
     def _to_observation(
         self, event: MtprotoNewMessage | MtprotoEditedMessage
