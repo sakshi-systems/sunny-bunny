@@ -2995,3 +2995,66 @@ integrated.
    foreign commits on origin through the whole cycle (origin == this
    session's pushes at every check; any heartbeat waking on the
    marker yields).
+
+## Queue update (2026-12-02 ~17:35, by the 17:18 driver tick)
+
+1. [DISPATCHED ~17:35] **task 025 — O28 part 2 (the Telethon
+   transport: the real MTProto wire half)**: spec FINAL
+   hermes/plans/025-telethon-transport.md (manager chunk this tick —
+   drafted AND finalized, the 021/022/024 pattern; musafir IDLE at
+   wake, nothing in flight — verified: gateway only, no live
+   dispatch curls, scratch holds only the journaled 022/023/024
+   payloads, local == origin at c807fdb, tree clean). Scope:
+   TelethonMtprotoTransport implementing 024's MtprotoTransport
+   Protocol — the daemon-thread asyncio bridge, the
+   NewMessage/MessageEdited/MessageDeleted → neutral-event
+   conversion table (from_name chain post_author → username →
+   first_name; photo handle = the message id; download via
+   download_media(file=bytes)), connect() with an injectable
+   code_callback (NEVER interactive stdin — an unattended relay must
+   fail fast instead), close() idempotent; telethon==1.46.0 via
+   `uv add` (resolution probed fresh this tick: + pyaes 1.6.1 /
+   pyasn1 0.6.5 / rsa 4.9.1; venv Python 3.14.9); the pyright-strict
+   strategy (untyped telethon: narrowest pragmas ONLY in the wrapper
+   module — src/ measured at ZERO pyright-ignores today); new
+   tests/test_telethon_transport.py (~16 groups, fake client
+   injected, zero network, zero telethon import; existing tests
+   untouched). ZERO corpus delta: both CLI pins stay byte-identical
+   (default 8f662214…, --charts 43445756…); pyproject + uv.lock DO
+   change (telethon — the first dependency addition since 010).
+   Decomposition per the 45–60 min cap: CLI wiring + tombstone lines
+   + backfill + config-gate extension + deploy/login runbook = task
+   026 on the landed-025 HEAD. Payload
+   ~/.hermes/cache/scratch/musafir-task-025.json (validated
+   model/role/content BEFORE dispatch), response file
+   musafir-task-025-response.json, branch
+   hermes/task-025-telethon-transport (musafir's own clone, base =
+   this tick's pushed HEAD). Dispatch: PLAIN background curl (the
+   addendum-6 lesson — no && chain; the delivery reactor owns
+   detection), after this commit is pushed. Watchdog: delivery still
+   absent by ~2× the 45–60 min cap from the actual curl-out on a
+   later tick AND no musafir work processes → mark STALLED,
+   re-dispatch decomposed. Detection stays
+   response-file-or-branch-push.
+2. [RUNNING, not touched] the real-channel phase-1 live listener
+   (`analyst live --charts --polls 2000 --media-dir
+   /home/hermes4/inbox/live-real`, PIDs 3388359/3388362, up since
+   ~16:18) — stream ~/inbox/live-real.jsonl holds the verified first
+   delta (msg 8, xag, deferred_entry limit, 16:21); it stays until
+   the relay replaces the forward workaround.
+3. [NEXT, manager] **task 026 spec on the landed-025 HEAD** — O28
+   part 3: CLI wiring (the `analyst live` mtproto branch or a
+   `relay` subcommand — decided on the landed tree), the delete
+   tombstone line shape (`{"message_id": N, "deleted": true}`,
+   live-only), backfill from channel history, the config-gate
+   extension for ANALYST_MTPROTO_*, the deploy/login runbook
+   (owner-gated credentials: api_id/api_hash + one-time code; the
+   session file never enters the repo). The 025 landing cycle
+   finalizes + dispatches it (no-defer rule).
+4. [AWAITING OWNER] the final verdict AFTER the relay lands and
+   feeds (the 16:25 re-order); O28 credentials at task 026's deploy.
+5. Musafir was IDLE at wake (gateway PID 3354475 only; no response
+   files pending).
+6. Gates this tick (docs-only change, code tree aa25f36): pyright
+   "0 errors, 0 warnings, 0 informations", ruff "All checks
+   passed!", pytest "461 passed in 23.51s".

@@ -2781,3 +2781,50 @@ docs-only; gates cited = the 16:24 tick's on the identical code tree
   IDLE (024 delivered and integrated; no response files pending). The
   real-channel phase-1 listener (PIDs 3388359/3388362) untouched and
   alive through the whole cycle.
+
+### 2026-12-02 ~17:35 — the 17:18 driver tick: spec 025 FINAL + task 025 dispatched (O28 part 2)
+
+- At wake: NO new musafir responses (scratch holds only the journaled
+  022/023/024 payloads; task 024's delivery was the branch push,
+  already integrated by the ~17:10 reactor cycle at aa25f36 — both
+  CLI pins byte-identical, gates 461 passed). Local == origin at
+  c807fdb, tree clean, musafir IDLE (gateway PID 3354475 only, no
+  work processes), no live dispatch curls, the phase-1 real-channel
+  listener alive (PIDs 3388359/3388362, up ~1h) — verified before
+  acting.
+- Manager chunk (the queue top per the 17:10 reactor entry's item 2):
+  **spec 025 drafted AND finalized** —
+  hermes/plans/025-telethon-transport.md, on the code tree aa25f36
+  (the 021/022/024 pattern). Scope: TelethonMtprotoTransport
+  implementing 024's MtprotoTransport Protocol — the daemon-thread
+  asyncio bridge (run_coroutine_threadsafe to the sync surface), the
+  NewMessage/MessageEdited/MessageDeleted → neutral-event conversion
+  table (from_name chain post_author → username → first_name; photo
+  handle = the message id; download via download_media(file=bytes)),
+  connect() with an injectable code_callback (NEVER interactive
+  stdin), idempotent close(); telethon==1.46.0 via `uv add`
+  (resolution probed fresh this tick: + pyaes 1.6.1 / pyasn1 0.6.5 /
+  rsa 4.9.1; venv Python 3.14.9); the pyright-strict strategy for the
+  untyped library (narrowest pragmas ONLY in the wrapper module —
+  src/ measured at ZERO pyright-ignores today, so the check is
+  meaningful); new tests/test_telethon_transport.py (~16 groups,
+  fake client injected, zero network, zero telethon import; existing
+  tests untouched). Contracts: ZERO corpus delta (both pins
+  byte-identical: default 8f662214…, --charts 43445756…) while
+  pyproject + uv.lock DO change (telethon — the first dependency
+  addition since 010). Decomposition per the 45–60 min cap: CLI
+  wiring + tombstone lines + backfill + config-gate + deploy/login
+  runbook = task 026 on the landed-025 HEAD.
+- Gates this tick (docs-only change, code tree aa25f36): pyright
+  "0 errors, 0 warnings, 0 informations", ruff "All checks
+  passed!", pytest "461 passed in 23.51s".
+- Dispatch: task 025 sent to musafir as a PLAIN background curl after
+  this commit is pushed (the addendum-6 lesson — no && chain; the
+  delivery reactor owns detection; notify_on_complete=true on the
+  curl). Payload
+  ~/.hermes/cache/scratch/musafir-task-025.json (validated
+  model/role/content before launch), response file
+  musafir-task-025-response.json, branch
+  hermes/task-025-telethon-transport cut from this commit. Watchdog:
+  ~2× the 45–60 min cap from the actual curl-out; detection stays
+  response-file-or-branch-push.
