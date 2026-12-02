@@ -2854,3 +2854,21 @@ docs-only; gates cited = the 16:24 tick's on the identical code tree
   3388359/3388362 alive, gateway PID 3354475. Gates on the records
   tree (≡ aa25f36): pyright "0 errors, 0 warnings, 0 informations",
   ruff "All checks passed!", pytest "461 passed in 55.53s".
+
+### 2026-12-02 ~17:54 — delivery reactor: task 025 DELIVERED (landing cycle starts)
+
+- Monitor trip = hermes/task-025-telethon-transport @ e36d14c on
+  origin (pushed 17:51:31; Musafir author; single commit on the
+  dispatch base 155c9da — merge-base verified; no response file, the
+  004–024 pattern). Diff stat exactly the spec's four files
+  (pyproject.toml +1, uv.lock +42, telethon_transport.py new 413,
+  test_telethon_transport.py new 670). Musafir's self-report claims
+  481 passed (461 + 20), both corpus pins byte-identical, one
+  pyright pragma in the wrapper only — every claim verified this
+  cycle before integration.
+- Yield marker (this STATE/JOURNAL commit) pushed BEFORE
+  verification — the cycle crosses the 20m heartbeat; any heartbeat
+  waking on it yields. Gates for the docs-only marker = the 17:32
+  cycle's on the identical code tree (155c9da ≡ aa25f36): pyright
+  "0 errors, 0 warnings, 0 informations", ruff "All checks
+  passed!", pytest "461 passed in 55.53s".

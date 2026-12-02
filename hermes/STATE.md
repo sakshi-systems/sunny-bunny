@@ -3098,3 +3098,31 @@ integrated.
   passed!", pytest "461 passed in 55.53s" (wall clock slower than the
   driver's 23.51s — the live listener + musafir's parallel corpus run
   share the CPU; the count is the contract: 461).
+
+## Reactor cycle in progress (2026-12-02 ~17:54 UTC, the delivery reactor — task 025 DELIVERED)
+
+- DELIVERY: task 025 pushed as hermes/task-025-telethon-transport @
+  e36d14c (17:51:31, single Musafir commit on the dispatch base
+  155c9da — merge-base verified; no response file — the 004–024
+  client-side curl-death pattern; scratch holds only the journaled
+  022–025 payloads, verified at wake). The ~19:25 watchdog is MOOT —
+  musafir delivered. Diff stat exactly the spec's four files:
+  pyproject.toml +1 / uv.lock +42 /
+  src/analyst/adapters/telegram/telethon_transport.py (new, 413) /
+  tests/test_telethon_transport.py (new, 670).
+- This reactor session OWNS the landing cycle: worktree gates +
+  independent verification (both CLI pins byte-identical: default
+  8f662214…, --charts 43445756…; the telethon dep addition confined
+  to pyproject/uv.lock; pytest 461 → ≈481) → cherry-pick onto
+  hermes/build → push → records. **Any heartbeat waking while this
+  is the newest STATE entry: YIELD — no integration, no dispatch, no
+  watchdog write; this session's next push carries the full
+  record.**
+- NO dispatch from this cycle: the 026 spec does not exist (it is
+  written on the landed-025 HEAD — a manager chunk); the next driver
+  tick owns draft+finalize+dispatch (the 16:56/17:10 precedent —
+  no-defer binds on a READY spec).
+- Marker is docs-only; code tree unchanged since aa25f36 → gates
+  cited = the 17:32 reactor cycle's on the identical code tree:
+  pyright "0 errors, 0 warnings, 0 informations", ruff "All checks
+  passed!", pytest "461 passed in 55.53s".
