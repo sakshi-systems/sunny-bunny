@@ -2323,8 +2323,12 @@ integrated.
   MTProto intake adapter (O28) → owner's final verdict → MISSION
   COMPLETE (point in this repo, O27).
 - Resume procedure (manager, on owner's word): cronjob_manage resume on
-  the three jobs; the reactor's monitor will pick up 021's branch on
-  its first tick; continue from this file.
+  the three jobs; **THEN VERIFY a tick actually fires within one period
+  (query cron executions.db) — a resumed job with next_run_at in the
+  past may sit wedged (scheduler sleep, Dec 2026 incident, addendum 5);
+  if no tick fires, flag the owner for a gateway restart — never restart
+  it ourselves**; the reactor's monitor picks up deliveries from origin
+  on its first tick; continue from this file.
 
 ## ▶ MISSION RESUMED (owner's word, 2026-11-30 17:52)
 

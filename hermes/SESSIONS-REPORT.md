@@ -422,3 +422,19 @@
 - Open question to the owner: was the gateway outage an owner stop
   (quota) or a crash — exit-diag's tail shows nothing recent, so the
   cause is not machine-visible from inside.
+
+## Addendum 5 (2026-12-02 05:35) — refined diagnosis: scheduler sleep, not outage
+
+- The gateway was ALIVE through the whole 1d 11h gap (log lines
+  continuous: cache sweeps Nov 30 18:40, Telegram network errors and
+  self-recovery Dec 1 13:28/16:44; zero restarts). The owner's musafir
+  restart (different API key) is unrelated — different instance.
+- The real culprit: the CRON SCHEDULER inside the living gateway
+  stopped firing right at the pause→resume boundary (last execution
+  17:38, resume 17:52, nothing until Dec 2 00:20). Suspected scheduler
+  bug: resumed jobs carried next_run_at IN THE PAST and were not
+  caught up until a late internal re-arm.
+- Procedure fix (recorded in STATE): after ANY resume, VERIFY a tick
+  actually fires within one period (check executions.db), else treat
+  the scheduler as wedged: flag to the owner (gateway restart is the
+  owner's action, never the agent's — standing rule).
