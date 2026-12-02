@@ -2775,3 +2775,57 @@ integrated.
    tripped 08:39:31, its agent wake 08:42:28 + the 08:57:28 heartbeat
    yielded to the marker — zero foreign commits on origin through the
    whole cycle; local == origin verified again at push time).
+
+## Queue update (2026-12-02 09:32, by the 09:32 driver tick — Phase-8 tallies rebuilt, OWNER GATE raised)
+
+1. [DONE 09:32, manager chunk this tick] **Phase-8 tallies final
+   rebuild** on 6bcf739: ACCEPTANCE's measured-content block rebuilt
+   from a FRESH probe (scratch tallies_rebuild_probe.py +
+   tallies_followup.py + tallies_probe3.py + tallies_msgcount.py; the
+   default pin 8f662214… reproduced byte-identical FIRST, 576 lines).
+   All standing tallies confirmed on the current tree: 675 events
+   (exit 273 / resend 111 / entry 108 / deferred 80 / stop_stmt 53 /
+   take 24 / cancel 12 / size 8 / stop_out 4 / correction 2), no_signal
+   63 (commentary 56 / channel_meta 4 / voice 2 / unprocessed 1), wire
+   203/142/330, exit percents 166×"1.0" / 95 fractional / 12 null,
+   ledger 190 = 169 closed (exit_final 72 / bulk_keep 76 / exit_bulk
+   17 / stop_out 4) + 13 open + 8 withdrawn + 3 untargeted + 10
+   unknown-remaining + 6 auto-BU default (engine-dump cross-check,
+   exact). The O26 stop census folded in: 49 stop-statement deals (53
+   events), 4 breakeven stop_outs (xmr_l_2@8723, dash_l_6@8871,
+   dusk_l_7@9090, ada_l_18@9274), every stop word AFTER the deal's
+   first placement (49/49 with placements; btc_l_22 has none), 73
+   stop-word-deal placements all stop_price null. MEASUREMENT
+   REFINEMENT recorded: the 227 no_stop_in_channel markers key on the
+   ledger stop LEVEL (path-independent, projection.py's own
+   criterion): 137 of the 141 no-level deals place (entry 74 /
+   deferred 66 / resend 87 on 225 messages); the old "141 never-stop
+   deals" phrasing conflated the level census with the event census —
+   level-less-БУ deals (icp_l_4@9166 post-close statement, ada_l_18
+   breakeven stop_out) are named stop-less honestly (the wire cannot
+   carry a stop without a level); divergence 43 (all stop_ref_on_chart
+   on default; --charts prices 9227 → 715.1). ACCEPTANCE also updated:
+   status header → VERDICT-READY, live-smoke item → PASSED (evidence
+   pointer hermes/live-smoke/2026-11-30-output.jsonl), the owner's
+   remaining surface → verdict + optional O28 (new item 4),
+   live-boundary section → smoke PASSED + the O28 note.
+2. [OWNER-GATE RAISED 09:32] The queue is owner-gated: hermes/
+   OWNER-GATE.md REWRITTEN this tick (ready: 443 passed, pins, smoke
+   PASSED, rebuilt tallies; needed: the final verdict + optionally the
+   MTProto O28 relay credentials at task start). Driver heartbeat
+   PAUSED this tick per the protocol (cronjob testlab-mission-driver,
+   pause; the notifier announces the gate once; the reactor stays
+   armed — nothing in flight). On the owner's verdict: MISSION
+   COMPLETE — driver self-removes, FINAL-REPORT.md (O27 endpoint,
+   Phase 9 void).
+3. Musafir IDLE (gateway only; no response files pending — scratch
+   holds only the 022/023 payloads; no task in flight). Verified at
+   wake BEFORE acting: local == origin at da482d3, tree clean, no
+   foreign commits, no live dispatch curls, ORACLE tail O28.
+4. [AWAITING OWNER] the final verdict (question set exhausted
+   O1–O28); optional: O28 MTProto relay credentials. MISSION COMPLETE
+   not declared — the verdict is the owner's.
+5. Gates this tick (docs-only change, code tree 6bcf739 unchanged
+   since the 09:12 integration): pyright "0 errors, 0 warnings, 0
+   informations", ruff "All checks passed!", pytest "443 passed in
+   20.90s".

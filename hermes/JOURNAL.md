@@ -2647,3 +2647,34 @@ Any reactor/heartbeat waking on this marker yields.
   is unwritten): the remaining build work is the Phase-8 tallies
   rebuild (the next tick's manager chunk), then owner-gate (verdict +
   O28 credentials).
+
+### 2026-12-02 09:32 — the 09:32 driver tick: tallies rebuilt, owner gate raised
+
+- Manager chunk (the 09:12 entry's item 2): Phase-8 tallies final
+  rebuild on 6bcf739. Fresh probes over the default-path CLI output
+  (pin 8f662214… reproduced byte-identical FIRST, 576 lines; then
+  tallies_rebuild_probe.py / tallies_followup.py / tallies_probe3.py /
+  tallies_msgcount.py + an engine-dump ledger cross-check): every
+  standing tally confirmed (675 events, no_signal 63, wire 203/142/330,
+  percents 166/95/12, ledger 190 = 169 + 13 + 8 withdrawn + 3
+  untargeted); the O26 stop census folded into ACCEPTANCE — 49
+  stop-statement deals, 4 breakeven stop_outs (8723/8871/9090/9274),
+  every stop word after the deal's first placement, 73 stop-word-deal
+  placements all stop_price null; the 227 no_stop_in_channel markers
+  re-measured on the code's own criterion (ledger stop LEVEL,
+  path-independent): 137 of the 141 no-level deals place (entry 74 /
+  deferred 66 / resend 87 on 225 messages), level-less-БУ deals
+  (icp_l_4@9166, ada_l_18) named stop-less honestly; divergence 43.
+  ACCEPTANCE updated: status header VERDICT-READY, live-smoke item
+  PASSED (evidence pointer), owner surface = verdict + optional O28.
+- OWNER GATE raised (hermes/OWNER-GATE.md rewritten): the queue is
+  owner-gated — the final verdict, optionally the MTProto O28 relay
+  credentials. Driver heartbeat paused per the protocol; notifier
+  announces once; reactor stays armed. On the verdict: MISSION
+  COMPLETE (O27 — the engine stays finished in this repo).
+- Musafir IDLE at wake and throughout (gateway only; no response
+  files, no task in flight, no live curls; local == origin at
+  da482d3, no foreign commits — verified before acting).
+- Gates (docs-only change, code tree 6bcf739): pyright "0 errors, 0
+  warnings, 0 informations", ruff "All checks passed!", pytest "443
+  passed in 20.90s".

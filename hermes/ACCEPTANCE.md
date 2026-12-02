@@ -1,15 +1,15 @@
 # ACCEPTANCE — product Phase 8 brief for the owner
 
 > One page of facts for the acceptance decision. The oracle is yours
-> (ORACLE.md O1–O27); agent tests are regression only, never the
+> (ORACLE.md O1–O28); agent tests are regression only, never the
 > acceptance authority. Rulings you give here extend the oracle as new
 > O-numbers, verbatim.
 
-## Status of the build (code tree 6bcf739; oracle fixes 014–023 landed — the queued fix queue is EMPTY; oracle burst O22–O27 ruled 2026-11-30 16:26–16:56 — question set exhausted, Phase 9 void per O27; remaining build work: Phase-8 tallies rebuild + MTProto intake adapter O28, then the owner's verdict)
+## Status of the build (code tree 6bcf739 — VERDICT-READY: oracle fixes 014–023 all landed, question set exhausted O1–O28, Phase 9 void per O27; Phase-8 tallies REBUILT fresh on this tree 2026-12-02 — the stop census below, pin reproduced byte-identical; live smoke PASSED 2026-11-30; the queue is owner-gated per OWNER-GATE.md 2026-12-02: the verdict is the one remaining step, optionally preceded by the MTProto intake adapter O28 on your credentials)
 
 | Roadmap phase | State | Where |
 |---|---|---|
-| 1 — input facts, oracle | Landed: EXAMPLE-SET.md (51 observations), ORACLE.md O1–O21 | hermes/ |
+| 1 — input facts, oracle | Landed: EXAMPLE-SET.md (51 observations), ORACLE.md O1–O28 | hermes/ |
 | 2 — saved-export reader + CLI | Landed (task 002) | `analyst observations` |
 | 3 — temporal deal engine | Landed (tasks 005–007): ledger + projection + result form | src/analyst/ |
 | 4 — first-channel text profile | Landed (tasks 002–006): 719 facts, 574/574 text covered | src/analyst/ |
@@ -83,11 +83,31 @@ Measured content on the sample corpus:
   9274 becomes stop_out@БУ (percent null — an outcome, not a share);
   O16: 8962's exit carries `ledger_redundant_close` (informational —
   the consumer treats "nothing to close" as confirmation)
-- wire support: carried 203 / degraded 142 / uncarryable 330 (O19:
-  stop-less placements → uncarryable `broker_requires_stop` — 227 events
-  on 225 messages of the 141 never-stop deals; O17: отложка resends →
-  degraded `6.2` execution_type limit; ENTRY_CANCEL → uncarryable
-  `6.4`, no cancel carrier on today's wire)
+- wire support: carried 203 / degraded 142 / uncarryable 330 (O17:
+  отложка resends → degraded `6.2` execution_type limit; ENTRY_CANCEL →
+  uncarryable `6.4`, no cancel carrier on today's wire; O19-B:
+  stop-less placements → uncarryable `broker_requires_stop` — 227
+  events, see the stop census)
+- stop census (rebuilt fresh 2026-12-02 on this tree, default path,
+  pin reproduced byte-identical; the O26 count folded in): 49 deals
+  emit stop statements (53 events); 4 close via stop_out (xmr_l_2@8723,
+  dash_l_6@8871, dusk_l_7@9090, ada_l_18@9274 — the O15 breakeven
+  family); every stop word arrives AFTER the deal's first placement
+  (49/49 deals with placements; btc_l_22's tag-reuse series has none)
+  and the 73 placements on stop-word deals all render `stop_price:
+  null` — the engine follows time, never leads it (O26); 141 deals
+  carry no stop LEVEL in the ledger, 137 of them place, and their 227
+  placement events (entry 74 / deferred 66 / resend 87, 225 messages)
+  gain `no_stop_in_channel` + `broker_requires_stop`; the criterion is
+  the LEVEL (path-independent, projection.py: the existence of the
+  level is the profile's, a chart read only fills an existing level's
+  price) — deals whose only stop is level-less (a post-close «в БУ»
+  statement, icp_l_4@9166; the breakeven stop_out, ada_l_18) are named
+  stop-less on the wire, honestly
+- suppressed-BU divergence (O19-A): 43 exit events carry
+  `divergence_channel_no_bu_broker_auto_bu` + `stop_ref_on_chart`
+  (default path; `--charts` prices exactly one of them — 9227 →
+  `stop_ref_715.1`, the other 42 stay on-chart references)
 - chart-doubt visibility (--charts only, O20): 71 doubt events on 61
   messages carry `chart_doubt_count: 1` — flags no_chart_candidate 50 /
   ambiguous 15 / alignment 6; kinds stop_statement 45 / take_level 19 /
@@ -113,16 +133,32 @@ classes and independent expected results **across local and live-input
 boundaries, including uncertain and currently unsupported outcomes**.
 
 1. **Rulings — COMPLETE**: all nine reading points AND all pending
-   sub-rulings are ruled (O14–O27; the 2026-11-30 16:26–16:56 burst
-   closed Q15–Q19 + the O20 count reading). The rulings' fixes landed
-   as tasks 021–023 — ALL LANDED 2026-12-02 (023: 6bcf739).
-2. **Live smoke prerequisites** (gates the live-boundary check; procedure
-   in spec 013 § Real smoke): provide `ANALYST_TELEGRAM_BOT_TOKEN` (env,
-   never the repo) for a bot added as ADMIN to an owner-controlled TEST
-   channel. Known wire limit on both test and real channel: the Bot API
-   delivers no channel-post delete events.
-3. **Acceptance verdict**: confirm or correct the composed behavior.
-   Corrections land as fix tasks before Phase 9; nothing self-grades.
+   sub-rulings are ruled (O1–O28; the 2026-11-30 16:26–16:56 burst
+   closed Q15–Q19 + the O20 count reading; O28 rules the production
+   intake path). Every ruling that demanded code has its landed,
+   verified fix — tasks 014–023, ALL LANDED 2026-12-02 (023: 6bcf739).
+2. **Live smoke — PASSED 2026-11-30 17:40** (your test channel «Mozart
+   Analyst Test» -1005690537237, bot @mozart_analyst_bot):
+   `analyst live --charts` emitted 7 deltas on your live replay and
+   every oracle semantic fired live — LIMIT resends, equal takes 1/2 →
+   1/3 on edit, «без бу» divergence markers, entry_cancel (ledger
+   WITHDRAWN per O22), chart_price from live OCR; the edit
+   re-projected, the delete stayed invisible (the Bot API boundary,
+   confirmed in vivo). Evidence:
+   hermes/live-smoke/2026-11-30-output.jsonl. The live boundary is
+   verified.
+3. **Acceptance verdict — the one remaining step**: confirm or correct
+   the composed behavior (this page + the pinned outputs are the
+   surface). Corrections land as fix tasks before anything else;
+   nothing self-grades. On the verdict: MISSION COMPLETE per O27 —
+   the engine stays finished in this repo, no Analyst transfer.
+4. **Optional, your call — the production intake (O28)**: the MTProto
+   userbot relay (pure Python, a THIRD input adapter behind the same
+   observation port: deletes become observable, no 24 h update
+   window). If you want it in this mission: relay credentials
+   (API_ID/API_HASH + a dedicated account session) at task start —
+   never in the repo; a delete-semantics ruling is owed at its
+   landing. Otherwise the engine stands as the deliverable per O27.
 
 ## Open reading points (all ruled)
 
@@ -270,7 +306,11 @@ session sees only what the Bot API still delivers — its ~24 h update
 window is the documented live boundary; deletes are unobservable (no
 delete events on that wire). Export-parity is a suite test (live
 update stream vs `analyst events`, field-for-field except
-`source_page`). Real smoke = your item 2 above.
+`source_page`). Real smoke: **PASSED 2026-11-30** (item 2 above;
+evidence hermes/live-smoke/2026-11-30-output.jsonl). The deletes and
+the 24 h window are Bot API limits, not Telegram's — O28's MTProto
+userbot relay (the production intake, owner-gated) makes both
+observable.
 
 ## After acceptance
 
