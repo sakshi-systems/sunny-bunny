@@ -3435,3 +3435,34 @@ commit it rides on.
    verification; git log + ls-remote re-run immediately before the
    cherry-pick AND before this records commit — zero foreign commits
    at every check.
+
+## Queue update (2026-12-02 19:06, by the 19:03 driver tick — PAUSED AT THE OWNER GATE)
+
+1. [VERIFIED this tick] **the reactor's 026 landing** (its 19:05
+   entry): git facts — local == origin == cad0dc1 (c2d2e1d
+   integrated + records, tree clean, zero foreign commits re-checked
+   immediately before this records commit), OWNER-GATE.md is the
+   rewritten deploy gate (O28 credentials), notify flag ABSENT =
+   re-armed (the 10m notifier announces the gate; its next run
+   19:08:30), listener alive (PIDs 3388359/3388362, up ~2h50m),
+   musafir IDLE (gateway only, no work processes), zero response
+   files, zero live dispatch curls, zero foreign hermes chat
+   sessions. Gates re-run INDEPENDENTLY on the integrated main
+   checkout this tick: pyright "0 errors, 0 warnings, 0
+   informations", ruff "All checks passed!", pytest "503 passed in
+   22.71s" — the reactor's claims confirmed.
+2. [PAUSED 19:05] **testlab-mission-driver** (cron 7831f3e5bc5f,
+   `hermes cron pause`): the queue is EMPTY and owner-gated — needed
+   from the owner: the O28 deploy credentials (api_id/api_hash + the
+   one-time login code + the channel id; runbook
+   hermes/DEPLOY-MTPROTO-RELAY.md), then the delete-semantics
+   ruling and the final verdict after the relay feeds. The manager
+   RESUMES the driver (cronjob resume) when the owner answers; the
+   delivery reactor (69e218900066, every 3m) and the owner-gate
+   notifier (5f59e43f1712, every 10m) stay armed.
+3. No dispatch this tick — the ground-does-not-defer rule has
+   nothing to defer: no dispatchable task exists (the build queue is
+   empty; every next step needs the owner's word).
+4. MISSION COMPLETE not declared (the verdict is the owner's, after
+   the relay feeds). Docs-only records commit on code tree c2d2e1d;
+   gates this tick quoted in JOURNAL verbatim.
