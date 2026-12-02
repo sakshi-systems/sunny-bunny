@@ -2325,3 +2325,10 @@ integrated.
 - Resume procedure (manager, on owner's word): cronjob_manage resume on
   the three jobs; the reactor's monitor will pick up 021's branch on
   its first tick; continue from this file.
+
+## ▶ MISSION RESUMED (owner's word, 2026-11-30 17:52)
+
+- All three jobs resumed (driver/reactor/notifier). Reactor's first
+  tick picks up musafir's 021 branch from origin (or its in-flight
+  completion) and integrates; queue continues: 021 → 022-023 → tallies
+  → MTProto (O28) → verdict.

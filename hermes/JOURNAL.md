@@ -2338,3 +2338,5 @@ Run card (provenance, keep current):
 - Quota preservation; driver/reactor/notifier paused, live loop killed;
   musafir's in-flight 021 lands on origin and waits un-integrated;
   queue frozen in STATE with the resume procedure.
+
+### 2026-11-30 17:52 — mission resumed (owner's word)
