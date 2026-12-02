@@ -438,3 +438,19 @@
   actually fires within one period (check executions.db), else treat
   the scheduler as wedged: flag to the owner (gateway restart is the
   owner's action, never the agent's — standing rule).
+
+## Addendum 6 (2026-12-02 06:35) — the chained launch failed silently AGAIN
+
+- The driver's 05:52 dispatch of task 022 used the chained
+  `curl && hermes chat -q` pattern — the launch failed silently (no
+  curl process, no response file, musafir idle). The delivery reactor's
+  06:08 tick caught it (monitor detected no movement), probed the API
+  (healthy), and re-dispatched with a plain background curl — accepted.
+- Second recorded failure of the chained-launch pattern (first: task
+  019, addendum 3-4). Conclusion firming up: the RELIABLE completion
+  mechanism is monitor + reactor (poll the RESULT on origin); chained
+  process continuations are best-effort extras, never the primary.
+- Frozen-state note: at the owner's pause (06:31) task 022 is in flight
+  at musafir; it will land on origin and wait un-integrated until
+  resume. 021 landed fully before the pause (WITHDRAWN semantics live,
+  421 tests, Q15/Q16 closed).

@@ -2508,6 +2508,28 @@ integrated.
    "0 errors, 0 warnings, 0 informations", ruff "All checks
    passed!", pytest "421 passed in 21.15s".
 
+## Driver cycle in progress (2026-12-02 06:29 UTC, the 06:28 driver tick)
+
+- DELIVERY: task 022 pushed as hermes/task-022-text-cancel-binding @
+  cb100bfb (06:26:33, single commit on the spec-pinned base a25db4f,
+  author Musafir; NO response file — the 004–021 client-side curl-death
+  pattern; musafir work processes gone, gateway only). At wake: local ==
+  origin at f262b35, tree clean, no live dispatch curls, no foreign
+  commits, no owner/oracle edits since 06:11 — verified before acting.
+- This driver session OWNS the cycle: independent verification (gates +
+  both CLI pins, the zero-delta contract) → cherry-pick onto
+  hermes/build → task 023 spec (O24(b) OCR decoy filters) draft +
+  finalize on the landed-022 tree → dispatch 023 (no-defer rule) → full
+  records.
+- **Any reactor or heartbeat waking while this is the newest STATE entry:
+  YIELD — no integration, no dispatch, no watchdog write; this session's
+  next push carries the full record.** The 06:10 task-022 watchdog
+  (~08:11) is MOOT — musafir delivered.
+- Marker is docs-only; gates = the 06:11 reactor cycle's on the identical
+  code tree (f262b35 = 3f69ab3 + docs): pyright "0 errors, 0 warnings, 0
+  informations", ruff "All checks passed!", pytest "421 passed in
+  18.84s".
+
 ## ⏸ PAUSE-AFTER-CURRENT (owner's word, 2026-12-02 ~05:50)
 
 - After the in-flight work (021 integration cycle) completes: NO new

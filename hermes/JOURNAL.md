@@ -2483,6 +2483,17 @@ Run card (provenance, keep current):
   commit: pyright "0 errors, 0 warnings, 0 informations", ruff "All
   checks passed!", last pytest line verbatim: "421 passed in 18.84s".
 
+### 2026-12-02 06:29 — driver cycle marker: task 022 delivery, integration cycle owned
+- Woke (06:28 driver tick): task 022 delivered as
+  hermes/task-022-text-cancel-binding @ cb100bfb (06:26:33, base
+  a25db4f, author Musafir, no response file — the 004–021 pattern;
+  musafir work processes gone). Local == origin at f262b35, tree clean,
+  no live curls, no foreign commits — this session owns the cycle
+  (verification → cherry-pick → 023 spec → dispatch 023).
+- Yield marker pushed first (cycle will cross the 06:48 heartbeat);
+  docs-only, gates = the 06:11 reactor's on the identical code tree
+  (pyright 0/0/0, ruff clean, "421 passed in 18.84s").
+
 ### 2026-12-02 05:50 — pause-after-current (owner)
 - Jobs paused while the 021 integration cycle drains; no new dispatches;
   STATE carries the frozen queue and the resume check.
