@@ -2725,3 +2725,16 @@ Any reactor/heartbeat waking on this marker yields.
 - Gates this tick (docs-only change, code tree 6bcf739): pyright "0
   errors, 0 warnings, 0 informations", ruff "All checks passed!", pytest
   "443 passed in 22.08s".
+
+## ~16:56 UTC — cycle marker (delivery reactor)
+
+Task 024 delivery detected on origin (hermes/task-024-mtproto-intake @
+0c006628, author Musafir, no response file — the 004–023 pattern;
+musafir idle, gateway only). This session owns the landing cycle:
+worktree gates + independent verification (zero corpus delta: both CLI
+pins byte-identical; pyproject/uv.lock untouched) -> cherry-pick onto
+hermes/build -> push -> full records. NO dispatch — the 025 spec is
+unwritten (manager chunk on the landed-024 HEAD, the next driver tick
+owns it). Any reactor/heartbeat waking on this marker yields. Marker
+docs-only; gates cited = the 16:24 tick's on the identical code tree
+(pyright 0/0/0, ruff clean, "443 passed in 22.08s").

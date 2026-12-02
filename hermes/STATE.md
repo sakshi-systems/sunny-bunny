@@ -2928,3 +2928,25 @@ integrated.
    this tick (docs-only change, code tree 6bcf739): pyright "0 errors, 0
    warnings, 0 informations", ruff "All checks passed!", pytest "443
    passed in 22.08s".
+
+## Reactor cycle in progress (2026-12-02 ~16:56 UTC, the delivery reactor — task 024 DELIVERED)
+
+- DELIVERY: task 024 pushed as hermes/task-024-mtproto-intake @ 0c006628
+  (no response file — the 004–023 client-side curl-death pattern; musafir
+  idle since, gateway only; no live dispatch curls; local == origin at
+  15f012d, tree clean — verified before acting). The 16:40 watchdog is
+  MOOT — musafir delivered.
+- This reactor session OWNS the landing cycle: worktree gates +
+  independent verification (both CLI pins byte-identical, pyproject/
+  uv.lock untouched, diff stat = the spec's file set, pytest 443 → ≈461)
+  → cherry-pick onto hermes/build → push → records. **Any heartbeat
+  waking while this is the newest STATE entry: YIELD — no integration,
+  no dispatch, no watchdog write; this session's next push carries the
+  full record.**
+- NO dispatch from this cycle: the 025 spec does not exist (it is
+  written on the landed-024 HEAD — a manager chunk); the next driver
+  tick owns draft+finalize+dispatch per the 16:40 entry item 3.
+- Marker is docs-only; code tree unchanged since 6bcf739 → gates cited
+  = the 16:24 tick's on the identical code tree: pyright "0 errors, 0
+  warnings, 0 informations", ruff "All checks passed!", pytest "443
+  passed in 22.08s".
