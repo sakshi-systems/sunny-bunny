@@ -5,7 +5,7 @@
 > acceptance authority. Rulings you give here extend the oracle as new
 > O-numbers, verbatim.
 
-## Status of the build (code tree e50a6c2; oracle fixes 014–020 landed + O21 measured; oracle burst O22–O27 ruled 2026-11-30 16:26–16:56 — question set exhausted, Phase 9 void per O27; fix tasks 021–023 queued)
+## Status of the build (code tree 3f69ab3; oracle fixes 014–021 landed; oracle burst O22–O27 ruled 2026-11-30 16:26–16:56 — question set exhausted, Phase 9 void per O27; fix tasks 022–023 queued)
 
 | Roadmap phase | State | Where |
 |---|---|---|
@@ -17,10 +17,10 @@
 | 6 — composed local path + wire adapter | Landed (task 008) | `analyst events` |
 | 7 — live Telegram receipt | Landed (tasks 012+013): transport + mapping + live loop + `analyst live` CLI | src/analyst/ |
 
-Gates at HEAD: pyright 0/0/0, ruff clean, pytest **403 passed** (15:23
-delivery-reactor cycle, task 020 integrated, e50a6c2; +2 O20 tests;
-fresh worktree: "403 passed in 42.76s"; integrated main checkout: "403
-passed in 17.09s").
+Gates at HEAD: pyright 0/0/0, ruff clean, pytest **421 passed** (2026-12-02
+05:01 driver tick, task 021 integrated, 3f69ab3; +18 O22 tests; fresh
+worktree: "421 passed in 23.30s"; integrated main checkout: "421
+passed in 62.64s").
 Oracle fixes since 00:45: **O14** (task 014 — landed, 9fd517e);
 **O15** (task 015 — landed, 3d5a223: breakeven stop-out + auto-BU
 default as ledger state; 9274 stop_out@БУ, ada_l_18 closes stop_out,
@@ -62,24 +62,25 @@ uv run analyst events ~/inbox/corpus/ChatExport_2026-11-02_sample --charts   # ~
 Both print 576 JSON lines — one record per observation, each either
 `events` or a `no_signal` reason. Output contracts (byte-stable pins):
 
-- default path sha256 `d58cb53d65dca62123fa63e7a0ab3fd95f712828d09d49c1c57f39388c47fb15` (re-pinned 14:24 on e92e863, task 019 integrated; reproduced byte-identical on e50a6c2 — task 020 leaves the default path untouched: the doubt surface is charts-only)
-- `--charts` sha256 `b1e8eac63886c4613b6ae6d7553196d64063a482c95ffe25f917c4f6b186fc3d` (re-pinned 15:23 on e50a6c2; the pre-020 tree reproduced `3574d3c2…` byte-identical first — moves by design: exactly the 61 note-only ids whose 72 doubt events gain `chart_doubt_count: 1`)
+- default path sha256 `8f662214fd689b4bf89253e46120646ded2b38f21a78ca229a0bd39a29a1d606` (re-pinned 2026-12-02 on 3f69ab3, task 021 integrated; the pre-021 tree reproduced `d58cb53d…` byte-identical first — moves by design: exactly {9277}, the 81→74 bulk-closure set of the withdrawn blueprints)
+- `--charts` sha256 `ab347df4a1de4064ba19892eeb4b8e406aa7b467576ac347e17c3cb4ebfb7cd1` (re-pinned 2026-12-02 on 3f69ab3; the pre-021 tree reproduced `b1e8eac6…` byte-identical first — the engine-layer fix moves both paths identically; 011 invariant intact)
 
 Measured content on the sample corpus:
 
-- 682 events: exit 280, entry_resend 111 (101 exec "limit" + 10 null),
+- 675 events: exit 273, entry_resend 111 (101 exec "limit" + 10 null),
   entry_cancel 12, entry 108 (incl. 6 hedge SHORT),
   deferred_entry 80, stop_statement 53, take_level 24, size 8, stop_out 4,
-  correction 2
-- no-signal 58: commentary 56, channel_meta 4, voice 2, unprocessed 1
+  correction 2 (O22/O23, task 021: 7 bulk-closure exits of withdrawn
+  blueprints drop at 9277 — 81→74)
+- no-signal 63: commentary 56, channel_meta 4, voice 2, unprocessed 1
   (O16: the five retrospective/modal/phantom exit sites are commentary now)
-- exit percent: 173 × "1.0", 95 fractional, 12 null (unknown remainder —
+- exit percent: 166 × "1.0", 95 fractional, 12 null (unknown remainder —
   never invented); O14: 8936 resolves to 0.8 of the 6 СП accumulated
   position (was 2.4 on the closed deal's stale take history); O15:
   9274 becomes stop_out@БУ (percent null — an outcome, not a share);
   O16: 8962's exit carries `ledger_redundant_close` (informational —
   the consumer treats "nothing to close" as confirmation)
-- wire support: carried 210 / degraded 142 / uncarryable 330 (O19:
+- wire support: carried 203 / degraded 142 / uncarryable 330 (O19:
   stop-less placements → uncarryable `broker_requires_stop` — 227 events
   on 225 messages of the 141 never-stop deals; O17: отложка resends →
   degraded `6.2` execution_type limit; ENTRY_CANCEL → uncarryable
@@ -89,9 +90,13 @@ Measured content on the sample corpus:
   ambiguous 18 / alignment 4; kinds stop_statement 45 / take_level 20 /
   deferred_entry 3 / entry 3 / entry_resend 1; the count note rides
   local.notes, never wire_notes; the default path carries none
-- deal ledger: 190 deals — 176 closed (exit_final 72, stop_out 4,
-  bulk_keep 83, exit_bulk 17), 14 open, 5 untargeted, 10
-  unknown-remaining (O14: btc_l_22 / eth_l_19 / icp_l_4 each close once at
+- deal ledger: 190 deals — 169 closed (exit_final 72, stop_out 4,
+  bulk_keep 76, exit_bulk 17), 13 open, 3 untargeted, 10
+  unknown-remaining, 8 withdrawn (O22/O23, task 021: terminal WITHDRAWN
+  for cancelled never-activated blueprints — bound full cancel
+  trx_l_9@8803, bulk 9001/9046/9200; withdrawn-then-reopened
+  eth_l_20/ordi_l_5 keep their records; O14: btc_l_22 / eth_l_19 /
+  icp_l_4 each close once at
   their true closer, no reopen; add-ons accumulate position_size_sp,
   engine state only, never serialized; O16: dusk_l_7 closes via its
   single stop_out, reopened=False)
@@ -105,7 +110,7 @@ boundaries, including uncertain and currently unsupported outcomes**.
 1. **Rulings — COMPLETE**: all nine reading points AND all pending
    sub-rulings are ruled (O14–O27; the 2026-11-30 16:26–16:56 burst
    closed Q15–Q19 + the O20 count reading). The rulings' fixes land
-   as tasks 021–023.
+   as tasks 022–023 (021 landed 2026-12-02).
 2. **Live smoke prerequisites** (gates the live-boundary check; procedure
    in spec 013 § Real smoke): provide `ANALYST_TELEGRAM_BOT_TOKEN` (env,
    never the repo) for a bot added as ADMIN to an owner-controlled TEST
@@ -152,7 +157,10 @@ the notes as they exist in the output).
   no activation observed = terminal **WITHDRAWN**, excluded from the
   open count — trx_l_9 is withdrawn, not open. Partial cancel keeps
   the deal open; cancels after activation are level changes (O14
-  family). → fix task 021.
+  family). → fix task 021. **LANDED (task 021, 3f69ab3) — verified
+  2026-12-02 05:44**: trx_l_9 withdrawn@8803 (bound full cancel),
+  excluded from the open count (13 open); serialized diff exactly
+  {9277}, 42/42 default-path checks + 8/8 charts checks.
 - **Q16 — bulk pending cancels — CLOSED by O23.** 9001 («⚠️ ВСЕ
   оставшиеся отложки пока что снял») and 9046 («Снял все
   оставшимся отложки…») emit ENTRY_CANCEL with no strategy_source_id
@@ -164,6 +172,12 @@ the notes as they exist in the output).
   untouched; the serialized event may stay unbound (it targets a
   set); «пока что» needs no special state — a later re-place on the
   same tag is a new blueprint (O14 continuation). → fix task 021.
+  **LANDED (task 021, 3f69ab3) — verified 2026-12-02 05:44**: 9001
+  withdrew 5 blueprints (arb_l_8, chr_l_6, dusk_l_6, eth_l_20,
+  uko_l_1), 9046 three (dash_l_8, ordi_l_5, zec_l_13), 9200 one
+  (zec_l_16); the events stay unbound; 9277's keep-list closure drops
+  the 7 withdrawn members (81→74 events); eth_l_20/ordi_l_5 reopened
+  via their later exits with the withdrawal records kept.
 - **Q17 — O18's count-arbitration scope — CLOSED by O24.** The chart
   arbitrates zone counts ONLY for the «по … линиям» cyan-zone family
   (8742/8779/8804, 3 sites); 8776/8763/8792/9111 stayed byte-identical

@@ -2357,3 +2357,93 @@ integrated.
   `git diff e50a6c2 db07a18 -- src tests` empty) → gates = the 17:35
   tick's on the same code tree: pyright 0/0/0, ruff clean, "403
   passed in 17.84s".
+
+## Queue update (2026-12-02 05:46, by the 05:01 driver tick — cycle complete)
+
+1. [INTEGRATED + INDEPENDENTLY VERIFIED 05:46] **task 021 — O22+O23
+   fix (WITHDRAWN, the terminal status of cancelled blueprints)**:
+   delivery via the branch push
+   hermes/task-021-withdrawn-status @ 5b996af (17:45:54 Nov 30 — the
+   pause boundary; un-integrated through the 35 h cron DAEMON GAP:
+   the daemon ran nothing 17:45 Nov 30 → 05:01:28 Dec 2, catch-up
+   fired this tick, host up throughout; detected at wake via
+   ls-remote — no response file, the 004–020 pattern). Cherry-picked
+   linear (author Musafir preserved) → **3f69ab3** on hermes/build.
+   Gates: worktree /tmp/wt021 (fresh sync) — pyright "0 errors, 0
+   warnings, 0 informations", ruff "All checks passed!", pytest "421
+   passed in 23.30s" (+18 O22 tests); integrated main checkout "421
+   passed in 62.64s" (two parallel OCR runs sharing the 2 cores).
+   Independent verification (scratch o21_check.py 42/42 +
+   o21_charts_check.py 8/8 ALL PASS, 3 check-script artifacts
+   adjudicated — StrEnum case, string-rendered dump ids, a
+   too-narrow 011 allowlist): facts 718 byte-identical; ledger diff
+   EXACTLY the 10 withdrawal deals (7 bulk_keep@9277 → withdrawn
+   closed=None; trx_l_9 announced → withdrawn; eth_l_20/ordi_l_5
+   +withdrawn +reopened, closed/takes/remaining byte-identical);
+   applications 11 changes (4 WITHDRAW [8803, 9001, 9046, 9200] +
+   2 REOPEN [9084, 9199] + 4 remaining_share_before + the 9277 note
+   81→74); summary closed 176→169 / bulk_keep 76 / open 13 /
+   withdrawn 8 + ids / untargeted 3; serialized diff EXACTLY {9277}
+   on BOTH CLI paths (81→74 events, the 7 dropped = the withdrawn
+   ids, all (exit, carried, "1.0")); events 675 (exit 273), percents
+   166×"1.0"/95/12, wire 203/142/330; guards byte-identical; named
+   percents 9199 "0.5" / 9084 "0.3333333333333333" survive; 011
+   invariant intact (351 ids, identical per-id diff paths,
+   price/notes slots only). Pins: pre-fix d58cb53d… / b1e8eac6…
+   reproduced byte-identical FIRST; new default
+   8f662214fd689b4bf89253e46120646ded2b38f21a78ca229a0bd39a29a1d606,
+   new --charts
+   ab347df4a1de4064ba19892eeb4b8e406aa7b467576ac347e17c3cb4ebfb7cd1
+   (both match musafir's report exactly). ACCEPTANCE Q15/Q16 rows
+   LANDED; header/gates/pins/tallies updated. Full detail in JOURNAL
+   05:44.
+2. [NEXT, manager — the next tick's chunk] **task 022 spec draft —
+   O24(a) text-cancel level binding**: cancels bind to the deal's own
+   levels by text reference («первый тейк» → next Take per O9; «эти 2
+   лимитки» → the two pendings per O22/O23; 8776 → next-Take; the
+   chart never arbitrates cancels); partial cancel keeps the deal
+   open. Measure on the landed-021 HEAD 3f69ab3: the ENTRY_CANCEL
+   census (12 facts / 11 messages per spec 017), the prefix-ledger
+   level set at each site, 021's coarse clear-all vs the binding
+   semantics, serialized diff set + tallies + both pre-fix pins
+   (8f662214… / ab347df4…). NO dispatch this cycle — no spec exists
+   (the no-defer rule binds on a ready spec; the spec is the missing
+   piece, not verification). NOTE: 021's withdrawal detection stays
+   coarse (a bound cancel clears ALL levels) until 022 binds levels —
+   measure the interaction on 021's landed baseline, per-task
+   baselines per the O16 rule.
+3. [QUEUED] **task 023 — O24(b) OCR decoy filters** (timer/axis leaks
+   8763/8792/9111 caught at the reader; what slips stays flagged) —
+   after 022.
+4. Then: Phase-8 tallies rebuild (incl. the O26 later-stop count +
+   the O22/O23 withdrawal tallies), MTProto intake adapter (O28 —
+   task 024; owner credentials at task start, never the repo),
+   owner's final verdict → MISSION COMPLETE per the O27 endpoint.
+5. [AWAITING OWNER] live-smoke prerequisites + final verdict only
+   (question set exhausted O1–O28).
+6. Musafir IDLE (gateway PID 3354475, up since 04:58 with the daemon
+   restart; no work processes, no task in flight). MISSION COMPLETE
+   not declared.
+7. [MID-CYCLE FOREIGN ARRIVALS, reconciled] A concurrent session
+   committed 49083e7 (05:20:57, SESSIONS-REPORT addendum 4: monitor
+   downtime blindness) + 197a3e7 (05:24:01, addendum 5: scheduler-sleep
+   diagnosis + the resume-procedure tick-verification edit in the old
+   pause block) — docs-only, verified via git show; its push carried
+   this tick's cherry-pick 3f69ab3 to origin. REFINED daemon-gap
+   diagnosis (addendum 5, supersedes this tick's "the daemon was
+   down" wording): the GATEWAY was alive through the whole 1d 11h
+   gap (log lines continuous); the CRON SCHEDULER inside it stopped
+   firing at the pause→resume boundary (resumed jobs with
+   next_run_at in the past sat wedged until a late re-arm — catch-up
+   05:01:28). Standing procedure gained: after any resume, VERIFY a
+   tick fires within one period (executions.db), else flag the owner
+   — never restart the gateway ourselves. No integration/dispatch
+   collision (the session respected this tick's marker; its lane was
+   the living report).
+8. Daemon-gap note for any reactor/heartbeat waking after this push:
+   the catch-up at 05:01:28 fired driver + reactor + notifier
+   together; the reactor's monitor diff shows the 021 branch — THIS
+   entry records its integration as COMPLETE (3f69ab3 + records
+   pushed). Verify origin/hermes/build, yield silently, do not
+   re-integrate. The next real work item is item 2 (the 022 spec
+   draft — a manager chunk, heartbeat's lane).

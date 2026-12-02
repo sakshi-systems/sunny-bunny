@@ -2340,3 +2340,67 @@ Run card (provenance, keep current):
   queue frozen in STATE with the resume procedure.
 
 ### 2026-11-30 17:52 — mission resumed (owner's word)
+
+### 2026-12-02 05:44 — task 021 integrated + verified (05:01 driver tick; cron daemon gap 1d 11h)
+
+- Daemon gap discovered: the hermes cron daemon ran NOTHING from
+  2026-11-30 ~17:45 to 2026-12-02 05:01:28 (catch-up fired this tick,
+  1d 11h late; host uptime continuous since Nov 13 — the daemon, not
+  the host, was down). Musafir's 021 delivery (branch push
+  hermes/task-021-withdrawn-status @ 5b996af, 17:45:54 Nov 30 — the
+  pause boundary) waited un-integrated on origin ~35 h; detected at
+  wake via ls-remote (no response file — the 004–020 pattern).
+  Musafir's gateway restarted with the daemon (up since 04:58, PID
+  3354475). No owner/oracle edits in the gap (local == origin at
+  db07a18, ORACLE tail O28).
+- task 021 — O22+O23 fix (WITHDRAWN, the terminal status of cancelled
+  blueprints): cherry-picked linear (author Musafir preserved) →
+  **3f69ab3** on hermes/build. Gates: worktree /tmp/wt021 (fresh
+  sync): pyright "0 errors, 0 warnings, 0 informations", ruff "All
+  checks passed!", pytest "421 passed in 23.30s" (+18 O22 tests);
+  integrated main checkout: "421 passed in 62.64s" (two parallel OCR
+  runs sharing the 2 cores).
+- Independent verification (scratch o21_check.py **42/42 PASS** +
+  o21_charts_check.py **8/8 PASS**; 3 check-script artifacts
+  adjudicated, none a delivery defect — StrEnum case, string-rendered
+  dump ids, a too-narrow 011 allowlist, the 020 lesson): facts 718
+  byte-identical; ledger full-state diff EXACTLY the 10 withdrawal
+  deals (7 bulk_keep@9277 → withdrawn with closed=None; trx_l_9
+  announced → withdrawn; eth_l_20/ordi_l_5 +withdrawn +reopened with
+  closed/takes/remaining byte-identical — exit_final@9226/@9104);
+  applications: 11 changes (4 WITHDRAW [8803, 9001, 9046, 9200] +
+  2 REOPEN [9084, 9199] + 4 remaining_share_before + the 9277 close
+  note 81→74); summary closed 176→169 (bulk_keep 83→76, exit_final
+  72, stop_out 4, exit_bulk 17), open 13 (trx_l_9 out),
+  withdrawn_total 8 + ids (arb_l_8, chr_l_6, dash_l_8, dusk_l_6,
+  trx_l_9, uko_l_1, zec_l_13, zec_l_16), untargeted 5→3 (8973/9015/
+  9118 remain — the 9001/9046 bulk cancels became WITHDRAW
+  applications); serialized per-message diff EXACTLY {9277} on BOTH
+  CLI paths (81→74 exit events, the 7 dropped = the withdrawn ids,
+  all (exit, carried, "1.0"), zero added); events 675 (exit 273),
+  exit percents 166×"1.0"/95 fractional/12 None, wire 203/142/330,
+  no_signal 56/2/1/4; guards byte-identical (8712 "closed 5 open
+  deal(s)", auto_breakeven 6 unchanged); named percents survive
+  (9199 "0.5", 9084 "0.3333333333333333"); 011 chart-vs-default
+  invariant intact (351 delta ids on both pairs, per-id diff paths
+  identical, confined to price/notes slots). Pins: pre-fix
+  reproduced byte-identical FIRST (default d58cb53d…, --charts
+  b1e8eac6…); new pins match musafir's report exactly (default
+  8f662214fd689b4bf89253e46120646ded2b38f21a78ca229a0bd39a29a1d606,
+  --charts
+  ab347df4a1de4064ba19892eeb4b8e406aa7b467576ac347e17c3cb4ebfb7cd1).
+- ACCEPTANCE Q15/Q16 (O22/O23) rows marked LANDED; header, gates
+  line, pins and measured-tallies blocks updated. Queue: task 022
+  spec (O24a text-cancel level binding) is the next tick's manager
+  chunk — no spec exists yet, so no dispatch this cycle (the no-defer
+  rule binds on a ready spec; the spec is the missing piece, not
+  verification). Musafir IDLE.
+- Mid-cycle foreign arrivals reconciled: 49083e7 + 197a3e7 (a
+  concurrent session, docs-only — SESSIONS-REPORT addenda 4-5 and
+  the resume-procedure tick-verification edit) landed at 05:20-05:24
+  while this tick's tree was clean of doc edits (no sweep); their
+  push carried 3f69ab3 to origin. Refined gap diagnosis per addendum
+  5: the gateway was ALIVE the whole 1d 11h (logs continuous); the
+  cron scheduler inside it slept from the pause→resume boundary —
+  "daemon down" in this entry's first bullet reads as the scheduler,
+  not the gateway process.
