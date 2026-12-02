@@ -2999,3 +2999,14 @@ docs-only; gates cited = the 16:24 tick's on the identical code tree
 - Gates (docs-only; code tree ≡ 1713524): pyright "0 errors, 0
   warnings, 0 informations", ruff "All checks passed!", pytest "481
   passed in 56.15s".
+- Correction (~18:30, same cycle): "local == origin == cd207dc
+  throughout" above is inaccurate — the driver's follow-up records
+  commit bf47a9a (dispatch verification, +9 STATE lines, 18:17:32)
+  landed mid-cycle, after my wake-time git log (18:16:5x, HEAD
+  cd207dc) and before my STATE-tail read (which contained its
+  paragraph — I cited the content but missed the commit: no re-run
+  of git log). No race: the driver exited ~18:17:48, before any of
+  my repo writes; 5c39a13 parents cleanly on bf47a9a (verified
+  docs-only both sides; my commit holds exactly this cycle's two
+  entries). Lesson: re-run git log right before a records commit —
+  the wake-time snapshot goes stale in minutes.

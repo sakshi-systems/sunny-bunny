@@ -3287,3 +3287,25 @@ for a quota wall first, then re-dispatch decomposed).
   passed!", pytest "481 passed in 56.15s" (wall clock doubles under
   the live listener + musafir's parallel probe; count 481 = the
   contract).
+
+Correction (same reactor cycle, ~18:30): the bullets above say
+"Local == origin == cd207dc … zero foreign commits at every check
+this cycle" (and JOURNAL "throughout") — INACCURATE for the cycle's
+later phase. The driver's FOLLOW-UP records commit bf47a9a
+(dispatch verification, +9 STATE lines only, 18:17:32) landed DURING
+this cycle: after my wake-time git log (18:16:5x — HEAD cd207dc,
+clean, dispatch curl already live, driver still mid-cycle) and
+before my STATE-tail read (18:18:30, which already contained its
+paragraph — I cited the content but did not re-run git log, so the
+NEW COMMIT went unnoticed; the patch tool's modified-by-sibling
+signal cannot catch a commit that precedes the read). No race: the
+driver session exited ~18:17:48 (its exit SIGTERMed the dispatch
+curl — the death artifact this cycle deleted); all my repo writes
+came after 18:24. My records commit 5c39a13 parents cleanly on
+bf47a9a (fast-forward push bf47a9a..5c39a13; verified: bf47a9a is
+docs-only +9 STATE lines, 5c39a13 carries exactly this cycle's two
+entries — no foreign content swept). Lesson for every reactor
+cycle: re-run git log/ls-remote immediately BEFORE committing
+records — the wake-time snapshot is stale within minutes, and the
+read-before-commit diff anchor only proves the FILE tail, not the
+commit it rides on.
