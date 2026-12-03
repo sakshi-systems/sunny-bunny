@@ -3107,3 +3107,9 @@ docs-only; gates cited = the 16:24 tick's on the identical code tree
   dispatchable); docs-only records commit on the code tree c2d2e1d.
 
 ### 2026-12-02 19:21 — full pause (owner); O28 code complete (024-026, 503 tests); queue is owner-gated only
+
+### 2026-12-03 — standing rule: relay = production service
+- Unit /home/hermes4/services/analyst-relay.service written (owner
+  installs); deploy checkout pinned 591e973; analyst-relay.env in
+  secrets; runbook rewritten to the production model; task 027
+  (raw log + restart idempotency) dispatched to musafir.

@@ -3483,3 +3483,20 @@ commit it rides on.
     2. delete-semantics ruling (what a deleted deal message means);
     3. final verdict → MISSION COMPLETE.
 - Resume on the owner's word only; RESUME CHECK (addendum 5) applies.
+
+## STANDING RULE — relay is a PRODUCTION SERVICE (owner, 2026-12-03)
+
+- The relay runs under systemd (analyst-relay.service, User=hermes4),
+  NEVER as the manager's background process / cron / driver job.
+  "Stop" in chat stops agent work ONLY — never the relay; only an
+  explicit "stop the relay" stops it.
+- Session ~/projects/.secrets/analyst-mtproto.session is AUTHORIZED
+  (owner's Mac QR login; codes from this server never arrive): never
+  login, never request a code, never delete/copy. "login required" →
+  stop the relay, tell the owner.
+- Channel «Traders team by Mozart» = -1001444303154 (owner-provided).
+- Task 027 (raw log + idempotent restarts) DISPATCHED to musafir
+  (manager-direct, mission crons stay paused). On landing: integrate
+  → bump the deploy pin (/home/hermes4/services/analyst-relay,
+  currently 591e973) → signal the owner to install+enable the unit.
+- Forward listener (3388359/3388362) already dead — retired.
