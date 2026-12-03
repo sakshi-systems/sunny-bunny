@@ -3113,3 +3113,5 @@ docs-only; gates cited = the 16:24 tick's on the identical code tree
   installs); deploy checkout pinned 591e973; analyst-relay.env in
   secrets; runbook rewritten to the production model; task 027
   (raw log + restart idempotency) dispatched to musafir.
+
+### 2026-12-03 05:05 — four unit changes applied; spec 028 (exit 3 + flush) queued after 027

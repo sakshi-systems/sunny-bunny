@@ -3500,3 +3500,13 @@ commit it rides on.
   → bump the deploy pin (/home/hermes4/services/analyst-relay,
   currently 591e973) → signal the owner to install+enable the unit.
 - Forward listener (3388359/3388362) already dead — retired.
+
+## Owner's four unit changes (2026-12-03, before install)
+
+- Unit updated: ExecStart → the checkout's .venv/bin/analyst (no uv
+  sync at boot), Environment=PYTHONUNBUFFERED=1, RestartPrevent
+  ExitStatus=3; relay dir's events.jsonl/raw.jsonl pre-created as
+  hermes4. Task 028 spec written (exit 3 = "login required" + flush
+  hardening): DISPATCH AFTER 027 LANDS (one task at a time).
+- Deploy sequence: 027 lands → integrate → dispatch 028 → integrate
+  → bump the pin ~/services/analyst-relay → signal «деплой поднят».
