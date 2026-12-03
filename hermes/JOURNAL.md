@@ -3115,3 +3115,5 @@ docs-only; gates cited = the 16:24 tick's on the identical code tree
   (raw log + restart idempotency) dispatched to musafir.
 
 ### 2026-12-03 05:05 — four unit changes applied; spec 028 (exit 3 + flush) queued after 027
+
+### 2026-12-03 — 027 integrated d9600da (raw log + idempotent restarts; 517 passed, gates re-run clean, pins byte-identical); 028 dispatched (exit 3 + flush)
