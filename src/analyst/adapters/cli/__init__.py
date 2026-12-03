@@ -7,7 +7,8 @@ projection → wire serialization (spec 007 Part E, delivered as 008);
 (011); ``live`` runs the Phase-7 live path over Bot API polls (013) —
 the same composition, another input adapter, delta lines only;
 ``relay`` runs it over MTProto userbot polls (026) with deletion
-tombstones and an optional channel-history backfill.
+tombstones and an optional channel-history backfill, appending every
+raw observation to ``--raw-log`` (027 — restarts idempotent).
 """
 
 from __future__ import annotations
@@ -109,6 +110,15 @@ def _build_parser() -> argparse.ArgumentParser:
         default=0,
         help="Apply the N most recent channel messages before polling.",
     )
+    relay.add_argument(
+        "--raw-log",
+        type=Path,
+        default=None,
+        help=(
+            "Append one raw JSON line per observed message and"
+            " deletion to this file (the observation journal)."
+        ),
+    )
     return parser
 
 
@@ -125,6 +135,7 @@ def main() -> int:
             polls=args.polls,
             media_dir=args.media_dir,
             backfill=args.backfill,
+            raw_log=args.raw_log,
         )
     export_dir: Path = args.export_dir
     limit: int | None = args.limit

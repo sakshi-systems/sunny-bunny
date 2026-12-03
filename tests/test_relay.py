@@ -30,7 +30,9 @@ from analyst.adapters.cli import main as cli_main
 from analyst.adapters.cli.relay import run_relay
 from analyst.adapters.output.serialize import serialize
 from analyst.adapters.telegram.mtproto import (
+    SOURCE_PAGE,
     MtprotoDeletedMessages,
+    MtprotoEditedMessage,
     MtprotoEvent,
     MtprotoLiveSource,
     MtprotoNewMessage,
@@ -234,11 +236,13 @@ def _run_relay(
     *,
     polls: int | None = 1,
     backfill: int = 0,
+    raw_log: Path | None = None,
 ) -> int:
     return run_relay(
         polls=polls,
         media_dir=tmp_path / "media",
         backfill=backfill,
+        raw_log=raw_log,
         transport_factory=lambda api_id, api_hash, session, channel_id: transport,
     )
 
@@ -811,3 +815,517 @@ def test_cli_dispatches_relay_and_runs_the_loop(
     out_lines = capsys.readouterr().out.splitlines()
     ids = [cast(int, json.loads(line)["message_id"]) for line in out_lines]
     assert ids == [8701]
+
+
+# -- 8: the raw log (027) -------------------------------------------------------
+
+
+def _mtproto_edited(message_id: int, text: str) -> MtprotoEditedMessage:
+    """A wire-shaped edited-message record, text-only (the edit path)."""
+    return MtprotoEditedMessage(
+        chat_id=CHANNEL_ID,
+        message_id=message_id,
+        date=UTC_TIME,
+        from_name=DEFAULT_FROM,
+        text=text,
+        photo_handle=None,
+        reply_to_message_id=None,
+    )
+
+
+def _raw_records(raw_path: Path) -> list[dict[str, Any]]:
+    """The raw log's lines, parsed — the file is the test subject."""
+    return [
+        cast(dict[str, Any], json.loads(line))
+        for line in raw_path.read_text(encoding="utf-8").splitlines()
+    ]
+
+
+def test_raw_log_new_and_edited_lines_field_by_field(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _relay_env(monkeypatch)
+    raw_path = tmp_path / "raw.jsonl"
+    edited_text = RESEND_8701 + "\n\nОтложка 0.052"
+    transport = FakeRelayTransport(
+        poll_script=[
+            [_mtproto_new(8701, RESEND_8701)],
+            [_mtproto_edited(8701, edited_text)],
+        ]
+    )
+
+    code = _run_relay(tmp_path, monkeypatch, transport, polls=2, raw_log=raw_path)
+
+    assert code == 0
+    # The raw log is a FILE, never stdout: the serialize envelope
+    # never carries source_page — the raw line's one distinctive key.
+    assert '"source_page"' not in capsys.readouterr().out
+    records = _raw_records(raw_path)
+    assert len(records) == 2
+    assert records[0] == {
+        "message_id": 8701,
+        "date": UTC_TIME.isoformat(),
+        "text": RESEND_8701,
+        "from": DEFAULT_FROM,
+        "edited": False,
+        "media": "",
+        "source_page": SOURCE_PAGE,
+    }
+    assert records[1] == {
+        "message_id": 8701,
+        "date": UTC_TIME.isoformat(),
+        "text": edited_text,
+        "edited": True,
+        "from": DEFAULT_FROM,
+        "media": "",
+        "source_page": SOURCE_PAGE,
+    }
+    # The spec's key order, exactly (json.dumps keeps it).
+    assert list(records[0]) == [
+        "message_id",
+        "date",
+        "text",
+        "from",
+        "edited",
+        "media",
+        "source_page",
+    ]
+
+
+def test_raw_log_media_is_the_absolute_photo_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _relay_env(monkeypatch)
+    photo_message = _mtproto_photo_message(8700, PENDING_ANNOUNCE_8700)
+    transport = FakeRelayTransport(poll_script=[[photo_message]])
+    transport.photo_bytes["8700"] = b"\xff\xd8fake-jpg"
+    raw_path = tmp_path / "raw.jsonl"
+
+    code = _run_relay(tmp_path, monkeypatch, transport, raw_log=raw_path)
+
+    assert code == 0
+    records = _raw_records(raw_path)
+    expected_media = str(
+        (tmp_path / "media" / f"{CHANNEL_ID}_8700_0.jpg").resolve()
+    )
+    assert records[0]["media"] == expected_media
+    media_path = Path(cast(str, records[0]["media"]))
+    assert media_path.is_absolute()
+    assert media_path.exists()
+    # Text verbatim, unicode and newlines kept as the observation
+    # holds them.
+    assert records[0]["text"] == PENDING_ANNOUNCE_8700
+
+
+def test_backfilled_messages_raw_log_the_same_way(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _relay_env(monkeypatch)
+    photo_message = _mtproto_photo_message(8700, PENDING_ANNOUNCE_8700)
+    plain = _mtproto_new(8704, ANNOUNCE_MARKET_8704)
+    # An anonymous sender (from_name None): the line keeps it null —
+    # from as resolved, never invented.
+    anonymous = replace(_mtproto_new(8701, RESEND_8701), from_name=None)
+    transport = FakeRelayTransport(
+        poll_script=[[anonymous]],
+        backfill_records=[photo_message, plain],
+    )
+    transport.photo_bytes["8700"] = b"\xff\xd8fake-jpg"
+    raw_path = tmp_path / "raw.jsonl"
+
+    code = _run_relay(
+        tmp_path, monkeypatch, transport, backfill=2, raw_log=raw_path
+    )
+
+    assert code == 0
+    records = _raw_records(raw_path)
+    # Backfill lines first (batch order), then the poll line.
+    assert [record["message_id"] for record in records] == [8700, 8704, 8701]
+    expected_media = str(
+        (tmp_path / "media" / f"{CHANNEL_ID}_8700_0.jpg").resolve()
+    )
+    assert records[0]["media"] == expected_media
+    assert records[1]["text"] == ANNOUNCE_MARKET_8704
+    assert records[1]["media"] == ""
+    assert records[2]["from"] is None
+    assert records[2]["edited"] is False
+
+
+def test_raw_deletion_lines_wire_order_no_dedup(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _relay_env(monkeypatch)
+    # One delete event with a repeated id: three raw deletion lines in
+    # exactly the wire order — the tombstone contract, raw side.
+    batch = [
+        MtprotoDeletedMessages(chat_id=CHANNEL_ID, message_ids=(8704, 8700, 8704))
+    ]
+    transport = FakeRelayTransport(poll_script=[batch])
+    raw_path = tmp_path / "raw.jsonl"
+
+    code = _run_relay(tmp_path, monkeypatch, transport, raw_log=raw_path)
+
+    assert code == 0
+    records = _raw_records(raw_path)
+    assert [record["message_id"] for record in records] == [8704, 8700, 8704]
+    for record in records:
+        assert set(record) == {"message_id", "deleted", "date"}
+        assert record["deleted"] is True
+        date = datetime.fromisoformat(cast(str, record["date"]))
+        assert date.tzinfo is not None
+    # One stamp for the whole batch (the observation moment).
+    assert len({record["date"] for record in records}) == 1
+
+
+def test_raw_log_unopenable_path_exits_2(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _relay_env(monkeypatch)
+    # A DIRECTORY at the file path: open('a') fails portably.
+    blocked = tmp_path / "blocked"
+    blocked.mkdir()
+    transport = FakeRelayTransport(poll_script=[[]])
+
+    def _never_constructed(
+        api_id: int, api_hash: str, session: str, channel_id: int
+    ) -> FakeRelayTransport:
+        raise AssertionError("transport constructed despite the raw log gate")
+
+    code = run_relay(
+        polls=1,
+        media_dir=tmp_path / "media",
+        raw_log=blocked,
+        transport_factory=_never_constructed,
+    )
+
+    assert code == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == (
+        f"analyst relay: cannot open raw log {blocked}: IsADirectoryError\n"
+    )
+    assert transport.poll_calls == 0
+
+
+def test_seen_store_skips_torn_lines(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _relay_env(monkeypatch)
+    # One valid line (8700), one garbage line, one torn last line
+    # (8701, truncated — a crash between write and flush): only the
+    # valid id suppresses; the torn one costs its suppression alone.
+    raw_path = tmp_path / "raw.jsonl"
+    raw_path.write_text(
+        '{"message_id": 8700, "date": "2026-01-08T20:45:00+00:00",'
+        ' "text": "x", "from": null, "edited": false, "media": "",'
+        f' "source_page": "{SOURCE_PAGE}"}}\n'
+        "not json at all\n"
+        '{"message_id": 8701, "date"',
+        encoding="utf-8",
+    )
+    transport = FakeRelayTransport(
+        poll_script=[[]],
+        backfill_records=[
+            _mtproto_new(8700, PENDING_ANNOUNCE_8700),
+            _mtproto_new(8701, RESEND_8701),
+        ],
+    )
+
+    code = _run_relay(tmp_path, monkeypatch, transport, backfill=2, raw_log=raw_path)
+
+    assert code == 0
+    ids = [
+        cast(int, json.loads(line)["message_id"])
+        for line in capsys.readouterr().out.splitlines()
+    ]
+    assert ids == [8701]
+
+
+def test_restart_second_backfill_emits_no_duplicate_deltas(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _relay_env(monkeypatch)
+    records = [
+        _mtproto_new(8700, PENDING_ANNOUNCE_8700),
+        _mtproto_new(8701, RESEND_8701),
+    ]
+    raw_path = tmp_path / "raw.jsonl"
+
+    # Run 1: a fresh relay, an empty raw log — the backfill seeds the
+    # context, bursts its deltas and logs its observations.
+    transport_1 = FakeRelayTransport(poll_script=[[]], backfill_records=records)
+    code_1 = _run_relay(tmp_path, monkeypatch, transport_1, backfill=2, raw_log=raw_path)
+    assert code_1 == 0
+    ids_1 = [
+        cast(int, json.loads(line)["message_id"])
+        for line in capsys.readouterr().out.splitlines()
+    ]
+    assert ids_1 == [8700, 8701]
+    assert [record["message_id"] for record in _raw_records(raw_path)] == [8700, 8701]
+
+    # Run 2: a FRESH relay instance (a restart), the same history, the
+    # same raw-log path. The window still feeds the buffer but emits
+    # ZERO delta lines — a restart duplicates no output.
+    transport_2 = FakeRelayTransport(poll_script=[[]], backfill_records=records)
+    code_2 = _run_relay(tmp_path, monkeypatch, transport_2, backfill=2, raw_log=raw_path)
+    assert code_2 == 0
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == ""
+    # The raw log grew by the re-observed window (an observation is an
+    # observation): suppression is a DELTA rule, never a logging rule.
+    assert [record["message_id"] for record in _raw_records(raw_path)] == [
+        8700,
+        8701,
+        8700,
+        8701,
+    ]
+
+
+def test_restart_edit_after_restart_emits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _relay_env(monkeypatch)
+    records = [_mtproto_new(8701, RESEND_8701)]
+    raw_path = tmp_path / "raw.jsonl"
+    transport_1 = FakeRelayTransport(poll_script=[[]], backfill_records=records)
+    code_1 = _run_relay(tmp_path, monkeypatch, transport_1, backfill=1, raw_log=raw_path)
+    assert code_1 == 0
+    capsys.readouterr()
+
+    # Run 2: the backfill is suppressed, then a live EDIT arrives —
+    # edits are never skipped (an edit is a new wire event). The edit
+    # appends «Стоп в БУ» (the stacked-exit's corpus phrase): the
+    # resend's record changes — its wire support class moves.
+    edited_text = RESEND_8701 + "\n\nСтоп в БУ"
+    edit = _mtproto_edited(8701, edited_text)
+    transport_2 = FakeRelayTransport(poll_script=[[edit]], backfill_records=records)
+    code_2 = _run_relay(tmp_path, monkeypatch, transport_2, backfill=1, raw_log=raw_path)
+    assert code_2 == 0
+    out_lines = capsys.readouterr().out.splitlines()
+
+    # Reference: the same records through the same seam, the same
+    # session — the edit's delta is the relay's whole stdout.
+    reference_transport = FakeRelayTransport(
+        poll_script=[[edit]], backfill_records=records
+    )
+    reference_source = MtprotoLiveSource(
+        reference_transport, CHANNEL_ID, tmp_path / "reference-media"
+    )
+    reference = LiveSession()
+    seed_observations, _skipped = reference_source.backfill_observations(records)
+    reference.apply(seed_observations)
+    poll_observations, _deletions = reference_source.poll()
+    expected = _serialized_lines(reference.apply(poll_observations))
+    assert out_lines == expected
+    assert [cast(int, json.loads(line)["message_id"]) for line in out_lines] == [8701]
+    # The raw log: run 1's line, the re-observed backfill, the edit.
+    records_after = _raw_records(raw_path)
+    assert [record["message_id"] for record in records_after] == [8701, 8701, 8701]
+    assert [record["edited"] for record in records_after] == [False, False, True]
+    assert records_after[2]["text"] == edited_text
+
+
+def test_restart_backfill_still_feeds_the_buffer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _relay_env(monkeypatch)
+    records = [_mtproto_new(8701, RESEND_8701)]
+    raw_path = tmp_path / "raw.jsonl"
+    transport_1 = FakeRelayTransport(poll_script=[[]], backfill_records=records)
+    code_1 = _run_relay(tmp_path, monkeypatch, transport_1, backfill=1, raw_log=raw_path)
+    assert code_1 == 0
+    capsys.readouterr()
+
+    # Run 2: the backfill is suppressed, then a live poll delivers an
+    # UNCHANGED duplicate of 8701. The backfill FED the buffer (the
+    # engine's context is rebuilt): the duplicate's record equals the
+    # stored one — NO delta line. A starved buffer (the backfill
+    # skipped instead of applied) would emit 8701 as new. Telethon's
+    # update-state never redelivers live; the duplicate models the
+    # buffer-rebuild proof, the observation is what a restart's
+    # in-window edge would deliver.
+    duplicate = _mtproto_new(8701, RESEND_8701)
+    transport_2 = FakeRelayTransport(
+        poll_script=[[duplicate]], backfill_records=records
+    )
+    code_2 = _run_relay(tmp_path, monkeypatch, transport_2, backfill=1, raw_log=raw_path)
+
+    assert code_2 == 0
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    # The duplicate still raw-logs (an observation is an observation).
+    assert [record["message_id"] for record in _raw_records(raw_path)] == [
+        8701,
+        8701,
+        8701,
+    ]
+
+
+def test_live_polls_never_suppress_seen_ids(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _relay_env(monkeypatch)
+    records = [_mtproto_new(8701, RESEND_8701)]
+    raw_path = tmp_path / "raw.jsonl"
+    transport_1 = FakeRelayTransport(poll_script=[[]], backfill_records=records)
+    code_1 = _run_relay(tmp_path, monkeypatch, transport_1, backfill=1, raw_log=raw_path)
+    assert code_1 == 0
+    capsys.readouterr()
+
+    # Run 2 WITHOUT backfill: a live poll delivers 8701 — an id the
+    # raw log already holds. Live polls are UNCHANGED by 027: the
+    # delta emits (the seen-store suppresses backfill only).
+    redelivery = _mtproto_new(8701, RESEND_8701)
+    transport_2 = FakeRelayTransport(poll_script=[[redelivery]])
+    code_2 = _run_relay(tmp_path, monkeypatch, transport_2, raw_log=raw_path)
+
+    assert code_2 == 0
+    ids = [
+        cast(int, json.loads(line)["message_id"])
+        for line in capsys.readouterr().out.splitlines()
+    ]
+    assert ids == [8701]
+
+
+def test_restart_deletion_tombstones_raw_and_event(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _relay_env(monkeypatch)
+    records = [
+        _mtproto_new(8700, PENDING_ANNOUNCE_8700),
+        _mtproto_new(8704, ANNOUNCE_MARKET_8704),
+    ]
+    raw_path = tmp_path / "raw.jsonl"
+    transport_1 = FakeRelayTransport(poll_script=[[]], backfill_records=records)
+    code_1 = _run_relay(tmp_path, monkeypatch, transport_1, backfill=2, raw_log=raw_path)
+    assert code_1 == 0
+    capsys.readouterr()
+
+    # Run 2: the backfill is suppressed; a live batch deletes the
+    # buffered 8700 and delivers a new 8702 — the deletion tombstones
+    # on BOTH surfaces (stdout event + raw line), the raw deletion
+    # line BEFORE the batch's observation line.
+    batch = [
+        _mtproto_new(8702, STACKED_EXIT_8702),
+        MtprotoDeletedMessages(chat_id=CHANNEL_ID, message_ids=(8700,)),
+    ]
+    transport_2 = FakeRelayTransport(poll_script=[batch], backfill_records=records)
+    code_2 = _run_relay(tmp_path, monkeypatch, transport_2, backfill=2, raw_log=raw_path)
+    assert code_2 == 0
+    out_lines = capsys.readouterr().out.splitlines()
+    assert out_lines[0] == '{"message_id": 8700, "deleted": true}'
+
+    # Reference: the same sequence — the tombstone plus the batch's
+    # deltas, in order.
+    reference_transport = FakeRelayTransport(
+        poll_script=[batch], backfill_records=records
+    )
+    reference_source = MtprotoLiveSource(
+        reference_transport, CHANNEL_ID, tmp_path / "reference-media"
+    )
+    reference = LiveSession()
+    seed_observations, _skipped = reference_source.backfill_observations(records)
+    reference.apply(seed_observations)
+    poll_observations, deletions = reference_source.poll()
+    expected = [
+        json.dumps({"message_id": mid, "deleted": True}, ensure_ascii=False)
+        for mid in deletions
+    ]
+    expected.extend(_serialized_lines(reference.apply(poll_observations, deletions)))
+    assert out_lines == expected
+
+    records_after = _raw_records(raw_path)
+    assert [record["message_id"] for record in records_after] == [
+        8700,
+        8704,
+        8700,
+        8704,
+        8700,
+        8702,
+    ]
+    deletion_record = records_after[4]
+    assert set(deletion_record) == {"message_id", "deleted", "date"}
+    assert deletion_record["deleted"] is True
+    date = datetime.fromisoformat(cast(str, deletion_record["date"]))
+    assert date.tzinfo is not None
+
+
+def test_flag_absent_no_raw_file_same_stdout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _relay_env(monkeypatch)
+    records = [
+        _mtproto_new(8700, PENDING_ANNOUNCE_8700),
+        _mtproto_new(8701, RESEND_8701),
+    ]
+    # Without --raw-log: no raw file is created anywhere under the
+    # run's tree, and the stdout is byte-identical to the same run
+    # WITH the flag (the raw log changes no stdout line) — the 026
+    # behavior, unchanged.
+    transport_a = FakeRelayTransport(poll_script=[[]], backfill_records=records)
+    code_a = _run_relay(tmp_path, monkeypatch, transport_a, backfill=2)
+    assert code_a == 0
+    out_a = capsys.readouterr().out
+    assert list(tmp_path.rglob("*.jsonl")) == []
+
+    transport_b = FakeRelayTransport(poll_script=[[]], backfill_records=records)
+    code_b = _run_relay(
+        tmp_path, monkeypatch, transport_b, backfill=2, raw_log=tmp_path / "raw.jsonl"
+    )
+    assert code_b == 0
+    out_b = capsys.readouterr().out
+    assert out_b == out_a
+    assert (tmp_path / "raw.jsonl").exists()
+
+
+def test_cli_help_shows_the_raw_log_flag(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(sys, "argv", ["analyst", "relay", "--help"])
+    with pytest.raises(SystemExit) as exit_info:
+        cli_main()
+    assert exit_info.value.code == 0
+    help_text = capsys.readouterr().out
+    for flag in ("--charts", "--polls", "--media-dir", "--backfill", "--raw-log"):
+        assert flag in help_text
+
+
+def test_cli_dispatches_relay_with_raw_log(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _relay_env(monkeypatch)
+    transport = FakeRelayTransport(poll_script=[[_mtproto_new(8701, RESEND_8701)]])
+
+    def _factory(
+        api_id: int, api_hash: str, session: str, channel_id: int
+    ) -> FakeRelayTransport:
+        return transport
+
+    monkeypatch.setattr("analyst.adapters.cli.relay.TelethonMtprotoTransport", _factory)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "analyst",
+            "relay",
+            "--polls",
+            "1",
+            "--media-dir",
+            str(tmp_path / "media"),
+            "--raw-log",
+            str(tmp_path / "raw.jsonl"),
+        ],
+    )
+
+    code = cli_main()
+
+    assert code == 0
+    ids = [
+        cast(int, json.loads(line)["message_id"])
+        for line in capsys.readouterr().out.splitlines()
+    ]
+    assert ids == [8701]
+    assert [record["message_id"] for record in _raw_records(tmp_path / "raw.jsonl")] == [
+        8701
+    ]
