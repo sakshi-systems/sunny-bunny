@@ -353,10 +353,13 @@ def test_configuration_gate_names_each_of_the_five(
 def test_connect_failure_exits_2_and_closes_once(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    # 028 re-pins the SURVIVING 026 rule: every OTHER connect error
+    # is exit 2 (the "login required" reason now carries exit 3 —
+    # its own test, group 9).
     _relay_env(monkeypatch)
     transport = FakeRelayTransport(
         poll_script=[[]],
-        connect_error=MtprotoTransportError("connect", "login required"),
+        connect_error=MtprotoTransportError("connect", "transport is closed"),
     )
 
     code = _run_relay(tmp_path, monkeypatch, transport)
@@ -365,7 +368,7 @@ def test_connect_failure_exits_2_and_closes_once(
     captured = capsys.readouterr()
     assert captured.out == ""
     assert captured.err == (
-        "analyst relay: connect failed: mtproto connect failed: login required\n"
+        "analyst relay: connect failed: mtproto connect failed: transport is closed\n"
     )
     assert transport.connect_calls == 1
     assert transport.poll_calls == 0
@@ -1329,3 +1332,172 @@ def test_cli_dispatches_relay_with_raw_log(
     assert [record["message_id"] for record in _raw_records(tmp_path / "raw.jsonl")] == [
         8701
     ]
+
+
+# -- 9: exit code 3 + per-line flush (028) --------------------------------------
+
+
+def test_connect_failure_login_required_exits_3_and_closes_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # 028 Part A: an unauthorized session is the service's stop
+    # signal — the unit's RestartPreventExitStatus=3 reads exactly
+    # this exit code, so a lost/revoked session never retries against
+    # Telegram every 10 s. Same stderr discipline as exit 2: names,
+    # no secrets, ONE line.
+    _relay_env(monkeypatch)
+    raw_path = tmp_path / "raw.jsonl"
+    transport = FakeRelayTransport(
+        poll_script=[[]],
+        connect_error=MtprotoTransportError("connect", "login required"),
+    )
+
+    code = _run_relay(tmp_path, monkeypatch, transport, raw_log=raw_path)
+
+    assert code == 3
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == (
+        "analyst relay: connect failed: mtproto connect failed: login required\n"
+    )
+    assert transport.connect_calls == 1
+    assert transport.poll_calls == 0
+    # The finally block ran: exactly one close, even on the exit path.
+    assert transport.close_calls == 1
+    # No raw-log lines: the writer opened before the transport (the
+    # 027 order) but connect failed before anything was observed —
+    # the journal of a dead session is empty; the file itself exists.
+    assert raw_path.exists()
+    assert raw_path.read_text(encoding="utf-8") == ""
+
+
+def test_cli_dispatch_login_required_exits_the_process_with_3(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # The console script turns main()'s return into the process exit
+    # status — the 3 the unit's RestartPreventExitStatus=3 reads.
+    _relay_env(monkeypatch)
+    transport = FakeRelayTransport(
+        poll_script=[[]],
+        connect_error=MtprotoTransportError("connect", "login required"),
+    )
+
+    def _factory(
+        api_id: int, api_hash: str, session: str, channel_id: int
+    ) -> FakeRelayTransport:
+        return transport
+
+    monkeypatch.setattr("analyst.adapters.cli.relay.TelethonMtprotoTransport", _factory)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "analyst",
+            "relay",
+            "--polls",
+            "1",
+            "--media-dir",
+            str(tmp_path / "media"),
+        ],
+    )
+
+    assert cli_main() == 3
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == (
+        "analyst relay: connect failed: mtproto connect failed: login required\n"
+    )
+    assert transport.close_calls == 1
+
+
+def test_stdout_and_raw_log_lines_flushed_as_written(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # 028 Part B: the unit runs with PYTHONUNBUFFERED=1, but the code
+    # must not depend on it — every stdout line (tombstone + delta)
+    # and every raw-log line is flushed the moment it is written: a
+    # SIGKILL between lines may lose the line being formed, never the
+    # lines already emitted. The pin: stdout is a REAL block-buffered
+    # file (a regular file — open() block-buffers it, not a tty), and
+    # the on-disk bytes are read MID-RUN (at the top of the second
+    # poll, before batch 2 exists and before any handle is closed)
+    # through separate read handles — only flushed data can appear.
+    monkeypatch.delenv("PYTHONUNBUFFERED", raising=False)
+    _relay_env(monkeypatch)
+    raw_path = tmp_path / "raw.jsonl"
+    stdout_path = tmp_path / "events.jsonl"
+    stdout_handle = stdout_path.open("w", encoding="utf-8")
+    monkeypatch.setattr(sys, "stdout", stdout_handle)
+    # The capture is genuinely block-buffered — a tty or line
+    # buffering would make this pin vacuous.
+    assert stdout_handle.line_buffering is False
+
+    batch_1 = [
+        _mtproto_new(8701, RESEND_8701),
+        MtprotoDeletedMessages(chat_id=CHANNEL_ID, message_ids=(8700,)),
+    ]
+    batch_2 = [_mtproto_new(8704, ANNOUNCE_MARKET_8704)]
+    snapshots: list[tuple[bytes, bytes]] = []
+
+    def _on_poll(number: int) -> None:
+        if number == 2:
+            snapshots.append((stdout_path.read_bytes(), raw_path.read_bytes()))
+
+    transport = FakeRelayTransport(poll_script=[batch_1, batch_2], on_poll=_on_poll)
+
+    code = _run_relay(tmp_path, monkeypatch, transport, polls=2, raw_log=raw_path)
+
+    assert code == 0
+    # The reference session over the identical script (the group-5
+    # pattern): expected stdout = batch 1's tombstones then deltas,
+    # batch 2's after them.
+    reference = LiveSession()
+    reference_source = MtprotoLiveSource(
+        FakeRelayTransport(poll_script=[batch_1, batch_2]),
+        CHANNEL_ID,
+        tmp_path / "reference-media",
+    )
+    observations_1, deletions_1 = reference_source.poll()
+    expected_batch_1 = [
+        json.dumps({"message_id": mid, "deleted": True}, ensure_ascii=False)
+        for mid in deletions_1
+    ]
+    expected_batch_1.extend(_serialized_lines(reference.apply(observations_1, deletions_1)))
+    observations_2, deletions_2 = reference_source.poll()
+    expected_stdout = list(expected_batch_1)
+    expected_stdout.extend(
+        json.dumps({"message_id": mid, "deleted": True}, ensure_ascii=False)
+        for mid in deletions_2
+    )
+    expected_stdout.extend(_serialized_lines(reference.apply(observations_2, deletions_2)))
+
+    # The MID-RUN snapshot: batch 1's lines are already on disk —
+    # through the block-buffered stdout handle and the raw writer,
+    # neither closed yet. Batch 2 is NOT there yet.
+    assert len(snapshots) == 1
+    stdout_bytes, raw_bytes = snapshots[0]
+    assert stdout_bytes.decode("utf-8").splitlines() == expected_batch_1
+    raw_lines = raw_bytes.decode("utf-8").splitlines()
+    assert len(raw_lines) == 2
+    deletion_record = cast(dict[str, Any], json.loads(raw_lines[0]))
+    assert deletion_record["message_id"] == 8700
+    assert deletion_record["deleted"] is True
+    # The raw deletion date is the observation moment (the 027
+    # contract) — tz-aware ISO, unpinned beyond that.
+    deletion_stamp = datetime.fromisoformat(cast(str, deletion_record["date"]))
+    assert deletion_stamp.tzinfo is not None
+    assert cast(dict[str, Any], json.loads(raw_lines[1])) == {
+        "message_id": 8701,
+        "date": UTC_TIME.isoformat(),
+        "text": RESEND_8701,
+        "from": DEFAULT_FROM,
+        "edited": False,
+        "media": "",
+        "source_page": SOURCE_PAGE,
+    }
+
+    # After the run the whole output is on disk — every line of both
+    # batches (the file was never flushed by US, only by the code's
+    # own per-line flushes).
+    assert stdout_path.read_text(encoding="utf-8").splitlines() == expected_stdout
+    stdout_handle.close()

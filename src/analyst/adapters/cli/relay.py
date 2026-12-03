@@ -11,12 +11,16 @@ discipline (ONLY tombstone + delta lines, each flushed as it
 happens; ALL diagnostics on stderr) — with the relay's own
 differences, recorded here:
 
-- ``connect()`` fail-fast: a transport error (including the 025
-  ``"login required"`` reason) is one stderr line and exit 2 — no
-  retry loop around connect; relaunch is the launcher's business
-  (the runbook). NO ``code_callback`` is passed: an unattended relay
-  requires an already-authorized session; the one-time login is the
-  owner-gated runbook step.
+- ``connect()`` fail-fast: a connect failure is ONE stderr line
+  (names, no secrets) — exit 3 when the transport reason is the 025
+  ``"login required"`` (028: an unauthorized session must STOP the
+  service, never retry against Telegram — exit 3 is the systemd
+  unit's stop signal, its ``RestartPreventExitStatus=3``), exit 2
+  for every other transport error — no retry loop around connect;
+  relaunch is the launcher's business (the runbook). NO
+  ``code_callback`` is passed: an unattended relay requires an
+  already-authorized session; the one-time login is the owner-gated
+  runbook step.
 - ``--backfill N`` (default 0 — the Bot-API-live behavior) applies
   the N most recent channel messages BEFORE the poll loop, through
   the transport's ``backfill`` (the 026 :class:`MtprotoBackfill`
@@ -78,7 +82,12 @@ doubling per consecutive failure, cap 60 s, reset on success (an
 empty batch still counts as a successful poll). Exit codes: 0
 normal end — ``--polls N`` stops after N SUCCESSFUL polls,
 SIGINT/SIGTERM stop cleanly (a poll in flight may finish); 2
-configuration errors (the gate, connect, backfill).
+configuration errors (the gate, connect, backfill); 3 unauthorized
+session (028) — connect failed with the ``"login required"``
+reason: the service stops itself (the unit's
+``RestartPreventExitStatus=3``, no 10 s restart loop against
+Telegram on a dead session), the owner re-authorizes, nothing else
+may act.
 ``transport.close()`` (idempotent by the 025 contract) runs in
 ``finally`` on every exit path, BEFORE the previous signal
 dispositions are restored.
@@ -133,6 +142,12 @@ from analyst.domain.channel.observation import SourceObservation
 
 _MIN_BACKOFF_SECONDS = 1
 _MAX_BACKOFF_SECONDS = 60
+
+# The 025 connect fail-fast reason for an unauthorized session. 028
+# classifies it at this CLI boundary — the seam's contract stays: the
+# transport raises ONE MtprotoTransportError naming the operation and
+# a short reason; the relay decides what it means.
+_LOGIN_REQUIRED_REASON = "login required"
 
 # What ``signal.signal`` hands back (its typeshed union, spelled out:
 # a callable, SIG_DFL/SIG_IGN, or None) — kept so the loop can restore
@@ -395,6 +410,13 @@ def run_relay(
             transport.connect()
         except MtprotoTransportError as error:
             print(f"analyst relay: connect failed: {error}", file=sys.stderr)
+            if error.reason == _LOGIN_REQUIRED_REASON:
+                # 028: a lost/revoked session must STOP the service —
+                # exit 3 is the unit's RestartPreventExitStatus stop
+                # signal; a 10 s restart loop against Telegram on a
+                # dead session is exactly what it exists to prevent.
+                # Re-authorization is the owner's step, never a retry.
+                return 3
             return 2
         if backfill > 0:
             if not isinstance(transport, MtprotoBackfill):

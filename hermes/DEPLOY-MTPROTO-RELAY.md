@@ -38,8 +38,10 @@ re-projection live.
   analyst-mtproto.session` — AUTHORIZED (the owner logged in on his
   Mac by QR; codes requested FROM THIS SERVER do not arrive).
   NEVER run a login, NEVER request a code, NEVER delete or copy the
-  session. If the relay reports "login required": STOP the relay and
-  tell the owner — nothing else.
+  session. If the relay reports "login required": it stops ITSELF
+  (exit 3 — the unit's RestartPreventExitStatus=3 keeps systemd from
+  restarting it; no 10 s retry loop against Telegram on a dead
+  session); tell the owner — nothing else.
 - Logs: events `/home/hermes4/relay/events.jsonl` (tombstones +
   deltas); raw observations `/home/hermes4/relay/raw.jsonl`
   (`--raw-log`, task 027 — id, date, text, edits, deletions, media
@@ -66,6 +68,21 @@ No login flows from this server. No code requests. The session file
 is the owner's account access — outside the repo, 600, never
 printed, never committed, never copied. "login required" in the
 journal → stop the relay, tell the owner, nothing else.
+
+Exit-code table (what the unit's restart policy reads):
+
+- **0** — normal end (`--polls` cap, SIGINT/SIGTERM): systemd
+  restarts it (Restart=always, RestartSec=10).
+- **2** — configuration/backfill failure (missing settings, bad
+  path, transport without backfill, backfill fetch error): one
+  stderr line, systemd restarts it — a config fix or a Telegram
+  blip should heal by retry.
+- **3** — unauthorized session (task 028): `connect()` failed with
+  the "login required" reason. The service stops itself — the unit
+  carries `RestartPreventExitStatus=3`, so systemd does NOT restart
+  it: a lost/revoked session must never retry against Telegram
+  every 10 s. Re-authorization is the OWNER's step (a fresh QR
+  login on his Mac, the runbook above); nothing else may act.
 
 ## Retired
 
