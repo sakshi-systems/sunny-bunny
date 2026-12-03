@@ -378,8 +378,15 @@ class TelethonMtprotoTransport:
         if self._code_callback is not None:
             await client.start(code_callback=self._code_callback)
         else:
+            # Telethon's is_user_authorized() performs an API call and
+            # RAISES ConnectionError on a client that was never
+            # connect()ed (the 2026-12-03 production incident): connect
+            # FIRST, check authorization, then start (start() on an
+            # already-connected authorized client is a no-op wrapper).
+            await client.connect()
             if not await client.is_user_authorized():
                 # Fail FAST: an unattended relay must never prompt.
+                await client.disconnect()
                 raise MtprotoTransportError("connect", "login required")
             await client.start()
         builders = getattr(client, _EVENT_BUILDERS_ATTR, None)

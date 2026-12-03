@@ -157,6 +157,8 @@ class FakeTelethonClient:
         self.messages: dict[int, FakeWireMessage] = {}
         self.disconnect_calls = 0
         self.dispatch_threads: list[int] = []
+        self.connected = False
+        self.connect_calls = 0
 
     def add_event_handler(
         self, callback: Callable[[object], Awaitable[None]], event: object = None
@@ -171,7 +173,17 @@ class FakeTelethonClient:
             # is invoked and its return value recorded.
             self.login_code = cast("Callable[[], str]", code_callback)()
 
+    async def connect(self) -> None:
+        self.connect_calls += 1
+        self.connected = True
+
     async def is_user_authorized(self) -> bool:
+        # Real Telethon performs an API call here: a client that was
+        # never connect()ed raises ConnectionError (the 2026-12-03
+        # production incident) — the fake pins that contract, so a
+        # transport ordering regression fails loudly in every test.
+        if not self.connected:
+            raise ConnectionError("is_user_authorized() before connect()")
         return self.authorized
 
     async def disconnect(self) -> None:
@@ -608,6 +620,30 @@ def test_connect_unauthorized_without_callback_fails_fast(
     assert SENTINEL_SESSION not in text
 
 
+def test_connect_authorizes_only_after_connect() -> None:
+    """The 2026-12-03 production incident: Telethon's is_user_authorized()
+    performs an API call and raises ConnectionError on a client that was
+    never connect()ed — the transport must connect FIRST (the fake pins
+    the contract by raising exactly like real Telethon)."""
+
+    factory = _ClientFactory()
+    transport = TelethonMtprotoTransport(
+        API_ID,
+        SENTINEL_API_HASH,
+        SENTINEL_SESSION,
+        CHANNEL_ID,
+        client_factory=factory,
+    )
+    try:
+        transport.connect()  # must NOT raise
+    finally:
+        transport.close()
+
+    assert factory.client is not None
+    assert factory.client.connected
+    assert factory.client.connect_calls == 1
+
+
 def test_connect_passes_code_callback_through() -> None:
     def code_callback() -> str:
         return "42424"
@@ -693,6 +729,7 @@ class FakeHistoryClient:
         self.get_messages_error: Exception | None = None
         self.disconnect_calls = 0
         self.handlers: list[tuple[object, Callable[[object], Awaitable[None]]]] = []
+        self.connected = False
 
     def add_event_handler(
         self, callback: Callable[[object], Awaitable[None]], event: object = None
@@ -702,7 +739,14 @@ class FakeHistoryClient:
     async def start(self, **kwargs: object) -> None:
         pass
 
+    async def connect(self) -> None:
+        self.connected = True
+
     async def is_user_authorized(self) -> bool:
+        # The 2026-12-03 production contract: an API call on a
+        # never-connected client raises ConnectionError.
+        if not self.connected:
+            raise ConnectionError("is_user_authorized() before connect()")
         return True
 
     async def disconnect(self) -> None:
