@@ -3124,3 +3124,9 @@ docs-only; gates cited = the 16:24 tick's on the identical code tree
 is_user_authorized() in telethon_transport (ConnectionError on a cold
 client → exit 2 on every service start); fakes pin the contract, new
 regression test; 521 passed; deploy pin bumped to 3bd5900.
+
+### 2026-12-03 — hotfix 3bd5900 pins closed post-hoc: default 8f662214
+byte-identical, --charts 43445756 byte-identical (full OCR re-run).
+Hotfix discipline gap (pins skipped at commit time) — acknowledged,
+recorded; owner asked about the musafir-vs-manager hotfix rule, his
+word pending.
