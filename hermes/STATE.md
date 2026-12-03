@@ -3510,3 +3510,15 @@ commit it rides on.
   hardening): DISPATCH AFTER 027 LANDS (one task at a time).
 - Deploy sequence: 027 lands → integrate → dispatch 028 → integrate
   → bump the pin ~/services/analyst-relay → signal «деплой поднят».
+
+## DEPLOY READY (2026-12-03)
+
+- 028 integrated (build @ f838de5, fast-forward; independent gates:
+  pyright 0/0/0, ruff clean, 520 passed; pins byte-identical).
+- Deploy checkout ~/services/analyst-relay bumped to f838de5, uv
+  sync done, entry point verified: --raw-log/--backfill/--media-dir
+  all present. Session in place (owner's, 600).
+- Unit ready at /home/hermes4/services/analyst-relay.service (venv
+  exec, PYTHONUNBUFFERED=1, RestartPreventExitStatus=3, pre-created
+  logs). Signal «деплой поднят» sent to the owner — install+enable
+  is his ops side.
