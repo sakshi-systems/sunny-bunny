@@ -3119,3 +3119,8 @@ docs-only; gates cited = the 16:24 tick's on the identical code tree
 ### 2026-12-03 — 027 integrated d9600da (raw log + idempotent restarts; 517 passed, gates re-run clean, pins byte-identical); 028 dispatched (exit 3 + flush)
 
 ### 2026-12-03 — 028 integrated f838de5 (exit 3 + flush pins; 520 passed); deploy pin bumped; «деплой поднят»
+
+### 2026-12-03 — production hotfix (owner-reported): connect() before
+is_user_authorized() in telethon_transport (ConnectionError on a cold
+client → exit 2 on every service start); fakes pin the contract, new
+regression test; 521 passed; deploy pin bumped to 3bd5900.
