@@ -2,13 +2,24 @@
 
 > Repeatable product experiments for Sakshi's planning skills and orchestrator.
 
-Testlab compares planning from the same reference prompt, execution from the same prepared roadmap, and their combinations. Independent expected outcomes establish whether the resulting product works.
+## Status — FINAL (this repository is a finished run)
 
-## Status
+This repository is a stand where different agents and agent systems
+implement the same goal. The `hermes/build` branch (tagged
+`hermes-final`) is the completed run of the Hermes team (manager
+Hermes/hermes4 + implementer Musafir, 2026-11-29 → 2026-12-03):
+a typed Python signal engine that turns the «Traders team by
+Mozart» Telegram channel into broker-wire-compatible events, with
+real chart OCR and a production MTProto intake relay.
 
-This repository contains a runnable typed Python product scaffold with environment configuration and development gates, alongside the workload documentation and roadmap. The signal engine and experiment controller are not implemented; no benchmark has run.
+**Read [hermes/FINAL-REPORT.md](hermes/FINAL-REPORT.md)** for the
+mission outcome: what was built by phase, how to run it (export,
+--charts, relay), the measured corpus result with control hashes,
+the open owner-gated items (delete semantics, final verdict), the
+known limitations, and the full process record.
 
-The first workload develops real Telegram text/image extraction into broker-compatible signals from captured inputs. The source corpus and expected behavior still need the user's selection.
+The production relay service (`analyst-relay.service`) deployed from
+this code continues running independently of this repository's state.
 
 ## Repository setup
 

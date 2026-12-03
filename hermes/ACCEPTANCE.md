@@ -5,7 +5,28 @@
 > acceptance authority. Rulings you give here extend the oracle as new
 > O-numbers, verbatim.
 
-## Status of the build (code tree c2d2e1d — the O28 relay is FULLY BUILT, all three parts landed and verified: task 024 the typed MTProto intake seam, task 025 the Telethon transport, task 026 the relay CLI — backfill, delete tombstones, names-only config gate; zero corpus delta on every landing, both pins byte-identical; the DEPLOY is owner-gated on your credentials (api_id/api_hash + the one-time login code; runbook hermes/DEPLOY-MTPROTO-RELAY.md), the verdict follows once the relay feeds; oracle fixes 014–023 all landed, question set exhausted O1–O28, Phase 9 void per O27; Phase-8 tallies REBUILT fresh 2026-12-02; live smoke PASSED 2026-11-30; OWNER-GATE.md rewritten 2026-12-02 for the deploy)
+## FINAL STATUS (2026-12-03)
+
+The run is CLOSED at `hermes/build` (tagged `hermes-final`) — see
+**[FINAL-REPORT.md](FINAL-REPORT.md)** for the definitive outcome
+(goal, phases, run instructions, measured corpus result with the
+control hashes, open items, limitations, process record). Summary:
+
+- The engine, the OCR, the Bot API live path and the O28 MTProto
+  relay are all landed; final gates: pyright 0/0/0, ruff clean,
+  **521 passed**; zero corpus delta on every landing (default pin
+  `8f662214…`, --charts pin `43445756…`, byte-identical).
+- The production relay (`analyst-relay.service`) is DEPLOYED and
+  running on the pin 3bd5900 — the deploy's owner-gated items are
+  DONE (credentials placed, QR-authorized session, channel
+  -1001444303154). No credentials are awaited anymore.
+- Still owner-gated, never blocking the service: the delete-
+  semantics ruling (O28's own note) and the owner's final verdict —
+  the mission closed at the owner's word without them.
+- The facts below are the Phase-8 acceptance measurements as last
+  rebuilt (2026-12-02); the tallies and pins are unchanged by
+  027/028 and the 3bd5900 hotfix (both pins re-verified on the
+  final tree, full OCR re-run).
 
 | Roadmap phase | State | Where |
 |---|---|---|
@@ -16,13 +37,12 @@
 | 5 — chart evidence (real OCR) | Landed (tasks 009–011): RapidOCR, in-service, Python-only | src/analyst/ |
 | 6 — composed local path + wire adapter | Landed (task 008) | `analyst events` |
 | 7 — live Telegram receipt | Landed (tasks 012+013): transport + mapping + live loop + `analyst live` CLI | src/analyst/ |
+| 8 — oracle fixes O14–O24 + tallies | Landed (tasks 014–023, fresh tallies 2026-12-02) | `src/analyst/` + this page |
+| O28 — MTProto relay (production intake) | Landed (tasks 024–028 + hotfix 3bd5900); deployed as `analyst-relay.service` | `src/analyst/adapters/telegram/` + `hermes/DEPLOY-MTPROTO-RELAY.md` |
 
-Gates at HEAD: pyright 0/0/0, ruff clean, pytest **503 passed** (2026-12-02
-~19:05, the delivery reactor's 026 landing cycle, task 026 integrated,
-c2d2e1d; +42 relay/transport tests over the 461 of the 024 landing
-(+20 task 025 transport, +22 task 026 relay/backfill); fresh worktree:
-"503 passed in 24.59s"; integrated main checkout: "503 passed in
-22.85s"; zero corpus delta: default pin 8f662214… and --charts pin
+Gates at HEAD: pyright 0/0/0, ruff clean, pytest **521 passed** (final
+tree, tagged hermes-final — 503 at the 026 landing + 14 task 027 +
+3 task 028 + 1 hotfix regression test; zero corpus delta: default pin 8f662214… and --charts pin
 43445756… byte-identical, 576 lines each).
 Oracle fixes since 00:45: **O14** (task 014 — landed, 9fd517e);
 **O15** (task 015 — landed, 3d5a223: breakeven stop-out + auto-BU

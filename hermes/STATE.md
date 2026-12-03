@@ -3522,3 +3522,19 @@ commit it rides on.
   exec, PYTHONUNBUFFERED=1, RestartPreventExitStatus=3, pre-created
   logs). Signal «деплой поднят» sent to the owner — install+enable
   is his ops side.
+
+## ✅ MISSION CLOSED (owner's word, 2026-12-03)
+
+- The run is FINAL: this branch (hermes/build) is tagged
+  `hermes-final` at the closing commit (FINAL-REPORT.md + README /
+  ACCEPTANCE / OWNER-GATE final states). NO further commits on
+  hermes/build — future development, if any, goes to another repo
+  (owner's word).
+- Mission cron jobs stay PAUSED (driver 7831f3e5bc5f, reactor
+  69e218900066, notifier 5f59e43f1712).
+- The PRODUCTION relay (analyst-relay.service, deploy pin 3bd5900
+  at /home/hermes4/services/analyst-relay) is NOT part of the
+  closure: it runs regardless; only an explicit "stop the relay"
+  from the owner stops it (standing rule 2026-12-03).
+- Open owner-gated items recorded in FINAL-REPORT.md: the
+  delete-semantics ruling, the final verdict.
