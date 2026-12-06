@@ -4,11 +4,11 @@
 
 ## Status
 
-The typed Python scaffold has environment configuration, runnable development gates, the saved-export reader, the source-independent temporal deal engine over interpreted facts (facts, ledger, engine and broker-shaped results under `src/analyst/domain/`) and the first channel's text profile (`src/analyst/adapters/telegram/profile/`), which reads the channel's tags and standard wording into the fact contract and leaves chart-sourced prices to the image extraction phase. Chart extraction, the result output adapter and CLI, and the experiment controller remain unbuilt. [Repository setup](README.md#repository-setup) covers installation, settings, the configured origin and reference-preparation status.
+The typed Python scaffold has environment configuration, runnable development gates, the saved-export reader, the source-independent temporal deal engine over interpreted facts (facts, ledger, engine and broker-shaped results under `src/analyst/domain/`) the first channel's text profile (`src/analyst/adapters/telegram/profile/`), which reads the channel's tags and standard wording into the fact contract, and the chart reader (`src/analyst/adapters/ocr/`) that prices the chart's coloured labels behind the extraction port. The output adapter, the `analyst run` CLI and the lab-owned case harness compose saved-export input, profile, engine and output into one message-to-result path. Live Telegram receipt and the experiment controller remain unbuilt. [Repository setup](README.md#repository-setup) covers installation, settings, the configured origin and reference-preparation status.
 
 ## Commands
 
-From the repository root, use `uv sync` for setup, `uv run pyright` for strict type checking, `uv run ruff check .` for lint and import ordering, and `uv run pytest` for the settings, observation, export-reader, composition, CLI, engine-rule, representative-case and profile tests (the 96 cases' facts, the channel grammar and the profile context). Prerequisites and the setup procedure live in [Repository setup](README.md#repository-setup).
+From the repository root, use `uv sync` for setup, `uv run pyright` for strict type checking, `uv run ruff check .` for lint and import ordering, and `uv run pytest` for the settings, observation, export-reader, composition, CLI, engine-rule, representative-case, profile, chart-reader, flow, output-adapter and case-harness tests (the 96 cases' facts, the channel grammar, the profile context and the chart labels). `uv run python reference/telegram-signals/expectations/check.py [--photos] [--only CASE_ID ...]` runs the composed path over the export and checks it against the 96 cases. Prerequisites and the setup procedure live in [Repository setup](README.md#repository-setup).
 
 ## Stack
 

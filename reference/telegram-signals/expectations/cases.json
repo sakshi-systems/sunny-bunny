@@ -100,7 +100,7 @@
    "text": "📌 ZEN / USDT - 1D / / С текущих / / #zen_l_1",
    "basis": "derived",
    "rulings": [],
-   "note": "Chart read by hand: entry 12.160 at the current price, take 16.380, stop 7.930; the case leaves the chart-sourced prices to OCR.",
+   "note": "The magenta entry sits at the current price, as a market entry's does.",
    "facts": [
     {
      "kind": "entry_announced",
@@ -122,21 +122,21 @@
      "execution": "market",
      "levels": [
       {
-       "price": null,
+       "price": "12.160",
        "source": "chart"
       }
      ],
      "size": "1",
      "takes": [
       {
-       "price": null,
+       "price": "16.380",
        "share_of_original": "1",
        "source": "chart"
       }
      ],
      "stop": {
       "kind": "candle_close",
-      "price": null,
+      "price": "7.930",
       "source": "chart"
      },
      "flags": [
@@ -192,12 +192,24 @@
      "execution": "market",
      "levels": [
       {
-       "price": null,
+       "price": "0.20220",
        "source": "chart"
       }
      ],
      "size": "1",
      "risk_mark": false,
+     "takes": [
+      {
+       "price": "0.27730",
+       "share_of_original": "1",
+       "source": "chart"
+      }
+     ],
+     "stop": {
+      "kind": "candle_close",
+      "price": "0.12699",
+      "source": "chart"
+     },
      "flags": [
       "U-LEVEL-ON-CHART"
      ],
@@ -230,7 +242,7 @@
     "O18",
     "O25"
    ],
-   "note": "First level ascending takes the wire's single price slot; both levels and the 1.5+1.5 split stay in the local result.",
+   "note": "Levels in first-hit order for a long (highest first); the wire's single price slot takes the first. The chart shows no red level, only the current-price box, so the stop is unread.",
    "facts": [
     {
      "kind": "entry_announced",
@@ -255,12 +267,12 @@
      "execution": "limit",
      "levels": [
       {
-       "price": "71560.0",
+       "price": "84090.0",
        "source": "chart",
        "share_of_size": "3/2"
       },
       {
-       "price": "84090.0",
+       "price": "71560.0",
        "source": "chart",
        "share_of_size": "3/2"
       }
@@ -273,7 +285,8 @@
       "source": "chart"
      },
      "flags": [
-      "U-LEVEL-ON-CHART"
+      "U-LEVEL-ON-CHART",
+      "U-CHART-UNREAD"
      ],
      "wire": {
       "support": "partial",
@@ -327,7 +340,7 @@
      "execution": "limit",
      "levels": [
       {
-       "price": null,
+       "price": "106.80",
        "source": "chart"
       }
      ],
@@ -335,7 +348,7 @@
      "takes": [],
      "stop": {
       "kind": "candle_close",
-      "price": null,
+      "price": "72.80",
       "source": "chart"
      },
      "flags": [
@@ -370,7 +383,7 @@
    "rulings": [
     "O5"
    ],
-   "note": "_s_ is a short; hedging prose is ignored (O5). The entry kind comes from the chart.",
+   "note": "_s_ is a short; hedging prose is ignored (O5). «Открыл хэдж-шорты» opens positions at market: the export closes them as positions (8811, 8937–8940). The photo is a three-panel composite numbered 1/2/3 (BTC, ETH, XRP); until panels are read per deal, every level stays unread rather than one panel's numbers standing for all three.",
    "facts": [
     {
      "kind": "entry_announced",
@@ -378,6 +391,7 @@
      "side": "short",
      "ticker": "BTC",
      "timeframe": "1D",
+     "entry_kind": "market",
      "size": "3"
     },
     {
@@ -386,6 +400,7 @@
      "side": "short",
      "ticker": "ETH",
      "timeframe": "1D",
+     "entry_kind": "market",
      "size": "3"
     },
     {
@@ -394,6 +409,7 @@
      "side": "short",
      "ticker": "XRP",
      "timeframe": "1D",
+     "entry_kind": "market",
      "size": "1"
     }
    ],
@@ -404,7 +420,7 @@
      "side": "short",
      "ticker": "BTC",
      "timeframe": "1D",
-     "execution": null,
+     "execution": "market",
      "levels": [
       {
        "price": null,
@@ -412,18 +428,31 @@
       }
      ],
      "size": "3",
+     "takes": [
+      {
+       "price": null,
+       "share_of_original": "1",
+       "source": "chart"
+      }
+     ],
+     "stop": {
+      "kind": "candle_close",
+      "price": null,
+      "source": "chart"
+     },
      "flags": [
-      "U-LEVEL-ON-CHART"
+      "U-LEVEL-ON-CHART",
+      "U-CHART-UNREAD"
      ],
      "wire": {
       "support": "partial",
       "notes": [
-       "W-EXEC-TYPE-UNSETTLED",
-       "W-SIZE-SOURCE-RELATIVE"
+       "W-SIZE-SOURCE-RELATIVE",
+       "W-CANDLE-CLOSE-STOP"
       ]
      },
      "after": {
-      "status": "announced",
+      "status": "open",
       "remaining": "1",
       "accumulated_size": "3"
      }
@@ -434,7 +463,7 @@
      "side": "short",
      "ticker": "ETH",
      "timeframe": "1D",
-     "execution": null,
+     "execution": "market",
      "levels": [
       {
        "price": null,
@@ -442,18 +471,31 @@
       }
      ],
      "size": "3",
+     "takes": [
+      {
+       "price": null,
+       "share_of_original": "1",
+       "source": "chart"
+      }
+     ],
+     "stop": {
+      "kind": "candle_close",
+      "price": null,
+      "source": "chart"
+     },
      "flags": [
-      "U-LEVEL-ON-CHART"
+      "U-LEVEL-ON-CHART",
+      "U-CHART-UNREAD"
      ],
      "wire": {
       "support": "partial",
       "notes": [
-       "W-EXEC-TYPE-UNSETTLED",
-       "W-SIZE-SOURCE-RELATIVE"
+       "W-SIZE-SOURCE-RELATIVE",
+       "W-CANDLE-CLOSE-STOP"
       ]
      },
      "after": {
-      "status": "announced",
+      "status": "open",
       "remaining": "1",
       "accumulated_size": "3"
      }
@@ -464,7 +506,7 @@
      "side": "short",
      "ticker": "XRP",
      "timeframe": "1D",
-     "execution": null,
+     "execution": "market",
      "levels": [
       {
        "price": null,
@@ -472,17 +514,30 @@
       }
      ],
      "size": "1",
+     "takes": [
+      {
+       "price": null,
+       "share_of_original": "1",
+       "source": "chart"
+      }
+     ],
+     "stop": {
+      "kind": "candle_close",
+      "price": null,
+      "source": "chart"
+     },
      "flags": [
-      "U-LEVEL-ON-CHART"
+      "U-LEVEL-ON-CHART",
+      "U-CHART-UNREAD"
      ],
      "wire": {
       "support": "partial",
       "notes": [
-       "W-EXEC-TYPE-UNSETTLED"
+       "W-CANDLE-CLOSE-STOP"
       ]
      },
      "after": {
-      "status": "announced",
+      "status": "open",
       "remaining": "1",
       "accumulated_size": "1"
      }
@@ -511,6 +566,7 @@
      "side": "short",
      "ticker": "BNB",
      "timeframe": "1D",
+     "entry_kind": "market",
      "size": "1.5"
     }
    ],
@@ -521,26 +577,38 @@
      "side": "short",
      "ticker": "BNB",
      "timeframe": "1D",
-     "execution": null,
+     "execution": "market",
      "levels": [
       {
-       "price": null,
+       "price": "588.0",
        "source": "chart"
       }
      ],
      "size": "1.5",
+     "takes": [
+      {
+       "price": "457.0",
+       "share_of_original": "1",
+       "source": "chart"
+      }
+     ],
+     "stop": {
+      "kind": "candle_close",
+      "price": "721.0",
+      "source": "chart"
+     },
      "flags": [
       "U-LEVEL-ON-CHART"
      ],
      "wire": {
       "support": "partial",
       "notes": [
-       "W-EXEC-TYPE-UNSETTLED",
-       "W-SIZE-SOURCE-RELATIVE"
+       "W-SIZE-SOURCE-RELATIVE",
+       "W-CANDLE-CLOSE-STOP"
       ]
      },
      "after": {
-      "status": "announced",
+      "status": "open",
       "remaining": "1",
       "accumulated_size": "1.5"
      }
@@ -582,12 +650,24 @@
      "execution": "market",
      "levels": [
       {
-       "price": null,
+       "price": "0.13540",
        "source": "chart"
       }
      ],
      "size": "1",
      "risk_mark": true,
+     "takes": [
+      {
+       "price": "0.17690",
+       "share_of_original": "1",
+       "source": "chart"
+      }
+     ],
+     "stop": {
+      "kind": "candle_close",
+      "price": "0.09370",
+      "source": "chart"
+     },
      "flags": [
       "U-LEVEL-ON-CHART"
      ],
@@ -641,12 +721,24 @@
      "execution": "market",
      "levels": [
       {
-       "price": null,
+       "price": "1133.5",
        "source": "chart"
       }
      ],
      "size": "1",
      "asset_class": "stock",
+     "takes": [
+      {
+       "price": "1301.9",
+       "share_of_original": "1",
+       "source": "chart"
+      }
+     ],
+     "stop": {
+      "kind": "candle_close",
+      "price": "965.0",
+      "source": "chart"
+     },
      "flags": [
       "U-LEVEL-ON-CHART"
      ],
@@ -700,12 +792,24 @@
      "execution": "limit",
      "levels": [
       {
-       "price": null,
+       "price": "81.840",
        "source": "chart"
       }
      ],
      "size": "1",
      "asset_class": "commodity",
+     "takes": [
+      {
+       "price": "96.079",
+       "share_of_original": "1",
+       "source": "chart"
+      }
+     ],
+     "stop": {
+      "kind": "candle_close",
+      "price": "67.649",
+      "source": "chart"
+     },
      "flags": [
       "U-LEVEL-ON-CHART"
      ],
@@ -752,7 +856,7 @@
      "side": "long",
      "levels": [
       {
-       "price": null,
+       "price": "0.005999",
        "source": "chart"
       }
      ],
@@ -889,7 +993,7 @@
      "execution": "limit",
      "levels": [
       {
-       "price": null,
+       "price": "0.14489",
        "source": "chart"
       }
      ],
@@ -923,7 +1027,7 @@
    "text": "#chz_l_4 - поменял ТФ на 4H, параметры сделки и вошел по текущим (на равных 2 тейка)",
    "basis": "derived",
    "rulings": [],
-   "note": "",
+   "note": "Two takes of equal share, listed for a long from the lowest (first hit) to the highest.",
    "facts": [
     {
      "kind": "entry_cancelled",
@@ -962,26 +1066,26 @@
      "execution": "market",
      "levels": [
       {
-       "price": null,
+       "price": "0.05640",
        "source": "chart"
       }
      ],
      "size": "1",
      "takes": [
       {
-       "price": null,
+       "price": "0.06790",
        "share_of_original": "1/2",
        "source": "chart"
       },
       {
-       "price": null,
+       "price": "0.07280",
        "share_of_original": "1/2",
        "source": "chart"
       }
      ],
      "stop": {
       "kind": "candle_close",
-      "price": null,
+      "price": "0.03980",
       "source": "chart"
      },
      "flags": [
@@ -1079,7 +1183,7 @@
      "timeframe": "4H",
      "levels": [
       {
-       "price": null,
+       "price": "2.841",
        "source": "chart"
       }
      ],
@@ -1148,7 +1252,7 @@
      "execution": "market",
      "levels": [
       {
-       "price": null,
+       "price": "2.592",
        "source": "chart"
       }
      ],
@@ -1189,7 +1293,7 @@
     {
      "kind": "entry_changed",
      "deal": "eth_l_19",
-     "zones": "addon",
+     "zones": "cyan",
      "size": "3",
      "size_basis": "added"
     }
@@ -1200,10 +1304,17 @@
      "deal": "eth_l_19",
      "side": "long",
      "ticker": "ETH",
+     "zones": "cyan",
      "levels": [
       {
-       "price": null,
-       "source": "chart"
+       "price": "2385.00",
+       "source": "chart",
+       "share_of_size": "3/2"
+      },
+      {
+       "price": "1771.00",
+       "source": "chart",
+       "share_of_size": "3/2"
       }
      ],
      "size": "3",
@@ -1216,7 +1327,8 @@
       "support": "partial",
       "notes": [
        "W-CANCEL",
-       "W-SIZE-SOURCE-RELATIVE"
+       "W-SIZE-SOURCE-RELATIVE",
+       "W-MULTI-LEVEL"
       ]
      },
      "after": {
@@ -1242,7 +1354,7 @@
     "O14",
     "O18"
    ],
-   "note": "One tag = one deal life, but the add-on under the reused btc_l_22 tag is economically the same BTC long (O14); the ledger accumulates 3 + 3 = 6 СП.",
+   "note": "One tag = one deal life, but the add-on under the reused btc_l_22 tag is economically the same BTC long (O14); the ledger accumulates 3 + 3 = 6 СП. On photo_5841 the yellow labels are 64330.0 and 50890.0 (the cyan 81770.0 / 69240.0 are not the yellow lines); 8936's «Стоп в БУ, на 64330$» corroborates the yellow 64330 as the filled add-on.",
    "facts": [
     {
      "kind": "size_added",
@@ -1260,12 +1372,12 @@
      "zones": "yellow",
      "levels": [
       {
-       "price": "81770.0",
+       "price": "64330.0",
        "source": "chart",
        "share_of_size": "3/2"
       },
       {
-       "price": "69240.0",
+       "price": "50890.0",
        "source": "chart",
        "share_of_size": "3/2"
       }
@@ -1470,7 +1582,7 @@
      "activation": "reported",
      "levels": [
       {
-       "price": null,
+       "price": "8.526",
        "source": "chart"
       }
      ],
@@ -1540,7 +1652,7 @@
    "rulings": [
     "O23"
    ],
-   "note": "Targets are the unfilled pendings the ledger holds at this message: #sol_l_24, #ada_l_18, #eth_l_20, #enj_l_3, #ont_l_3, #comp_l_3, #ar_l_6, #trb_l_4, #xmr_l_3, #theta_l_5. #btc_l_23 is an open position since 8936 proved its fills and is not a pending.",
+   "note": "Targets are the unfilled pendings the ledger holds at this message: #1000pepe_l_25, #xmr_l_3, #sol_l_24, #ada_l_18, #eth_l_20, #enj_l_3, #dusk_l_6, #ont_l_3, #theta_l_5, #comp_l_3, #arb_l_8, #ar_l_6, #trb_l_4. #btc_l_23 is an open position since 8936 proved its fills, and #btc_s_6 opened at market (8833); neither is a pending. Targets are listed in the order the deals entered the ledger.",
    "facts": [
     {
      "kind": "bulk_cancel",
@@ -1552,6 +1664,42 @@
     }
    ],
    "results": [
+    {
+     "kind": "entry_cancel",
+     "deal": "1000pepe_l_25",
+     "side": "long",
+     "bulk": true,
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    },
+    {
+     "kind": "entry_cancel",
+     "deal": "xmr_l_3",
+     "side": "long",
+     "bulk": true,
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    },
     {
      "kind": "entry_cancel",
      "deal": "sol_l_24",
@@ -1626,6 +1774,24 @@
     },
     {
      "kind": "entry_cancel",
+     "deal": "dusk_l_6",
+     "side": "long",
+     "bulk": true,
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    },
+    {
+     "kind": "entry_cancel",
      "deal": "ont_l_3",
      "side": "long",
      "bulk": true,
@@ -1644,7 +1810,43 @@
     },
     {
      "kind": "entry_cancel",
+     "deal": "theta_l_5",
+     "side": "long",
+     "bulk": true,
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    },
+    {
+     "kind": "entry_cancel",
      "deal": "comp_l_3",
+     "side": "long",
+     "bulk": true,
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    },
+    {
+     "kind": "entry_cancel",
+     "deal": "arb_l_8",
      "side": "long",
      "bulk": true,
      "cancelled_levels": [
@@ -1695,42 +1897,6 @@
      "after": {
       "status": "withdrawn"
      }
-    },
-    {
-     "kind": "entry_cancel",
-     "deal": "xmr_l_3",
-     "side": "long",
-     "bulk": true,
-     "cancelled_levels": [
-      null
-     ],
-     "wire": {
-      "support": "uncarryable",
-      "notes": [
-       "W-CANCEL"
-      ]
-     },
-     "after": {
-      "status": "withdrawn"
-     }
-    },
-    {
-     "kind": "entry_cancel",
-     "deal": "theta_l_5",
-     "side": "long",
-     "bulk": true,
-     "cancelled_levels": [
-      null
-     ],
-     "wire": {
-      "support": "uncarryable",
-      "notes": [
-       "W-CANCEL"
-      ]
-     },
-     "after": {
-      "status": "withdrawn"
-     }
     }
    ]
   },
@@ -1749,7 +1915,7 @@
     "O23",
     "O26"
    ],
-   "note": "The ledger cancels what it holds as pending: #xag_l_2, #xcu_l_1, #xaut_l_2, #sushi_l_4, #zec_l_13, #dash_l_8, #rsr_l_8, #ordi_l_5. Exits on 9055, 9056, 9063, 9068 and 9084 then prove fills (U-ACTIVATION-INFERRED, U-WITHDRAWN-REFILLED).",
+   "note": "The ledger cancels what it holds as pending: #xag_l_2, #xcu_l_1, #xaut_l_2, #uko_l_1, #sushi_l_4, #zec_l_13, #dash_l_8, #rsr_l_8, #ordi_l_5. Exits on 9055, 9056, 9063, 9068 and 9084 then prove fills (U-ACTIVATION-INFERRED, U-WITHDRAWN-REFILLED).",
    "facts": [
     {
      "kind": "bulk_cancel",
@@ -1797,6 +1963,24 @@
     {
      "kind": "entry_cancel",
      "deal": "xaut_l_2",
+     "side": "long",
+     "bulk": true,
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    },
+    {
+     "kind": "entry_cancel",
+     "deal": "uko_l_1",
      "side": "long",
      "bulk": true,
      "cancelled_levels": [
@@ -2661,7 +2845,8 @@
       }
      ],
      "flags": [
-      "U-LEVEL-ON-CHART"
+      "U-LEVEL-ON-CHART",
+      "U-CHART-AMBIGUOUS"
      ],
      "wire": {
       "support": "partial",
@@ -3022,7 +3207,8 @@
       }
      ],
      "flags": [
-      "U-LEVEL-ON-CHART"
+      "U-LEVEL-ON-CHART",
+      "U-CHART-AMBIGUOUS"
      ],
      "wire": {
       "support": "partial",
@@ -3108,7 +3294,8 @@
       }
      ],
      "flags": [
-      "U-LEVEL-ON-CHART"
+      "U-LEVEL-ON-CHART",
+      "U-CHART-AMBIGUOUS"
      ],
      "wire": {
       "support": "partial",
@@ -3246,7 +3433,7 @@
    "text": "#inj_l_5 - закрыл еще 17% позы, на руках осталась половина",
    "basis": "derived",
    "rulings": [],
-   "note": "Remainder 2/3 − 17% = 0.4967, which the message rounds to «половина»; no mismatch flag.",
+   "note": "Remainder 2/3 − 17% = 0.4967, which the message rounds to «половина»; no mismatch flag. The message names no price and no take, so the exit is manual at market; 3.89 is the take 9049 already closed.",
    "facts": [
     {
      "kind": "exit",
@@ -3269,9 +3456,8 @@
       "fraction": "17/100"
      },
      "exit_percent_of_remaining": "0.255",
-     "price": "3.89",
-     "execution": "limit",
-     "trigger": "take",
+     "execution": "market",
+     "trigger": "manual",
      "finality": "partial",
      "flags": [],
      "wire": {
@@ -3757,7 +3943,7 @@
      "deal": "xcu_l_1",
      "side": "long",
      "share": {
-      "basis": "remainder",
+      "basis": "original",
       "fraction": "1",
       "take_index": 1
      },
@@ -3911,7 +4097,7 @@
      "execution": "limit",
      "levels": [
       {
-       "price": null,
+       "price": "511.40",
        "source": "chart"
       }
      ],
@@ -4081,7 +4267,7 @@
   },
   {
    "id": "E34",
-   "title": "Second take closed; the deal is closed; share is the take's own",
+   "title": "Second take closed after half was closed at 9071; the deal is closed",
    "messages": [
     9175
    ],
@@ -4091,7 +4277,7 @@
    "text": "#link_l_11 - закрыл второй тейк / / Сделка закрыта ✔ / / +1.5 СП (в сделке было 2СП)",
    "basis": "derived",
    "rulings": [],
-   "note": "«Сделка закрыта» makes the second take the whole remainder; its price is on the chart.",
+   "note": "The ledger's chart at 8778 shows one take, so the second take's own share is unknown; «Сделка закрыта» settles the exit to the whole remainder, which is one half of the original since 9071.",
    "facts": [
     {
      "kind": "exit",
@@ -4110,7 +4296,7 @@
      "side": "long",
      "share": {
       "basis": "remainder",
-      "fraction": "1",
+      "fraction": "1/2",
       "take_index": 2
      },
      "exit_percent_of_remaining": "1",
@@ -4193,7 +4379,7 @@
    "rulings": [
     "O13a"
    ],
-   "note": "Chart read by hand: one take at 39.590, so each half is 1/2 of the position.",
+   "note": "The split message's chart shows exactly two greens, 36.685 and 39.590, so the halves are priced; listed for a long lowest first.",
    "facts": [
     {
      "kind": "take_split",
@@ -4212,12 +4398,12 @@
      "change": "split",
      "takes": [
       {
-       "price": null,
+       "price": "36.685",
        "share_of_original": "1/2",
        "source": "chart"
       },
       {
-       "price": null,
+       "price": "39.590",
        "share_of_original": "1/2",
        "source": "chart"
       }
@@ -4267,12 +4453,12 @@
      "change": "split",
      "takes": [
       {
-       "price": null,
+       "price": "0.02287",
        "share_of_original": "1/2",
        "source": "chart"
       },
       {
-       "price": null,
+       "price": "0.02449",
        "share_of_original": "1/2",
        "source": "chart"
       }
@@ -4303,7 +4489,7 @@
    "rulings": [
     "O13"
    ],
-   "note": "Two takes of equal share of the position (O13); their prices are on the chart of this message.",
+   "note": "Two takes of equal share of the position (O13), priced by the two greens of this message's chart and listed for a long lowest first — the one 9255 later marks as the first take taken.",
    "facts": [
     {
      "kind": "take_levels_set",
@@ -4323,12 +4509,12 @@
      "change": "set",
      "takes": [
       {
-       "price": null,
+       "price": "121.49",
        "share_of_original": "1/2",
        "source": "chart"
       },
       {
-       "price": null,
+       "price": "140.30",
        "share_of_original": "1/2",
        "source": "chart"
       }
@@ -4803,7 +4989,8 @@
      "bulk": true,
      "targets": [],
      "flags": [
-      "U-BULK-NO-TARGETS"
+      "U-BULK-NO-TARGETS",
+      "U-BULK-SCOPE-IMPLIED"
      ],
      "wire": {
       "support": "uncarryable",
@@ -4928,6 +5115,11 @@
      "kind": "no_signal",
      "deal": null,
      "reason": "bulk_scope_unresolved"
+    },
+    {
+     "kind": "no_signal",
+     "deal": null,
+     "reason": "commentary"
     }
    ],
    "results": [
@@ -4938,6 +5130,11 @@
      "flags": [
       "U-BULK-SCOPE-IMPLIED"
      ]
+    },
+    {
+     "kind": "no_signal",
+     "deal": null,
+     "reason": "commentary"
     }
    ]
   },
@@ -4953,7 +5150,7 @@
    "text": "#icp_l_4 / #fil_l_4 / #op_l_5 / #atom_l_5 / #dusk_l_8 / #zec_l_14 / #dash_l_9 / #aero_l_4 / #tia_l_5 / #comp_l_4 / #ondo_l_11 / #sei_l_14 / / — / / Закрыл все эти оставшиеся лонги в общий убыток. Импульс вниз негативный, так BTC может и до 68000$ падать. Буду пробовать откупать ниже",
    "basis": "derived",
    "rulings": [],
-   "note": "op_l_5 (9081), icp_l_4 (9083), fil_l_4 (9101), comp_l_4 (9137) and tia_l_5 (9152) were deferred entries with no fill report; the other seven entered at market.",
+   "note": "op_l_5 (9081), icp_l_4 (9083), fil_l_4 (9101), comp_l_4 (9137) and tia_l_5 (9152) were deferred entries with no fill report; the other seven entered at market. 9161 had closed a third of tia_l_5 and 9162 half of fil_l_4, so those two exit 2/3 and 1/2.",
    "facts": [
     {
      "kind": "bulk_exit",
@@ -5005,7 +5202,7 @@
      "side": "long",
      "share": {
       "basis": "remainder",
-      "fraction": "1"
+      "fraction": "1/2"
      },
      "exit_percent_of_remaining": "1",
      "execution": "market",
@@ -5163,7 +5360,7 @@
      "side": "long",
      "share": {
       "basis": "remainder",
-      "fraction": "1"
+      "fraction": "2/3"
      },
      "exit_percent_of_remaining": "1",
      "execution": "market",
@@ -5637,7 +5834,7 @@
    "rulings": [
     "O7"
    ],
-   "note": "Targets are the open long positions the ledger holds: #bch_l_11, #xrp_l_17, #1inch_l_4, #twt_l_8, #vet_l_6, #ar_l_10, #arb_l_10, #inj_l_9, #xag_l_3, #xaut_l_2. #btc_l_23 (open with 0.2 since 8941), #link_l_11 (closed 9175) and the pendings sol_l_24 and ada_l_18 are excepted by ticker.",
+   "note": "Targets are the open long positions the ledger holds, with the remainders their earlier exits left: #hype_l_8, #xaut_l_2, #sber_l_10, #ondo_l_10, #xag_l_3, #bch_l_11, #xrp_l_17, #ldo_l_6, #1inch_l_4, #twt_l_8, #vet_l_6, #op_l_6, #rsr_l_10, #cfx_l_3, #inj_l_9, #ar_l_10, #arb_l_10, #hbar_l_12. #btc_l_23 (open with 0.2 since 8941) and the pendings sol_l_24, ada_l_18, eth_l_20 are excepted by ticker; #link_l_11 closed at 9175.",
    "facts": [
     {
      "kind": "bulk_exit",
@@ -5659,11 +5856,128 @@
    "results": [
     {
      "kind": "exit",
+     "deal": "hype_l_8",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1/2"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-ACTIVATION-INFERRED"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "xaut_l_2",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "2/3"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-ACTIVATION-INFERRED",
+      "U-WITHDRAWN-REFILLED"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "sber_l_10",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "2/3"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-NEVER-ANNOUNCED"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "ondo_l_10",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "149/300"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "xag_l_3",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "2/3"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
      "deal": "bch_l_11",
      "side": "long",
      "share": {
       "basis": "remainder",
-      "fraction": "1"
+      "fraction": "1/4"
      },
      "exit_percent_of_remaining": "1",
      "execution": "market",
@@ -5703,11 +6017,33 @@
     },
     {
      "kind": "exit",
+     "deal": "ldo_l_6",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1/3"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
      "deal": "1inch_l_4",
      "side": "long",
      "share": {
       "basis": "remainder",
-      "fraction": "1"
+      "fraction": "2/3"
      },
      "exit_percent_of_remaining": "1",
      "execution": "market",
@@ -5729,7 +6065,7 @@
      "side": "long",
      "share": {
       "basis": "remainder",
-      "fraction": "1"
+      "fraction": "2/3"
      },
      "exit_percent_of_remaining": "1",
      "execution": "market",
@@ -5748,6 +6084,94 @@
     {
      "kind": "exit",
      "deal": "vet_l_6",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1/2"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "op_l_6",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "2/3"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "rsr_l_10",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "2/3"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "cfx_l_3",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "inj_l_9",
      "side": "long",
      "share": {
       "basis": "remainder",
@@ -5813,7 +6237,7 @@
     },
     {
      "kind": "exit",
-     "deal": "inj_l_9",
+     "deal": "hbar_l_12",
      "side": "long",
      "share": {
       "basis": "remainder",
@@ -5832,59 +6256,12 @@
       "status": "closed",
       "remaining": "0"
      }
-    },
-    {
-     "kind": "exit",
-     "deal": "xag_l_3",
-     "side": "long",
-     "share": {
-      "basis": "remainder",
-      "fraction": "2/3"
-     },
-     "exit_percent_of_remaining": "1",
-     "execution": "market",
-     "trigger": "manual",
-     "finality": "final",
-     "flags": [],
-     "wire": {
-      "support": "supported",
-      "notes": []
-     },
-     "after": {
-      "status": "closed",
-      "remaining": "0"
-     }
-    },
-    {
-     "kind": "exit",
-     "deal": "xaut_l_2",
-     "side": "long",
-     "share": {
-      "basis": "remainder",
-      "fraction": "2/3"
-     },
-     "exit_percent_of_remaining": "1",
-     "execution": "market",
-     "trigger": "manual",
-     "finality": "final",
-     "flags": [
-      "U-ACTIVATION-INFERRED",
-      "U-WITHDRAWN-REFILLED"
-     ],
-     "wire": {
-      "support": "supported",
-      "notes": []
-     },
-     "after": {
-      "status": "closed",
-      "remaining": "0"
-     }
     }
    ]
   },
   {
    "id": "E37",
-   "title": "A pending cancelled at 9046 is reported filled, a third closed, breakeven withheld",
+   "title": "A pending announced after the 9046 cancel is reported filled, a third closed, breakeven withheld",
    "messages": [
     9113
    ],
@@ -5897,7 +6274,7 @@
     "O3",
     "O23"
    ],
-   "note": "«откупился и отскочил прямо от лимитки» reports the fill; the activation result re-opens the withdrawn deal.",
+   "note": "«откупился и отскочил прямо от лимитки» reports the fill of an ordinary pending (announced at 9095, six days after the 9046 cancel); the chart shows no red level, so there is no stop to carry.",
    "facts": [
     {
      "kind": "entry_activated",
@@ -5924,21 +6301,18 @@
      "activation": "reported",
      "levels": [
       {
-       "price": null,
+       "price": "83.37",
        "source": "chart"
       }
      ],
      "size": "1",
      "asset_class": "commodity",
      "flags": [
-      "U-WITHDRAWN-REFILLED",
       "U-LEVEL-ON-CHART"
      ],
      "wire": {
-      "support": "partial",
-      "notes": [
-       "W-CANDLE-CLOSE-STOP"
-      ]
+      "support": "supported",
+      "notes": []
      },
      "after": {
       "status": "open",
