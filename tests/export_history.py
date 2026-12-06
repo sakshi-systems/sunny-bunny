@@ -526,6 +526,7 @@ HISTORY: tuple[tuple[int, Message], ...] = (
     (9164, bulk_exit(9164, deals=K09_DEALS)),
     (9165, unprocessed(None, 9165, "not_in_standard_dictionary")),
     (9166, unprocessed(None, 9166, "not_in_standard_dictionary")),
+    (9169, announced("inj_l_7", 9169, ticker="INJ", tf="4H")),
     (9171, bulk_exit(9171, deals=K09_DEALS)),
     (9172, (activated("strk_l_2", 9172), closed("strk_l_2", 9172))),
     (
