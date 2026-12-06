@@ -2,8 +2,18 @@
 
 ``analyst observations`` reads a saved export through the composition root and prints what the
 source yields: one JSON object per observation (JSON lines), or one JSON array with ``--json``.
-It interprets nothing; channel grammar belongs to the profile and engine. A wrong command line,
-or an environment the settings reject, is a usage error (exit 2); an unreadable source exits 1.
+It interprets nothing; channel grammar belongs to the profile and engine.
+
+``analyst run`` composes the saved export with the channel profile, the engine and the output
+adapter (:func:`analyst.app.run_export`) and prints the results, each exactly as ``to_dict()``
+gives it: one JSON object per line, or one JSON array with ``--json``. ``--from``/``--to`` bound
+the ids printed; the engine still applies every earlier observation, so the ledger behind the
+printed results is in the state the export left it. ``--photos`` reads chart photos with the
+configured OCR engine. ``--summary`` appends the ledger summary; ``--quiet`` prints no results.
+The command prints; it decides nothing about the results.
+
+A wrong command line, or an environment the settings reject, is a usage error (exit 2); an
+unreadable source exits 1.
 """
 
 import argparse
@@ -17,9 +27,17 @@ from typing import NoReturn, TextIO
 
 from pydantic import ValidationError
 
+from analyst.adapters.output import (
+    format_summary,
+    summarize,
+    write_json_array,
+    write_json_lines,
+)
 from analyst.app.composition import select_source
+from analyst.app.flow import run_export
 from analyst.config import AnalystSettings
 from analyst.domain.channel.observations import SourceObservation
+from analyst.domain.signals.results import Result
 from analyst.ports.source import SourceReadError, SourceUnavailableError
 
 EXIT_OK = 0
@@ -48,6 +66,19 @@ class ObservationOptions:
     to_id: int | None
     limit: int | None
     as_array: bool
+
+
+@dataclass(frozen=True, slots=True)
+class RunOptions:
+    """The validated ``run`` command line."""
+
+    export_dir: Path
+    from_id: int | None
+    to_id: int | None
+    photos: bool
+    as_array: bool
+    summary: bool
+    quiet: bool
 
 
 def observation_to_json(observation: SourceObservation) -> dict[str, object]:
@@ -89,6 +120,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"analyst: error: invalid settings: {describe_validation_error(exc)}", file=sys.stderr)
         return EXIT_USAGE
     try:
+        if isinstance(options, RunOptions):
+            return _run(settings, options)
         source = select_source(settings, export_dir=options.export_dir)
         _write(_select(source.observe(), options), options, sys.stdout)
     except (SourceReadError, SourceUnavailableError) as exc:
@@ -98,7 +131,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    parser = _Parser(prog="analyst", description="Read a saved Telegram export into structured observations.")
+    parser = _Parser(prog="analyst", description="Read a saved Telegram export into structured observations and results.")
     commands = parser.add_subparsers(dest="command", metavar="COMMAND", required=True)
     observations = commands.add_parser(
         "observations",
@@ -117,22 +150,72 @@ def _build_parser() -> argparse.ArgumentParser:
     observations.add_argument("--to", dest="to_id", type=int, metavar="ID", help="last message id, inclusive")
     observations.add_argument("--limit", type=int, metavar="N", help="print at most N observations")
     observations.add_argument("--json", action="store_true", help="print one JSON array instead of JSON lines")
+
+    run = commands.add_parser(
+        "run",
+        help="run a saved export through the channel profile and the engine, print the results",
+        description=(
+            "Run a saved Telegram export through the channel profile and the deal engine and print the results, "
+            "each as the engine yields it: one JSON object per line, or one JSON array with --json."
+        ),
+    )
+    run.add_argument(
+        "--export",
+        dest="export_dir",
+        required=True,
+        type=Path,
+        metavar="DIR",
+        help="saved export directory",
+    )
+    run.add_argument(
+        "--from",
+        dest="from_id",
+        type=int,
+        metavar="ID",
+        help="first message id whose results are printed, inclusive; earlier messages still build the ledger",
+    )
+    run.add_argument("--to", dest="to_id", type=int, metavar="ID", help="last message id whose results are printed, inclusive")
+    run.add_argument(
+        "--photos",
+        action="store_true",
+        help="read each message's chart photo with the configured OCR engine (ANALYST_OCR_ENGINE); "
+        "without it chart-sourced prices stay null with their flags",
+    )
+    run.add_argument("--json", action="store_true", help="print one JSON array instead of JSON lines")
+    run.add_argument("--summary", action="store_true", help="print the ledger summary after the results (plain text)")
+    run.add_argument("--quiet", action="store_true", help="print no results; the run still applies every message")
     return parser
 
 
-def _options_from(namespace: argparse.Namespace) -> ObservationOptions:
-    options = ObservationOptions(
+def _options_from(namespace: argparse.Namespace) -> ObservationOptions | RunOptions:
+    if namespace.command == "run":
+        options = RunOptions(
+            export_dir=namespace.export_dir,
+            from_id=namespace.from_id,
+            to_id=namespace.to_id,
+            photos=namespace.photos,
+            as_array=namespace.json,
+            summary=namespace.summary,
+            quiet=namespace.quiet,
+        )
+        _check_range(options.from_id, options.to_id)
+        return options
+    observation_options = ObservationOptions(
         export_dir=namespace.export_dir,
         from_id=namespace.from_id,
         to_id=namespace.to_id,
         limit=namespace.limit,
         as_array=namespace.json,
     )
-    if options.limit is not None and options.limit < 1:
+    if observation_options.limit is not None and observation_options.limit < 1:
         raise UsageError("--limit must be at least 1")
-    if options.from_id is not None and options.to_id is not None and options.from_id > options.to_id:
-        raise UsageError(f"--from {options.from_id} is above --to {options.to_id}")
-    return options
+    _check_range(observation_options.from_id, observation_options.to_id)
+    return observation_options
+
+
+def _check_range(from_id: int | None, to_id: int | None) -> None:
+    if from_id is not None and to_id is not None and from_id > to_id:
+        raise UsageError(f"--from {from_id} is above --to {to_id}")
 
 
 def _select(observations: Iterable[SourceObservation], options: ObservationOptions) -> Iterator[SourceObservation]:
@@ -156,3 +239,28 @@ def _write(observations: Iterator[SourceObservation], options: ObservationOption
         return
     for observation in observations:
         stream.write(json.dumps(observation_to_json(observation), ensure_ascii=False) + "\n")
+
+
+def _run(settings: AnalystSettings, options: RunOptions) -> int:
+    """``analyst run``: the composed path over the export, printed by the output adapter."""
+    run = run_export(settings, options.export_dir, photos=options.photos, from_id=options.from_id, to_id=options.to_id)
+    counted: list[Result] | None = [] if options.summary else None
+    results = _counted(run.results(), counted)
+    if options.quiet:
+        for _ in results:
+            pass  # every message is applied even when nothing is printed
+    elif options.as_array:
+        write_json_array(results, sys.stdout)
+    else:
+        write_json_lines(results, sys.stdout)
+    if counted is not None:
+        sys.stdout.write(format_summary(summarize(run.snapshot(), counted)) + "\n")
+    return EXIT_OK
+
+
+def _counted(per_observation: Iterator[list[Result]], counted: list[Result] | None) -> Iterator[Result]:
+    """The results of each observation in turn, kept for the summary when one is asked for."""
+    for results in per_observation:
+        if counted is not None:
+            counted.extend(results)
+        yield from results
