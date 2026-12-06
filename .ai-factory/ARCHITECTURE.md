@@ -2,7 +2,7 @@
 
 ## Overview
 
-Testlab builds the signal engine of a Telegram channel from text, images, edits, deletes and replies, covering the channel's functionality and shaped with an eye on what tradeoxy roughly expects. A source observation passes through a selected channel profile to one temporal engine that relates the deal and yields an intelligible broker-shaped signal/result or no signal. The result starts from current broker signal forms and extends them where the channel requires more expression; it is not required to fit today's wire. Ports and adapters hold the input and extraction choices that vary, while Explicit Architecture packages the domain, application flow and external details in technical layers. [Telegram signals](../docs/workloads/telegram-signals.md#product-boundary) governs the product slice; the Analyst's [architecture](../../../tradeoxy/tradeoxy_analyst/.ai-factory/ARCHITECTURE.md) is a reference for its shape. Connecting the engine to tradeoxy, or to any trading engine up to an exchange directly, is a [later adapter](../docs/experiments.md#later-adapter) outside the test, and nothing is transferred into the Analyst. No engine code exists yet.
+Testlab builds the signal engine of a Telegram channel from text, images, edits, deletes and replies, covering the channel's functionality and shaped with an eye on what tradeoxy roughly expects. A source observation passes through a selected channel profile to one temporal engine that relates the deal and yields an intelligible broker-shaped signal/result or no signal. The result starts from current broker signal forms and extends them where the channel requires more expression; it is not required to fit today's wire. Ports and adapters hold the input and extraction choices that vary, while Explicit Architecture packages the domain, application flow and external details in technical layers. [Telegram signals](../docs/workloads/telegram-signals.md#product-boundary) governs the product slice; the Analyst's [architecture](../../../tradeoxy/tradeoxy_analyst/.ai-factory/ARCHITECTURE.md) is a reference for its shape. Connecting the engine to tradeoxy, or to any trading engine up to an exchange directly, is a [later adapter](../docs/experiments.md#later-adapter) outside the test, and nothing is transferred into the Analyst. On `paperclip/build` the observation model, saved-export reader, interpreted facts, ledger and temporal engine exist; the channel profile, chart extraction, output adapter and live receipt do not yet.
 
 ## What varies
 
@@ -37,7 +37,7 @@ The domain owns common observations, temporal deal rules, broker-shaped result m
 
 ## Folder Structure
 
-The typed Python package lives at `src/analyst`, with `__init__.py` and the `py.typed` marker. Its `config/settings.py` defines `AnalystSettings` for construction-time source/channel validation, exposed through `config/__init__.py`. The module outline below fits the Analyst's existing ports-and-adapters organization as the convention the product is shaped after; its domain, ports, adapters and application directories are not implemented yet:
+The typed Python package lives at `src/analyst`, with `__init__.py` and the `py.typed` marker. Its `config/settings.py` defines `AnalystSettings` for construction-time source/channel validation, exposed through `config/__init__.py`. The module outline below fits the Analyst's existing ports-and-adapters organization as the convention the product is shaped after; its domain, ports, adapters and application directories are partly implemented:
 
 ```text
 src/analyst/

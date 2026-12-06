@@ -1976,6 +1976,9 @@
        "on": "remainder"
       }
      ],
+     "flags": [
+      "U-NEVER-ANNOUNCED"
+     ],
      "wire": {
       "support": "partial",
       "notes": [
@@ -1994,6 +1997,9 @@
       "action": "to_breakeven",
       "price": null
      },
+     "flags": [
+      "U-NEVER-ANNOUNCED"
+     ],
      "wire": {
       "support": "supported",
       "notes": []
@@ -2022,7 +2028,7 @@
      "kind": "correction",
      "deal": "btc_l_22",
      "amends": 8702,
-     "stop_price": "86230"
+     "price": "86230"
     }
    ],
    "results": [
@@ -2036,6 +2042,9 @@
       "price": "86230",
       "source": "text"
      },
+     "flags": [
+      "U-NEVER-ANNOUNCED"
+     ],
      "wire": {
       "support": "uncarryable",
       "notes": [
@@ -2139,7 +2148,9 @@
      "execution": "limit",
      "trigger": "take",
      "finality": "partial",
-     "flags": [],
+     "flags": [
+      "U-ACTIVATION-INFERRED"
+     ],
      "wire": {
       "support": "supported",
       "notes": []
@@ -2700,7 +2711,9 @@
      "execution": "market",
      "trigger": "manual",
      "finality": "partial",
-     "flags": [],
+     "flags": [
+      "U-ACTIVATION-INFERRED"
+     ],
      "wire": {
       "support": "supported",
       "notes": []
@@ -3064,7 +3077,9 @@
      "execution": "market",
      "trigger": "manual",
      "finality": "partial",
-     "flags": [],
+     "flags": [
+      "U-ACTIVATION-INFERRED"
+     ],
      "wire": {
       "support": "supported",
       "notes": []
@@ -3270,8 +3285,75 @@
    ]
   },
   {
+   "id": "E36",
+   "title": "First third closed at a price right after a market entry; breakeven withheld",
+   "messages": [
+    9050
+   ],
+   "time": "06.05.2026 12:34:55 UTC+06:00",
+   "reply_to": "9033",
+   "photo": null,
+   "text": "#dusk_l_7 - закрыл треть по 0.145$ / / Без БУ пока что",
+   "basis": "derived",
+   "rulings": [
+    "O3"
+   ],
+   "note": "9033 entered at market, so the fill is not inferred; the withheld breakeven is lifted by 9077's «Стоп в БУ».",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "dusk_l_7",
+     "share": "1/3",
+     "price": "0.145"
+    },
+    {
+     "kind": "auto_bu_withheld",
+     "deal": "dusk_l_7"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "dusk_l_7",
+     "side": "long",
+     "share": {
+      "basis": "original",
+      "fraction": "1/3"
+     },
+     "exit_percent_of_remaining": "0.3333",
+     "price": "0.145",
+     "execution": "limit",
+     "trigger": "take",
+     "finality": "partial",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "remaining": "0.6667"
+     }
+    },
+    {
+     "kind": "stop_change",
+     "deal": "dusk_l_7",
+     "side": "long",
+     "stop": {
+      "action": "withhold_auto_bu",
+      "price": null
+     },
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-AUTO-BU-SUPPRESS"
+      ]
+     }
+    }
+   ]
+  },
+  {
    "id": "E22",
-   "title": "Another third closed; stated remainder agrees; stop to breakeven",
+   "title": "Another third closed; stated remainder agrees; stop to breakeven lifts the earlier withhold",
    "messages": [
     9077
    ],
@@ -3280,8 +3362,10 @@
    "photo": "photos/photo_6054@09-05-2026_21-35-52.jpg",
    "text": "#dusk_l_7 - закрыл еще треть / / на руках осталась 1/3 позы / / Стоп в БУ",
    "basis": "derived",
-   "rulings": [],
-   "note": "9050 closed the first third; the remainder 1/3 matches «на руках осталась 1/3».",
+   "rulings": [
+    "O3"
+   ],
+   "note": "After 9050's third the remainder is 2/3; this third leaves 1/3, matching «на руках осталась 1/3».",
    "facts": [
     {
      "kind": "exit",
@@ -3303,7 +3387,7 @@
       "basis": "original",
       "fraction": "1/3"
      },
-     "exit_percent_of_remaining": "0.3333",
+     "exit_percent_of_remaining": "0.5",
      "execution": "market",
      "trigger": "manual",
      "finality": "partial",
@@ -3313,7 +3397,7 @@
       "notes": []
      },
      "after": {
-      "remaining": "0.6667"
+      "remaining": "0.3333"
      }
     },
     {
@@ -3362,7 +3446,7 @@
      "side": "long",
      "share": {
       "basis": "remainder",
-      "fraction": "2/3"
+      "fraction": "1/3"
      },
      "exit_percent_of_remaining": "1",
      "execution": "stop",
@@ -3735,7 +3819,9 @@
      "execution": "market",
      "trigger": "manual",
      "finality": "partial",
-     "flags": [],
+     "flags": [
+      "U-ACTIVATION-INFERRED"
+     ],
      "wire": {
       "support": "supported",
       "notes": []
@@ -3805,7 +3891,7 @@
      "trigger": "stop",
      "finality": "final",
      "flags": [
-      "U-NEVER-ANNOUNCED"
+      "U-ACTIVATION-INFERRED"
      ],
      "wire": {
       "support": "supported",
@@ -3891,7 +3977,9 @@
      "execution": "market",
      "trigger": "manual",
      "finality": "partial",
-     "flags": [],
+     "flags": [
+      "U-NEVER-ANNOUNCED"
+     ],
      "wire": {
       "support": "supported",
       "notes": []
@@ -3909,6 +3997,7 @@
       "price": null
      },
      "flags": [
+      "U-NEVER-ANNOUNCED",
       "U-LEVEL-ON-CHART"
      ],
      "wire": {
@@ -4854,7 +4943,7 @@
   },
   {
    "id": "K09",
-   "title": "Twelve longs closed by tag in one message",
+   "title": "Twelve longs closed by tag in one message; five had been pendings the exit proves filled",
    "messages": [
     9164
    ],
@@ -4864,7 +4953,7 @@
    "text": "#icp_l_4 / #fil_l_4 / #op_l_5 / #atom_l_5 / #dusk_l_8 / #zec_l_14 / #dash_l_9 / #aero_l_4 / #tia_l_5 / #comp_l_4 / #ondo_l_11 / #sei_l_14 / / — / / Закрыл все эти оставшиеся лонги в общий убыток. Импульс вниз негативный, так BTC может и до 68000$ падать. Буду пробовать откупать ниже",
    "basis": "derived",
    "rulings": [],
-   "note": "",
+   "note": "op_l_5 (9081), icp_l_4 (9083), fil_l_4 (9101), comp_l_4 (9137) and tia_l_5 (9152) were deferred entries with no fill report; the other seven entered at market.",
    "facts": [
     {
      "kind": "bulk_exit",
@@ -4898,7 +4987,9 @@
      "execution": "market",
      "trigger": "manual",
      "finality": "final",
-     "flags": [],
+     "flags": [
+      "U-ACTIVATION-INFERRED"
+     ],
      "wire": {
       "support": "supported",
       "notes": []
@@ -4920,7 +5011,9 @@
      "execution": "market",
      "trigger": "manual",
      "finality": "final",
-     "flags": [],
+     "flags": [
+      "U-ACTIVATION-INFERRED"
+     ],
      "wire": {
       "support": "supported",
       "notes": []
@@ -4942,7 +5035,9 @@
      "execution": "market",
      "trigger": "manual",
      "finality": "final",
-     "flags": [],
+     "flags": [
+      "U-ACTIVATION-INFERRED"
+     ],
      "wire": {
       "support": "supported",
       "notes": []
@@ -5074,7 +5169,9 @@
      "execution": "market",
      "trigger": "manual",
      "finality": "final",
-     "flags": [],
+     "flags": [
+      "U-ACTIVATION-INFERRED"
+     ],
      "wire": {
       "support": "supported",
       "notes": []
@@ -5096,7 +5193,9 @@
      "execution": "market",
      "trigger": "manual",
      "finality": "final",
-     "flags": [],
+     "flags": [
+      "U-ACTIVATION-INFERRED"
+     ],
      "wire": {
       "support": "supported",
       "notes": []
@@ -5242,6 +5341,7 @@
      "trigger": "manual",
      "finality": "final",
      "flags": [
+      "U-ACTIVATION-INFERRED",
       "U-LEDGER-REDUNDANT-CLOSE"
      ],
      "wire": {
@@ -5266,6 +5366,7 @@
      "trigger": "manual",
      "finality": "final",
      "flags": [
+      "U-ACTIVATION-INFERRED",
       "U-LEDGER-REDUNDANT-CLOSE"
      ],
      "wire": {
@@ -5290,6 +5391,7 @@
      "trigger": "manual",
      "finality": "final",
      "flags": [
+      "U-ACTIVATION-INFERRED",
       "U-LEDGER-REDUNDANT-CLOSE"
      ],
      "wire": {
@@ -5434,6 +5536,7 @@
      "trigger": "manual",
      "finality": "final",
      "flags": [
+      "U-ACTIVATION-INFERRED",
       "U-LEDGER-REDUNDANT-CLOSE"
      ],
      "wire": {
@@ -5458,6 +5561,7 @@
      "trigger": "manual",
      "finality": "final",
      "flags": [
+      "U-ACTIVATION-INFERRED",
       "U-LEDGER-REDUNDANT-CLOSE"
      ],
      "wire": {
@@ -5533,7 +5637,7 @@
    "rulings": [
     "O7"
    ],
-   "note": "Targets are the open long positions the ledger holds: #bch_l_11, #xrp_l_17, #1inch_l_4, #twt_l_8, #vet_l_6, #ar_l_10, #arb_l_10, #inj_l_9, #xag_l_3, #xaut_l_2. The five tickers excepted are kept or, like btc_l_23, still pendings to the ledger.",
+   "note": "Targets are the open long positions the ledger holds: #bch_l_11, #xrp_l_17, #1inch_l_4, #twt_l_8, #vet_l_6, #ar_l_10, #arb_l_10, #inj_l_9, #xag_l_3, #xaut_l_2. #btc_l_23 (open with 0.2 since 8941), #link_l_11 (closed 9175) and the pendings sol_l_24 and ada_l_18 are excepted by ticker.",
    "facts": [
     {
      "kind": "bulk_exit",
@@ -5735,7 +5839,7 @@
      "side": "long",
      "share": {
       "basis": "remainder",
-      "fraction": "1"
+      "fraction": "2/3"
      },
      "exit_percent_of_remaining": "1",
      "execution": "market",
@@ -5763,7 +5867,10 @@
      "execution": "market",
      "trigger": "manual",
      "finality": "final",
-     "flags": [],
+     "flags": [
+      "U-ACTIVATION-INFERRED",
+      "U-WITHDRAWN-REFILLED"
+     ],
      "wire": {
       "support": "supported",
       "notes": []
@@ -5771,6 +5878,108 @@
      "after": {
       "status": "closed",
       "remaining": "0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "E37",
+   "title": "A pending cancelled at 9046 is reported filled, a third closed, breakeven withheld",
+   "messages": [
+    9113
+   ],
+   "time": "13.05.2026 16:28:49 UTC+06:00",
+   "reply_to": "9095",
+   "photo": "photos/photo_6088@13-05-2026_16-28-49.jpg",
+   "text": "#xag_l_3 - откупился и отскочил прямо от лимитки / / Закрыл 1/3 позы / / Без БУ пока",
+   "basis": "derived",
+   "rulings": [
+    "O3",
+    "O23"
+   ],
+   "note": "«откупился и отскочил прямо от лимитки» reports the fill; the activation result re-opens the withdrawn deal.",
+   "facts": [
+    {
+     "kind": "entry_activated",
+     "deal": "xag_l_3"
+    },
+    {
+     "kind": "exit",
+     "deal": "xag_l_3",
+     "share": "1/3"
+    },
+    {
+     "kind": "auto_bu_withheld",
+     "deal": "xag_l_3"
+    }
+   ],
+   "results": [
+    {
+     "kind": "entry",
+     "deal": "xag_l_3",
+     "side": "long",
+     "ticker": "XAG",
+     "timeframe": "4H",
+     "execution": "limit",
+     "activation": "reported",
+     "levels": [
+      {
+       "price": null,
+       "source": "chart"
+      }
+     ],
+     "size": "1",
+     "asset_class": "commodity",
+     "flags": [
+      "U-WITHDRAWN-REFILLED",
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-CANDLE-CLOSE-STOP"
+      ]
+     },
+     "after": {
+      "status": "open",
+      "remaining": "1",
+      "accumulated_size": "1"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "xag_l_3",
+     "side": "long",
+     "share": {
+      "basis": "original",
+      "fraction": "1/3"
+     },
+     "exit_percent_of_remaining": "0.3333",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "partial",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "remaining": "0.6667"
+     }
+    },
+    {
+     "kind": "stop_change",
+     "deal": "xag_l_3",
+     "side": "long",
+     "stop": {
+      "action": "withhold_auto_bu",
+      "price": null
+     },
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-AUTO-BU-SUPPRESS"
+      ]
      }
     }
    ]
@@ -6227,7 +6436,7 @@
    "rulings": [
     "O14"
    ],
-   "note": "",
+   "note": "Since 8804 the btc_l_22 tag routes to the live btc_l_23 deal (O14), the same routing E15 relies on.",
    "facts": [
     {
      "kind": "no_signal",
@@ -6238,8 +6447,16 @@
    "results": [
     {
      "kind": "no_signal",
-     "deal": "btc_l_22",
-     "reason": "status_statement"
+     "deal": "btc_l_23",
+     "reason": "status_statement",
+     "flags": [
+      "U-TAG-REUSE"
+     ],
+     "after": {
+      "status": "announced",
+      "remaining": "1",
+      "accumulated_size": "6"
+     }
     }
    ]
   },
@@ -6257,7 +6474,7 @@
    "rulings": [
     "O26"
    ],
-   "note": "No order goes out; the ledger learns these deals are positions. #btc_l_23 is already open since 8936 and xaut_l_2 since its 9055 exit, so they yield nothing here.",
+   "note": "No order goes out; the ledger learns these deals are positions with their whole size. #btc_l_23 is already open since 8936, xaut_l_2 since its 9055 exit and xag_l_3 since its 9113 fill report, so they yield nothing here.",
    "facts": [
     {
      "kind": "no_signal",
@@ -6272,11 +6489,6 @@
     {
      "kind": "no_signal",
      "deal": "eth_l_20",
-     "reason": "status_statement"
-    },
-    {
-     "kind": "no_signal",
-     "deal": "xag_l_3",
      "reason": "status_statement"
     }
    ],
@@ -6316,7 +6528,7 @@
      },
      "after": {
       "status": "open",
-      "remaining": "0"
+      "remaining": "1"
      }
     },
     {
@@ -6336,25 +6548,6 @@
      "after": {
       "status": "open",
       "remaining": "1"
-     }
-    },
-    {
-     "kind": "position_reported",
-     "deal": "xag_l_3",
-     "side": "long",
-     "flags": [
-      "U-ACTIVATION-INFERRED",
-      "U-WITHDRAWN-REFILLED"
-     ],
-     "wire": {
-      "support": "uncarryable",
-      "notes": [
-       "W-LEDGER-ONLY"
-      ]
-     },
-     "after": {
-      "status": "open",
-      "remaining": "0"
      }
     }
    ]

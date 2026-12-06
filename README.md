@@ -12,7 +12,7 @@ The first workload develops real Telegram text/image extraction into broker-comp
 
 ## Repository setup
 
-The repository's `origin` is [mind-systems/testlab](https://github.com/mind-systems/testlab.git).
+The repository's `origin` is `sakshi-systems/testlab-paperclip`.
 
 Install Python 3.12+ and [uv](https://docs.astral.sh/uv/getting-started/installation/). From the repository root, install the package and its development tools:
 
