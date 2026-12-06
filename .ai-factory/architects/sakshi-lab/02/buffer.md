@@ -24,7 +24,7 @@ No liaison above me inside the team; the builder 01 is the liaison outward.
 
 ## Where things stand
 
-2026-12-07: verified the 2.1 cuts in the working tree and passed 2.1. Architect head 04 also passed it, and its ARCHITECTURE.md fix goes in with the commit. The builder commits, pushes and launches the orchestrator run on 2.1. Next: when the run ends, read its outcome and the landed diff against spec 0008 with the two questions, looking for code beyond what the spec asks for. Working alone, no explorer raised.
+2026-12-07: the 2.1 orchestrator run failed when plan review spent its 3 rounds (6 → 5 → 2 findings, all "malformed input passes without the error"). Rescue report: `skills/.ai-factory/rescue-reports/testlab-sakshi/0001-2-1-plan-review-exhausted.md`. Repair commit 2c9c588, pushed: loud failure is bounded to a closed list of kinds, "does not validate malformed HTML", the poll is carried as text only, class matching is stated once, and the failure tests are cut down to the kinds. I read it: no further cut, and I told the builder that passing "every branch" was my miss. The builder relaunches 2.1 from full reset. Next: when the run ends, read its outcome and the landed diff against spec 0008, looking for code beyond the spec. Working alone, no explorer raised.
 
 ## Rulings in force
 
@@ -39,6 +39,8 @@ Environment per the brief: orchestrator at `~/.local/bin/orchestrator`, scenario
 ## Method
 
 <A mistake as the pattern behind it and the reason that pattern holds, never the episode that revealed it.>
+
+**An open-ended rule is a cut target.** A spec or doc rule shaped "every branch / nothing is dropped / any unrecognized input" has no end. A plan reviewer keeps finding the next branch until the review cycle's bound is spent. The pattern held on 2.1: plan review spent all three rounds while the finding count fell 6 → 5 → 2. Bound such a rule to a closed list of kinds, and add "and nothing else", before passing the spec.
 
 **A peer's "landed" is a claim until I read the files.** Never write "landed" in a reply before my own grep or read confirms it, even when the rest of the reply is about something else: the line reaches the builder as my verification. Check first, then send.
 
