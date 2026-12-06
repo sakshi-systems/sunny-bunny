@@ -2,16 +2,19 @@
 
 The representative cases (``test_engine_cases``) show the engine agreeing with the reference on
 every case; these tests pin each rule on its own, including the ones no case exercises: a share
-over the remainder, an unknown take share, a stated-remainder mismatch, a close with a residual,
-an unresolved timeframe, a deal without a stop, an implied bulk scope, the automatic breakeven,
-tag reuse without a single live sibling, and the snapshot. ``all_results`` gathers every result
-the rule scenarios and the cases produce so the vocabulary test can prove that every result
-kind, flag and wire note of the contract is emitted somewhere.
+over the remainder, an unknown take share, a stated-remainder mismatch and its tolerance, a close
+with a residual, an unresolved timeframe, a deal without a stop, an implied bulk scope, the
+automatic breakeven and its withheld state, tag reuse without a single live sibling, a tag taken
+back by a new life, a close of a closed deal beside a live sibling, any number of corrections in
+a row, and the snapshot. ``all_results`` gathers every result the rule scenarios and the cases
+produce so the vocabulary test can prove that every result kind, flag and wire note of the
+contract is emitted somewhere.
 """
 
 import json
 from datetime import UTC, datetime
 from fractions import Fraction
+from typing import cast
 
 import pytest
 
@@ -29,6 +32,7 @@ from analyst.domain.channel import (
     Share,
     TakeLevelsSet,
 )
+from analyst.domain.channel.engine import remainder_agrees
 from analyst.domain.format import format_decimal, format_fraction, parse_fraction
 from analyst.domain.signals import NoSignalResult, Result, Wire
 from analyst.domain.vocabulary import FLAGS, RESULT_KINDS, WIRE_NOTES
@@ -37,6 +41,7 @@ from tests.case_expectations import EXPECTED
 from tests.case_facts import A04, BTC_L_23_LIVE, CASES, E01, E03, Case, opened, pending
 from tests.engine_support import (
     Message,
+    activated,
     announced,
     bulk_cancel,
     bulk_exit,
@@ -47,6 +52,7 @@ from tests.engine_support import (
     d,
     dicts,
     exit_,
+    facts_of,
     no_signal,
     run,
     size_added,
@@ -56,6 +62,7 @@ from tests.engine_support import (
     text_stop,
     withheld,
 )
+from tests.export_history import HISTORY
 
 WHEN = datetime(2026, 1, 1, tzinfo=UTC)
 
@@ -70,6 +77,17 @@ def case_results(case: Case) -> list[Result]:
     return results
 
 
+def export_upto(message_id: int) -> tuple[DealEngine, list[dict[str, object]]]:
+    """A fresh engine fed the export's history through ``message_id`` inclusive; the engine and the results of that message."""
+    engine = DealEngine()
+    results: list[Result] = []
+    for mid, message in HISTORY:
+        if mid > message_id:
+            break
+        results = engine.apply(facts_of(message))
+    return engine, dicts(results)
+
+
 # -- the rule scenarios, as messages -------------------------------------------------------------------
 
 TWO_THIRDS_THEN_80: tuple[Message, ...] = (
@@ -79,6 +97,10 @@ TWO_THIRDS_THEN_80: tuple[Message, ...] = (
 UNKNOWN_TAKE_SHARE: tuple[Message, ...] = (
     opened("x_l_1", 1),
     exit_("x_l_1", 2, take_index=1),
+)
+SPLIT_WITHOUT_A_TAKE: tuple[Message, ...] = (
+    opened("sw_l_1", 1),
+    take_split("sw_l_1", 2),
 )
 STATED_MISMATCH: tuple[Message, ...] = (
     opened("y_l_1", 1),
@@ -152,6 +174,18 @@ NEW_LIFE_UNDER_A_CLOSED_TAG: tuple[Message, ...] = (
     E03,
     announced("btc_l_22", 8800, ticker="BTC", tf="1D", size="2", stop=chart_stop()),
 )
+NEW_LIFE_TAKES_THE_TAG_BACK: tuple[Message, ...] = (
+    *BTC_L_23_LIVE,
+    announced("btc_l_22", 8950, ticker="BTC", tf="1D", size="2", stop=chart_stop()),
+    stop_moved("btc_l_22", 8951),
+    exit_("btc_l_22", 8952, share="1", basis="remainder"),
+)
+CLOSE_OF_A_CLOSED_TAG_BESIDE_A_LIVE_SIBLING: tuple[Message, ...] = (
+    opened("cl_l_1", 1, ticker="CL"),
+    opened("cl_l_2", 2, ticker="CL"),
+    exit_("cl_l_1", 3, share="1", basis="remainder"),
+    bulk_exit(4, deals=["cl_l_1"]),
+)
 CORRECTION_OF_AN_UNSEEN_MESSAGE: tuple[Message, ...] = (
     opened("c_l_1", 1),
     correction("c_l_2", 2, retargets=999, from_deal="c_l_1"),
@@ -159,6 +193,39 @@ CORRECTION_OF_AN_UNSEEN_MESSAGE: tuple[Message, ...] = (
 AMENDMENT_OF_AN_UNSEEN_MESSAGE: tuple[Message, ...] = (
     opened("am_l_1", 1),
     correction("am_l_1", 2, amends=999, stop=text_stop("50", "to_breakeven")),
+)
+AMENDMENT_ON_A_NEVER_ANNOUNCED_DEAL: tuple[Message, ...] = (
+    (exit_("na2_l_1", 1, share="1/2"), stop_moved("na2_l_1", 1)),
+    correction("na2_l_1", 2, amends=1, stop=text_stop("50", "to_breakeven")),
+)
+RETARGET_THEN_AMEND: tuple[Message, ...] = (
+    opened("tc_l_1", 1),
+    opened("tc_l_2", 2),
+    (exit_("tc_l_1", 3, share="1/2"), stop_moved("tc_l_1", 3)),
+    correction("tc_l_2", 4, retargets=3, from_deal="tc_l_1"),
+    correction("tc_l_2", 5, amends=3, stop=text_stop("100", "to_breakeven")),
+)
+AMEND_THEN_AMEND: tuple[Message, ...] = (
+    opened("ta_l_1", 1),
+    (exit_("ta_l_1", 2, share="1/2"), stop_moved("ta_l_1", 2)),
+    correction("ta_l_1", 3, amends=2, stop=text_stop("100", "to_breakeven")),
+    correction("ta_l_1", 4, amends=2, stop=text_stop("101", "to_breakeven")),
+)
+RETARGET_THEN_RETARGET: tuple[Message, ...] = (
+    opened("tr_l_1", 1),
+    opened("tr_l_2", 2),
+    opened("tr_l_3", 3),
+    (exit_("tr_l_1", 4, share="1/2"), stop_moved("tr_l_1", 4)),
+    correction("tr_l_2", 5, retargets=4, from_deal="tr_l_1"),
+    correction("tr_l_3", 6, retargets=4, from_deal="tr_l_2"),
+)
+FILL_THEN_PARTIAL_EXIT: tuple[Message, ...] = (
+    pending("fx_l_1", 1),
+    (activated("fx_l_1", 2), exit_("fx_l_1", 2, share="1/3"), withheld("fx_l_1", 2)),
+)
+FILL_THEN_FINAL_EXIT: tuple[Message, ...] = (
+    pending("ff_l_1", 1),
+    (activated("ff_l_1", 2), exit_("ff_l_1", 2, take_index=1), close_confirmed("ff_l_1", 2)),
 )
 SPLIT_IN_THIRDS: tuple[Message, ...] = (
     opened("sp_l_1", 1, takes=[None]),
@@ -179,6 +246,7 @@ WITHDRAWN_TALLY: tuple[Message, ...] = (
 SCENARIOS: dict[str, tuple[Message, ...]] = {
     "two thirds then 80 percent": TWO_THIRDS_THEN_80,
     "unknown take share": UNKNOWN_TAKE_SHARE,
+    "split without a take": SPLIT_WITHOUT_A_TAKE,
     "stated remainder mismatch": STATED_MISMATCH,
     "stated remainder annotation mismatch": STATED_ANNOTATION_MISMATCH,
     "close with residual": CLOSE_WITH_RESIDUAL,
@@ -194,8 +262,16 @@ SCENARIOS: dict[str, tuple[Message, ...]] = {
     "no sibling at all": NO_SIBLING_AT_ALL,
     "later message follows the alias": LATER_MESSAGE_FOLLOWS_THE_ALIAS,
     "new life under a closed tag": NEW_LIFE_UNDER_A_CLOSED_TAG,
+    "new life takes the tag back": NEW_LIFE_TAKES_THE_TAG_BACK,
+    "close of a closed tag beside a live sibling": CLOSE_OF_A_CLOSED_TAG_BESIDE_A_LIVE_SIBLING,
     "correction of an unseen message": CORRECTION_OF_AN_UNSEEN_MESSAGE,
     "amendment of an unseen message": AMENDMENT_OF_AN_UNSEEN_MESSAGE,
+    "amendment on a never announced deal": AMENDMENT_ON_A_NEVER_ANNOUNCED_DEAL,
+    "retarget then amend": RETARGET_THEN_AMEND,
+    "amend then amend": AMEND_THEN_AMEND,
+    "retarget then retarget": RETARGET_THEN_RETARGET,
+    "fill then partial exit": FILL_THEN_PARTIAL_EXIT,
+    "fill then final exit": FILL_THEN_FINAL_EXIT,
     "split in thirds": SPLIT_IN_THIRDS,
     "never announced": NEVER_ANNOUNCED,
     "withdrawn tally": WITHDRAWN_TALLY,
@@ -210,6 +286,10 @@ def all_results() -> list[Result]:
     for case in CASES:
         results.extend(case_results(case))
     return results
+
+
+def open_remaining(engine: DealEngine, deal_id: str) -> str:
+    return next(deal.remaining for deal in engine.snapshot().open if deal.deal_id == deal_id)
 
 
 # -- exits ---------------------------------------------------------------------------------------------
@@ -243,6 +323,18 @@ def test_unknown_take_share_leaves_the_share_null_and_the_ledger_untouched() -> 
     assert engine.snapshot().open[0].remaining == "1"
 
 
+def test_a_split_with_no_live_take_leaves_the_parts_shares_unknown() -> None:
+    """No live take names the size being split: the parts carry null shares and U-SHARE-UNKNOWN, never the remainder (O13a)."""
+    engine, results = run(SPLIT_WITHOUT_A_TAKE)
+    last = d(results[-1])
+
+    assert last["change"] == "split"
+    assert [take["share_of_original"] for take in last["takes"]] == [None, None]
+    assert last["flags"] == ["U-SHARE-UNKNOWN", "U-LEVEL-ON-CHART"]
+    assert last["wire"] == {"support": "partial", "notes": ["W-TAKE-CHANGE", "W-SHARE-UNKNOWN"]}
+    assert [take["share_of_original"] for take in last["after"]["takes"]] == [None, None]
+    assert open_remaining(engine, "sw_l_1") == "1"
+
 def test_stated_remainder_mismatch_is_applied_literally_and_flagged() -> None:
     """«на руках осталась треть» after a third of a whole position is applied as stated and flagged."""
     _, results = run(STATED_MISMATCH)
@@ -259,8 +351,16 @@ def test_stated_remainder_annotation_flags_the_exit_it_annotates() -> None:
     assert [d(result)["flags"] for result in results[1:]] == [["U-STATED-REMAINING-MISMATCH"]]
 
 
-def test_a_stated_remainder_at_its_own_precision_agrees() -> None:
-    """A stated remainder is compared at the granularity the statement claims: half of 0.4967 agrees."""
+def test_a_stated_remainder_agrees_to_within_one_hundredth_of_the_position() -> None:
+    """The contract's tolerance: 0.4967 and 0.49 agree with «половина»; 0.4899 does not; a stated 0.6667 agrees with 2/3."""
+    assert remainder_agrees(Fraction(149, 300), Fraction(1, 2))
+    assert remainder_agrees(Fraction(49, 100), Fraction(1, 2))
+    assert not remainder_agrees(Fraction(4899, 10000), Fraction(1, 2))
+    assert remainder_agrees(Fraction(2, 3), Fraction(6667, 10000))
+
+
+def test_a_stated_remainder_within_tolerance_leaves_the_exit_unflagged() -> None:
+    """A stated remainder is compared after the message's own exits: half of 0.4967 is no mismatch."""
     engine, _ = run((opened("p_l_1", 1), exit_("p_l_1", 2, share="1/3")))
     results = engine.apply([exit_("p_l_1", 3, share="17/100", stated_remainder="1/2")])
 
@@ -312,6 +412,33 @@ def test_a_bare_acknowledgement_never_closes() -> None:
     assert [result.kind for result in results] == ["no_signal"]
     assert d(results[0])["after"]["remaining"] == "0.5"
     assert len(engine.snapshot().open) == 1
+
+
+def test_a_reported_fill_that_leaves_the_deal_open_goes_out_as_an_entry() -> None:
+    """«откупился» and a partial exit in one message: the fill is reported, so the entry goes out and the exit follows."""
+    engine, results = run(FILL_THEN_PARTIAL_EXIT)
+    entry, exit_result, stop = dicts(results[1:])
+
+    assert entry["kind"] == "entry"
+    assert entry["activation"] == "reported"
+    assert entry["after"]["status"] == "open"
+    assert exit_result["share"] == {"basis": "original", "fraction": "1/3"}
+    assert exit_result["flags"] == []
+    assert exit_result["after"]["remaining"] == "0.6667"
+    assert stop["kind"] == "stop_change"
+    assert open_remaining(engine, "fx_l_1") == "0.6667"
+
+
+def test_a_reported_fill_that_closes_the_deal_is_carried_by_the_exit() -> None:
+    """«откупился и закрыл» in one message: the exit tells the whole story, flagged U-ACTIVATION-INFERRED as the cases have it."""
+    engine, results = run(FILL_THEN_FINAL_EXIT)
+
+    assert [result.kind for result in results] == ["entry", "exit"]
+    exit_result = d(results[1])
+    assert exit_result["share"] == {"basis": "remainder", "fraction": "1", "take_index": 1}
+    assert exit_result["flags"] == ["U-ACTIVATION-INFERRED"]
+    assert exit_result["after"]["status"] == "closed"
+    assert engine.snapshot().open == ()
 
 
 # -- stops ---------------------------------------------------------------------------------------------
@@ -374,14 +501,22 @@ def test_automatic_breakeven_follows_the_first_take_unless_withheld() -> None:
 
 
 def test_withheld_breakeven_persists_until_a_later_breakeven_message() -> None:
-    """A second take leaves the withheld state alone; «Стоп в БУ» lifts it (O3)."""
-    engine = DealEngine()
-    engine.apply(list(opened("wh_l_1", 1, stop=chart_stop("100"))))
-    engine.apply([exit_("wh_l_1", 2, share="1/3"), withheld("wh_l_1", 2)])
-    second = dicts(engine.apply([exit_("wh_l_1", 3, share="1/3")]))[0]
-    assert second["after"]["stop"]["kind"] == "candle_close"
+    """Withhold at N, first take at N+1: the stop does not move; «Стоп в БУ» later lifts the withhold (O3).
 
-    moved = dicts(engine.apply([stop_moved("wh_l_1", 4, price="101", source="text")]))[0]
+    The automatic move follows only the first take, so this is the one ordering in which the
+    withheld state is observable: a withhold that is ignored moves the stop to breakeven here.
+    """
+    engine = DealEngine()
+    engine.apply(facts_of(opened("wh_l_1", 1, stop=chart_stop("100"))))
+    engine.apply(facts_of(withheld("wh_l_1", 2)))
+    first = dicts(engine.apply([exit_("wh_l_1", 3, share="1/3")]))[0]
+    assert first["after"]["stop"] == {"kind": "candle_close", "price": "100", "source": "chart"}
+    assert first["after"]["remaining"] == "0.6667"
+
+    second = dicts(engine.apply([exit_("wh_l_1", 4, share="1/3")]))[0]
+    assert second["after"]["stop"] == {"kind": "candle_close", "price": "100", "source": "chart"}
+
+    moved = dicts(engine.apply([stop_moved("wh_l_1", 5, price="101", source="text")]))[0]
     assert moved["stop"] == {"action": "to_breakeven", "price": "101", "source": "text"}
     assert moved["after"]["stop"] == {
         "kind": "breakeven",
@@ -389,14 +524,14 @@ def test_withheld_breakeven_persists_until_a_later_breakeven_message() -> None:
         "source": "text",
     }
 
-    engine.apply([exit_("wh_l_1", 5, share="1", basis="remainder")])
+    engine.apply([exit_("wh_l_1", 6, share="1", basis="remainder")])
     assert engine.snapshot().open == ()
 
 
 def test_a_stop_arriving_later_is_a_change_at_its_own_time() -> None:
     """A later stop never patches the entry: the entry result stays as emitted (O26)."""
     engine = DealEngine()
-    entry = dicts(engine.apply(list(opened("late_l_1", 1))))[0]
+    entry = dicts(engine.apply(facts_of(opened("late_l_1", 1))))[0]
     assert "stop" not in entry
 
     change = dicts(engine.apply([stop_moved("late_l_1", 2, action="set_candle_close", price="90", source="text")]))[0]
@@ -453,6 +588,34 @@ def test_an_announcement_under_a_closed_tag_starts_a_new_life() -> None:
     assert [deal.deal_id for deal in engine.snapshot().announced] == ["btc_l_22"]
 
 
+def test_a_new_life_under_a_reused_tag_takes_the_tag_back() -> None:
+    """A tag with a live deal of its own is no reuse: later facts under it reach that deal (whose fill the exit infers), not the aliased one."""
+    engine, results = run(NEW_LIFE_TAKES_THE_TAG_BACK)
+    entry, stop, exit_result = dicts(results[-3:])
+
+    assert entry["deal"] == "btc_l_22"
+    assert entry["flags"] == ["U-TAG-REUSE", "U-LEVEL-ON-CHART"]
+    assert entry["after"]["accumulated_size"] == "2"
+    assert stop["deal"] == "btc_l_22"
+    assert stop["flags"] == []
+    assert stop["after"]["stop"] == {"kind": "breakeven", "price": None, "source": None}
+    assert exit_result["deal"] == "btc_l_22"
+    assert exit_result["flags"] == ["U-ACTIVATION-INFERRED"]
+    assert exit_result["after"]["status"] == "closed"
+    assert open_remaining(engine, "btc_l_23") == "0.2"
+
+
+def test_a_close_of_an_already_closed_deal_stays_with_that_deal() -> None:
+    """A redundant close under a closed tag never reaches for a live sibling of the ticker (O16 before O14); the sibling stays open."""
+    engine, results = run(CLOSE_OF_A_CLOSED_TAG_BESIDE_A_LIVE_SIBLING)
+    last = d(results[-1])
+
+    assert last["deal"] == "cl_l_1"
+    assert last["flags"] == ["U-LEDGER-REDUNDANT-CLOSE"]
+    assert last["exit_percent_of_remaining"] is None
+    assert [deal.deal_id for deal in engine.snapshot().open] == ["cl_l_2"]
+
+
 def test_a_never_announced_deal_starts_with_one_unknown_unit() -> None:
     """A deal the window never announced is created pre-existing: open, size 1, remainder 1, flagged (O14)."""
     _, results = run(NEVER_ANNOUNCED)
@@ -469,7 +632,7 @@ def test_a_never_announced_deal_starts_with_one_unknown_unit() -> None:
 def test_an_add_on_keeps_the_remainder_units_over_the_larger_position() -> None:
     """Two units left of six, then three more: the remainder is 5/9 of nine, not 1/3 of nine (O14)."""
     engine = DealEngine()
-    engine.apply(list(opened("add_l_1", 1, size="6")))
+    engine.apply(facts_of(opened("add_l_1", 1, size="6")))
     engine.apply([exit_("add_l_1", 2, share="2/3")])
     result = dicts(engine.apply([size_added("add_l_1", 3, size="3", levels=[None])]))[0]
 
@@ -481,9 +644,9 @@ def test_an_add_on_keeps_the_remainder_units_over_the_larger_position() -> None:
 def test_an_add_on_on_an_open_position_adds_a_pending_level_without_withdrawing_it() -> None:
     """An add-on level of an open position is a pending the deal keeps; cancelling it leaves the position."""
     engine = DealEngine()
-    engine.apply(list(opened("ao_l_1", 1)))
+    engine.apply(facts_of(opened("ao_l_1", 1)))
     engine.apply([size_added("ao_l_1", 2, size="1", levels=["50"])])
-    cancel = dicts(engine.apply([cancelled("ao_l_1", 3)]))[0]
+    cancel = dicts(engine.apply(facts_of(cancelled("ao_l_1", 3))))[0]
 
     assert cancel["kind"] == "entry_cancel"
     assert cancel["cancelled_levels"] == [None]
@@ -534,11 +697,11 @@ def test_a_bulk_cancel_without_pendings_reports_no_target() -> None:
 def test_bulk_scope_honours_the_side_and_every_exception_kind() -> None:
     """Targets are every open position of the side minus the named deals, tickers and asset classes (O7)."""
     engine = DealEngine()
-    engine.apply(list(opened("k_l_1", 1, ticker="AAA")))
-    engine.apply(list(opened("k_l_2", 2, ticker="BBB", asset_class="commodity")))
-    engine.apply(list(opened("k_l_3", 3, ticker="CCC")))
-    engine.apply(list(opened("k_s_1", 4, ticker="AAA")))
-    engine.apply(list(pending("k_l_4", 5, ticker="DDD")))
+    engine.apply(facts_of(opened("k_l_1", 1, ticker="AAA")))
+    engine.apply(facts_of(opened("k_l_2", 2, ticker="BBB", asset_class="commodity")))
+    engine.apply(facts_of(opened("k_l_3", 3, ticker="CCC")))
+    engine.apply(facts_of(opened("k_s_1", 4, ticker="AAA")))
+    engine.apply(facts_of(pending("k_l_4", 5, ticker="DDD")))
     results = engine.apply(
         [
             bulk_exit(
@@ -558,8 +721,8 @@ def test_a_routed_exit_reports_the_position_it_proves() -> None:
     """An exit routed by tag reuse to a deal the ledger held as a pending first reports the position."""
     engine = DealEngine()
     for observation in BTC_L_23_LIVE[:-1]:
-        engine.apply(list(observation))
-    results = engine.apply(list(BTC_L_23_LIVE[-1]))
+        engine.apply(facts_of(observation))
+    results = engine.apply(facts_of(BTC_L_23_LIVE[-1]))
 
     assert results[0].kind == "position_reported"
     assert d(results[0])["deal"] == "btc_l_23"
@@ -598,6 +761,60 @@ def test_an_amendment_of_an_unseen_message_applies_the_stop_now() -> None:
     }
 
 
+def test_a_correction_result_carries_the_deals_identity_flags() -> None:
+    """Identity flags ride every result on the deal, a correction included: a never-announced deal stays flagged."""
+    _, results = run(AMENDMENT_ON_A_NEVER_ANNOUNCED_DEAL)
+    last = d(results[-1])
+
+    assert last["kind"] == "correction"
+    assert last["flags"] == ["U-NEVER-ANNOUNCED"]
+    assert last["stop"] == {"action": "to_breakeven", "price": "50", "source": "text"}
+    assert last["after"]["remaining"] == "0.5"
+
+
+def test_a_second_correction_replays_the_corrected_history_without_re_entering_the_first() -> None:
+    """Retarget then amend, amend then amend, retarget then retarget: each rebuild replays the earlier correction as applied."""
+    engine, results = run(RETARGET_THEN_AMEND)
+    last = d(results[-1])
+    assert last["kind"] == "correction"
+    assert last["stop"] == {"action": "to_breakeven", "price": "100", "source": "text"}
+    assert last["after"]["remaining"] == "0.5"
+    assert open_remaining(engine, "tc_l_1") == "1"
+    assert open_remaining(engine, "tc_l_2") == "0.5"
+
+    engine, results = run(AMEND_THEN_AMEND)
+    assert d(results[-1])["after"]["stop"] == {"kind": "breakeven", "price": "101", "source": "text"}
+    assert open_remaining(engine, "ta_l_1") == "0.5"
+
+    engine, results = run(RETARGET_THEN_RETARGET)
+    assert d(results[-1])["after"]["remaining"] == "0.5"
+    assert open_remaining(engine, "tr_l_1") == "1"
+    assert open_remaining(engine, "tr_l_2") == "1"
+    assert open_remaining(engine, "tr_l_3") == "0.5"
+
+
+def test_the_exports_amendment_then_retargeting_replays_in_order() -> None:
+    """8702 → 8703 (amendment) → … → 8920 (re-targeting) on the export's own facts: the second correction replays the first as applied."""
+    engine, results = export_upto(8920)
+    correction_result = results[0]
+
+    assert correction_result["kind"] == "correction"
+    assert correction_result["deal"] == "vet_l_5"
+    assert correction_result["retargets"] == 8915
+    assert correction_result["from_deal"] == "neo_l_3"
+    after = cast(dict[str, object], correction_result["after"])
+    assert after["remaining"] == "0.5"
+    assert after["stop"] == {"kind": "breakeven", "price": None, "source": None}
+    assert open_remaining(engine, "vet_l_5") == "0.5"
+    assert open_remaining(engine, "neo_l_3") == "1"
+
+    # the amended stop survived the second rebuild: at 8741 the deal's stop was the 86230 breakeven
+    engine, results = export_upto(8741)
+    closed_deal = cast(dict[str, object], results[0]["after"])
+    assert closed_deal["status"] == "closed"
+    assert closed_deal["stop"] == {"kind": "breakeven", "price": "86230", "source": "text"}
+
+
 # -- takes ---------------------------------------------------------------------------------------------
 
 
@@ -619,7 +836,7 @@ def test_a_split_divides_the_take_it_names() -> None:
 def test_a_cancelled_take_keeps_its_share_for_the_exit_that_follows() -> None:
     """«первый тейк закрыл вручную» cancels the level; the exit by index still knows its share (O9)."""
     engine = DealEngine()
-    engine.apply(list(opened("ct_l_1", 1, takes=["10", "11"])))
+    engine.apply(facts_of(opened("ct_l_1", 1, takes=["10", "11"])))
     cancel = dicts(engine.apply([take_cancelled("ct_l_1", 2, index=1)]))[0]
     exit_result = dicts(engine.apply([exit_("ct_l_1", 2, take_index=1, execution="manual")]))[0]
 
@@ -709,6 +926,30 @@ def test_to_dict_keeps_the_cases_shape_with_null_for_the_unknown() -> None:
     assert json.dumps(data)
 
 
+def test_a_late_fill_date_is_named_on_the_result() -> None:
+    """A late-reported fill's date rides the entry result, and the exit that closes the deal in the same message."""
+    engine = DealEngine()
+    engine.apply(facts_of(pending("lf_l_1", 1)))
+    entry = dicts(engine.apply([activated("lf_l_1", 2, reported_late=True, filled_on="2026-05-04")]))[0]
+    assert entry["filled_on"] == "2026-05-04"
+    assert entry["flags"] == ["U-LATE-REPORT", "U-LEVEL-ON-CHART"]
+
+    engine = DealEngine()
+    engine.apply(facts_of(pending("lf_l_3", 1)))
+    results = dicts(
+        engine.apply(
+            [
+                activated("lf_l_3", 2, reported_late=True, filled_on="2026-05-04"),
+                exit_("lf_l_3", 2, take_index=1),
+                close_confirmed("lf_l_3", 2),
+            ]
+        )
+    )
+    assert [result["kind"] for result in results] == ["exit"]
+    assert results[0]["filled_on"] == "2026-05-04"
+    assert results[0]["flags"] == ["U-LATE-REPORT", "U-ACTIVATION-INFERRED"]
+
+
 @pytest.mark.parametrize(
     ("value", "expected"),
     [
@@ -792,7 +1033,7 @@ def test_facts_reject_what_they_cannot_carry() -> None:
 
 def test_the_cases_expectations_are_a_faithful_copy_of_the_reference_shape() -> None:
     """Every copied case has results and every result names a kind of the contract."""
-    assert len(EXPECTED) == 94
+    assert len(EXPECTED) == 96
     for case_id, text in EXPECTED.items():
         results = json.loads(text)
         assert results, case_id

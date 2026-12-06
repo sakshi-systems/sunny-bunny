@@ -68,11 +68,16 @@ class StopState:
 
 @dataclass(slots=True)
 class PendingFill:
-    """An activation the message's own exit absorbs: the exit carries the fill evidence instead."""
+    """An activation the message's own exit absorbs: the exit carries the fill evidence instead.
+
+    ``filled_on`` is the day the message says the fill happened (a late report, O26), kept so the
+    exit can name it.
+    """
 
     price: str | None
     manual: bool
     reported_late: bool
+    filled_on: str | None = None
 
 
 @dataclass(slots=True)

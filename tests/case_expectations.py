@@ -1,9 +1,13 @@
 """The representative cases' expected results, copied verbatim from the reference expectations.
 
-Each value is the JSON of one case's ``results`` as the reference records them, kept as text so
-the copy stays byte-faithful; the case tests load it and compare the engine's ``to_dict()``
-output field by field (unspecified fields are not compared). The reference directory itself is
-never read from the tests. The facts beside them live in :mod:`tests.case_facts`.
+Each value is the JSON of one case's ``results`` as the reference records them (at ``b28ec96``,
+96 cases), kept as text so the copy stays byte-faithful; the case tests load it and compare the
+engine's ``to_dict()`` output field by field (unspecified fields are not compared, no field is
+exempt). The reference directory itself is never read from the tests. The facts beside them live
+in :mod:`tests.case_facts`.
+
+The cases the export-built ledger disagrees with (B14, B15, K12) are copied as the reference
+states them, so the case test fails on them rather than on a reading of our own.
 """
 
 EXPECTED: dict[str, str] = {
@@ -1272,6 +1276,9 @@ EXPECTED: dict[str, str] = {
         "on": "remainder"
       }
     ],
+    "flags": [
+      "U-NEVER-ANNOUNCED"
+    ],
     "wire": {
       "support": "partial",
       "notes": [
@@ -1290,6 +1297,9 @@ EXPECTED: dict[str, str] = {
       "action": "to_breakeven",
       "price": null
     },
+    "flags": [
+      "U-NEVER-ANNOUNCED"
+    ],
     "wire": {
       "support": "supported",
       "notes": []
@@ -1310,6 +1320,9 @@ EXPECTED: dict[str, str] = {
       "price": "86230",
       "source": "text"
     },
+    "flags": [
+      "U-NEVER-ANNOUNCED"
+    ],
     "wire": {
       "support": "uncarryable",
       "notes": [
@@ -1363,7 +1376,9 @@ EXPECTED: dict[str, str] = {
     "execution": "limit",
     "trigger": "take",
     "finality": "partial",
-    "flags": [],
+    "flags": [
+      "U-ACTIVATION-INFERRED"
+    ],
     "wire": {
       "support": "supported",
       "notes": []
@@ -1682,7 +1697,9 @@ EXPECTED: dict[str, str] = {
     "execution": "market",
     "trigger": "manual",
     "finality": "partial",
-    "flags": [],
+    "flags": [
+      "U-ACTIVATION-INFERRED"
+    ],
     "wire": {
       "support": "supported",
       "notes": []
@@ -1898,7 +1915,9 @@ EXPECTED: dict[str, str] = {
     "execution": "market",
     "trigger": "manual",
     "finality": "partial",
-    "flags": [],
+    "flags": [
+      "U-ACTIVATION-INFERRED"
+    ],
     "wire": {
       "support": "supported",
       "notes": []
@@ -2028,7 +2047,7 @@ EXPECTED: dict[str, str] = {
     }
   }
 ]""",
-    "E22": """[
+    "E36": """[
   {
     "kind": "exit",
     "deal": "dusk_l_7",
@@ -2038,6 +2057,45 @@ EXPECTED: dict[str, str] = {
       "fraction": "1/3"
     },
     "exit_percent_of_remaining": "0.3333",
+    "price": "0.145",
+    "execution": "limit",
+    "trigger": "take",
+    "finality": "partial",
+    "flags": [],
+    "wire": {
+      "support": "supported",
+      "notes": []
+    },
+    "after": {
+      "remaining": "0.6667"
+    }
+  },
+  {
+    "kind": "stop_change",
+    "deal": "dusk_l_7",
+    "side": "long",
+    "stop": {
+      "action": "withhold_auto_bu",
+      "price": null
+    },
+    "wire": {
+      "support": "uncarryable",
+      "notes": [
+        "W-AUTO-BU-SUPPRESS"
+      ]
+    }
+  }
+]""",
+    "E22": """[
+  {
+    "kind": "exit",
+    "deal": "dusk_l_7",
+    "side": "long",
+    "share": {
+      "basis": "original",
+      "fraction": "1/3"
+    },
+    "exit_percent_of_remaining": "0.5",
     "execution": "market",
     "trigger": "manual",
     "finality": "partial",
@@ -2047,7 +2105,7 @@ EXPECTED: dict[str, str] = {
       "notes": []
     },
     "after": {
-      "remaining": "0.6667"
+      "remaining": "0.3333"
     }
   },
   {
@@ -2071,7 +2129,7 @@ EXPECTED: dict[str, str] = {
     "side": "long",
     "share": {
       "basis": "remainder",
-      "fraction": "2/3"
+      "fraction": "1/3"
     },
     "exit_percent_of_remaining": "1",
     "execution": "stop",
@@ -2258,7 +2316,9 @@ EXPECTED: dict[str, str] = {
     "execution": "market",
     "trigger": "manual",
     "finality": "partial",
-    "flags": [],
+    "flags": [
+      "U-ACTIVATION-INFERRED"
+    ],
     "wire": {
       "support": "supported",
       "notes": []
@@ -2295,7 +2355,7 @@ EXPECTED: dict[str, str] = {
     "trigger": "stop",
     "finality": "final",
     "flags": [
-      "U-NEVER-ANNOUNCED"
+      "U-ACTIVATION-INFERRED"
     ],
     "wire": {
       "support": "supported",
@@ -2349,7 +2409,9 @@ EXPECTED: dict[str, str] = {
     "execution": "market",
     "trigger": "manual",
     "finality": "partial",
-    "flags": [],
+    "flags": [
+      "U-NEVER-ANNOUNCED"
+    ],
     "wire": {
       "support": "supported",
       "notes": []
@@ -2367,6 +2429,7 @@ EXPECTED: dict[str, str] = {
       "price": null
     },
     "flags": [
+      "U-NEVER-ANNOUNCED",
       "U-LEVEL-ON-CHART"
     ],
     "wire": {
@@ -2952,7 +3015,9 @@ EXPECTED: dict[str, str] = {
     "execution": "market",
     "trigger": "manual",
     "finality": "final",
-    "flags": [],
+    "flags": [
+      "U-ACTIVATION-INFERRED"
+    ],
     "wire": {
       "support": "supported",
       "notes": []
@@ -2974,7 +3039,9 @@ EXPECTED: dict[str, str] = {
     "execution": "market",
     "trigger": "manual",
     "finality": "final",
-    "flags": [],
+    "flags": [
+      "U-ACTIVATION-INFERRED"
+    ],
     "wire": {
       "support": "supported",
       "notes": []
@@ -2996,7 +3063,9 @@ EXPECTED: dict[str, str] = {
     "execution": "market",
     "trigger": "manual",
     "finality": "final",
-    "flags": [],
+    "flags": [
+      "U-ACTIVATION-INFERRED"
+    ],
     "wire": {
       "support": "supported",
       "notes": []
@@ -3128,7 +3197,9 @@ EXPECTED: dict[str, str] = {
     "execution": "market",
     "trigger": "manual",
     "finality": "final",
-    "flags": [],
+    "flags": [
+      "U-ACTIVATION-INFERRED"
+    ],
     "wire": {
       "support": "supported",
       "notes": []
@@ -3150,7 +3221,9 @@ EXPECTED: dict[str, str] = {
     "execution": "market",
     "trigger": "manual",
     "finality": "final",
-    "flags": [],
+    "flags": [
+      "U-ACTIVATION-INFERRED"
+    ],
     "wire": {
       "support": "supported",
       "notes": []
@@ -3231,6 +3304,7 @@ EXPECTED: dict[str, str] = {
     "trigger": "manual",
     "finality": "final",
     "flags": [
+      "U-ACTIVATION-INFERRED",
       "U-LEDGER-REDUNDANT-CLOSE"
     ],
     "wire": {
@@ -3255,6 +3329,7 @@ EXPECTED: dict[str, str] = {
     "trigger": "manual",
     "finality": "final",
     "flags": [
+      "U-ACTIVATION-INFERRED",
       "U-LEDGER-REDUNDANT-CLOSE"
     ],
     "wire": {
@@ -3279,6 +3354,7 @@ EXPECTED: dict[str, str] = {
     "trigger": "manual",
     "finality": "final",
     "flags": [
+      "U-ACTIVATION-INFERRED",
       "U-LEDGER-REDUNDANT-CLOSE"
     ],
     "wire": {
@@ -3423,6 +3499,7 @@ EXPECTED: dict[str, str] = {
     "trigger": "manual",
     "finality": "final",
     "flags": [
+      "U-ACTIVATION-INFERRED",
       "U-LEDGER-REDUNDANT-CLOSE"
     ],
     "wire": {
@@ -3447,6 +3524,7 @@ EXPECTED: dict[str, str] = {
     "trigger": "manual",
     "finality": "final",
     "flags": [
+      "U-ACTIVATION-INFERRED",
       "U-LEDGER-REDUNDANT-CLOSE"
     ],
     "wire": {
@@ -3690,7 +3768,7 @@ EXPECTED: dict[str, str] = {
     "side": "long",
     "share": {
       "basis": "remainder",
-      "fraction": "1"
+      "fraction": "2/3"
     },
     "exit_percent_of_remaining": "1",
     "execution": "market",
@@ -3718,7 +3796,10 @@ EXPECTED: dict[str, str] = {
     "execution": "market",
     "trigger": "manual",
     "finality": "final",
-    "flags": [],
+    "flags": [
+      "U-ACTIVATION-INFERRED",
+      "U-WITHDRAWN-REFILLED"
+    ],
     "wire": {
       "support": "supported",
       "notes": []
@@ -3726,6 +3807,76 @@ EXPECTED: dict[str, str] = {
     "after": {
       "status": "closed",
       "remaining": "0"
+    }
+  }
+]""",
+    "E37": """[
+  {
+    "kind": "entry",
+    "deal": "xag_l_3",
+    "side": "long",
+    "ticker": "XAG",
+    "timeframe": "4H",
+    "execution": "limit",
+    "activation": "reported",
+    "levels": [
+      {
+        "price": null,
+        "source": "chart"
+      }
+    ],
+    "size": "1",
+    "asset_class": "commodity",
+    "flags": [
+      "U-WITHDRAWN-REFILLED",
+      "U-LEVEL-ON-CHART"
+    ],
+    "wire": {
+      "support": "partial",
+      "notes": [
+        "W-CANDLE-CLOSE-STOP"
+      ]
+    },
+    "after": {
+      "status": "open",
+      "remaining": "1",
+      "accumulated_size": "1"
+    }
+  },
+  {
+    "kind": "exit",
+    "deal": "xag_l_3",
+    "side": "long",
+    "share": {
+      "basis": "original",
+      "fraction": "1/3"
+    },
+    "exit_percent_of_remaining": "0.3333",
+    "execution": "market",
+    "trigger": "manual",
+    "finality": "partial",
+    "flags": [],
+    "wire": {
+      "support": "supported",
+      "notes": []
+    },
+    "after": {
+      "remaining": "0.6667"
+    }
+  },
+  {
+    "kind": "stop_change",
+    "deal": "xag_l_3",
+    "side": "long",
+    "stop": {
+      "action": "withhold_auto_bu",
+      "price": null
+    },
+    "wire": {
+      "support": "uncarryable",
+      "notes": [
+        "W-AUTO-BU-SUPPRESS"
+      ]
     }
   }
 ]""",
@@ -3894,8 +4045,16 @@ EXPECTED: dict[str, str] = {
     "X12": """[
   {
     "kind": "no_signal",
-    "deal": "btc_l_22",
-    "reason": "status_statement"
+    "deal": "btc_l_23",
+    "reason": "status_statement",
+    "flags": [
+      "U-TAG-REUSE"
+    ],
+    "after": {
+      "status": "announced",
+      "remaining": "1",
+      "accumulated_size": "6"
+    }
   }
 ]""",
     "X13": """[
@@ -3934,7 +4093,7 @@ EXPECTED: dict[str, str] = {
     },
     "after": {
       "status": "open",
-      "remaining": "0"
+      "remaining": "1"
     }
   },
   {
@@ -3954,25 +4113,6 @@ EXPECTED: dict[str, str] = {
     "after": {
       "status": "open",
       "remaining": "1"
-    }
-  },
-  {
-    "kind": "position_reported",
-    "deal": "xag_l_3",
-    "side": "long",
-    "flags": [
-      "U-ACTIVATION-INFERRED",
-      "U-WITHDRAWN-REFILLED"
-    ],
-    "wire": {
-      "support": "uncarryable",
-      "notes": [
-        "W-LEDGER-ONLY"
-      ]
-    },
-    "after": {
-      "status": "open",
-      "remaining": "0"
     }
   }
 ]""",

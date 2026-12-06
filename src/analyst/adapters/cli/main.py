@@ -2,7 +2,8 @@
 
 ``analyst observations`` reads a saved export through the composition root and prints what the
 source yields: one JSON object per observation (JSON lines), or one JSON array with ``--json``.
-It interprets nothing; channel grammar belongs to the profile and engine.
+It interprets nothing; channel grammar belongs to the profile and engine. A wrong command line,
+or an environment the settings reject, is a usage error (exit 2); an unreadable source exits 1.
 """
 
 import argparse
@@ -13,6 +14,8 @@ from dataclasses import dataclass
 from itertools import islice
 from pathlib import Path
 from typing import NoReturn, TextIO
+
+from pydantic import ValidationError
 
 from analyst.app.composition import select_source
 from analyst.config import AnalystSettings
@@ -63,6 +66,15 @@ def observation_to_json(observation: SourceObservation) -> dict[str, object]:
     }
 
 
+def describe_validation_error(exc: ValidationError) -> str:
+    """A settings validation failure as one line: each offending variable with pydantic's message."""
+    parts: list[str] = []
+    for error in exc.errors():
+        location = ".".join(str(piece) for piece in error["loc"]) or "settings"
+        parts.append(f"{location}: {error['msg']}")
+    return "; ".join(parts)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Runs the command line and returns the process exit status."""
     try:
@@ -71,7 +83,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"analyst: error: {exc}", file=sys.stderr)
         return EXIT_USAGE
     try:
-        source = select_source(AnalystSettings(), export_dir=options.export_dir)
+        settings = AnalystSettings()
+    except ValidationError as exc:
+        # the environment names a settings value the configuration rejects: a usage error, not a crash
+        print(f"analyst: error: invalid settings: {describe_validation_error(exc)}", file=sys.stderr)
+        return EXIT_USAGE
+    try:
+        source = select_source(settings, export_dir=options.export_dir)
         _write(_select(source.observe(), options), options, sys.stdout)
     except (SourceReadError, SourceUnavailableError) as exc:
         print(f"analyst: error: {exc}", file=sys.stderr)

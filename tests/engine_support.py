@@ -2,6 +2,9 @@
 
 The builders fill what a channel profile would settle outside the engine under test: the side
 read from the tag, a source time, and the chart level defaults. Nothing here is product code.
+A builder left without ``when`` takes the export's own time for its message id when the export
+holds that id (:mod:`tests.export_times`), and the default time otherwise, so the synthetic rule
+scenarios and the export-driven cases share one set of builders.
 """
 
 from collections.abc import Iterable, Mapping, Sequence
@@ -54,8 +57,10 @@ from analyst.domain.vocabulary import (
     Trigger,
     Zone,
 )
+from tests.export_times import TIMES
 
-DEFAULT_TIME = "17.04.2026 18:43:25 UTC+06:00"
+DEFAULT_TIME = "17.04.2026 18:43:25"
+"""The time a synthetic fact carries when its message is not one of the export's (the export's own offset is added)."""
 
 
 class _Unset:
@@ -70,9 +75,14 @@ Message = Observation | Fact
 """One message: a sequence of facts, or a bare fact when the message carries but one."""
 
 
-def at(message_id: int, when: str = DEFAULT_TIME) -> FactSource:
-    """A fact source at the case's message id and original time (the export's own date format)."""
-    return FactSource(message_id=message_id, time=datetime.strptime(when, "%d.%m.%Y %H:%M:%S UTC%z"))
+def at(message_id: int, when: str | None = None) -> FactSource:
+    """A fact source at the message id: the export's own time when it is one of the export's messages.
+
+    ``when``, when given, is a full ``DD.MM.YYYY HH:MM:SS UTC±HH:MM`` string; otherwise the export's
+    time for the id, or the default time for a synthetic id, carries the export's ``+06:00`` offset.
+    """
+    text = when if when is not None else f"{TIMES.get(message_id, DEFAULT_TIME)} UTC+06:00"
+    return FactSource(message_id=message_id, time=datetime.strptime(text, "%d.%m.%Y %H:%M:%S UTC%z"))
 
 
 def side_of(deal: str) -> Side:
@@ -83,8 +93,9 @@ def inst(
     ticker: str | None = None,
     timeframe: str | None = None,
     asset_class: AssetClass | None = None,
+    display: str | None = None,
 ) -> Instrument:
-    return Instrument(ticker=ticker, timeframe=timeframe, asset_class=asset_class)
+    return Instrument(ticker=ticker, timeframe=timeframe, asset_class=asset_class, display=display)
 
 
 def level(price: str | None = None, source: LevelSource = "chart") -> Level:
@@ -119,6 +130,7 @@ def announced(
     ticker: str | None = None,
     tf: str | None = None,
     asset_class: AssetClass | None = None,
+    display: str | None = None,
     kind: EntryKind | None = "deferred",
     size: str | None = None,
     levels: Sequence[str | None] = (None,),
@@ -130,13 +142,13 @@ def announced(
     stop: Any = _NO_STOP,
     risk_mark: bool = False,
     flags: Iterable[Flag] = (),
-    when: str = DEFAULT_TIME,
+    when: str | None = None,
 ) -> EntryAnnounced:
     return EntryAnnounced(
         deal_id=deal,
         source=at(message_id, when),
         side=side_of(deal),
-        instrument=inst(ticker, tf, asset_class),
+        instrument=inst(ticker, tf, asset_class, display),
         flags=tuple(flags),
         entry=EntrySpec(
             kind=kind,
@@ -163,7 +175,7 @@ def replaced_with_market(
     takes: Sequence[str | None] | None = None,
     takes_count: int | None = None,
     stop: Any = _NO_STOP,
-    when: str = DEFAULT_TIME,
+    when: str | None = None,
 ) -> EntryReplacedWithMarket:
     return EntryReplacedWithMarket(
         deal_id=deal,
@@ -188,7 +200,8 @@ def changed(
     size_basis: SizeBasis | None = None,
     takes: Sequence[str | None] | None = None,
     stop: Any = _NO_STOP,
-    when: str = DEFAULT_TIME,
+    zones: Zone | None = None,
+    when: str | None = None,
 ) -> EntryChanged:
     return EntryChanged(
         deal_id=deal,
@@ -200,10 +213,11 @@ def changed(
         size_basis=size_basis,
         takes=_take_levels(takes, "chart"),
         stop=_stop_arg(stop),
+        zones=zones,
     )
 
 
-def cancelled(deal: str, message_id: int, *, when: str = DEFAULT_TIME) -> EntryCancelled:
+def cancelled(deal: str, message_id: int, *, when: str | None = None) -> EntryCancelled:
     return EntryCancelled(deal_id=deal, source=at(message_id, when), side=side_of(deal))
 
 
@@ -214,7 +228,8 @@ def activated(
     price: str | None = None,
     manual: bool = False,
     reported_late: bool = False,
-    when: str = DEFAULT_TIME,
+    filled_on: str | None = None,
+    when: str | None = None,
 ) -> EntryActivated:
     return EntryActivated(
         deal_id=deal,
@@ -223,6 +238,7 @@ def activated(
         price=price,
         manual=manual,
         reported_late=reported_late,
+        filled_on=filled_on,
     )
 
 
@@ -237,7 +253,7 @@ def size_added(
     take_deferred: bool = False,
     stop: Any = _NO_STOP,
     ticker: str | None = None,
-    when: str = DEFAULT_TIME,
+    when: str | None = None,
 ) -> SizeAdded:
     return SizeAdded(
         deal_id=deal,
@@ -266,7 +282,7 @@ def exit_(
     final: bool = False,
     stated_remainder: str | None = None,
     flags: Iterable[Flag] = (),
-    when: str = DEFAULT_TIME,
+    when: str | None = None,
 ) -> Exit:
     return Exit(
         deal_id=deal,
@@ -283,7 +299,7 @@ def exit_(
     )
 
 
-def stop_hit(deal: str, message_id: int, *, when: str = DEFAULT_TIME) -> StopHit:
+def stop_hit(deal: str, message_id: int, *, when: str | None = None) -> StopHit:
     return StopHit(deal_id=deal, source=at(message_id, when), side=side_of(deal))
 
 
@@ -294,7 +310,7 @@ def stop_moved(
     action: StopAction = "to_breakeven",
     price: str | None = None,
     source: LevelSource | None = None,
-    when: str = DEFAULT_TIME,
+    when: str | None = None,
 ) -> StopMoved:
     return StopMoved(
         deal_id=deal,
@@ -306,11 +322,11 @@ def stop_moved(
     )
 
 
-def withheld(deal: str, message_id: int, *, when: str = DEFAULT_TIME) -> AutoBuWithheld:
+def withheld(deal: str, message_id: int, *, when: str | None = None) -> AutoBuWithheld:
     return AutoBuWithheld(deal_id=deal, source=at(message_id, when), side=side_of(deal))
 
 
-def take_split(deal: str, message_id: int, *, parts: int = 2, when: str = DEFAULT_TIME) -> TakeSplit:
+def take_split(deal: str, message_id: int, *, parts: int = 2, when: str | None = None) -> TakeSplit:
     return TakeSplit(deal_id=deal, source=at(message_id, when), side=side_of(deal), parts=parts)
 
 
@@ -323,7 +339,7 @@ def takes_set(
     source: LevelSource = "chart",
     on: Literal["remainder"] | None = None,
     change: TakeChange | None = None,
-    when: str = DEFAULT_TIME,
+    when: str | None = None,
 ) -> TakeLevelsSet:
     return TakeLevelsSet(
         deal_id=deal,
@@ -337,7 +353,7 @@ def takes_set(
     )
 
 
-def take_cancelled(deal: str, message_id: int, *, index: int, when: str = DEFAULT_TIME) -> TakeLevelCancelled:
+def take_cancelled(deal: str, message_id: int, *, index: int, when: str | None = None) -> TakeLevelCancelled:
     return TakeLevelCancelled(deal_id=deal, source=at(message_id, when), side=side_of(deal), take_index=index)
 
 
@@ -350,7 +366,7 @@ def bulk_exit(
     except_tickers: Sequence[str] = (),
     except_asset_classes: Sequence[AssetClass] = (),
     implied: bool = False,
-    when: str = DEFAULT_TIME,
+    when: str | None = None,
 ) -> BulkExit:
     return BulkExit(
         deal_id=None,
@@ -374,7 +390,7 @@ def bulk_cancel(
     except_tickers: Sequence[str] = (),
     except_asset_classes: Sequence[AssetClass] = (),
     implied: bool = False,
-    when: str = DEFAULT_TIME,
+    when: str | None = None,
 ) -> BulkCancel:
     return BulkCancel(
         deal_id=None,
@@ -397,7 +413,7 @@ def correction(
     from_deal: str | None = None,
     amends: int | None = None,
     stop: StopSpec | None = None,
-    when: str = DEFAULT_TIME,
+    when: str | None = None,
 ) -> Correction:
     return Correction(
         deal_id=deal,
@@ -410,11 +426,11 @@ def correction(
     )
 
 
-def close_confirmed(deal: str, message_id: int, *, when: str = DEFAULT_TIME) -> CloseConfirmed:
+def close_confirmed(deal: str, message_id: int, *, when: str | None = None) -> CloseConfirmed:
     return CloseConfirmed(deal_id=deal, source=at(message_id, when), side=side_of(deal))
 
 
-def duplicate(deal: str, message_id: int, *, when: str = DEFAULT_TIME) -> DuplicateAnnouncement:
+def duplicate(deal: str, message_id: int, *, when: str | None = None) -> DuplicateAnnouncement:
     return DuplicateAnnouncement(deal_id=deal, source=at(message_id, when), side=side_of(deal))
 
 
@@ -427,7 +443,7 @@ def no_signal(
     position: bool = False,
     stated_remainder: str | None = None,
     flags: Iterable[Flag] = (),
-    when: str = DEFAULT_TIME,
+    when: str | None = None,
 ) -> NoSignal:
     return NoSignal(
         deal_id=deal,
@@ -441,7 +457,7 @@ def no_signal(
     )
 
 
-def unprocessed(deal: str | None, message_id: int, reason: str, *, when: str = DEFAULT_TIME) -> Unprocessed:
+def unprocessed(deal: str | None, message_id: int, reason: str, *, when: str | None = None) -> Unprocessed:
     return Unprocessed(
         deal_id=deal,
         source=at(message_id, when),
@@ -458,8 +474,13 @@ def run(messages: Iterable[Message]) -> tuple[DealEngine, list[Result]]:
     engine = DealEngine()
     results: list[Result] = []
     for message in messages:
-        results.extend(engine.apply([message] if isinstance(message, Fact) else list(message)))
+        results.extend(engine.apply(facts_of(message)))
     return engine, results
+
+
+def facts_of(message: Message) -> list[Fact]:
+    """The facts of one message, whether it is written as a sequence of facts or as a bare fact."""
+    return [message] if isinstance(message, Fact) else list(message)
 
 
 def d(result: Result) -> dict[str, Any]:
@@ -471,25 +492,22 @@ def dicts(results: Iterable[Result]) -> list[dict[str, Any]]:
     return [d(result) for result in results]
 
 
-def assert_subset(expected: Json, actual: Json, path: str = "", unchecked: Iterable[str] = ()) -> None:
+def assert_subset(expected: Json, actual: Json, path: str = "") -> None:
     """``actual`` carries every field ``expected`` names with the same value; other fields are free.
 
     The representative cases are subset checks: unspecified fields are not compared, nested
-    mappings are compared key by key and sequences element by element. ``unchecked`` names paths
-    (``2.after.remaining``) whose values a case states inconsistently with its own neighbours.
+    mappings are compared key by key and sequences element by element. No field is exempt: a case
+    the engine disagrees with fails on the field, visibly.
     """
-    unchecked = set(unchecked)
-    if path in unchecked:
-        return
     if isinstance(expected, Mapping):
         assert isinstance(actual, Mapping), f"{path}: expected a mapping, got {actual!r}"
         for key, value in expected.items():
             assert key in actual, f"{path}.{key}: missing in {dict(actual)!r}"
-            assert_subset(value, actual[key], f"{path}.{key}" if path else str(key), unchecked)
+            assert_subset(value, actual[key], f"{path}.{key}" if path else str(key))
     elif isinstance(expected, list):
         assert isinstance(actual, list), f"{path}: expected a list, got {actual!r}"
         assert len(expected) == len(actual), f"{path}: expected {len(expected)} items, got {len(actual)}: {actual!r}"
         for index, (want, have) in enumerate(zip(expected, actual, strict=True)):
-            assert_subset(want, have, f"{path}[{index}]", unchecked)
+            assert_subset(want, have, f"{path}[{index}]")
     else:
         assert expected == actual, f"{path}: expected {expected!r}, got {actual!r}"

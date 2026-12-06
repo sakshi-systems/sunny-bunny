@@ -13,7 +13,9 @@ targets from the ledger's latest state (O7, O23).
 The engine never invents. A share it cannot settle is ``null`` with a flag, a ratio above one is
 emitted as is, a close on a deal the ledger holds closed goes out annotated (O16), and a stated
 remainder the ledger disagrees with is applied literally and flagged. A later stop is a stop
-change at its own message time, never a retro-patch of the entry (O26).
+change at its own message time, never a retro-patch of the entry (O26). A correction replays the
+corrected history, message by message; the corrections already in that history settle their own
+result again on the replay but never rebuild, so any number of corrections can follow each other.
 """
 
 from collections.abc import Sequence
@@ -141,6 +143,9 @@ HALF = Fraction(1, 2)
 class _Observation:
     """What the facts of one message establish for each other, read in message order."""
 
+    facts: Sequence[Fact]
+    """The message's facts, in order."""
+
     closing: set[str]
     """Tags with an exit, a stop hit or a close confirmation somewhere in this message."""
 
@@ -159,6 +164,23 @@ class _Observation:
     stated: list[tuple[str, Fraction]]
     """Remainders the message states are left, checked against the ledger once the message is applied."""
 
+    def closes(self, tag: str, state: DealState) -> bool:
+        """Whether the message's own exit for the tag closes the deal as the ledger holds it."""
+        if tag in self.confirmed:
+            return True
+        for fact in self.facts:
+            if fact.deal_id != tag:
+                continue
+            if isinstance(fact, StopHit | CloseConfirmed):
+                return True
+            if isinstance(fact, Exit):
+                if fact.final:
+                    return True
+                _, fraction = _resolve_share(fact, state, state.remaining, [])
+                if fraction is not None and fraction >= state.remaining:
+                    return True
+        return False
+
 
 class DealEngine:
     """Relates facts to the deals it holds and yields their results, one observation at a time."""
@@ -167,12 +189,14 @@ class DealEngine:
         self._deals: dict[str, DealState] = {}
         self._aliases: dict[str, str] = {}
         self._history: list[Fact] = []
+        self._replaying = False
+        """True while a corrected history is replayed: its corrections are already applied and must not rebuild again."""
 
     def apply(self, facts: Sequence[Fact]) -> list[Result]:
         """Applies the facts of one observation in order and returns their results in order.
 
-        Facts of one message see each other: an activation the same message's exit proves is
-        absorbed into that exit, a close confirmation makes the message's exit final, and the
+        Facts of one message see each other: an activation the same message's exit closes the deal
+        for is carried by that exit, a close confirmation makes the message's exit final, and the
         automatic breakeven follows a first take only when the message did not withhold it.
         """
         results = self._apply_observation(facts)
@@ -205,6 +229,7 @@ class DealEngine:
 
     def _apply_observation(self, facts: Sequence[Fact]) -> list[Result]:
         observation = _Observation(
+            facts=facts,
             closing={
                 fact.deal_id for fact in facts if isinstance(fact, Exit | StopHit | CloseConfirmed) and fact.deal_id
             },
@@ -286,15 +311,20 @@ class DealEngine:
         """The deal a fact applies to, and whether its tag was reused to reach it.
 
         Activity under a tag whose deal is closed is a tag reuse (O14): it goes to the single live
-        deal with the same ticker and side, and later messages under the old tag follow. A deal
-        the ledger cannot route in this way keeps its own tag.
+        deal with the same ticker and side, and later messages under the old tag follow. A tag
+        whose own deal is live again (a new life under it, or a pending still unfilled) is not a
+        reuse: the fact stays with that deal even if an earlier alias points elsewhere. A close on
+        a deal the ledger already holds closed is that deal's redundant close (O16): unless an
+        earlier reuse made the tag follow another deal, it does not reach for a live sibling. A
+        deal the ledger cannot route in this way keeps its own tag.
         """
         tag = self._tag(fact)
-        alias = self._aliases.get(tag)
-        if alias is not None:
-            return alias, True
         state = self._deals.get(tag)
-        if state is not None and state.status == "closed":
+        if state is None or state.status == "closed":
+            alias = self._aliases.get(tag)
+            if alias is not None:
+                return alias, True
+        if state is not None and state.status == "closed" and not _is_close(fact):
             siblings = self._live_siblings(fact, state)
             if len(siblings) == 1:
                 self._aliases[tag] = siblings[0].deal_id
@@ -357,7 +387,8 @@ class DealEngine:
         state = self._deals.get(deal_id)
         tag_reused = state is not None and state.status == "closed"
         if state is None or tag_reused:
-            # a new deal, or a new life under a tag whose deal closed: the earlier life is over
+            # a new deal, or a new life under a tag whose deal closed: the earlier life is over,
+            # and whatever deal the tag was routed to before no longer speaks for it
             state = DealState(
                 deal_id=deal_id,
                 side=fact.side,
@@ -367,6 +398,7 @@ class DealEngine:
                 accumulated_size=_size_of(fact.entry),
             )
             self._deals[deal_id] = state
+            self._aliases.pop(deal_id, None)
         else:
             state.side = fact.side or state.side
             state.instrument = state.instrument.learned(fact.instrument)
@@ -422,6 +454,7 @@ class DealEngine:
         full: bool,
         routed: bool,
         extra_flags: Sequence[Flag] = (),
+        filled_on: str | None = None,
     ) -> EntryResult:
         takes = tuple(take.view() for take in state.live_takes()) if full else ()
         stop = state.stop.view() if full and state.stop is not None else None
@@ -464,15 +497,21 @@ class DealEngine:
             takes=takes,
             stop=stop,
             risk_mark=fact.risk_mark if isinstance(fact, EntryAnnounced) else False,
+            filled_on=filled_on,
         )
 
     def _activate(self, fact: EntryActivated, observation: _Observation) -> list[Result]:
         tag = self._tag(fact)
         target, routed = self._route(fact)
         state = self._deal(target, fact)
-        if tag in observation.closing:
-            # the message's own exit proves this fill: that exit carries the evidence instead
-            state.pending_fill = PendingFill(price=fact.price, manual=fact.manual, reported_late=fact.reported_late)
+        if tag in observation.closing and observation.closes(tag, state):
+            # the message's own exit closes the deal and carries the fill's evidence: no entry goes out for it
+            state.pending_fill = PendingFill(
+                price=fact.price,
+                manual=fact.manual,
+                reported_late=fact.reported_late,
+                filled_on=fact.filled_on,
+            )
             return []
         if fact.price is not None:
             levels = (LevelView(price=fact.price, source="text"),)
@@ -509,6 +548,7 @@ class DealEngine:
                 full=False,
                 routed=routed,
                 extra_flags=extra,
+                filled_on=fact.filled_on,
             )
         ]
 
@@ -558,6 +598,7 @@ class DealEngine:
             size=size,
             size_basis=fact.size_basis,
             takes=tuple(take.view() for take in state.live_takes()) if fact.takes is not None else None,
+            zones=fact.zones,
         )
 
     def _size_added(self, fact: SizeAdded) -> Result:
@@ -648,6 +689,7 @@ class DealEngine:
         pending = state.pending_fill
         if pending is not None and pending.reported_late:
             flags.append(LATE_REPORT)
+        filled_on = pending.filled_on if pending is not None else None
         before = state.remaining
         results: list[Result] = []
 
@@ -754,6 +796,7 @@ class DealEngine:
                 trigger=trigger,
                 finality=finality,
                 bulk=bulk,
+                filled_on=filled_on,
             )
         )
         return results
@@ -857,6 +900,7 @@ class DealEngine:
             LEVEL_ON_CHART,
         ]
         live = state.live_takes()
+        notes: list[WireNote] = [TAKE_CHANGE]
         if live:
             # one existing take becomes parts of that take's size (O13a)
             split = live[-1]
@@ -873,11 +917,14 @@ class DealEngine:
             ]
             state.takes = [take for take in state.takes if take is not split] + parts
         else:
+            # no live take names a size to split: the parts' shares are unknown, never invented
+            flags.append(SHARE_UNKNOWN)
+            notes.append(SHARE_UNKNOWN_NOTE)
             parts = [
                 TakeState(
                     index=0,
                     price=None,
-                    share=state.remaining / fact.parts,
+                    share=None,
                     source="chart",
                 )
                 for _ in range(fact.parts)
@@ -890,7 +937,7 @@ class DealEngine:
             side=state.side,
             instrument=state.instrument,
             flags=order_flags(flags),
-            wire=Wire(support="partial", notes=(TAKE_CHANGE,)),
+            wire=Wire(support="partial", notes=tuple(notes)),
             state_after=state.view(),
             source=fact.source,
             change="split",
@@ -1037,14 +1084,16 @@ class DealEngine:
         from_deal: str | None = None
         stop: StopChangeView | None = None
         if fact.retargets is not None and fact.from_deal is not None:
-            # the earlier message's facts move to the corrected deal; the ledger is replayed with them
-            history = [
-                replace(old, deal_id=deal_id)
-                if old.source.message_id == fact.retargets and old.deal_id == fact.from_deal
-                else old
-                for old in self._history
-            ]
-            self._rebuild(history)
+            # the earlier message's facts move to the corrected deal; the ledger is replayed with them.
+            # On a replay the history already carries the move: the correction is applied, not re-applied.
+            if not self._replaying:
+                history = [
+                    replace(old, deal_id=deal_id)
+                    if old.source.message_id == fact.retargets and old.deal_id == fact.from_deal
+                    else old
+                    for old in self._history
+                ]
+                self._rebuild(history)
             retargets, from_deal = fact.retargets, fact.from_deal
         elif fact.amends is not None and fact.stop is not None:
             amended = next(
@@ -1056,15 +1105,18 @@ class DealEngine:
                 None,
             )
             if amended is not None:
-                # the clarification names the price of that stop change; the ledger is replayed with it
-                fixed = replace(
-                    amended,
-                    price=fact.stop.price,
-                    level_source=fact.stop.source or amended.level_source,
-                )
-                history = [fixed if old is amended else old for old in self._history]
-                self._rebuild(history)
-                stop = StopChangeView(action=fixed.action, price=fixed.price, source=fixed.level_source)
+                if not self._replaying:
+                    # the clarification names the price of that stop change; the ledger is replayed with it
+                    fixed = replace(
+                        amended,
+                        price=fact.stop.price,
+                        level_source=fact.stop.source or amended.level_source,
+                    )
+                    history = [fixed if old is amended else old for old in self._history]
+                    self._rebuild(history)
+                    stop = StopChangeView(action=fixed.action, price=fixed.price, source=fixed.level_source)
+                else:
+                    stop = StopChangeView(action=amended.action, price=amended.price, source=amended.level_source)
             else:
                 stop = StopChangeView(
                     action=fact.stop.action,
@@ -1080,7 +1132,7 @@ class DealEngine:
             deal_id=deal_id,
             side=state.side if state is not None else fact.side,
             instrument=state.instrument if state is not None else fact.instrument,
-            flags=order_flags(fact.flags),
+            flags=order_flags([*fact.flags, *(self._identity_flags(state, False) if state is not None else [])]),
             wire=Wire(support="uncarryable", notes=(CORRECTION,)),
             state_after=state.view() if state is not None else None,
             source=fact.source,
@@ -1091,12 +1143,21 @@ class DealEngine:
         )
 
     def _rebuild(self, history: list[Fact]) -> None:
-        """Replays the corrected history, message by message, so the ledger reflects what the messages now say."""
+        """Replays the corrected history, message by message, so the ledger reflects what the messages now say.
+
+        The corrections already in that history were applied when they arrived: replayed, they
+        settle their own result again but never rebuild, so a second correction after a first one
+        does not re-enter the correction path.
+        """
         self._history = history
         self._deals = {}
         self._aliases = {}
-        for _, message in groupby(history, key=lambda fact: fact.source.message_id):
-            self._apply_observation(list(message))
+        self._replaying = True
+        try:
+            for _, message in groupby(history, key=lambda fact: fact.source.message_id):
+                self._apply_observation(list(message))
+        finally:
+            self._replaying = False
 
     def _side_of(self, deal_id: str, fact: Fact) -> Side | None:
         state = self._deals.get(deal_id)
@@ -1264,6 +1325,20 @@ def _no_signal_of(fact: Fact, reason: str) -> NoSignal:
     )
 
 
+def _is_close(fact: Fact) -> bool:
+    """Whether the fact is a close: a stop hit, a close confirmation, or an exit stated as final or as the whole remainder.
+
+    A close on an already-closed deal is that deal's redundant close (O16) and never reaches for a
+    live sibling of the ticker; it is activity that continues a position (an add-on, a change, a
+    partial exit, a stop or take change) under a closed tag that is the tag reuse of O14.
+    """
+    if isinstance(fact, StopHit | CloseConfirmed):
+        return True
+    if isinstance(fact, Exit):
+        return fact.final or (fact.share is not None and fact.share.basis == "remainder" and fact.share.value == 1)
+    return False
+
+
 def _resolve_share(
     fact: Exit, state: DealState, before: Fraction, flags: list[Flag]
 ) -> tuple[ShareBasis, Fraction | None]:
@@ -1339,9 +1414,9 @@ def _no_target(fact: BulkExit | BulkCancel, kind: Literal["exit", "cancel"]) -> 
 
 
 def remainder_agrees(ledger: Fraction, stated: Fraction) -> bool:
-    """Whether a stated remainder agrees with the ledger's at the statement's own precision.
+    """Whether a stated remainder agrees with the ledger's to within one hundredth of the position.
 
-    «осталась половина» of 0.4967 is no mismatch: the fraction's denominator is the granularity
-    the message claims, and the ledger's value lies within half a step of it.
+    «осталась половина» of 0.4967 is no mismatch under the contract's tolerance; 0.4899 against
+    «половина» is.
     """
-    return abs(ledger - stated) <= Fraction(1, 2 * stated.denominator)
+    return abs(ledger - stated) <= Fraction(1, 100)

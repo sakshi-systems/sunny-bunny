@@ -85,8 +85,9 @@ class LevelView:
 class TakeView:
     """A take level in a result.
 
-    A live take carries its price, its share of the original position and the level's source; a
-    cancelled one carries only the index and the price it had, which is all the cancel says.
+    A live take carries its price, its share of the original position (``None`` when the ledger
+    cannot settle it) and the level's source; a cancelled one carries only the index and the price
+    it had, which is all the cancel says.
     """
 
     price: str | None
@@ -104,7 +105,8 @@ class TakeView:
         if self.index is not None:
             data["index"] = self.index
         data["price"] = self.price
-        if self.share_of_original is not None:
+        if self.source is not None or self.share_of_original is not None:
+            # a live take names its share of the position, null when the ledger cannot settle it
             data["share_of_original"] = self.share_of_original
         if self.source is not None:
             data["source"] = self.source
@@ -250,7 +252,10 @@ class Result:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class EntryResult(Result):
-    """A market or deferred entry, a re-placed pending, or an activation."""
+    """A market or deferred entry, a re-placed pending, or an activation.
+
+    ``filled_on`` is the day a late-reported fill happened, when the message names it (O26).
+    """
 
     kind: ResultKind = "entry"
     execution: Execution | None = None
@@ -260,6 +265,7 @@ class EntryResult(Result):
     takes: tuple[TakeView, ...] = ()
     stop: StopKindView | None = None
     risk_mark: bool = False
+    filled_on: str | None = None
 
     def _specific(self) -> dict[str, object]:
         data: dict[str, object] = {
@@ -273,12 +279,14 @@ class EntryResult(Result):
             data["activation"] = self.activation
         if self.stop is not None:
             data["stop"] = self.stop.to_dict()
+        if self.filled_on is not None:
+            data["filled_on"] = self.filled_on
         return data
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class EntryResendResult(Result):
-    """A deferred level changed: cancel plus place, limit (O17)."""
+    """A deferred level changed: cancel plus place, limit (O17). ``zones`` names the coloured chart zones the levels came from."""
 
     kind: ResultKind = "entry_resend"
     execution: Execution = "limit"
@@ -286,6 +294,7 @@ class EntryResendResult(Result):
     size: str | None = None
     size_basis: SizeBasis | None = None
     takes: tuple[TakeView, ...] | None = None
+    zones: Zone | None = None
 
     def _specific(self) -> dict[str, object]:
         data: dict[str, object] = {
@@ -297,6 +306,8 @@ class EntryResendResult(Result):
             data["size_basis"] = self.size_basis
         if self.takes is not None:
             data["takes"] = [take.to_dict() for take in self.takes]
+        if self.zones is not None:
+            data["zones"] = self.zones
         return data
 
 
@@ -341,7 +352,11 @@ class AddOnResult(Result):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ExitResult(Result):
-    """Any partial or final exit, including a stop hit; a bulk exit with no target names none."""
+    """Any partial or final exit, including a stop hit; a bulk exit with no target names none.
+
+    ``filled_on`` is the day a late-reported fill happened when the message reports that fill and
+    closes the deal in one breath (O26).
+    """
 
     kind: ResultKind = "exit"
     share: ShareView | None = None
@@ -352,6 +367,7 @@ class ExitResult(Result):
     finality: Finality | None = None
     bulk: bool = False
     targets: tuple[str, ...] | None = None
+    filled_on: str | None = None
 
     def _specific(self) -> dict[str, object]:
         data: dict[str, object] = {
@@ -366,6 +382,8 @@ class ExitResult(Result):
             data["bulk"] = True
         if self.targets is not None:
             data["targets"] = list(self.targets)
+        if self.filled_on is not None:
+            data["filled_on"] = self.filled_on
         return data
 
 

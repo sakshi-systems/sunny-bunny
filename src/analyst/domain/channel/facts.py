@@ -278,7 +278,11 @@ class EntryReplacedWithMarket(EntryAnnounced):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class EntryChanged(Fact):
-    """A pending's parameters changed: the broker's cancel plus place (O17)."""
+    """A pending's parameters changed: the broker's cancel plus place (O17).
+
+    ``zones`` names the coloured chart zones the new levels came from, ``None`` when the message
+    names no colour (an add-on's parameters changed without one).
+    """
 
     kind: FactKind = "entry_changed"
     levels: tuple[Level, ...] = ()
@@ -286,6 +290,7 @@ class EntryChanged(Fact):
     size_basis: SizeBasis | None = None
     takes: tuple[TakeLevel, ...] | None = None
     stop: StopSpec | None = None
+    zones: Zone | None = None
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -305,7 +310,8 @@ class EntryActivated(Fact):
     """A pending filled; a manual activation names its price.
 
     ``reported_late`` marks a fill the message reports after the fact (O26): the result carries the
-    message's own time and is never back-dated.
+    message's own time and is never back-dated; ``filled_on`` is the day the message says the fill
+    happened, which the result names beside the ``U-LATE-REPORT`` flag.
     """
 
     kind: FactKind = "entry_activated"
