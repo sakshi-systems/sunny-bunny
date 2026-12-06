@@ -1,0 +1,620 @@
+{
+  "case": "9164",
+  "origin": "seed",
+  "action_classes": [
+    "final exit",
+    "not processed",
+    "explicit uncertainty: execution kind"
+  ],
+  "messages": [
+    {
+      "id": 9164,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "final exit",
+            "deal": "icp_l_4",
+            "levels": [
+              {
+                "role": "exit",
+                "share": "1",
+                "share_base": "remainder"
+              }
+            ],
+            "execution_kind": "not stated",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "execution kind"
+                }
+              ],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 9164 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "source observation",
+                "ref": "message 9164 of the saved export"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract",
+                "basis": "the text names no market order or take level"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Exits)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              },
+              {
+                "element": "action class",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract (Marks)",
+                "basis": "commentary: market remarks and a plan to buy back lower"
+              }
+            ]
+          },
+          {
+            "action_class": "final exit",
+            "deal": "fil_l_4",
+            "levels": [
+              {
+                "role": "exit",
+                "share": "1",
+                "share_base": "remainder"
+              }
+            ],
+            "execution_kind": "not stated",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "execution kind"
+                }
+              ],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 9164 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "source observation",
+                "ref": "message 9164 of the saved export"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract",
+                "basis": "the text names no market order or take level"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Exits)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          },
+          {
+            "action_class": "final exit",
+            "deal": "op_l_5",
+            "levels": [
+              {
+                "role": "exit",
+                "share": "1",
+                "share_base": "remainder"
+              }
+            ],
+            "execution_kind": "not stated",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "execution kind"
+                }
+              ],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 9164 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "source observation",
+                "ref": "message 9164 of the saved export"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract",
+                "basis": "the text names no market order or take level"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Exits)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          },
+          {
+            "action_class": "final exit",
+            "deal": "atom_l_5",
+            "levels": [
+              {
+                "role": "exit",
+                "share": "1",
+                "share_base": "remainder"
+              }
+            ],
+            "execution_kind": "not stated",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "execution kind"
+                }
+              ],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 9164 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "source observation",
+                "ref": "message 9164 of the saved export"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract",
+                "basis": "the text names no market order or take level"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Exits)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          },
+          {
+            "action_class": "final exit",
+            "deal": "dusk_l_8",
+            "levels": [
+              {
+                "role": "exit",
+                "share": "1",
+                "share_base": "remainder"
+              }
+            ],
+            "execution_kind": "not stated",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "execution kind"
+                }
+              ],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 9164 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "source observation",
+                "ref": "message 9164 of the saved export"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract",
+                "basis": "the text names no market order or take level"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Exits)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          },
+          {
+            "action_class": "final exit",
+            "deal": "zec_l_14",
+            "levels": [
+              {
+                "role": "exit",
+                "share": "1",
+                "share_base": "remainder"
+              }
+            ],
+            "execution_kind": "not stated",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "execution kind"
+                }
+              ],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 9164 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "source observation",
+                "ref": "message 9164 of the saved export"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract",
+                "basis": "the text names no market order or take level"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Exits)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          },
+          {
+            "action_class": "final exit",
+            "deal": "dash_l_9",
+            "levels": [
+              {
+                "role": "exit",
+                "share": "1",
+                "share_base": "remainder"
+              }
+            ],
+            "execution_kind": "not stated",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "execution kind"
+                }
+              ],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 9164 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "source observation",
+                "ref": "message 9164 of the saved export"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract",
+                "basis": "the text names no market order or take level"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Exits)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          },
+          {
+            "action_class": "final exit",
+            "deal": "aero_l_4",
+            "levels": [
+              {
+                "role": "exit",
+                "share": "1",
+                "share_base": "remainder"
+              }
+            ],
+            "execution_kind": "not stated",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "execution kind"
+                }
+              ],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 9164 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "source observation",
+                "ref": "message 9164 of the saved export"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract",
+                "basis": "the text names no market order or take level"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Exits)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          },
+          {
+            "action_class": "final exit",
+            "deal": "tia_l_5",
+            "levels": [
+              {
+                "role": "exit",
+                "share": "1",
+                "share_base": "remainder"
+              }
+            ],
+            "execution_kind": "not stated",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "execution kind"
+                }
+              ],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 9164 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "source observation",
+                "ref": "message 9164 of the saved export"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract",
+                "basis": "the text names no market order or take level"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Exits)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          },
+          {
+            "action_class": "final exit",
+            "deal": "comp_l_4",
+            "levels": [
+              {
+                "role": "exit",
+                "share": "1",
+                "share_base": "remainder"
+              }
+            ],
+            "execution_kind": "not stated",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "execution kind"
+                }
+              ],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 9164 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "source observation",
+                "ref": "message 9164 of the saved export"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract",
+                "basis": "the text names no market order or take level"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Exits)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          },
+          {
+            "action_class": "final exit",
+            "deal": "ondo_l_11",
+            "levels": [
+              {
+                "role": "exit",
+                "share": "1",
+                "share_base": "remainder"
+              }
+            ],
+            "execution_kind": "not stated",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "execution kind"
+                }
+              ],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 9164 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "source observation",
+                "ref": "message 9164 of the saved export"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract",
+                "basis": "the text names no market order or take level"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Exits)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          },
+          {
+            "action_class": "final exit",
+            "deal": "sei_l_14",
+            "levels": [
+              {
+                "role": "exit",
+                "share": "1",
+                "share_base": "remainder"
+              }
+            ],
+            "execution_kind": "not stated",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "execution kind"
+                }
+              ],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 9164 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "source observation",
+                "ref": "message 9164 of the saved export"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract",
+                "basis": "the text names no market order or take level"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Exits)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 9165,
+      "expected": {
+        "outcome": "not processed",
+        "reason_category": "outside the vocabulary",
+        "authority": [
+          {
+            "element": "reason category",
+            "kind": "owner ruling",
+            "ref": "### O7 — Bulk exits"
+          },
+          {
+            "element": "reason category",
+            "kind": "team decision",
+            "ref": "docs/workloads/telegram-signals.md § Deal meaning (Time)"
+          }
+        ]
+      }
+    }
+  ]
+}

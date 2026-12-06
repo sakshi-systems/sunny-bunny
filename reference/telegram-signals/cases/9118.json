@@ -1,0 +1,29 @@
+{
+  "case": "9118",
+  "origin": "seed",
+  "action_classes": [
+    "not processed"
+  ],
+  "messages": [
+    {
+      "id": 9118,
+      "expected": {
+        "outcome": "not processed",
+        "reason_category": "outside the vocabulary",
+        "authority": [
+          {
+            "element": "reason category",
+            "kind": "owner ruling",
+            "ref": "### O4 — Vocabulary absent from the sample"
+          },
+          {
+            "element": "reason category",
+            "kind": "team decision",
+            "ref": "docs/workloads/telegram-signals.md § Deal meaning (Unusual wording)",
+            "basis": "O12's reading holds inside a parsed deal message; this message is none"
+          }
+        ]
+      }
+    }
+  ]
+}

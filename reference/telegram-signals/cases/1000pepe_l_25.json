@@ -1,0 +1,217 @@
+{
+  "case": "1000pepe_l_25",
+  "origin": "seed",
+  "action_classes": [
+    "deferred entry",
+    "deferred entry, one level",
+    "pending change"
+  ],
+  "messages": [
+    {
+      "id": 8700,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "deferred entry",
+            "deal": "1000pepe_l_25",
+            "levels": [
+              {
+                "role": "entry",
+                "price": "0.006244",
+                "share": "1",
+                "share_base": "size"
+              },
+              {
+                "role": "take",
+                "price": "0.008815",
+                "share": "1",
+                "share_base": "position"
+              }
+            ],
+            "execution_kind": "limit",
+            "stop": {
+              "kind": "triggered",
+              "timeframe": "1D",
+              "level": "0.003720"
+            },
+            "size": "1",
+            "marks": {
+              "uncertainty": [],
+              "wire_support": [
+                "limit orders",
+                "candle-close stop"
+              ]
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8700 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O22 — cancel of a pending that never activated (2026-11-30, Q15)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O22 — cancel of a pending that never activated (2026-11-30, Q15)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O17 — entry resends and execution_type (2026-11-30, point 5)"
+              },
+              {
+                "element": "size",
+                "kind": "owner ruling",
+                "ref": "### O18 — the blue zone of message 8779 (2026-11-30, point 6)"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "photos/photo_5759@05-01-2026_20-21-32.jpg",
+                "flag": "curator chart reading",
+                "basis": "entry, take and stop prices read from the purple, green and red lines"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "photos/photo_5759@05-01-2026_20-21-32.jpg",
+                "flag": "curator chart reading",
+                "basis": "entry, take and stop prices read from the purple, green and red lines"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O8 — Prices"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "message 8700 of the saved export"
+              },
+              {
+                "element": "stop",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Stops)"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Takes)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 8701,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "pending change",
+            "deal": "1000pepe_l_25",
+            "levels": [
+              {
+                "role": "cancelled entry",
+                "price": "0.006244"
+              },
+              {
+                "role": "entry",
+                "price": "0.005999",
+                "share": "1",
+                "share_base": "size"
+              },
+              {
+                "role": "take",
+                "price": "0.008570",
+                "share": "1",
+                "share_base": "position"
+              }
+            ],
+            "execution_kind": "limit",
+            "stop": {
+              "kind": "triggered",
+              "timeframe": "1D",
+              "level": "0.003475"
+            },
+            "size": "1",
+            "marks": {
+              "uncertainty": [],
+              "wire_support": [
+                "limit orders",
+                "candle-close stop"
+              ]
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8701 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O17 — entry resends and execution_type (2026-11-30, point 5)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O17 — entry resends and execution_type (2026-11-30, point 5)"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O8 — Prices"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "photos/photo_5760@08-01-2026_13-04-23.jpg",
+                "flag": "curator chart reading",
+                "basis": "the screenshot of the change shows the new purple, green and red lines; the cancelled entry is the one of message 8700"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "photos/photo_5760@08-01-2026_13-04-23.jpg",
+                "flag": "curator chart reading",
+                "basis": "the screenshot of the change shows the new purple, green and red lines; the cancelled entry is the one of message 8700"
+              },
+              {
+                "element": "size",
+                "kind": "owner ruling",
+                "ref": "### O18 — the blue zone of message 8779 (2026-11-30, point 6)"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "message 8700 of the saved export"
+              },
+              {
+                "element": "stop",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Stops)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

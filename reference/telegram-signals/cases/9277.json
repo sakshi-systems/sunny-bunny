@@ -1,0 +1,60 @@
+{
+  "case": "9277",
+  "origin": "seed",
+  "action_classes": [
+    "bulk exit",
+    "explicit uncertainty: execution kind"
+  ],
+  "messages": [
+    {
+      "id": 9277,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "bulk exit",
+            "execution_kind": "not stated",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "execution kind"
+                }
+              ],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "action class",
+                "kind": "source observation",
+                "ref": "message 9277 of the saved export"
+              },
+              {
+                "element": "deal",
+                "kind": "owner ruling",
+                "ref": "### O7 — Bulk exits",
+                "basis": "every open long deal at this message except the deals of the tickers BTC, ETH, BNB, XMR, SOL, ADA, TRX and AVAX"
+              },
+              {
+                "element": "deal",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Exits)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract",
+                "basis": "the text names no market order or take level"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O4 — Vocabulary absent from the sample",
+                "basis": "text outside the vocabulary inside a message that carries an action: the remark on the results table and the remarks on the next stream"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "case": "eth_l_19",
+  "origin": "seed",
+  "action_classes": [
+    "pending change",
+    "final exit",
+    "explicit uncertainty: levels"
+  ],
+  "messages": [
+    {
+      "id": 8774,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "pending change",
+            "deal": "eth_l_19",
+            "levels": [
+              {
+                "role": "cancelled entry"
+              },
+              {
+                "role": "placed entry",
+                "price": "2385.00",
+                "share": "1/2",
+                "share_base": "size"
+              },
+              {
+                "role": "placed entry",
+                "price": "1771.00",
+                "share": "1/2",
+                "share_base": "size"
+              }
+            ],
+            "execution_kind": "limit",
+            "size": "3",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "levels"
+                }
+              ],
+              "wire_support": [
+                "limit orders",
+                "single price slot",
+                "size override"
+              ]
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8774 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O17 — entry resends and execution_type (2026-11-30, point 5)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O17 — entry resends and execution_type (2026-11-30, point 5)"
+              },
+              {
+                "element": "size",
+                "kind": "owner ruling",
+                "ref": "### O14 — exit percent 2.4 in message 8936 (2026-11-30)"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O8 — Prices"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "photos/photo_5820@30-01-2026_22-25-50.jpg",
+                "flag": "curator chart reading",
+                "basis": "the two cyan lines 2385.00 and 1771.00 are the only drawn levels"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O24 — how far the chart arbitrates level counts (2026-11-30, Q17)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              },
+              {
+                "element": "levels",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract (Marks)",
+                "basis": "the text names no color; the cyan lines are the only levels the screenshot draws"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 8794,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "final exit",
+            "deal": "eth_l_19",
+            "levels": [
+              {
+                "role": "exit",
+                "price": "2375",
+                "share": "1",
+                "share_base": "position"
+              }
+            ],
+            "execution_kind": "market",
+            "marks": {
+              "uncertainty": [],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8794 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O21 — «вышла в ноль» and «я вышел в ноль» (2026-11-30, point 9 / Q14)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O21 — «вышла в ноль» and «я вышел в ноль» (2026-11-30, point 9 / Q14)"
+              },
+              {
+                "element": "action class",
+                "kind": "source observation",
+                "ref": "message 8794 of the saved export",
+                "basis": "the exit at the stated price near zero"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Exits)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              },
+              {
+                "element": "deal",
+                "kind": "owner ruling",
+                "ref": "### O14 — exit percent 2.4 in message 8936 (2026-11-30)"
+              },
+              {
+                "element": "action class",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract (Marks)",
+                "basis": "future intention, no change stated: a future intention to change the pending"
+              }
+            ]
+          }
+        ],
+        "unchecked": true
+      }
+    }
+  ]
+}

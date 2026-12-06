@@ -1,0 +1,746 @@
+{
+  "case": "btc_l_22__btc_l_23",
+  "origin": "seed",
+  "action_classes": [
+    "partial take",
+    "share rule: fraction of the position",
+    "take-level change",
+    "stop move to breakeven",
+    "stop set",
+    "final exit",
+    "deferred entry",
+    "deferred entry, several levels",
+    "pending change",
+    "add-on",
+    "add-on, under a reused tag",
+    "no signal",
+    "explicit uncertainty: execution kind",
+    "explicit uncertainty: stop"
+  ],
+  "messages": [
+    {
+      "id": 8702,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "partial take",
+            "deal": "btc_l_22",
+            "levels": [
+              {
+                "role": "take",
+                "price": "97000",
+                "share": "2/3",
+                "share_base": "position"
+              }
+            ],
+            "execution_kind": "not stated",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "execution kind"
+                }
+              ],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8702 of the saved export"
+              },
+              {
+                "element": "share",
+                "kind": "owner ruling",
+                "ref": "### O14 — exit percent 2.4 in message 8936 (2026-11-30)"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "message 8702 of the saved export",
+                "basis": "the stated price 97000"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract",
+                "basis": "the text names a price but not a market order or a take level"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          },
+          {
+            "action_class": "take-level change",
+            "deal": "btc_l_22",
+            "levels": [
+              {
+                "role": "take",
+                "price": "103890",
+                "share": "1",
+                "share_base": "remainder"
+              }
+            ],
+            "marks": {
+              "uncertainty": [],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8702 of the saved export"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "message 8702 of the saved export",
+                "basis": "a take on the remainder at the stated price"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Takes)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          },
+          {
+            "action_class": "stop move to breakeven",
+            "deal": "btc_l_22",
+            "stop": {
+              "kind": "БУ"
+            },
+            "marks": {
+              "uncertainty": [],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8702 of the saved export"
+              },
+              {
+                "element": "stop",
+                "kind": "owner ruling",
+                "ref": "### O3 — БУ and negation scope"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "message 8702 of the saved export"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 8703,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "stop set",
+            "deal": "btc_l_22",
+            "stop": {
+              "kind": "БУ",
+              "level": "86230"
+            },
+            "marks": {
+              "uncertainty": [],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Untagged messages)"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "message 8703 of the saved export",
+                "basis": "the clarification of the БУ price"
+              },
+              {
+                "element": "stop",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Stops)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 8741,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "final exit",
+            "deal": "btc_l_22",
+            "levels": [
+              {
+                "role": "exit",
+                "price": "87900",
+                "share": "1",
+                "share_base": "remainder"
+              }
+            ],
+            "execution_kind": "market",
+            "marks": {
+              "uncertainty": [],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8741 of the saved export"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "message 8741 of the saved export",
+                "basis": "the text states the price approximately"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Takes)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 8742,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "deferred entry",
+            "deal": "btc_l_23",
+            "levels": [
+              {
+                "role": "entry",
+                "price": "84090.0",
+                "share": "1/2",
+                "share_base": "size"
+              },
+              {
+                "role": "entry",
+                "price": "71560.0",
+                "share": "1/2",
+                "share_base": "size"
+              }
+            ],
+            "execution_kind": "limit",
+            "stop": {
+              "kind": "none"
+            },
+            "size": "3",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "stop"
+                }
+              ],
+              "wire_support": [
+                "limit orders",
+                "single price slot",
+                "size override",
+                "deal without a stop"
+              ]
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8742 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O22 — cancel of a pending that never activated (2026-11-30, Q15)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O22 — cancel of a pending that never activated (2026-11-30, Q15)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O17 — entry resends and execution_type (2026-11-30, point 5)"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O18 — the blue zone of message 8779 (2026-11-30, point 6)"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "photos/photo_5793@25-01-2026_23-57-56.jpg",
+                "flag": "curator chart reading",
+                "basis": "the two cyan lines of the screenshot"
+              },
+              {
+                "element": "size",
+                "kind": "owner ruling",
+                "ref": "### O18 — the blue zone of message 8779 (2026-11-30, point 6)"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O3 — БУ and negation scope"
+              },
+              {
+                "element": "wire support",
+                "kind": "owner ruling",
+                "ref": "### O25 — a multi-zone pending and the wire's one price slot (2026-11-30, Q18)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              },
+              {
+                "element": "stop",
+                "kind": "owner ruling",
+                "ref": "### O26 — deals whose stop arrives after the placement (2026-11-30, Q19)",
+                "basis": "no stop in channel as of this message"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 8768,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "pending change",
+            "deal": "btc_l_23",
+            "levels": [
+              {
+                "role": "cancelled entry",
+                "price": "84090.0"
+              },
+              {
+                "role": "cancelled entry",
+                "price": "71560.0"
+              },
+              {
+                "role": "placed entry",
+                "price": "81770.0",
+                "share": "1/2",
+                "share_base": "size"
+              },
+              {
+                "role": "placed entry",
+                "price": "69240.0",
+                "share": "1/2",
+                "share_base": "size"
+              }
+            ],
+            "execution_kind": "limit",
+            "stop": {
+              "kind": "none"
+            },
+            "size": "3",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "stop"
+                }
+              ],
+              "wire_support": [
+                "limit orders",
+                "single price slot",
+                "size override",
+                "deal without a stop"
+              ]
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8768 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O17 — entry resends and execution_type (2026-11-30, point 5)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O17 — entry resends and execution_type (2026-11-30, point 5)"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O24 — how far the chart arbitrates level counts (2026-11-30, Q17)"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "photos/photo_5814@29-01-2026_22-17-07.jpg",
+                "flag": "curator chart reading",
+                "basis": "the two cyan lines of the changed screenshot"
+              },
+              {
+                "element": "wire support",
+                "kind": "owner ruling",
+                "ref": "### O25 — a multi-zone pending and the wire's one price slot (2026-11-30, Q18)"
+              },
+              {
+                "element": "size",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Deal and position)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              },
+              {
+                "element": "stop",
+                "kind": "owner ruling",
+                "ref": "### O26 — deals whose stop arrives after the placement (2026-11-30, Q19)",
+                "basis": "no stop in channel as of this message"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 8804,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "add-on",
+            "deal": "btc_l_22",
+            "levels": [
+              {
+                "role": "entry",
+                "price": "64330.0",
+                "share": "1/2",
+                "share_base": "size"
+              },
+              {
+                "role": "entry",
+                "price": "50890.0",
+                "share": "1/2",
+                "share_base": "size"
+              }
+            ],
+            "execution_kind": "limit",
+            "stop": {
+              "kind": "none"
+            },
+            "size": "3",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "stop"
+                }
+              ],
+              "wire_support": [
+                "limit orders",
+                "single price slot",
+                "size override",
+                "deal without a stop"
+              ]
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8804 of the saved export"
+              },
+              {
+                "element": "deal",
+                "kind": "owner ruling",
+                "ref": "### O14 — exit percent 2.4 in message 8936 (2026-11-30)"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O18 — the blue zone of message 8779 (2026-11-30, point 6)"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "photos/photo_5841@05-02-2026_23-32-05.jpg",
+                "flag": "curator chart reading",
+                "basis": "the two yellow lines of the screenshot; the cyan line(s) 81770.0, 69240.0 are not read as part of this result: drawn pendings of btc_l_23; the text names the yellow lines"
+              },
+              {
+                "element": "size",
+                "kind": "owner ruling",
+                "ref": "### O14 — exit percent 2.4 in message 8936 (2026-11-30)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O17 — entry resends and execution_type (2026-11-30, point 5)"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O5 — Hedge semantics"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              },
+              {
+                "element": "stop",
+                "kind": "owner ruling",
+                "ref": "### O26 — deals whose stop arrives after the placement (2026-11-30, Q19)",
+                "basis": "no stop in channel as of this message"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O5 — Hedge semantics",
+                "basis": "hedging remark: the hedging remark"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 8806,
+      "expected": {
+        "outcome": "no signal",
+        "reason_category": "commentary",
+        "authority": [
+          {
+            "element": "reason category",
+            "kind": "owner ruling",
+            "ref": "### O5 — Hedge semantics"
+          },
+          {
+            "element": "reason category",
+            "kind": "team decision",
+            "ref": "docs/workloads/telegram-signals.md § Result contract (Marks)"
+          }
+        ]
+      }
+    },
+    {
+      "id": 8936,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "partial take",
+            "deal": "btc_l_22",
+            "levels": [
+              {
+                "role": "take",
+                "share": "4/5",
+                "share_base": "position"
+              }
+            ],
+            "execution_kind": "market",
+            "size": "6",
+            "marks": {
+              "uncertainty": [],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8936 of the saved export"
+              },
+              {
+                "element": "share",
+                "kind": "owner ruling",
+                "ref": "### O14 — exit percent 2.4 in message 8936 (2026-11-30)"
+              },
+              {
+                "element": "size",
+                "kind": "owner ruling",
+                "ref": "### O14 — exit percent 2.4 in message 8936 (2026-11-30)",
+                "basis": "the position is the sum of the blue-line and yellow-line adds"
+              },
+              {
+                "element": "share",
+                "kind": "source observation",
+                "ref": "message 8936 of the saved export",
+                "basis": "the text states 80% of the position"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O14 — exit percent 2.4 in message 8936 (2026-11-30)"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "photos/photo_5942@17-04-2026_18-43-25.jpg",
+                "flag": "curator chart reading",
+                "basis": "the dotted green line 75640.0 at the current price marks where the market close filled"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          },
+          {
+            "action_class": "take-level change",
+            "deal": "btc_l_22",
+            "levels": [
+              {
+                "role": "take",
+                "price": "77690",
+                "share": "1",
+                "share_base": "remainder"
+              }
+            ],
+            "marks": {
+              "uncertainty": [],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8936 of the saved export"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "message 8936 of the saved export",
+                "basis": "a take on the remainder at the stated price"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "photos/photo_5942@17-04-2026_18-43-25.jpg",
+                "flag": "curator chart reading",
+                "basis": "the green line 77690.0 agrees with the text"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Takes)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          },
+          {
+            "action_class": "stop move to breakeven",
+            "deal": "btc_l_22",
+            "stop": {
+              "kind": "БУ",
+              "level": "64330"
+            },
+            "marks": {
+              "uncertainty": [],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8936 of the saved export"
+              },
+              {
+                "element": "stop",
+                "kind": "owner ruling",
+                "ref": "### O3 — БУ and negation scope"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "message 8936 of the saved export",
+                "basis": "a БУ stop with an explicit price"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "photos/photo_5942@17-04-2026_18-43-25.jpg",
+                "flag": "curator chart reading",
+                "basis": "the yellow line 64330.0 agrees with the text"
+              },
+              {
+                "element": "stop",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Stops)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 8941,
+      "expected": {
+        "outcome": "no signal",
+        "reason_category": "commentary",
+        "authority": [
+          {
+            "element": "reason category",
+            "kind": "owner ruling",
+            "ref": "### O5 — Hedge semantics"
+          },
+          {
+            "element": "reason category",
+            "kind": "team decision",
+            "ref": "docs/workloads/telegram-signals.md § Result contract (Marks)"
+          }
+        ]
+      }
+    }
+  ]
+}

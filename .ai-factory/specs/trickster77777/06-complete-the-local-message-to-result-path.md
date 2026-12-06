@@ -1,0 +1,35 @@
+# Phase 6 — Complete the local message-to-result path
+
+## Gate
+
+Phases 2 to 5 are composed here: saved-export input, the first profile and the common engine, behind a new CLI that prints the results. The Phase 1 result contract fixes what is printed. The phase closes by applying the [case set](../../../docs/workloads/telegram-signals-case-set.md) end to end, the local acceptance.
+
+## Problem today
+
+Nothing is composed. [ARCHITECTURE](../../ARCHITECTURE.md) ("Composition root") has one composition root and one output adapter that serializes the shared result form and marks which results today's wire supports; the adapter is not selected per profile, and it is not the later adapter to a trading engine. The CLI, which this phase adds, reads the export and prints structured results ("Layer/Module Communication"). `AnalystSettings` selects the source mode and the channel and nothing else.
+
+## Contracts the phase rests on
+
+- The result preserves the channel's meaning and marks the incompatibilities listed in [Telegram signals](../../../docs/workloads/telegram-signals.md) ("Contract readiness"), without substituting broker behavior, without gRPC transport, and without a running core or broker ("Product boundary").
+- A result the current wire cannot express is still produced; the mark says the wire cannot carry it, never that the broker executed it.
+- The local acceptance applies every case of the [case set](../../../docs/workloads/telegram-signals-case-set.md): each expected element, with its authority, is checked against the printed result, and a reading a case marks unchecked stays unchecked.
+- Nothing is transferred into the Analyst; the broker adapter is a later one, outside the product ([Experiments](../../../docs/experiments.md) "Later adapter").
+- Phase 1's pinned decision (b) applies: mismatches are marked, not resolved. The owner's principle is quoted in the Phase 1 note (`### O19`) and the no-look-ahead ruling in the Phase 3 note (`### O26`).
+
+## Owner's words that are the reason
+
+The wire is a guide, multi-level pendings stay visible, and the product is the channel's engine:
+
+Owner, `### O25 — a multi-zone pending and the wire's one price slot (2026-11-30, Q18)`:
+
+> ты всё правильно говоришь - мы строим то, что даёт канал. Провод для нас - ориентир. Если что то не будет потом совпадать - под это будет построен адаптер.
+> То есть мой выбор :
+> 2. O17-стратегия: многозонность должна оставаться видимой со стороны сигналов — тогда проводу придётся вырасти под неё (multi-level слот), а не нам сжаться под него
+>
+> и 3 - тоже логично звучит, только мы не строим адаптер. Наша задача - движок данного тг канала.
+
+Nothing moves into the Analyst:
+
+Owner, `### O27 — the transfer into the Analyst (2026-11-30)`:
+
+> в аналиста мы ничего не будем переносить. Всё должно остаться в готовом виде в этом репо. Это точка в нашей миссии.

@@ -1,0 +1,165 @@
+{
+  "case": "zro_l_2__super_l_7__theta_l_4",
+  "origin": "seed",
+  "action_classes": [
+    "final exit"
+  ],
+  "messages": [
+    {
+      "id": 8870,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "final exit",
+            "deal": "zro_l_2",
+            "levels": [
+              {
+                "role": "exit",
+                "share": "1",
+                "share_base": "position"
+              }
+            ],
+            "execution_kind": "market",
+            "marks": {
+              "uncertainty": [],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8870 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O21 — «вышла в ноль» and «я вышел в ноль» (2026-11-30, point 9 / Q14)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O21 — «вышла в ноль» and «я вышел в ноль» (2026-11-30, point 9 / Q14)"
+              },
+              {
+                "element": "action class",
+                "kind": "source observation",
+                "ref": "message 8870 of the saved export",
+                "basis": "the closing of three positions near zero, one of them at a micro-loss"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Exits)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          },
+          {
+            "action_class": "final exit",
+            "deal": "super_l_7",
+            "levels": [
+              {
+                "role": "exit",
+                "share": "1",
+                "share_base": "position"
+              }
+            ],
+            "execution_kind": "market",
+            "marks": {
+              "uncertainty": [],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8870 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O21 — «вышла в ноль» and «я вышел в ноль» (2026-11-30, point 9 / Q14)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O21 — «вышла в ноль» and «я вышел в ноль» (2026-11-30, point 9 / Q14)"
+              },
+              {
+                "element": "action class",
+                "kind": "source observation",
+                "ref": "message 8870 of the saved export",
+                "basis": "the closing of three positions near zero, one of them at a micro-loss"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Exits)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          },
+          {
+            "action_class": "final exit",
+            "deal": "theta_l_4",
+            "levels": [
+              {
+                "role": "exit",
+                "share": "1",
+                "share_base": "position"
+              }
+            ],
+            "execution_kind": "market",
+            "marks": {
+              "uncertainty": [],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8870 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O21 — «вышла в ноль» and «я вышел в ноль» (2026-11-30, point 9 / Q14)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O21 — «вышла в ноль» and «я вышел в ноль» (2026-11-30, point 9 / Q14)"
+              },
+              {
+                "element": "action class",
+                "kind": "source observation",
+                "ref": "message 8870 of the saved export",
+                "basis": "the closing of three positions near zero, one of them at a micro-loss"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Exits)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          }
+        ],
+        "unchecked": true
+      }
+    }
+  ]
+}

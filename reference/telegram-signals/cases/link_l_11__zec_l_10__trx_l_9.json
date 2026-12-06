@@ -1,0 +1,211 @@
+{
+  "case": "link_l_11__zec_l_10__trx_l_9",
+  "origin": "seed",
+  "action_classes": [
+    "deferred entry",
+    "deferred entry, one level",
+    "pending cancel",
+    "pending cancel, named",
+    "pending cancel, across several deals"
+  ],
+  "messages": [
+    {
+      "id": 8790,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "deferred entry",
+            "deal": "trx_l_9",
+            "levels": [
+              {
+                "role": "entry",
+                "price": "0.27221",
+                "share": "1",
+                "share_base": "size"
+              },
+              {
+                "role": "take",
+                "price": "0.30450",
+                "share": "1",
+                "share_base": "position"
+              }
+            ],
+            "execution_kind": "limit",
+            "stop": {
+              "kind": "triggered",
+              "timeframe": "1D",
+              "level": "0.23930"
+            },
+            "size": "1",
+            "marks": {
+              "uncertainty": [],
+              "wire_support": [
+                "limit orders",
+                "candle-close stop"
+              ]
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8790 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O22 — cancel of a pending that never activated (2026-11-30, Q15)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O22 — cancel of a pending that never activated (2026-11-30, Q15)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O17 — entry resends and execution_type (2026-11-30, point 5)"
+              },
+              {
+                "element": "size",
+                "kind": "owner ruling",
+                "ref": "### O18 — the blue zone of message 8779 (2026-11-30, point 6)"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "photos/photo_5829@02-02-2026_22-17-30.jpg",
+                "flag": "curator chart reading",
+                "basis": "entry, take and stop prices read from the purple, green and red lines"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "photos/photo_5829@02-02-2026_22-17-30.jpg",
+                "flag": "curator chart reading",
+                "basis": "entry, take and stop prices read from the purple, green and red lines"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O8 — Prices"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "message 8790 of the saved export"
+              },
+              {
+                "element": "stop",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Stops)"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Takes)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              },
+              {
+                "element": "action class",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract (Marks)",
+                "basis": "remark on the pending, no further action: a remark on buying again only lower"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 8803,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "pending cancel",
+            "deal": "zec_l_10",
+            "execution_kind": "limit",
+            "marks": {
+              "uncertainty": [],
+              "wire_support": [
+                "limit orders"
+              ]
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8803 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O22 — cancel of a pending that never activated (2026-11-30, Q15)"
+              },
+              {
+                "element": "deal",
+                "kind": "owner ruling",
+                "ref": "### O24 — how far the chart arbitrates level counts (2026-11-30, Q17)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              },
+              {
+                "element": "action class",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract (Marks)",
+                "basis": "report that the entry filled, no action: the report on link_l_11 that its entry filled"
+              },
+              {
+                "element": "action class",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract (Marks)",
+                "basis": "commentary: the closing remarks after the dash"
+              }
+            ]
+          },
+          {
+            "action_class": "pending cancel",
+            "deal": "trx_l_9",
+            "execution_kind": "limit",
+            "marks": {
+              "uncertainty": [],
+              "wire_support": [
+                "limit orders"
+              ]
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8803 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O22 — cancel of a pending that never activated (2026-11-30, Q15)"
+              },
+              {
+                "element": "deal",
+                "kind": "owner ruling",
+                "ref": "### O24 — how far the chart arbitrates level counts (2026-11-30, Q17)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

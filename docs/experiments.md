@@ -2,7 +2,7 @@
 
 ## Reference inputs and expectations
 
-A reference binds the workload requirements, captured input corpus, independently curated expected outcomes and evaluation rules to a frozen starting state. Reference prompts and prepared roadmaps/specs are versioned inputs. Candidate plans and generated tests do not redefine the oracle they are evaluated against.
+A reference binds the workload requirements, captured input corpus, independently curated expected outcomes and evaluation rules to a frozen starting state. Reference prompts and prepared roadmaps/specs are versioned inputs. Candidate plans and generated tests do not redefine the oracle they are evaluated against. Each expected outcome names its authority, an owner ruling, a source observation or a recorded team decision, and a team decision is a visible reference change.
 
 The [Telegram workload](workloads/telegram-signals.md#corpus-preparation) governs its corpus and product-specific readiness. Versioned reference inputs live under `reference/`, one folder per workload, outside the product's `src/` and `tests/` and the governing `docs/`, so a change to an input is a visible change of the reference. Input and expectation changes produce an explicitly different reference; comparisons identify which reference they use. A controlled negative scenario identifies its intentional fault and expected observation separately from normal product expectations.
 

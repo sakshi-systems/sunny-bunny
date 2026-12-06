@@ -1,0 +1,339 @@
+{
+  "case": "btc_s_6__eth_s_5__xrp_s_2",
+  "origin": "seed",
+  "action_classes": [
+    "entry",
+    "explicit uncertainty: action class",
+    "explicit uncertainty: execution kind"
+  ],
+  "messages": [
+    {
+      "id": 8833,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "entry",
+            "deal": "btc_s_6",
+            "levels": [
+              {
+                "role": "entry",
+                "price": "68450.0",
+                "share": "1",
+                "share_base": "size"
+              },
+              {
+                "role": "take",
+                "price": "55100.0",
+                "share": "1",
+                "share_base": "position"
+              }
+            ],
+            "execution_kind": "not stated",
+            "stop": {
+              "kind": "triggered",
+              "timeframe": "1D",
+              "level": "82100.0"
+            },
+            "size": "3",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "action class"
+                },
+                {
+                  "element": "execution kind"
+                }
+              ],
+              "wire_support": [
+                "candle-close stop",
+                "size override"
+              ]
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8833 of the saved export"
+              },
+              {
+                "element": "deal",
+                "kind": "owner ruling",
+                "ref": "### O5 — Hedge semantics"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract",
+                "basis": "the text says «Хэдж-шорт» without «С текущих» or «Отложка»: market entry and deferred entry both fit; the purple line sits at the current price, which is the chart's only evidence"
+              },
+              {
+                "element": "size",
+                "kind": "owner ruling",
+                "ref": "### O12 — «на всю малину» (2026-11-29, Q12)"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O8 — Prices"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "photos/photo_5850@27-03-2026_01-03-38.jpg",
+                "flag": "curator chart reading",
+                "basis": "panel 1 of the screenshot: purple 68450.0, green 55100.0, red 82100.0"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "photos/photo_5850@27-03-2026_01-03-38.jpg",
+                "flag": "curator chart reading",
+                "basis": "panel 1 of the screenshot: purple 68450.0, green 55100.0, red 82100.0"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "message 8833 of the saved export"
+              },
+              {
+                "element": "stop",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Stops)"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Takes)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              },
+              {
+                "element": "action class",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract (Marks)",
+                "basis": "the text says «Хэдж-шорт» without «С текущих» or «Отложка»: market entry and deferred entry both fit; the purple line sits at the current price, which is the chart's only evidence"
+              }
+            ]
+          },
+          {
+            "action_class": "entry",
+            "deal": "eth_s_5",
+            "levels": [
+              {
+                "role": "entry",
+                "price": "2045.00",
+                "share": "1",
+                "share_base": "size"
+              },
+              {
+                "role": "take",
+                "price": "1410.00",
+                "share": "1",
+                "share_base": "position"
+              }
+            ],
+            "execution_kind": "not stated",
+            "stop": {
+              "kind": "triggered",
+              "timeframe": "1D",
+              "level": "2690.00"
+            },
+            "size": "3",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "action class"
+                },
+                {
+                  "element": "execution kind"
+                }
+              ],
+              "wire_support": [
+                "candle-close stop",
+                "size override"
+              ]
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8833 of the saved export"
+              },
+              {
+                "element": "deal",
+                "kind": "owner ruling",
+                "ref": "### O5 — Hedge semantics"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract",
+                "basis": "the text says «Хэдж-шорт» without «С текущих» or «Отложка»: market entry and deferred entry both fit; the purple line sits at the current price, which is the chart's only evidence"
+              },
+              {
+                "element": "size",
+                "kind": "owner ruling",
+                "ref": "### O12 — «на всю малину» (2026-11-29, Q12)"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O8 — Prices"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "photos/photo_5850@27-03-2026_01-03-38.jpg",
+                "flag": "curator chart reading",
+                "basis": "panel 2 of the screenshot: purple 2045.00, green 1410.00, red 2690.00"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "photos/photo_5850@27-03-2026_01-03-38.jpg",
+                "flag": "curator chart reading",
+                "basis": "panel 2 of the screenshot: purple 2045.00, green 1410.00, red 2690.00"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "message 8833 of the saved export"
+              },
+              {
+                "element": "stop",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Stops)"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Takes)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              },
+              {
+                "element": "action class",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract (Marks)",
+                "basis": "the text says «Хэдж-шорт» without «С текущих» or «Отложка»: market entry and deferred entry both fit; the purple line sits at the current price, which is the chart's only evidence"
+              }
+            ]
+          },
+          {
+            "action_class": "entry",
+            "deal": "xrp_s_2",
+            "levels": [
+              {
+                "role": "entry",
+                "price": "1.3466",
+                "share": "1",
+                "share_base": "size"
+              },
+              {
+                "role": "take",
+                "price": "0.9575",
+                "share": "1",
+                "share_base": "position"
+              }
+            ],
+            "execution_kind": "not stated",
+            "stop": {
+              "kind": "triggered",
+              "timeframe": "1D",
+              "level": "1.7455"
+            },
+            "size": "1",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "action class"
+                },
+                {
+                  "element": "execution kind"
+                }
+              ],
+              "wire_support": [
+                "candle-close stop"
+              ]
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8833 of the saved export"
+              },
+              {
+                "element": "deal",
+                "kind": "owner ruling",
+                "ref": "### O5 — Hedge semantics"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract",
+                "basis": "the text says «Хэдж-шорт» without «С текущих» or «Отложка»: market entry and deferred entry both fit; the purple line sits at the current price, which is the chart's only evidence"
+              },
+              {
+                "element": "size",
+                "kind": "owner ruling",
+                "ref": "### O12 — «на всю малину» (2026-11-29, Q12)"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O8 — Prices"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "photos/photo_5850@27-03-2026_01-03-38.jpg",
+                "flag": "curator chart reading",
+                "basis": "panel 3 of the screenshot: purple 1.3466, green 0.9575, red 1.7455"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "photos/photo_5850@27-03-2026_01-03-38.jpg",
+                "flag": "curator chart reading",
+                "basis": "panel 3 of the screenshot: purple 1.3466, green 0.9575, red 1.7455"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "message 8833 of the saved export"
+              },
+              {
+                "element": "stop",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Stops)"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Takes)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              },
+              {
+                "element": "action class",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract (Marks)",
+                "basis": "the text says «Хэдж-шорт» without «С текущих» or «Отложка»: market entry and deferred entry both fit; the purple line sits at the current price, which is the chart's only evidence"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

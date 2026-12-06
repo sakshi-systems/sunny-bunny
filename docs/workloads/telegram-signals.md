@@ -2,19 +2,99 @@
 
 ## Product boundary
 
-The workload is the Analyst's Telegram signal-producer face: captured message text and images pass through genuine OCR/extraction and product logic to an intelligible broker-shaped signal/result or no signal. The result covers the channel's entries, changes, cancellations, stops and takes by starting from current broker signal forms and extending fields or variants where needed. Input includes edits and deletes under the applicable broker behavior; [Contract readiness](#contract-readiness) governs the unresolved wire contact. Saved inputs carry original message times and message relationships.
+The workload is the Analyst's Telegram signal-producer face: captured message text and images pass through genuine OCR/extraction and product logic to an intelligible broker-shaped signal/result or no signal. The result covers the channel's entries, changes, cancellations, stops and takes by starting from current broker signal forms and extending fields or variants where needed. Input includes edits and deletes, whose meaning [Edits and deletes](#edits-and-deletes) governs; [Contract readiness](#contract-readiness) governs the unresolved wire contact. Saved inputs carry original message times and message relationships.
 
 This slice inherits the relevant frozen Python stack and ports-and-adapters conventions from the Analyst's [project context](../../../../tradeoxy/tradeoxy_analyst/CLAUDE.md#stack) and [architecture](../../../../tradeoxy/tradeoxy_analyst/.ai-factory/ARCHITECTURE.md). The lab controller's stack is independent. The first channel's [chart grammar](#first-channel-chart-grammar) is defined below; an OCR provider and extraction prompt/model are not selected, and the canonical corpus is the saved export named under [Corpus preparation](#corpus-preparation).
 
 The broker governs signal behavior and core owns the current wire definition. A thin local CLI reads the saved export through the engine and prints structured results for inspection and end-to-end checks. Live Telegram receipt uses the same engine and output boundary. The future Analyst transport is broker-hosted internal service-key gRPC `SignalIngressService.PushSignals`; core defines that proto and is not a live relay. Forming and validating local output needs no running core or broker and does not require every result to fit today's proto. Broker gRPC transport, live platform rollout, provisioning, backtest initiation and trading-history analysis remain separate work. A future Core window pull can reconstruct results from source observations; this slice builds no reader API or Core clock.
 
+## Interpreted facts
+
+The common engine's input is the interpreted fact: a channel-independent statement that a channel profile makes about one observation and one deal. A fact states:
+
+- the deal it concerns, an identity the profile assigns from the channel's markers, with its direction;
+- the kind of action, one of the classes of the [Result contract](#result-contract);
+- the source message identity and its original time as given, never interpolated;
+- the values the message or image supplies: levels, shares with their stated base, size in standard positions, execution kind, stop kind and timeframe;
+- each explicit gap, with the reason it is unsettled.
+
+One observation yields one fact per deal and action, in the order the message mentions them, and can yield none. A fact carries no channel vocabulary, chart color, OCR confidence or provider name, and asserts nothing its source does not settle. The profile owns the grammar from message to fact; the engine owns meaning from facts onward. This contract governs the engine's input only: the acceptance oracle never records facts ([case set](telegram-signals-case-set.md#what-a-case-records)).
+
+## Deal meaning
+
+The engine owns what a fact does to a deal. Owner rulings are cited as O followed by a number, the numbered entries of [owner-answers](../../reference/telegram-signals/owner-answers.md). The channel's own rules post, message 9280 of the saved export, is a source observation. A rule that rests on neither is a team decision and says so with its reason.
+
+**Deal and position.** A deal is the channel's tag; its direction marker says long or short (O5). An add-on posted under the tag of a closed deal joins the open deal of the same ticker and direction, and that deal's position is the sum of its steps under both tags; a share stated against the position is taken from that sum (O14: «80% от всей позиции. Сумма сп = 6.»). One message can concern several deals, and each gets its own fact. The unit of size is the standard position, СП. A stated size is taken as stated and, with none, the size is 1 СП (O12, O18). Several entry levels split the size equally.
+
+**Untagged messages.** A reply link supplies the deal for an untagged message only when the replied message concerns exactly one deal. Otherwise the untagged message is not processed, unless it is a bulk statement (O7, O23). A message that carries a tag takes its deal from the tag, whatever it replies to. The engine never guesses a deal. Team decision: the observation keeps every reply link, and this is the only role a reply link plays.
+
+**Unusual wording.** Size or take wording outside the standard vocabulary inside a parsed deal message defaults to 1 СП and equal shares of the position (O12, O13). A message that parses as no deal action is not processed (O4, O7). Team decision: this reading reconciles O12 and O13 with O4 and O7, whose scopes the owner's wording leaves open.
+
+**Entries and pendings.** An entry is at the market or deferred. A pending order (отложка) is a limit order and the blueprint of its deal, not yet a position (O22, O17). A deal announced «без тейка» has an entry only, and its takes are announced later (O3). A pending with several levels is several pendings with equal shares, and every level stays visible (O18, O25).
+
+**Changes and cancels.** A changed pending is a cancel plus a placement, as a limit order; a lifted pending (снял отложку) is a cancel only (O17). A cancel acts on the levels its text names, and the text outweighs the picture (O24). A cancel of all remaining pendings removes all blueprints (O23), and a message that names several deals cancels each. A deal whose pendings are all cancelled before any entry holds no position and is not open (O22).
+
+**Takes.** By default each take closes an equal share of the original position: one level closes all of it, and two levels close half each. A stated share keeps its stated base:
+
+- a fraction of the position is taken from the whole accumulated position (O14);
+- «треть» is always 1/3 (O2);
+- «выставил 2 равных тейка» is two takes of half the position each (O3);
+- non-standard wording gives all takes equal shares of the position (O13);
+- a take divided in two gives each half of the divided take (O13a);
+- a share stated against the remainder stays a share of the remainder. Team decision: the text names its base, the result states it, and the broker's percentage-of-free-remaining convention takes it directly.
+
+The first take closed by hand means the price of the next take was cancelled and a take was executed at the market (O9). A take level the channel moves replaces the earlier level, and the screenshot supplies the new price (O8).
+
+**Stops.** БУ is zero loss: a stop at the entry, or at the average entry when there are several (O3, source 9280). The stop moves to БУ automatically after the first take unless the channel says otherwise, as in «без БУ» or «Стоп в БУ пока что НЕ», where the take is made and the stop does not move (O15, O3). A position that «вышла в ноль» was stopped out at БУ (O15); a trader who writes «я вышел, закрыл в ноль, микро убыток» closed at the market at the current price (O21).
+
+Team decision on stop kinds, resting on source 9280 beside those rulings: a БУ stop is fixed, at the entry or average entry, and an explicit price written on a БУ stop is kept. Every other stop is triggered and acts when a candle closes on the deal's announced timeframe. If the timeframe is absent, the stop is unresolved.
+
+A deal for which the channel gives no stop passes through stating "no stop in channel" with the wire mark of [Contract readiness](#contract-readiness). The engine invents no stop, and no setting fills one in this slice (O19). Team decision: the slice has no stop policy of its own.
+
+**Mid-term trades and БУ.** Channel post 9280 point 4 exempts mid-term longs from the automatic move of the stop to БУ, and the owner answered that the mid-term label carries nothing for the engine (O10). Team decision: the automatic move applies to every deal alike, following O10; the saved export does not exercise that divergence.
+
+**Exits.** The engine closes a deal only on what the channel states: its stop, its takes, or a post that exits by hand (source 9280, points 6 and 7). A close for an already-closed position is emitted and annotated, never suppressed, and a retrospective statement of an already complete closure is commentary (O16). A bulk exit by bare ticker names acts on the latest state of each ticker's deal (O7); «откупаю все это обратно» is not processed (O7).
+
+**Time.** The engine decides from observations up to and including the one it processes, in original order, and a later message never revises an earlier result (O26). It reflects what the channel asks and does not conform it to the broker's requirements (O26, O25).
+
+## Result contract
+
+A result is broker-shaped, as the [Product boundary](#product-boundary) states. It states the deal, the action class, the source messages with their original times, the levels with their shares, the execution kind, the stop, the size, and its marks. The action classes are:
+
+- market entry, and deferred entry with one level or several; an entry whose execution kind the source does not state is a plain entry with the kind explicit;
+- pending change, a cancel plus a placement, and pending cancel, which names one deal, several or all remaining pendings;
+- add-on, including under a reused tag;
+- stop set; stop move to breakeven; breakeven suppression, where the take is made and the stop does not move; stop-out, including a position that «вышла в ноль»;
+- partial take under any share rule of [Deal meaning](#deal-meaning), and take-level change, which covers setting takes after an entry-only announcement and dividing a take;
+- final exit, a close by hand that ends a deal, and bulk exit, a close of several deals named by ticker or by exception.
+
+A pending's execution kind is limit (O17); a kind the source does not state stays explicit. A pending with several levels is carried whole, and a mismatch with the wire's single price slot is marked, not resolved (O25).
+
+**Marks.**
+
+- **Uncertainty** names each unsettled element, one of the deal, the action class, the levels, the execution kind, the stop and the size, and its reason, and is stated once per result, listing the elements it covers (O20). Candidates stay unpicked unless a ruling settles them: the screenshot settles the number of lines when the text says «по голубым линиям» (O18), and the text settles which levels a cancel names (O24).
+- **Wire support** says whether today's wire carries the result and names the cause among the incompatibilities of [Contract readiness](#contract-readiness).
+- **Outcomes without a signal** are two. "No signal" is recognized non-actionable content: a voice message (O11), commentary, the mid-term-long label (O10), and a hedging remark in a message with no action (O5). "Not processed" is text outside the vocabulary (O4, O7), and also an edit or a delete ([Edits and deletes](#edits-and-deletes)). Each names its message and a reason category, one of voice message, commentary, companion label (the mid-term-long label), hedging remark, outside the vocabulary, edit and delete.
+
+## First channel text grammar
+
+A deal message carries the deal tag, shaped as the ticker, a long or short marker and a serial number (O5). A new deal's announcement opens with a pin, the ticker against USDT and the timeframe, and that timeframe is the deal's announced timeframe. The profile parses the channel's vocabulary: СП, БУ, СЛ (stop loss, O4), тейк and отложка. An announcement says «Отложка» for a deferred entry (O22) and «С текущих» for a market entry; the owner quoted «С текущих» as a deal announcement (O1). Team decision: «С текущих» names the current price, and its contrast with «Отложка» is the only evidence of its meaning in the saved export. The owner equates ГП with БУ (O4); channel post 9280 classes ГП among the triggered stops, and the saved export does not exercise that divergence.
+
+The profile ignores hedging remarks inside a deal message while keeping the message's actions (O5), the mid-term-long label (O10) and voice messages (O11). Text the vocabulary does not parse is not processed (O4, O7). The channel's published dictionary is not in the saved export, so the vocabulary is the owner's terms plus those that occur in the export.
+
 ## First channel chart grammar
 
-In this channel's profile, purple chart lines mark entry points. They may indicate the current price, pending levels, or both, according to the chart and accompanying message. When a trade has multiple entries, each receives an equal share of the allocated trade volume.
+In this channel's profile, purple chart lines mark entry points. They may indicate the current price, pending levels, or both, according to the chart and accompanying message. Purple is not the only entry color: cyan (голубой) and yellow lines mark entry zones the message points at, as in «по голубым линиям» and «по желтым линиям». Each such line is a pending, and [Deal meaning](#deal-meaning) states the size and how it splits between lines; the screenshot outranks the text for the number of lines (O18). A drawn line is not proof of a live level: cancelled levels can stay drawn, and a cancelling text outweighs the picture (O24).
 
-Green chart lines mark take-profit levels. By default, each closes an equal share of the original allocated position: one level closes all of it, and two levels close half each. An explicit share in the message overrides that default. The profile and output preserve those source shares when expressing them under the broker's [percentage-of-free-remaining convention](../../../../tradeoxy/tradeoxy_broker/docs/architecture/order-execution-model.md#signal-contract); equal shares of the original position are not repeated equal percentages of the remaining volume. This interpretation does not imply support from the current wire.
+Green chart lines mark take-profit levels; [Deal meaning](#deal-meaning) states what each closes, by default and under an explicit share. The profile and output preserve those source shares when expressing them under the broker's [percentage-of-free-remaining convention](../../../../tradeoxy/tradeoxy_broker/docs/architecture/order-execution-model.md#signal-contract); equal shares of the original position are not repeated equal percentages of the remaining volume. This interpretation does not imply support from the current wire.
 
-Red marks a stop. Most stops act when a candle closes on the applicable timeframe; a fixed stop is distinct and is used when the trade explicitly identifies one. If the timeframe needed for a candle-close stop is absent or unclear, the profile leaves it unresolved. Color identifies a candidate level, not its price or complete execution rule: OCR and chart interpretation must read the actual level and retain uncertainty when the image or message does not settle it.
+Red marks a stop; [Deal meaning](#deal-meaning) states the stop kinds and when each acts. Color identifies a candidate level, not its price or complete execution rule: OCR and chart interpretation must read the actual level and retain uncertainty when the image or message does not settle it.
+
+## Edits and deletes
+
+An edit or a delete yields no signal and carries the "not processed" mark under O4's rule, with its reason category. The observation keeps the relationship: an edit's link to the message it revises and a deletion's naming of the deleted message. A later ruling can therefore give them meaning without reading the input again. Earlier results are never revised, and a deletion is not read as an exit signal.
+
+This section is the one home of delete semantics. The saved export carries neither an edit nor a delete, and live receipt can deliver both. Whether the channel's edits and deletions carry trading meaning is unsettled at the owner, and no case of the [case set](telegram-signals-case-set.md) asserts one.
 
 ## Source observations
 
@@ -30,15 +110,15 @@ These are source revision observations, not imported or frozen baselines. Origin
 
 The dated producer handoff describes edited-price resend as in-place repricing and deleted messages as exit signals. The current broker [Signal contract](../../../../tradeoxy/tradeoxy_broker/docs/architecture/order-execution-model.md#signal-contract) governs changing a level as cancel plus place, with no in-place repricing from a repeated signal, and defines execution types beyond the current proto's market/limit set. Broker governing behavior outranks that handoff; a missing proto surface is an implementation gap, not a different behavioral authority.
 
-The broker's documented plan and today's proto/runtime are distinct. The current integration cannot request a source-relative `2 СП` size override, suppress the broker's automatic move of its stop to breakeven after the first take, or express a stop that triggers on a candle close. A price-crossing triggered order is not candle-close confirmation. The channel profile and engine retain these distinctions in the local result and mark the integration limits; they do not silently turn one behavior into another or claim that the broker executed it. The broker's governing model permits a position without a stop when neither signal nor settings supply one, although the current `SignalEvent` input shape carries stop fields; the product does not turn those fields into a universal stop requirement.
+The broker's documented plan and today's proto/runtime are distinct. The current integration cannot request a source-relative size override in standard positions (`2 СП` is the example, and every stated size above 1 СП is one), suppress the broker's automatic move of its stop to breakeven after the first take, or express a stop that triggers on a candle close. A price-crossing triggered order is not candle-close confirmation. The owner reports that the implemented broker does not yet place limit orders (O17) and rejects a deal without a stop (O19), and the earlier run's account of the wire gives it a single price slot, which cannot carry a pending with several levels (O25). A pending cancel acts on an order the implemented broker does not place yet (O17), so a cancel carries that cause. The incompatibilities are named size override, breakeven suppression, candle-close stop, limit orders, deal without a stop and single price slot. The channel profile and engine retain these distinctions in the local result and mark the integration limits; they do not silently turn one behavior into another or claim that the broker executed it. The broker's governing model permits a position without a stop when neither signal nor settings supply one, although the current `SignalEvent` input shape carries stop fields; the product does not turn those fields into a universal stop requirement.
 
-The engine's broker-shaped result covers the channel's meaning even where today's `SignalEvent` cannot express it. Extensions are local product output, not claims that the current broker proto or RPC accepts them. Accepted expected results follow the selected channel observations and broker behavior; unsupported wire mappings remain explicit rather than narrowing the product cases. Reference preparation records the authoritative behavior and the current wire snapshot. No source repository is changed by this scaffold.
+The engine's broker-shaped result covers the channel's meaning even where today's `SignalEvent` cannot express it. Extensions are local product output, not claims that the current broker proto or RPC accepts them. Accepted expected results follow the selected channel observations and broker behavior; unsupported wire mappings remain explicit rather than narrowing the product cases. Where the broker and core sources are not at hand, the result contract starts from the broker forms this document and the owner's answers describe, and the output marks mismatches against the incompatibilities this section lists without resolving them (O25). No source repository is changed by this scaffold.
 
 ## Corpus preparation
 
-The user selects the source channel/export or examples and their expected behavior. Preparation retains the relevant text, images, original times and edit/delete relationships, then independently curates signal/no-signal outcomes and the matching product expectations under the [first channel chart grammar](#first-channel-chart-grammar). Ambiguous cases and unsupported observed content are settled explicitly against the chosen source profile rather than guessed by generated implementation tests.
+The owner supplies rulings and the team curates and cites them. Preparation retains the relevant text, images, original times and edit/delete relationships by reference to the saved export, then curates signal, no-signal and not-processed outcomes and the matching product expectations, independently of the implementation under test, under the [first channel chart grammar](#first-channel-chart-grammar). Ambiguous cases and unsupported observed content are settled explicitly against the chosen source profile rather than guessed by generated implementation tests, and every expected element names its authority.
 
-The corpus, expectations and extraction configuration become versioned reference inputs under [Experiments](../experiments.md#reference-inputs-and-expectations). Captured inputs supply repeatable messages; OCR and extraction remain real product work. The canonical export is [reference/telegram-signals/ChatExport_2026-11-02_sample/](../../reference/telegram-signals/ChatExport_2026-11-02_sample/), and the questions an earlier run put to the owner, with his answers, are in [owner-answers.md](../../reference/telegram-signals/owner-answers.md). No labeled fixture set, provider or prompt exists yet.
+The corpus, expectations and extraction configuration become versioned reference inputs under [Experiments](../experiments.md#reference-inputs-and-expectations). Captured inputs supply repeatable messages; OCR and extraction remain real product work. The canonical export is [reference/telegram-signals/ChatExport_2026-11-02_sample/](../../reference/telegram-signals/ChatExport_2026-11-02_sample/), the questions an earlier run put to the owner, with his answers, are in [owner-answers.md](../../reference/telegram-signals/owner-answers.md), and the bounded set of cases that expresses the expectations is described in [Telegram signals case set](telegram-signals-case-set.md).
 
 ## Later adapter
 

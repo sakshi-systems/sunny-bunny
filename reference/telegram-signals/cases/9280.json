@@ -1,0 +1,23 @@
+{
+  "case": "9280",
+  "origin": "seed",
+  "action_classes": [
+    "no signal"
+  ],
+  "messages": [
+    {
+      "id": 9280,
+      "expected": {
+        "outcome": "no signal",
+        "reason_category": "companion label",
+        "authority": [
+          {
+            "element": "reason category",
+            "kind": "owner ruling",
+            "ref": "### O10 — «среднесрочные лонги»"
+          }
+        ]
+      }
+    }
+  ]
+}

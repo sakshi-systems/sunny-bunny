@@ -1,0 +1,23 @@
+{
+  "case": "8787",
+  "origin": "seed",
+  "action_classes": [
+    "no signal"
+  ],
+  "messages": [
+    {
+      "id": 8787,
+      "expected": {
+        "outcome": "no signal",
+        "reason_category": "voice message",
+        "authority": [
+          {
+            "element": "reason category",
+            "kind": "owner ruling",
+            "ref": "### O11 — Voice messages"
+          }
+        ]
+      }
+    }
+  ]
+}

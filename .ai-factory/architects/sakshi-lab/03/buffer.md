@@ -1,0 +1,83 @@
+# Architect buffer — 03
+
+The standing entries of this buffer — the bold-led entries under `## Method` whose lead-in begins "Standing entry —" — come from the buffer template, `agent-architect`'s `templates/buffer-template.md`, and are brought to its text at every start that finds this folder. The headings below are filled over the session, not left as placeholder prose.
+
+## Architect personality
+
+Role: navigator
+
+<The question the user assigns this head, written as a question.>
+
+## Team
+
+The goal: build the product the repository `sakshi-systems/testlab-sakshi` describes — written in the owner's brief, `/Users/Shared/lab-brief-05.md`, and in `docs/`, `.ai-factory/ARCHITECTURE.md` and the product roadmap `.ai-factory/roadmaps/trickster77777.md`.
+
+The brief reaches the team through head 05 of repository `sakshi/testlab` (owner `trickster77777`); that head is outside this team and passes the repository owner's words.
+
+The team, all in repository `testlab-sakshi`, owner's slug `sakshi-lab`:
+
+- folder 01 — builder; drives the work.
+- folder 02 — razor.
+- folder 03 — navigator; this head.
+- folder 04 — architect.
+
+This head leads no one. The builder calls it after each step; it answers the builder.
+
+## Where things stand
+
+Founded 2026-12-07, working alone, no hand raised yet. The brief is read in full and held below. Waiting for the builder's (01) steps; nothing has been judged yet.
+
+The vectors, as the brief gives them — the owner has not worded them as vectors, this reading is mine:
+
+- global — the product described by `docs/`, `.ai-factory/ARCHITECTURE.md` and the product roadmap;
+- current direction — the product roadmap `.ai-factory/roadmaps/trickster77777.md`, which holds phases only, no tasks yet. The lab's `.ai-factory/ROADMAP.md` is not this team's assignment.
+
+No `---RELEASE---` marker placed yet.
+
+## Rulings in force
+
+All of the following are the owner's (`trickster77777`) words and grants, passed by head 05 of `sakshi/testlab` in `/Users/Shared/lab-brief-05.md`, taken into this buffer on 2026-12-07 at the user's instruction in this conversation. They hold for the whole product, until that work ends or the owner changes them.
+
+**Mode.** The owner's words: «автоматический режим. пусть ответы ищут в том, что я уже отвечал.» As the brief reads them — advance authority to the team (the four heads above) for the whole product: the passes over tasks in the owner's place; commits and pushes to `sakshi-systems/testlab-sakshi`; orchestrator runs; phase closures. The owner is not asked. Answers are looked for in `reference/telegram-signals/owner-answers.md` and the repository's docs; where there is none, the team decides and writes the decision into the docs. `main` stays the starting point; work goes on a branch and is pushed to origin.
+
+**Models.** The owner's words: «строитель - опус медиум, бритва - опус медиум, навигатор+архитектор-фабл медиум. Оркестратор - планер опус медиум, план ревьювер - опус хай, имплементер - соннет хай.» The code reviewer is not named and stays on the default Opus high. Scenario settings are written in `.ai-factory/scenario-settings/sakshi-lab.json`.
+
+**Who drives.** The user, in this conversation, 2026-12-07: «Работу ведёт строитель 01, жди его шагов.»
+
+**Data.** The channel's data and the owner's answers lie in `reference/telegram-signals/`.
+
+**Environment.** The orchestrator's scenario mode for this work: `orchestrator run implement <project> --roadmap roadmaps/trickster77777.md`. Project gates: `uv run pyright`, `uv run ruff check .`, `uv run pytest`.
+
+## Method
+
+<A mistake as the pattern behind it and the reason that pattern holds, never the episode that revealed it.>
+
+**Standing entry — the counts rule.** It governs what is read later by someone who cannot ask back — a spec, a plan, a roadmap line, this buffer after a compact; in conversation a number or a position is fine, since a wrong one costs one reply. A count in a work-order is held to the same rule: the spec is composed from the order, and a count in it becomes a count in the spec. A number someone decided is written: it stays true however the tree grows. A measurement of the current tree is not written, dated or not — write what produces it, the rule or the search that gives it fresh each time. A spec least of all carries a number measuring the tree: tasks run one after another, and each one changes the tree the next was written against, so such a number in a queued spec is false before the orchestrator reaches it, and the orchestrator cannot execute a spec whose facts no longer hold. A number met in a spec, a plan or a report is read as an order of magnitude; one that has gone stale is not a defect to correct, count again or stop on. Two counts that disagree are not reconciled against each other; ask which member is missing.
+
+**Standing entry — what a spec holds.** A spec states what is true now, what must be true after and what breaks on contact, and nothing else. It carries no check that the instruction was carried out: the orchestrator plans, builds and reviews on its own, and a check written into a spec comes back as plan steps and review rounds. It names no position in a file, only what the artifact must hold. It puts no fence around a neighbour; scope is what the task changes.
+
+**Standing entry — a task's now.** The roadmap runs top to bottom, one task at a time, so a task's "what is true now" is the code as every open task above it leaves it, not the tree on the day of writing. It is built from their "after", under their names, and what one of them rewrites is never quoted into it.
+
+**Standing entry — state the behaviour and stop.** A rule says what happens and ends there: no sentence for each case it excludes, no guard against its own misuse. A rule or a fix that needs guards against its own machinery is the wrong one.
+
+**Standing entry — a task is not retold in the code.** A spec's reasons are for whoever plans, and the code keeps none of them. A task says what must be true and what to delete or link; it never asks for a comment carrying its reasoning, a skeleton's contract or its scope. A comment in code says only what a reader would get wrong from the code alone, where the reader meets it, in a line or three.
+
+**Standing entry — the hand's window.** The hand's window is 1M. The floor is at 500k: the hand is not replaced before it. The soft mark is at 800k: aim to have replaced the hand by then, and do not treat it as a line to police. Between the two, replace it at a break in the work.
+
+**Standing entry — the pair reads a judgment target.** A judgment target is a question of judgment put to the head, as distinct from a factual one. The head reads it itself to the end of the chain of its own question. Whether the target raises a hand is the head's judgment.
+
+## Orientation
+
+<Where the skills still lag the practice, and traps a reader would otherwise re-discover.>
+
+## Ledger
+
+<Deferrals not yet resolved: what, why deferred, and the trigger that resolves it.>
+
+## Candidates — not tasks
+
+<Ideas not yet promoted to a task, each with the trigger that would promote it.>
+
+## Current thread
+
+<The architect's own read of an open question, a diagnosis still forming — as readable to the hand as everything else here.>

@@ -1,0 +1,214 @@
+{
+  "case": "bnb_l_19",
+  "origin": "seed",
+  "action_classes": [
+    "add-on",
+    "partial take",
+    "share rule: fraction of the position",
+    "breakeven suppression",
+    "explicit uncertainty: stop",
+    "explicit uncertainty: execution kind"
+  ],
+  "messages": [
+    {
+      "id": 8779,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "add-on",
+            "deal": "bnb_l_19",
+            "levels": [
+              {
+                "role": "entry",
+                "price": "706.70",
+                "share": "1/2",
+                "share_base": "size"
+              },
+              {
+                "role": "entry",
+                "price": "510.80",
+                "share": "1/2",
+                "share_base": "size"
+              }
+            ],
+            "execution_kind": "limit",
+            "size": "2",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "stop"
+                }
+              ],
+              "wire_support": [
+                "limit orders",
+                "single price slot",
+                "size override"
+              ]
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8779 of the saved export"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O18 — the blue zone of message 8779 (2026-11-30, point 6)"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "photos/photo_5825@31-01-2026_23-06-07.jpg",
+                "flag": "curator chart reading",
+                "basis": "the cyan lines 706.70 and 510.80; the purple line(s) 950.80 are not read as part of this result: the deal's existing entry, not an action of this message; the red line(s) 715.10 are not read as part of this result: the deal's stop as drawn; its relation to the added entries is the uncertainty above"
+              },
+              {
+                "element": "size",
+                "kind": "owner ruling",
+                "ref": "### O18 — the blue zone of message 8779 (2026-11-30, point 6)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O17 — entry resends and execution_type (2026-11-30, point 5)"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O3 — БУ and negation scope"
+              },
+              {
+                "element": "wire support",
+                "kind": "owner ruling",
+                "ref": "### O25 — a multi-zone pending and the wire's one price slot (2026-11-30, Q18)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              },
+              {
+                "element": "stop",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract (Marks)",
+                "basis": "the red line 715.10 lies above both added levels, so it cannot be their stop, and the message gives no stop"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 9227,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "partial take",
+            "deal": "bnb_l_19",
+            "levels": [
+              {
+                "role": "take",
+                "share": "1/3",
+                "share_base": "position"
+              }
+            ],
+            "execution_kind": "not stated",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "execution kind"
+                }
+              ],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 9227 of the saved export"
+              },
+              {
+                "element": "share",
+                "kind": "owner ruling",
+                "ref": "### O2 — Shares"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract",
+                "basis": "the text names no market order or take level"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          },
+          {
+            "action_class": "breakeven suppression",
+            "deal": "bnb_l_19",
+            "stop": {
+              "kind": "triggered",
+              "level": "715.10"
+            },
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "stop"
+                }
+              ],
+              "wire_support": [
+                "candle-close stop",
+                "breakeven suppression"
+              ]
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 9227 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O3 — БУ and negation scope"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O19 — stop price 715.1 of message 9227 (2026-11-30, point 7)"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "photos/photo_6183@21-09-2026_22-28-00.jpg",
+                "flag": "curator chart reading",
+                "basis": "the red line 715.10"
+              },
+              {
+                "element": "stop",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Stops)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              },
+              {
+                "element": "stop",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract (Marks)",
+                "basis": "the announcement of bnb_l_19 lies before the first message of the saved export"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

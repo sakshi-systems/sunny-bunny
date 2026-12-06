@@ -1,0 +1,213 @@
+{
+  "case": "cc_l_1",
+  "origin": "seed",
+  "action_classes": [
+    "market entry",
+    "partial take",
+    "share rule: equal shares",
+    "stop move to breakeven"
+  ],
+  "messages": [
+    {
+      "id": 8753,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "market entry",
+            "deal": "cc_l_1",
+            "levels": [
+              {
+                "role": "entry",
+                "price": "0.16770",
+                "share": "1",
+                "share_base": "size"
+              },
+              {
+                "role": "take",
+                "price": "0.19780",
+                "share": "1/2",
+                "share_base": "position"
+              },
+              {
+                "role": "take",
+                "price": "0.21390",
+                "share": "1/2",
+                "share_base": "position"
+              }
+            ],
+            "execution_kind": "market",
+            "stop": {
+              "kind": "triggered",
+              "timeframe": "4H",
+              "level": "0.12040"
+            },
+            "size": "1",
+            "marks": {
+              "uncertainty": [],
+              "wire_support": [
+                "candle-close stop"
+              ]
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8753 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § First channel text grammar"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § First channel text grammar"
+              },
+              {
+                "element": "size",
+                "kind": "owner ruling",
+                "ref": "### O18 — the blue zone of message 8779 (2026-11-30, point 6)"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "photos/photo_5802@28-01-2026_17-59-14.jpg",
+                "flag": "curator chart reading",
+                "basis": "entry, take and stop prices read from the purple, green and red lines; the purple line sits at the current price"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "photos/photo_5802@28-01-2026_17-59-14.jpg",
+                "flag": "curator chart reading",
+                "basis": "entry, take and stop prices read from the purple, green and red lines; the purple line sits at the current price"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O8 — Prices"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "message 8753 of the saved export"
+              },
+              {
+                "element": "stop",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Stops)"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Takes)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 8776,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "partial take",
+            "deal": "cc_l_1",
+            "levels": [
+              {
+                "role": "cancelled take",
+                "price": "0.19780",
+                "share": "1/2",
+                "share_base": "position"
+              },
+              {
+                "role": "take",
+                "share": "1/2",
+                "share_base": "position"
+              }
+            ],
+            "execution_kind": "market",
+            "marks": {
+              "uncertainty": [],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8776 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O9 — «первый тейк закрыл вручную»"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O9 — «первый тейк закрыл вручную»"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Takes)"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O24 — how far the chart arbitrates level counts (2026-11-30, Q17)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          },
+          {
+            "action_class": "stop move to breakeven",
+            "deal": "cc_l_1",
+            "stop": {
+              "kind": "БУ"
+            },
+            "marks": {
+              "uncertainty": [],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8776 of the saved export"
+              },
+              {
+                "element": "stop",
+                "kind": "owner ruling",
+                "ref": "### O3 — БУ and negation scope"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "message 8776 of the saved export"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

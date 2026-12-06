@@ -1,0 +1,51 @@
+{
+  "case": "9046",
+  "origin": "seed",
+  "action_classes": [
+    "pending cancel",
+    "pending cancel, bulk"
+  ],
+  "messages": [
+    {
+      "id": 9046,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "pending cancel",
+            "execution_kind": "limit",
+            "marks": {
+              "uncertainty": [],
+              "wire_support": [
+                "limit orders"
+              ]
+            },
+            "authority": [
+              {
+                "element": "action class",
+                "kind": "source observation",
+                "ref": "message 9046 of the saved export"
+              },
+              {
+                "element": "deal",
+                "kind": "owner ruling",
+                "ref": "### O23 — bulk pending cancels (2026-11-30, Q16)",
+                "basis": "every deal with a live pending at this message; all live pendings of each deal"
+              },
+              {
+                "element": "deal",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Exits)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

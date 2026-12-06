@@ -1,0 +1,231 @@
+{
+  "case": "h_l_1__at_l_1",
+  "origin": "seed",
+  "action_classes": [
+    "market entry"
+  ],
+  "messages": [
+    {
+      "id": 8720,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "market entry",
+            "deal": "h_l_1",
+            "levels": [
+              {
+                "role": "entry",
+                "price": "0.20220",
+                "share": "1",
+                "share_base": "size"
+              },
+              {
+                "role": "take",
+                "price": "0.27730",
+                "share": "1",
+                "share_base": "position"
+              }
+            ],
+            "execution_kind": "market",
+            "stop": {
+              "kind": "triggered",
+              "timeframe": "4H",
+              "level": "0.12699"
+            },
+            "size": "1",
+            "marks": {
+              "uncertainty": [],
+              "wire_support": [
+                "candle-close stop"
+              ]
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8720 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § First channel text grammar"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § First channel text grammar"
+              },
+              {
+                "element": "size",
+                "kind": "owner ruling",
+                "ref": "### O18 — the blue zone of message 8779 (2026-11-30, point 6)"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "photos/photo_5773@19-01-2026_17-27-42.jpg",
+                "flag": "curator chart reading",
+                "basis": "entry, take and stop prices read from the purple, green and red lines; the purple line sits at the current price"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "photos/photo_5773@19-01-2026_17-27-42.jpg",
+                "flag": "curator chart reading",
+                "basis": "entry, take and stop prices read from the purple, green and red lines; the purple line sits at the current price"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O8 — Prices"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "message 8720 of the saved export"
+              },
+              {
+                "element": "stop",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Stops)"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Takes)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              },
+              {
+                "element": "deal",
+                "kind": "owner ruling",
+                "ref": "### O1 — Tickers"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O5 — Hedge semantics",
+                "basis": "remark inside a deal message, no action: a risk remark"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 8722,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "market entry",
+            "deal": "at_l_1",
+            "levels": [
+              {
+                "role": "entry",
+                "price": "0.17370",
+                "share": "1",
+                "share_base": "size"
+              },
+              {
+                "role": "take",
+                "price": "0.22490",
+                "share": "1",
+                "share_base": "position"
+              }
+            ],
+            "execution_kind": "market",
+            "stop": {
+              "kind": "triggered",
+              "timeframe": "4H",
+              "level": "0.12234"
+            },
+            "size": "1",
+            "marks": {
+              "uncertainty": [],
+              "wire_support": [
+                "candle-close stop"
+              ]
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8722 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § First channel text grammar"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § First channel text grammar"
+              },
+              {
+                "element": "size",
+                "kind": "owner ruling",
+                "ref": "### O18 — the blue zone of message 8779 (2026-11-30, point 6)"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "photos/photo_5775@20-01-2026_02-06-12.jpg",
+                "flag": "curator chart reading",
+                "basis": "entry, take and stop prices read from the purple, green and red lines; the purple line sits at the current price"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "photos/photo_5775@20-01-2026_02-06-12.jpg",
+                "flag": "curator chart reading",
+                "basis": "entry, take and stop prices read from the purple, green and red lines; the purple line sits at the current price"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O8 — Prices"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "message 8722 of the saved export"
+              },
+              {
+                "element": "stop",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Stops)"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Takes)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              },
+              {
+                "element": "deal",
+                "kind": "owner ruling",
+                "ref": "### O1 — Tickers"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O5 — Hedge semantics",
+                "basis": "remark inside a deal message, no action: a risk remark"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -8,7 +8,7 @@ Correctness and improvement are judged under [Outcome interpretation](experiment
 
 ## Product work and lab work
 
-The first product workload is [Telegram signal extraction](workloads/telegram-signals.md): captured text and images pass through real OCR/extraction into broker-compatible output or no signal. It exercises actual product logic while keeping live platform rollout outside the slice. Trading-history analysis remains later scope.
+The first product workload is [Telegram signal extraction](workloads/telegram-signals.md): captured text and images pass through real OCR/extraction into a broker-shaped result or no signal. It exercises actual product logic while keeping live platform rollout outside the slice. Trading-history analysis remains later scope.
 
 Testlab owns reference prompts, reference planning, frozen input definitions, independently curated expectations, controlled faults and experiment evidence. The product code and its tests/configuration are the channel's engine; connecting it to tradeoxy or any trading engine is a [later adapter](experiments.md#later-adapter) outside the lab, and nothing is transferred into the Analyst. [Architecture](../.ai-factory/ARCHITECTURE.md) governs that separation.
 

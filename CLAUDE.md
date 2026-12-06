@@ -25,3 +25,4 @@ The product scaffold follows the Analyst's Python conventions, with Pydantic env
 | [Purpose](docs/purpose.md) | Goals, scope and the first product workload |
 | [Experiments](docs/experiments.md) | Reference inputs, independent expectations, provenance and comparisons |
 | [Telegram signals](docs/workloads/telegram-signals.md) | Workload authorities, source observations and preparation dependencies |
+| [Telegram signals case set](docs/workloads/telegram-signals-case-set.md) | Bounded cases, their authorities and selection |

@@ -1,0 +1,118 @@
+{
+  "case": "aero_l_1",
+  "origin": "seed",
+  "action_classes": [
+    "partial take",
+    "share rule: share of the remainder",
+    "take-level change",
+    "explicit uncertainty: execution kind"
+  ],
+  "messages": [
+    {
+      "id": 8948,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "partial take",
+            "deal": "aero_l_1",
+            "levels": [
+              {
+                "role": "take",
+                "share": "1/2",
+                "share_base": "remainder"
+              }
+            ],
+            "execution_kind": "not stated",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "execution kind"
+                }
+              ],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8948 of the saved export"
+              },
+              {
+                "element": "share",
+                "kind": "source observation",
+                "ref": "message 8948 of the saved export"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Takes)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract",
+                "basis": "the text names no market order or take level"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          },
+          {
+            "action_class": "take-level change",
+            "deal": "aero_l_1",
+            "levels": [
+              {
+                "role": "take",
+                "price": "0.4834",
+                "share": "1",
+                "share_base": "remainder"
+              }
+            ],
+            "marks": {
+              "uncertainty": [],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8948 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "source observation",
+                "ref": "message 8948 of the saved export"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O8 — Prices"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "photos/photo_5953@17-04-2026_22-46-09.jpg",
+                "flag": "curator chart reading",
+                "basis": "the green line 0.4834, marked with an arrow in the screenshot; the green line(s) 0.4385 are not read as part of this result: line already crossed by the price and ticked in the screenshot; the text names the last take raised"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Takes)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

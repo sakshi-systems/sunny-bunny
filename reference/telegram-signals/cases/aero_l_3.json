@@ -1,0 +1,153 @@
+{
+  "case": "aero_l_3",
+  "origin": "seed",
+  "action_classes": [
+    "partial take",
+    "share rule: fraction of the position",
+    "breakeven suppression",
+    "final exit",
+    "explicit uncertainty: execution kind"
+  ],
+  "messages": [
+    {
+      "id": 9087,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "partial take",
+            "deal": "aero_l_3",
+            "levels": [
+              {
+                "role": "take",
+                "share": "1/3",
+                "share_base": "position"
+              }
+            ],
+            "execution_kind": "not stated",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "execution kind"
+                }
+              ],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 9087 of the saved export"
+              },
+              {
+                "element": "share",
+                "kind": "owner ruling",
+                "ref": "### O2 — Shares"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract",
+                "basis": "the text names no market order or take level"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          },
+          {
+            "action_class": "breakeven suppression",
+            "deal": "aero_l_3",
+            "marks": {
+              "uncertainty": [],
+              "wire_support": [
+                "breakeven suppression"
+              ]
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 9087 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O3 — БУ and negation scope"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O19 — stop price 715.1 of message 9227 (2026-11-30, point 7)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 9103,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "final exit",
+            "deal": "aero_l_3",
+            "levels": [
+              {
+                "role": "exit",
+                "share": "1",
+                "share_base": "remainder"
+              }
+            ],
+            "execution_kind": "market",
+            "marks": {
+              "uncertainty": [],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 9103 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O21 — «вышла в ноль» and «я вышел в ноль» (2026-11-30, point 9 / Q14)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O21 — «вышла в ноль» and «я вышел в ноль» (2026-11-30, point 9 / Q14)"
+              },
+              {
+                "element": "action class",
+                "kind": "source observation",
+                "ref": "message 9103 of the saved export"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Exits)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          }
+        ],
+        "unchecked": true
+      }
+    }
+  ]
+}

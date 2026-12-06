@@ -1,0 +1,177 @@
+{
+  "case": "hype_l_8",
+  "origin": "seed",
+  "action_classes": [
+    "deferred entry",
+    "deferred entry, one level",
+    "take-level change",
+    "share rule: divided take"
+  ],
+  "messages": [
+    {
+      "id": 8749,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "deferred entry",
+            "deal": "hype_l_8",
+            "levels": [
+              {
+                "role": "entry",
+                "price": "32.730",
+                "share": "1",
+                "share_base": "size"
+              },
+              {
+                "role": "take",
+                "price": "39.590",
+                "share": "1",
+                "share_base": "position"
+              }
+            ],
+            "execution_kind": "limit",
+            "stop": {
+              "kind": "triggered",
+              "timeframe": "4H",
+              "level": "25.620"
+            },
+            "size": "1",
+            "marks": {
+              "uncertainty": [],
+              "wire_support": [
+                "limit orders",
+                "candle-close stop"
+              ]
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8749 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O22 — cancel of a pending that never activated (2026-11-30, Q15)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O22 — cancel of a pending that never activated (2026-11-30, Q15)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O17 — entry resends and execution_type (2026-11-30, point 5)"
+              },
+              {
+                "element": "size",
+                "kind": "owner ruling",
+                "ref": "### O18 — the blue zone of message 8779 (2026-11-30, point 6)"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "photos/photo_5798@28-01-2026_17-00-05.jpg",
+                "flag": "curator chart reading",
+                "basis": "entry, take and stop prices read from the purple, green and red lines"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "photos/photo_5798@28-01-2026_17-00-05.jpg",
+                "flag": "curator chart reading",
+                "basis": "entry, take and stop prices read from the purple, green and red lines"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O8 — Prices"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "message 8749 of the saved export"
+              },
+              {
+                "element": "stop",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Stops)"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Takes)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 8757,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "take-level change",
+            "deal": "hype_l_8",
+            "levels": [
+              {
+                "role": "take",
+                "price": "36.685",
+                "share": "1/2",
+                "share_base": "divided take"
+              },
+              {
+                "role": "take",
+                "price": "39.590",
+                "share": "1/2",
+                "share_base": "divided take"
+              }
+            ],
+            "marks": {
+              "uncertainty": [],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8757 of the saved export"
+              },
+              {
+                "element": "share",
+                "kind": "owner ruling",
+                "ref": "### O13a — «разделил тейк пополам» (owner, 2026-11-29 evening)"
+              },
+              {
+                "element": "share",
+                "kind": "owner ruling",
+                "ref": "### O13 — «выставил 2 равных тейка» on a split (2026-11-29, Q13)"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "photos/photo_5806@29-01-2026_00-46-25.jpg",
+                "flag": "curator chart reading",
+                "basis": "two green lines remain: 39.590 and the new 36.685"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

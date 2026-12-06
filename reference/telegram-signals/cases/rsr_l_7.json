@@ -1,0 +1,66 @@
+{
+  "case": "rsr_l_7",
+  "origin": "seed",
+  "action_classes": [
+    "final exit"
+  ],
+  "messages": [
+    {
+      "id": 9014,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "final exit",
+            "deal": "rsr_l_7",
+            "levels": [
+              {
+                "role": "exit",
+                "share": "1",
+                "share_base": "position"
+              }
+            ],
+            "execution_kind": "market",
+            "marks": {
+              "uncertainty": [],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 9014 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O21 — «вышла в ноль» and «я вышел в ноль» (2026-11-30, point 9 / Q14)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O21 — «вышла в ноль» and «я вышел в ноль» (2026-11-30, point 9 / Q14)"
+              },
+              {
+                "element": "action class",
+                "kind": "source observation",
+                "ref": "message 9014 of the saved export"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Exits)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          }
+        ],
+        "unchecked": true
+      }
+    }
+  ]
+}

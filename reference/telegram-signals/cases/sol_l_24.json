@@ -1,0 +1,172 @@
+{
+  "case": "sol_l_24",
+  "origin": "seed",
+  "action_classes": [
+    "deferred entry",
+    "deferred entry, one level",
+    "take-level change",
+    "share rule: equal shares"
+  ],
+  "messages": [
+    {
+      "id": 8769,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "deferred entry",
+            "deal": "sol_l_24",
+            "levels": [
+              {
+                "role": "entry",
+                "price": "106.80",
+                "share": "1",
+                "share_base": "size"
+              }
+            ],
+            "execution_kind": "limit",
+            "stop": {
+              "kind": "triggered",
+              "timeframe": "1D",
+              "level": "72.80"
+            },
+            "size": "2",
+            "marks": {
+              "uncertainty": [],
+              "wire_support": [
+                "limit orders",
+                "candle-close stop",
+                "size override"
+              ]
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8769 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O22 — cancel of a pending that never activated (2026-11-30, Q15)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O22 — cancel of a pending that never activated (2026-11-30, Q15)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O17 — entry resends and execution_type (2026-11-30, point 5)"
+              },
+              {
+                "element": "size",
+                "kind": "owner ruling",
+                "ref": "### O12 — «на всю малину» (2026-11-29, Q12)"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O3 — БУ and negation scope"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "photos/photo_5815@29-01-2026_22-20-46.jpg",
+                "flag": "curator chart reading",
+                "basis": "the purple line 106.80 and the red line 72.80"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "photos/photo_5815@29-01-2026_22-20-46.jpg",
+                "flag": "curator chart reading",
+                "basis": "the purple line 106.80 and the red line 72.80"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O8 — Prices"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "message 8769 of the saved export"
+              },
+              {
+                "element": "stop",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Stops)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 8793,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "take-level change",
+            "deal": "sol_l_24",
+            "levels": [
+              {
+                "role": "take",
+                "price": "121.49",
+                "share": "1/2",
+                "share_base": "position"
+              },
+              {
+                "role": "take",
+                "price": "140.30",
+                "share": "1/2",
+                "share_base": "position"
+              }
+            ],
+            "marks": {
+              "uncertainty": [],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8793 of the saved export"
+              },
+              {
+                "element": "share",
+                "kind": "owner ruling",
+                "ref": "### O3 — БУ and negation scope"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O3 — БУ and negation scope"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "photos/photo_5832@02-02-2026_22-22-47.jpg",
+                "flag": "curator chart reading",
+                "basis": "two green lines: 121.49 and 140.30"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

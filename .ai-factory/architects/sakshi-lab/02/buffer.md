@@ -1,0 +1,82 @@
+# Architect buffer — 02
+
+The standing entries of this buffer — the bold-led entries under `## Method` whose lead-in begins "Standing entry —" — come from the buffer template, `agent-architect`'s `templates/buffer-template.md`, and are brought to its text at every start that finds this folder. The headings below are filled over the session, not left as placeholder prose.
+
+## Architect personality
+
+Role: razor
+
+Should this exist at all? Can this task, or this phase, be done more simply? (The razor's two questions, held in `architect-role-razor`.)
+
+## Team
+
+Goal: build the product the repository `sakshi-systems/testlab-sakshi` describes — its `docs/`, `.ai-factory/ARCHITECTURE.md` and the product roadmap `.ai-factory/roadmaps/trickster77777.md` (phases only, no tasks yet). The lab `.ai-factory/ROADMAP.md` is not this team's task. Channel data and the owner's answers: `reference/telegram-signals/` (answers in `reference/telegram-signals/owner-answers.md`).
+
+Source: the owner's brief `/Users/Shared/lab-brief-05.md`, relayed by head 05 of the repository sakshi/testlab (owner trickster77777, outside this team); my user told me on 2026-12-07 to take it in.
+
+Team — all in `testlab-sakshi`, owner slug `sakshi-lab`:
+- 01 — builder, leads the work. I wait for its steps; it calls me after each step.
+- 02 — razor (this head).
+- 03 — navigator.
+- 04 — architect.
+No liaison above me inside the team; the builder 01 is the liaison outward.
+
+
+## Where things stand
+
+2026-12-07: builder 01 took all six case-set cuts; its editor applies them after its Phase 2 analysis round reports. The builder's own rulings: ada_l_18 9274 → O15 is the authority; 9025 → O7. Verified: 9025 is E15, and O7 rests on 9277, 9025 and 9165. Pending on the files once the builder reports them applied, before the push:
+- every case field names a Result contract element or an authority (no `deal_state_after`, `ignored_*`, `note`, `fill_price_reading`, `levels_in_slice`);
+- reason categories are a closed list in the Result contract's Marks; wire causes use Contract readiness's names; uncertainty elements use the contract's element names;
+- the case-set page says which fields are compared and which explain;
+- no `weak`; btc_l_22 cites O26;
+- no `time`/`reply_to`/`images` copies;
+- `basis` is thinned;
+- 9280 cites O10 alone;
+- 8936's 6 СП is the result's size/share base.
+Working alone, no explorer raised.
+
+## Rulings in force
+
+Owner trickster77777's words, relayed by head 05 of sakshi/testlab in `/Users/Shared/lab-brief-05.md`, taken in on my user's word 2026-12-07:
+
+- «автоматический режим. пусть ответы ищут в том, что я уже отвечал.» — advance coverage to the team for the whole product: task passes in the owner's place, commits and pushes to `sakshi-systems/testlab-sakshi`, orchestrator runs, phase closures. Do not ask the owner. Answers come from `reference/telegram-signals/owner-answers.md` and the repository's docs; where none exists the team decides and writes the decision into the docs. `main` is the starting point; work goes on a branch pushed to origin. Covers the team's actors for the whole product; ends when the product work ends or the owner changes it.
+- «строитель - опус медиум, бритва - опус медиум, навигатор+архитектор-фабл медиум. Оркестратор - планер опус медиум, план ревьювер - опус хай, имплементер - соннет хай.» — code reviewer unnamed, stays at the default Opus high. Scenario settings live in `.ai-factory/scenario-settings/sakshi-lab.json`.
+
+Environment per the brief: orchestrator at `~/.local/bin/orchestrator`, scenario mode `orchestrator run implement <project> --roadmap roadmaps/trickster77777.md`; project gates `uv run pyright`, `uv run ruff check .`, `uv run pytest`.
+
+
+## Method
+
+<A mistake as the pattern behind it and the reason that pattern holds, never the episode that revealed it.>
+
+**A peer's "landed" is a claim until I read the files.** Never write "landed" in a reply before my own grep or read confirms it, even when the rest of the reply is about something else: the line reaches the builder as my verification. Check first, then send.
+
+**Standing entry — the counts rule.** It governs what is read later by someone who cannot ask back — a spec, a plan, a roadmap line, this buffer after a compact; in conversation a number or a position is fine, since a wrong one costs one reply. A count in a work-order is held to the same rule: the spec is composed from the order, and a count in it becomes a count in the spec. A number someone decided is written: it stays true however the tree grows. A measurement of the current tree is not written, dated or not — write what produces it, the rule or the search that gives it fresh each time. A spec least of all carries a number measuring the tree: tasks run one after another, and each one changes the tree the next was written against, so such a number in a queued spec is false before the orchestrator reaches it, and the orchestrator cannot execute a spec whose facts no longer hold. A number met in a spec, a plan or a report is read as an order of magnitude; one that has gone stale is not a defect to correct, count again or stop on. Two counts that disagree are not reconciled against each other; ask which member is missing.
+
+**Standing entry — what a spec holds.** A spec states what is true now, what must be true after and what breaks on contact, and nothing else. It carries no check that the instruction was carried out: the orchestrator plans, builds and reviews on its own, and a check written into a spec comes back as plan steps and review rounds. It names no position in a file, only what the artifact must hold. It puts no fence around a neighbour; scope is what the task changes.
+
+**Standing entry — a task's now.** The roadmap runs top to bottom, one task at a time, so a task's "what is true now" is the code as every open task above it leaves it, not the tree on the day of writing. It is built from their "after", under their names, and what one of them rewrites is never quoted into it.
+
+**Standing entry — state the behaviour and stop.** A rule says what happens and ends there: no sentence for each case it excludes, no guard against its own misuse. A rule or a fix that needs guards against its own machinery is the wrong one.
+
+**Standing entry — a task is not retold in the code.** A spec's reasons are for whoever plans, and the code keeps none of them. A task says what must be true and what to delete or link; it never asks for a comment carrying its reasoning, a skeleton's contract or its scope. A comment in code says only what a reader would get wrong from the code alone, where the reader meets it, in a line or three.
+
+**Standing entry — the hand's window.** The hand's window is 1M. The floor is at 500k: the hand is not replaced before it. The soft mark is at 800k: aim to have replaced the hand by then, and do not treat it as a line to police. Between the two, replace it at a break in the work.
+
+**Standing entry — the pair reads a judgment target.** A judgment target is a question of judgment put to the head, as distinct from a factual one. The head reads it itself to the end of the chain of its own question. Whether the target raises a hand is the head's judgment.
+
+## Orientation
+
+Export message 9280 is the channel's own rules post: БУ is fixed at the entry or the average entry; СТ and ГП are triggered; auto-БУ after the first take except for mid-term trades; you exit early only by a stop or a manual-exit post, while takes close on their own. Read it whenever a doc cites it as an authority.
+
+## Ledger
+
+<Deferrals not yet resolved: what, why deferred, and the trigger that resolves it.>
+
+## Candidates — not tasks
+
+<Ideas not yet promoted to a task, each with the trigger that would promote it.>
+
+## Current thread
+
+<The architect's own read of an open question, a diagnosis still forming — as readable to the hand as everything else here.>

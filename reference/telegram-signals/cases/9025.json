@@ -1,0 +1,54 @@
+{
+  "case": "9025",
+  "origin": "seed",
+  "action_classes": [
+    "bulk exit",
+    "explicit uncertainty: execution kind"
+  ],
+  "messages": [
+    {
+      "id": 9025,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "bulk exit",
+            "execution_kind": "not stated",
+            "marks": {
+              "uncertainty": [
+                {
+                  "element": "execution kind"
+                }
+              ],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "action class",
+                "kind": "source observation",
+                "ref": "message 9025 of the saved export"
+              },
+              {
+                "element": "deal",
+                "kind": "owner ruling",
+                "ref": "### O7 — Bulk exits",
+                "basis": "every open long deal at this message except the deals of the ticker ICP"
+              },
+              {
+                "element": "deal",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Exits)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Result contract",
+                "basis": "the text names no market order or take level"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

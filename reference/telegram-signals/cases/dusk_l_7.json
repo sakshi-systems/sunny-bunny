@@ -1,0 +1,69 @@
+{
+  "case": "dusk_l_7",
+  "origin": "seed",
+  "action_classes": [
+    "stop-out",
+    "redundant close, retrospective statement as commentary"
+  ],
+  "messages": [
+    {
+      "id": 9090,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "stop-out",
+            "deal": "dusk_l_7",
+            "levels": [
+              {
+                "role": "exit",
+                "share": "1",
+                "share_base": "remainder"
+              }
+            ],
+            "stop": {
+              "kind": "БУ"
+            },
+            "marks": {
+              "uncertainty": [],
+              "wire_support": []
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 9090 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O15 — «вышла в ноль» (2026-11-30, point 2)"
+              },
+              {
+                "element": "action class",
+                "kind": "source observation",
+                "ref": "message 9090 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O16 — redundant closes (2026-11-30, point 4)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O16 — redundant closes (2026-11-30, point 4)",
+                "basis": "retrospective statement of an already complete closure: commentary: a retrospective remark that most of the deal closed at a profit"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
