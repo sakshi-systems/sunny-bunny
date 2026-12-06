@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Literal
@@ -18,6 +19,35 @@ class Deal:
     pendings: list[Level] = field(default_factory=list[Level])
     entries: list[Level] = field(default_factory=list[Level])
     takes: list[Level] = field(default_factory=list[Level])
+    entered: bool = False
+
+    def cancel_pendings(self, prices: Sequence[Decimal] | None) -> list[Level]:
+        """Remove and return the named pendings, or all of them when `prices` is None."""
+        if prices is None:
+            removed, self.pendings = self.pendings, []
+            return removed
+        removed: list[Level] = []
+        kept: list[Level] = []
+        for pending in self.pendings:
+            hit = pending.price is not None and pending.price in prices
+            (removed if hit else kept).append(pending)
+        self.pendings = kept
+        return removed
+
+    def close_if_spent(self) -> None:
+        """Close a deal known from its start that never entered and holds no pending."""
+        if not self.prior_unknown and not self.entered and not self.pendings:
+            self.state = "closed"
+
+    def replace_pendings(self, placed: Sequence[Level]) -> None:
+        self.pendings = list(placed)
+
+    def restate(self, takes: Sequence[Level] | None, stop: Stop | None) -> None:
+        """Replace takes and stop where stated; None leaves the field as held."""
+        if takes is not None:
+            self.takes = list(takes)
+        if stop is not None:
+            self.stop = stop
 
 
 class DealLedger:
@@ -38,6 +68,7 @@ class DealLedger:
         pendings: tuple[Level, ...],
         entries: tuple[Level, ...],
         takes: tuple[Level, ...],
+        entered: bool,
     ) -> Deal:
         deal = Deal(
             tag=tag,
@@ -51,6 +82,27 @@ class DealLedger:
             pendings=list(pendings),
             entries=list(entries),
             takes=list(takes),
+            entered=entered,
+        )
+        self._deals[tag] = deal
+        return deal
+
+    def create_unknown(
+        self,
+        tag: str,
+        ticker: str,
+        direction: Direction,
+        timeframe: str | None,
+    ) -> Deal:
+        deal = Deal(
+            tag=tag,
+            ticker=ticker,
+            direction=direction,
+            timeframe=timeframe,
+            state="open",
+            position=None,
+            prior_unknown=True,
+            stop=None,
         )
         self._deals[tag] = deal
         return deal

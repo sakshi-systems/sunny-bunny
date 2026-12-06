@@ -12,10 +12,44 @@ from analyst.domain.signals import (
     Uncertainty,
 )
 
-from .deals import DealLedger
-from .facts import Fact, TagReference
+from .deals import Deal, DealLedger
+from .facts import Fact, FactStop, TagReference
 
 ENTRY_CLASSES = ("entry", "market entry", "deferred entry")
+PENDING_CLASSES = ("pending change", "pending cancel")
+
+
+def _split_takes(levels: Sequence[Level]) -> tuple[Level, ...]:
+    return tuple(
+        level
+        if level.share is not None
+        else replace(level, share=Fraction(1, len(levels)), share_base="position")
+        for level in levels
+    )
+
+
+def _resolve_stop(
+    fact_stop: FactStop | None, timeframe: str | None
+) -> tuple[Stop, list[Uncertainty]]:
+    if fact_stop is None or fact_stop.kind == "none":
+        return Stop("none", None, None), [
+            Uncertainty("stop", "the channel gave no stop")
+        ]
+    if fact_stop.kind == "triggered":
+        own: list[Uncertainty] = []
+        if timeframe is None:
+            own.append(Uncertainty("stop", "no stop timeframe was announced"))
+        return Stop("triggered", timeframe, fact_stop.level), own
+    return Stop("breakeven", None, fact_stop.level), []
+
+
+def _merge_uncertainty(
+    gaps: Sequence[Uncertainty], own: Sequence[Uncertainty]
+) -> tuple[Uncertainty, ...]:
+    merged: dict[str, Uncertainty] = {}
+    for item in (*gaps, *own):
+        merged.setdefault(item.element, item)
+    return tuple(merged.values())
 
 
 class DealEngine:
@@ -31,15 +65,24 @@ class DealEngine:
             raise NotImplementedError(
                 f"reference {type(reference).__name__} is not handled yet"
             )
-        if fact.action_class not in ENTRY_CLASSES:
-            raise NotImplementedError(
-                f"action class {fact.action_class!r} is not handled yet"
-            )
-        if self.ledger.get(reference.tag) is not None:
-            raise NotImplementedError(
-                f"entry under the already held tag {reference.tag!r} is not handled yet"
-            )
-        return self._open(fact, reference)
+        deal = self.ledger.get(reference.tag)
+        if fact.action_class in ENTRY_CLASSES:
+            if deal is not None:
+                raise NotImplementedError(
+                    f"entry under the already held tag {reference.tag!r} is not handled yet"
+                )
+            return self._open(fact, reference)
+        if fact.action_class in PENDING_CLASSES:
+            if deal is None:
+                deal = self.ledger.create_unknown(
+                    reference.tag, reference.ticker, reference.direction, fact.timeframe
+                )
+            if fact.action_class == "pending change":
+                return self._change(fact, deal)
+            return self._cancel(fact, deal)
+        raise NotImplementedError(
+            f"action class {fact.action_class!r} is not handled yet"
+        )
 
     def _open(self, fact: Fact, reference: TagReference) -> Result:
         for level in fact.levels:
@@ -56,32 +99,13 @@ class DealEngine:
             for level in raw_entries
         )
 
-        raw_takes = [level for level in fact.levels if level.role == "take"]
-        takes = tuple(
-            level
-            if level.share is not None
-            else replace(level, share=Fraction(1, len(raw_takes)), share_base="position")
-            for level in raw_takes
-        )
+        takes = _split_takes([level for level in fact.levels if level.role == "take"])
 
         execution_kind: ExecutionKind | None = (
             "limit" if fact.action_class == "deferred entry" else fact.execution_kind
         )
 
-        own: list[Uncertainty] = []
-        if fact.stop is None or fact.stop.kind == "none":
-            stop = Stop("none", None, None)
-            own.append(Uncertainty("stop", "the channel gave no stop"))
-        elif fact.stop.kind == "triggered":
-            stop = Stop("triggered", fact.timeframe, fact.stop.level)
-            if fact.timeframe is None:
-                own.append(Uncertainty("stop", "no stop timeframe was announced"))
-        else:
-            stop = Stop("breakeven", None, fact.stop.level)
-
-        uncertainty: dict[str, Uncertainty] = {}
-        for item in (*fact.gaps, *own):
-            uncertainty.setdefault(item.element, item)
+        stop, own = _resolve_stop(fact.stop, fact.timeframe)
 
         levels: tuple[Level, ...] = entries + takes
         if fact.action_class == "deferred entry":
@@ -99,6 +123,7 @@ class DealEngine:
             pendings=pendings,
             entries=held_entries,
             takes=takes,
+            entered=fact.action_class != "deferred entry",
         )
         return Result(
             deal=reference.tag,
@@ -111,6 +136,98 @@ class DealEngine:
             execution_kind=execution_kind,
             stop=stop,
             size=size,
-            uncertainty=tuple(uncertainty.values()),
+            uncertainty=_merge_uncertainty(fact.gaps, own),
+            redundant_close=False,
+        )
+
+    def _change(self, fact: Fact, deal: Deal) -> Result:
+        for level in fact.levels:
+            if level.role not in ("entry", "placed entry", "take"):
+                raise NotImplementedError(
+                    f"level role {level.role!r} is not handled on a pending change"
+                )
+
+        own: list[Uncertainty] = []
+
+        had_none = not deal.pendings
+        removed = deal.cancel_pendings(None)
+        cancelled = [Level("cancelled entry", p.price, None, None) for p in removed]
+        if had_none and deal.prior_unknown:
+            cancelled = [Level("cancelled entry", None, None, None)]
+            own.append(
+                Uncertainty("levels", "the cancelled pendings are not known")
+            )
+
+        raw_placed = [
+            level for level in fact.levels if level.role in ("entry", "placed entry")
+        ]
+        placed = [
+            Level("placed entry", level.price, Fraction(1, len(raw_placed)), "size")
+            for level in raw_placed
+        ]
+        deal.replace_pendings(placed)
+
+        takes = _split_takes([level for level in fact.levels if level.role == "take"])
+
+        stop: Stop | None = None
+        if fact.stop is not None:
+            stop, own_stop = _resolve_stop(fact.stop, fact.timeframe or deal.timeframe)
+            own.extend(own_stop)
+
+        deal.restate(takes if takes else None, stop)
+
+        size = fact.size if fact.size is not None else deal.position
+        if size is None:
+            own.append(Uncertainty("size", "the channel gave no size and the deal holds none"))
+
+        return Result(
+            deal=deal.tag,
+            deals=(),
+            action_class="pending change",
+            source=fact.source,
+            message_id=fact.message_id,
+            time=fact.time,
+            levels=(*cancelled, *placed, *takes),
+            execution_kind="limit",
+            stop=stop,
+            size=size,
+            uncertainty=_merge_uncertainty(fact.gaps, own),
+            redundant_close=False,
+        )
+
+    def _cancel(self, fact: Fact, deal: Deal) -> Result:
+        for level in fact.levels:
+            if level.role not in ("entry", "cancelled entry"):
+                raise NotImplementedError(
+                    f"level role {level.role!r} is not handled on a pending cancel"
+                )
+
+        own: list[Uncertainty] = []
+
+        prices: list[Decimal] | None = None
+        if fact.levels:
+            prices = [level.price for level in fact.levels if level.price is not None]
+            if len(prices) != len(fact.levels):
+                own.append(Uncertainty("levels", "a named pending has no price"))
+
+        if deal.prior_unknown and not deal.pendings:
+            own.append(Uncertainty("levels", "the deal holds no known pending to cancel"))
+
+        removed = deal.cancel_pendings(prices)
+        if removed:
+            deal.close_if_spent()
+
+        return Result(
+            deal=deal.tag,
+            deals=(),
+            action_class="pending cancel",
+            source=fact.source,
+            message_id=fact.message_id,
+            time=fact.time,
+            levels=(),
+            execution_kind="limit",
+            stop=None,
+            size=None,
+            uncertainty=_merge_uncertainty(fact.gaps, own),
             redundant_close=False,
         )
