@@ -100,6 +100,7 @@ class Deal:
 class DealLedger:
     def __init__(self) -> None:
         self._deals: dict[str, Deal] = {}
+        self._record: dict[int, list[Deal]] = {}
         self._next_serial = 0
 
     def _take_serial(self) -> int:
@@ -112,6 +113,35 @@ class DealLedger:
 
     def deals(self) -> tuple[Deal, ...]:
         return tuple(self._deals.values())
+
+    def record(self, message_id: int, deals: Sequence[Deal]) -> None:
+        """Add the deals a message concerned to its entry, once per deal serial."""
+        if not deals:
+            return
+        concerned = self._record.setdefault(message_id, [])
+        for deal in deals:
+            if all(held.serial != deal.serial for held in concerned):
+                concerned.append(deal)
+
+    def concerned(self, message_id: int) -> tuple[Deal, ...]:
+        """The deals recorded for the message id, empty for an unrecorded id."""
+        return tuple(self._record.get(message_id, ()))
+
+    def message_record(self) -> dict[int, tuple[int, ...]]:
+        """A snapshot from message id to the serials of the deals it concerned."""
+        return {
+            message_id: tuple(deal.serial for deal in deals)
+            for message_id, deals in self._record.items()
+        }
+
+    def open_deals(self) -> tuple[Deal, ...]:
+        """The open deals in the order they were opened."""
+        return tuple(
+            sorted(
+                (deal for deal in self._deals.values() if deal.state == "open"),
+                key=lambda deal: deal.serial,
+            )
+        )
 
     def latest_open(self, ticker: str, direction: Direction) -> Deal | None:
         """The open deal of the ticker and direction with the highest serial, if any."""

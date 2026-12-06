@@ -13,7 +13,7 @@ from analyst.domain.signals import (
 )
 
 from .deals import Deal, DealLedger
-from .facts import Fact, FactStop, TagReference
+from .facts import BulkReference, Fact, FactStop, ReplyReference, TagReference
 
 ENTRY_CLASSES = ("entry", "market entry", "deferred entry")
 PENDING_CLASSES = ("pending change", "pending cancel")
@@ -78,57 +78,179 @@ class DealEngine:
         self._taken_before: set[int] = set()
 
     def step(self, facts: Sequence[Fact]) -> tuple[Result | Outcome, ...]:
+        self._refresh_taken_before()
+        results: list[Result | Outcome] = []
+        previous: int | None = None
+        for fact in facts:
+            if previous is not None and fact.message_id != previous:
+                self._close_message()
+            previous = fact.message_id
+            results.append(self._step_one(fact))
+        if previous is not None:
+            self._close_message()
+        return tuple(results)
+
+    def _refresh_taken_before(self) -> None:
         self._taken_before = {
             deal.serial for deal in self.ledger.deals() if deal.first_take_made
         }
-        results = tuple(self._step_one(fact) for fact in facts)
+
+    def _close_message(self) -> None:
+        # The move closes each message, so replay at any message boundary yields the same ledger.
         for deal in self.ledger.deals():
             if self._first_take_this_step(deal):
                 deal.move_after_first_take()
-        return results
+        self._refresh_taken_before()
 
     def _first_take_this_step(self, deal: Deal) -> bool:
         return deal.first_take_made and deal.serial not in self._taken_before
 
     def _step_one(self, fact: Fact) -> Result | Outcome:
         reference = fact.reference
-        if not isinstance(reference, TagReference):
-            raise NotImplementedError(
-                f"reference {type(reference).__name__} is not handled yet"
-            )
-        if fact.action_class not in HANDLED_CLASSES:
-            raise NotImplementedError(
-                f"action class {fact.action_class!r} is not handled yet"
-            )
-        routed = self._route(fact, reference)
-        if isinstance(routed, Result) and routed.deal != reference.tag:
-            return replace(routed, deal=reference.tag)
+        concerned: tuple[Deal, ...]
+        if isinstance(reference, BulkReference):
+            routed, concerned = self._route_bulk(fact, reference)
+        else:
+            if fact.action_class not in HANDLED_CLASSES:
+                raise NotImplementedError(
+                    f"action class {fact.action_class!r} is not handled yet"
+                )
+            if isinstance(reference, TagReference):
+                routed, concerned = self._route(fact, reference)
+                if isinstance(routed, Result) and routed.deal != reference.tag:
+                    routed = replace(routed, deal=reference.tag)
+            else:
+                routed, concerned = self._route_reply(fact, reference)
+        self.ledger.record(fact.message_id, concerned)
         return routed
 
-    def _route(self, fact: Fact, reference: TagReference) -> Result | Outcome:
-        deal = self.ledger.get(reference.tag)
-        if deal is None:
-            if fact.action_class in ENTRY_CLASSES:
-                return self._open(fact, reference)
-            deal = self.ledger.create_unknown(
-                reference.tag, reference.ticker, reference.direction, fact.timeframe
-            )
-            return self._dispatch(fact, deal)
-        if deal.state == "open":
-            return self._dispatch(fact, deal)
-        joined = self.ledger.latest_open(reference.ticker, reference.direction)
-        if joined is not None:
-            return self._dispatch(fact, joined)
-        if fact.action_class in ENTRY_CLASSES:
-            return self._open(fact, reference)
-        if fact.action_class in REDUNDANT_CLOSE_CLASSES:
-            return replace(self._dispatch(fact, deal), redundant_close=True)
+    def _unresolved(self, fact: Fact) -> Outcome:
         return Outcome(
             kind="not processed",
             reason="unresolved deal",
             source=fact.source,
             message_id=fact.message_id,
             time=fact.time,
+        )
+
+    def _route(
+        self, fact: Fact, reference: TagReference
+    ) -> tuple[Result | Outcome, tuple[Deal, ...]]:
+        deal = self.ledger.get(reference.tag)
+        if deal is None:
+            if fact.action_class in ENTRY_CLASSES:
+                return self._open_routed(fact, reference)
+            deal = self.ledger.create_unknown(
+                reference.tag, reference.ticker, reference.direction, fact.timeframe
+            )
+            return self._dispatch(fact, deal), (deal,)
+        if deal.state == "open":
+            return self._dispatch(fact, deal), (deal,)
+        joined = self.ledger.latest_open(reference.ticker, reference.direction)
+        if joined is not None:
+            return self._dispatch(fact, joined), (joined,)
+        if fact.action_class in ENTRY_CLASSES:
+            return self._open_routed(fact, reference)
+        if fact.action_class in REDUNDANT_CLOSE_CLASSES:
+            return replace(self._dispatch(fact, deal), redundant_close=True), (deal,)
+        return self._unresolved(fact), ()
+
+    def _open_routed(
+        self, fact: Fact, reference: TagReference
+    ) -> tuple[Result, tuple[Deal, ...]]:
+        result = self._open(fact, reference)
+        opened = self.ledger.get(reference.tag)
+        assert opened is not None
+        return result, (opened,)
+
+    def _route_reply(
+        self, fact: Fact, reference: ReplyReference
+    ) -> tuple[Result | Outcome, tuple[Deal, ...]]:
+        concerned = self.ledger.concerned(reference.message_id)
+        if len(concerned) != 1:
+            return self._unresolved(fact), ()
+        (deal,) = concerned
+        if deal.state == "open":
+            return self._dispatch(fact, deal), (deal,)
+        if fact.action_class in REDUNDANT_CLOSE_CLASSES:
+            return replace(self._dispatch(fact, deal), redundant_close=True), (deal,)
+        return self._unresolved(fact), ()
+
+    def _select(self, reference: BulkReference) -> tuple[Deal, ...]:
+        open_deals = self.ledger.open_deals()
+        if reference.selector == "all remaining pendings":
+            return tuple(deal for deal in open_deals if deal.pendings)
+        side = [
+            deal
+            for deal in open_deals
+            if reference.direction is None or deal.direction == reference.direction
+        ]
+        if reference.selector == "tickers by exception":
+            return tuple(deal for deal in side if deal.ticker not in reference.tickers)
+        chosen: dict[int, Deal] = {}
+        for ticker in reference.tickers:
+            matching = [deal for deal in side if deal.ticker == ticker]
+            if matching:
+                latest = matching[-1]
+                chosen[latest.serial] = latest
+        return tuple(chosen[serial] for serial in sorted(chosen))
+
+    def _route_bulk(
+        self, fact: Fact, reference: BulkReference
+    ) -> tuple[Result, tuple[Deal, ...]]:
+        if fact.action_class == "bulk exit":
+            self._reject_levels(fact)
+            selected = self._select(reference)
+            for deal in selected:
+                deal.close()
+            return (
+                Result(
+                    deal=None,
+                    deals=tuple(deal.tag for deal in selected),
+                    action_class="bulk exit",
+                    source=fact.source,
+                    message_id=fact.message_id,
+                    time=fact.time,
+                    levels=(),
+                    execution_kind=fact.execution_kind,
+                    stop=None,
+                    size=None,
+                    uncertainty=_merge_uncertainty(fact.gaps, ()),
+                    redundant_close=not selected,
+                ),
+                selected,
+            )
+        if fact.action_class == "pending cancel":
+            self._reject_levels(fact)
+            selected = self._select(reference)
+            own: list[Uncertainty] = []
+            if any(deal.prior_unknown and not deal.pendings for deal in selected):
+                own.append(
+                    Uncertainty("levels", "a selected deal holds no known pending to cancel")
+                )
+            for deal in selected:
+                removed = deal.cancel_pendings(None)
+                if removed:
+                    deal.close_if_spent()
+            return (
+                Result(
+                    deal=None,
+                    deals=tuple(deal.tag for deal in selected),
+                    action_class="pending cancel",
+                    source=fact.source,
+                    message_id=fact.message_id,
+                    time=fact.time,
+                    levels=(),
+                    execution_kind="limit",
+                    stop=None,
+                    size=None,
+                    uncertainty=_merge_uncertainty(fact.gaps, own),
+                    redundant_close=False,
+                ),
+                selected,
+            )
+        raise NotImplementedError(
+            f"action class {fact.action_class!r} is not handled on a bulk reference"
         )
 
     def _dispatch(self, fact: Fact, deal: Deal) -> Result:
