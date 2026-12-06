@@ -6,7 +6,7 @@ Testlab compares planning from the same reference prompt, execution from the sam
 
 ## Status
 
-This repository contains a runnable typed Python product scaffold with environment configuration and development gates, alongside the workload documentation and roadmap. The signal engine and experiment controller are not implemented; no benchmark has run.
+This repository contains a runnable typed Python product scaffold with environment configuration and development gates, the saved-export reader and the source-independent temporal deal engine over interpreted facts, alongside the workload documentation and roadmap. The channel profile that reads text and charts, the result output adapter and CLI, and the experiment controller are not implemented; no benchmark has run.
 
 The first workload develops real Telegram text/image extraction into broker-compatible signals from captured inputs. Its source corpus is the saved channel export in [reference/telegram-signals/ChatExport_2026-11-02_sample/](reference/telegram-signals/ChatExport_2026-11-02_sample/), and the owner's answers to the questions an earlier run put to him are in [reference/telegram-signals/owner-answers.md](reference/telegram-signals/owner-answers.md); they are not a complete set of expected results.
 
@@ -28,7 +28,7 @@ uv run ruff check .
 uv run pytest
 ```
 
-These commands check strict typing, lint and import ordering, and the settings, observation, export-reader, composition and CLI cases. Their configuration and dependency declarations live in [pyproject.toml](pyproject.toml).
+These commands check strict typing, lint and import ordering, and the settings, observation, export-reader, composition, CLI, deal-engine rule and representative-case tests. Their configuration and dependency declarations live in [pyproject.toml](pyproject.toml).
 
 The installed `analyst` package exposes `AnalystSettings` through `analyst.config`. Each construction reads the process environment: `ANALYST_SOURCE_MODE` selects `export` (the default) or `telegram`, and `ANALYST_CHANNEL_ID` supplies an optional signed integer. Telegram requires a channel ID; export does not. Invalid values fail validation. Constructing settings requires no credentials, network access or database.
 
