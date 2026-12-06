@@ -16,6 +16,7 @@ class Deal:
     position: Decimal | None
     prior_unknown: bool
     stop: Stop | None
+    serial: int
     pendings: list[Level] = field(default_factory=list[Level])
     entries: list[Level] = field(default_factory=list[Level])
     takes: list[Level] = field(default_factory=list[Level])
@@ -35,6 +36,16 @@ class Deal:
             (removed if hit else kept).append(pending)
         self.pendings = kept
         return removed
+
+    def add_steps(self, levels: Sequence[Level], size: Decimal, pending: bool) -> None:
+        """Join the steps of an add-on: levels go to pendings or entries, size to the position."""
+        if pending:
+            self.pendings.extend(levels)
+        else:
+            self.entries.extend(levels)
+            self.entered = True
+        if self.position is not None:
+            self.position = self.position + size
 
     def close_if_spent(self) -> None:
         """Close a deal known from its start that never entered and holds no pending."""
@@ -89,12 +100,31 @@ class Deal:
 class DealLedger:
     def __init__(self) -> None:
         self._deals: dict[str, Deal] = {}
+        self._next_serial = 0
+
+    def _take_serial(self) -> int:
+        serial = self._next_serial
+        self._next_serial += 1
+        return serial
 
     def get(self, tag: str) -> Deal | None:
         return self._deals.get(tag)
 
     def deals(self) -> tuple[Deal, ...]:
         return tuple(self._deals.values())
+
+    def latest_open(self, ticker: str, direction: Direction) -> Deal | None:
+        """The open deal of the ticker and direction with the highest serial, if any."""
+        latest: Deal | None = None
+        for deal in self._deals.values():
+            if (
+                deal.state == "open"
+                and deal.ticker == ticker
+                and deal.direction == direction
+                and (latest is None or deal.serial > latest.serial)
+            ):
+                latest = deal
+        return latest
 
     def open(
         self,
@@ -118,6 +148,7 @@ class DealLedger:
             position=position,
             prior_unknown=False,
             stop=stop,
+            serial=self._take_serial(),
             pendings=list(pendings),
             entries=list(entries),
             takes=list(takes),
@@ -142,6 +173,7 @@ class DealLedger:
             position=None,
             prior_unknown=True,
             stop=None,
+            serial=self._take_serial(),
         )
         self._deals[tag] = deal
         return deal

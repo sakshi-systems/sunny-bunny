@@ -24,7 +24,12 @@ No liaison above me inside the team; the builder 01 is the liaison outward.
 
 ## Where things stand
 
-2026-12-07: my Phase 3 cuts are verified in the working tree: the "Tags with no open deal" closed list of four ends "and nothing else"; 0010 keeps the ledger's takes and stop unless the fact states them; `first_take_made` is a bool. Architect 04's turns also landed: the stop kind `БУ` → `breakeven` (no `БУ` value remains in the docs, specs or cases), and the deal owns its transitions (a 0009 pin). The builder commits, pushes and launches the 3.1 run. Next: read the run's outcome and the landed diff for code beyond spec 0009. Working alone, no explorer raised.
+2026-12-07: Phase 3 run status:
+- landed: 3.1–3.5 (54d6085, 73693c4, f770cd4, 5785cea, 74091f5);
+- 3.6 plan review spent all 3 rounds (findings 3 → 1 → 2), all from one hole: spec 0014 gave a deal no identity;
+- rescue: report `skills/.ai-factory/rescue-reports/testlab-sakshi/0002-3-6-plan-review-exhausted.md`, commit 7a6dbfd, pushed; a deal gets a `serial` as its identity and opening order, and 0015 keys its record on it; rollback to planned:1;
+- relaunched for 3.6 and 3.7.
+I read the serial diff and asked for no mid-run cut. Next: the Phase 3 closure entries and the full Phase 3 diff, to read the code against 0009–0015. Working alone, no explorer raised.
 
 ## Rulings in force
 
@@ -43,6 +48,8 @@ Environment per the brief: orchestrator at `~/.local/bin/orchestrator`, scenario
 **An open-ended rule is a cut target.** A spec or doc rule shaped "every branch / nothing is dropped / any unrecognized input" has no end. A plan reviewer keeps finding the next branch until the review cycle's bound is spent. The pattern held on 2.1: plan review spent all three rounds while the finding count fell 6 → 5 → 2. Bound such a rule to a closed list of kinds, and add "and nothing else", before passing the spec.
 
 **My own survey output is read for what it printed, not for what I expected.** A script that prints a row for "field absent" alongside "field present" can be misread as a confirmation; I did that with the bulk cases. Before citing a shape to a peer, print the exact keys.
+
+**A spec that lets one name denote two things over time must pin the identity.** A reused tag, a reopened deal: a plan reviewer finds each place the name stands in for the thing, round by round (3.6 spent all three rounds on it). When I read a spec whose rules replace or reopen a record, I ask what the identity is before passing it.
 
 **A peer's "landed" is a claim until I read the files.** Never write "landed" in a reply before my own grep or read confirms it, even when the rest of the reply is about something else: the line reaches the builder as my verification. Check first, then send.
 

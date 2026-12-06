@@ -20,7 +20,7 @@ All heads in repository `testlab-sakshi`, owner `sakshi-lab`:
 
 No liaison above inside the team; this head drives.
 
-Hand: editor, handle `a2f3db4a03abd407b` (editor-4), spawned 2026-12-07; predecessors relieved: `a624ba14a50a99149` (snapshot `01/editor/03-phase-3-docs-and-decomposition.md`), `a5f4483c0fb93c476` (`02-…`), `a56214f3b133559ba` (`01-…`).
+Hand: none live — editor-4 `a2f3db4a03abd407b` relieved 2026-12-07 (snapshot `01/editor/04-phase-3-specs-and-rescue.md`); earlier hands `a624ba14a50a99149` (03-…), `a5f4483c0fb93c476` (02-…), `a56214f3b133559ba` (01-…). Spawn editor-5 with a self-contained order at the next round.
 
 ## Where things stand
 
@@ -94,3 +94,5 @@ Razor 02 on decomposition: pass after (1) docs "Tags with no open deal" "each el
 Architect 04 on decomposition: holds; turn 1 stop kind БУ→`breakeven` (docs, case-set, cases, 0009/0012/0013); turn 2 deal owns its transitions (0009 pin, other specs say "closes the deal"); back: ARCHITECTURE "relates observations"→facts; forward → notes 04 (profile home, call 04), 05 (extraction→fact in profile), 06 (one engine per source; flow reads only step output). All taken with razor cuts in one APPLY-EDIT to editor-4. Next: verify → tell razor+architect → my pass → commit+push → run Phase 3.
 Phase 3 decomposition committed `1156668` + razor buffer, pushed; gates green. caffeinate PID 63781 had died; restarted as 5421 (background task bujyoapfc). RUN LAUNCHED on Phase 3 (log scratchpad/run-3.log). On end: judge by artifacts, close Phase 3 (deferred obs with razor), send razor outcome+diff.
 RUN Phase 3 ended: 3.1–3.5 landed (54d6085, 73693c4, f770cd4, 5785cea, 74091f5); 3.6 plan review exhausted at planned:3 (3→1→2 findings, all consequences of unpinned deal identity: tag names two deals after a closed record is replaced). RESCUE 0002 written (skills repo, uncommitted). Repair to editor-4: 0014 pins opening serial = identity + order, two tests from review 3; plan gains the two tests; 0015 clause; rollback planned:1 (plan kept, reviews deleted). Next: verify → append report section → commit+push → relaunch → close Phase 3.
+
+Rescue 3.6 committed+pushed `7a6dbfd`; razor 02 read 0014/0015 diff — no mid-run cut. RELAUNCHED (log scratchpad/run-3b.log) for 3.6–3.7. Editor-4 relieved. On end: judge artifacts; closure with razor (send entries + full Phase 3 diff); spawn editor-5 for dispositions.

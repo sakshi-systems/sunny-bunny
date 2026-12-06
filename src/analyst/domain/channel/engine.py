@@ -21,6 +21,14 @@ TAKE_CLASSES = ("partial take", "take-level change")
 STOP_CLASSES = ("stop set", "stop move to breakeven", "breakeven suppression")
 EXIT_CLASSES = ("final exit", "stop-out")
 REDUNDANT_CLOSE_CLASSES = ("partial take", "final exit", "stop-out")
+HANDLED_CLASSES = (
+    *ENTRY_CLASSES,
+    "add-on",
+    *PENDING_CLASSES,
+    *TAKE_CLASSES,
+    *STOP_CLASSES,
+    *EXIT_CLASSES,
+)
 
 
 def _split_takes(levels: Sequence[Level]) -> tuple[Level, ...]:
@@ -29,6 +37,14 @@ def _split_takes(levels: Sequence[Level]) -> tuple[Level, ...]:
         if level.share is not None
         else replace(level, share=Fraction(1, len(levels)), share_base="position")
         for level in levels
+    )
+
+
+def _split_entries(levels: Sequence[Level]) -> tuple[Level, ...]:
+    raw_entries = [level for level in levels if level.role == "entry"]
+    return tuple(
+        replace(level, share=Fraction(1, len(raw_entries)), share_base="size")
+        for level in raw_entries
     )
 
 
@@ -59,11 +75,11 @@ def _merge_uncertainty(
 class DealEngine:
     def __init__(self) -> None:
         self.ledger = DealLedger()
-        self._taken_before: set[str] = set()
+        self._taken_before: set[int] = set()
 
     def step(self, facts: Sequence[Fact]) -> tuple[Result | Outcome, ...]:
         self._taken_before = {
-            deal.tag for deal in self.ledger.deals() if deal.first_take_made
+            deal.serial for deal in self.ledger.deals() if deal.first_take_made
         }
         results = tuple(self._step_one(fact) for fact in facts)
         for deal in self.ledger.deals():
@@ -72,7 +88,7 @@ class DealEngine:
         return results
 
     def _first_take_this_step(self, deal: Deal) -> bool:
-        return deal.first_take_made and deal.tag not in self._taken_before
+        return deal.first_take_made and deal.serial not in self._taken_before
 
     def _step_one(self, fact: Fact) -> Result | Outcome:
         reference = fact.reference
@@ -80,33 +96,44 @@ class DealEngine:
             raise NotImplementedError(
                 f"reference {type(reference).__name__} is not handled yet"
             )
+        if fact.action_class not in HANDLED_CLASSES:
+            raise NotImplementedError(
+                f"action class {fact.action_class!r} is not handled yet"
+            )
+        routed = self._route(fact, reference)
+        if isinstance(routed, Result) and routed.deal != reference.tag:
+            return replace(routed, deal=reference.tag)
+        return routed
+
+    def _route(self, fact: Fact, reference: TagReference) -> Result | Outcome:
         deal = self.ledger.get(reference.tag)
+        if deal is None:
+            if fact.action_class in ENTRY_CLASSES:
+                return self._open(fact, reference)
+            deal = self.ledger.create_unknown(
+                reference.tag, reference.ticker, reference.direction, fact.timeframe
+            )
+            return self._dispatch(fact, deal)
+        if deal.state == "open":
+            return self._dispatch(fact, deal)
+        joined = self.ledger.latest_open(reference.ticker, reference.direction)
+        if joined is not None:
+            return self._dispatch(fact, joined)
         if fact.action_class in ENTRY_CLASSES:
-            if deal is not None:
-                raise NotImplementedError(
-                    f"entry under the already held tag {reference.tag!r} is not handled yet"
-                )
             return self._open(fact, reference)
-        if fact.action_class in (
-            *PENDING_CLASSES,
-            *TAKE_CLASSES,
-            *STOP_CLASSES,
-            *EXIT_CLASSES,
-        ):
-            if deal is None:
-                deal = self.ledger.create_unknown(
-                    reference.tag, reference.ticker, reference.direction, fact.timeframe
-                )
-            redundant = deal.state == "closed"
-            result = self._dispatch(fact, deal)
-            if redundant and fact.action_class in REDUNDANT_CLOSE_CLASSES:
-                return replace(result, redundant_close=True)
-            return result
-        raise NotImplementedError(
-            f"action class {fact.action_class!r} is not handled yet"
+        if fact.action_class in REDUNDANT_CLOSE_CLASSES:
+            return replace(self._dispatch(fact, deal), redundant_close=True)
+        return Outcome(
+            kind="not processed",
+            reason="unresolved deal",
+            source=fact.source,
+            message_id=fact.message_id,
+            time=fact.time,
         )
 
     def _dispatch(self, fact: Fact, deal: Deal) -> Result:
+        if fact.action_class in (*ENTRY_CLASSES, "add-on"):
+            return self._add_on(fact, deal)
         if fact.action_class == "pending change":
             return self._change(fact, deal)
         if fact.action_class == "pending cancel":
@@ -123,7 +150,11 @@ class DealEngine:
             return self._final_exit(fact, deal)
         if fact.action_class == "stop-out":
             return self._stop_out(fact, deal)
-        return self._suppress_breakeven(fact, deal)
+        if fact.action_class == "breakeven suppression":
+            return self._suppress_breakeven(fact, deal)
+        raise NotImplementedError(
+            f"action class {fact.action_class!r} is not handled yet"
+        )
 
     def _open(self, fact: Fact, reference: TagReference) -> Result:
         for level in fact.levels:
@@ -134,11 +165,7 @@ class DealEngine:
 
         size = fact.size if fact.size is not None else Decimal(1)
 
-        raw_entries = [level for level in fact.levels if level.role == "entry"]
-        entries = tuple(
-            replace(level, share=Fraction(1, len(raw_entries)), share_base="size")
-            for level in raw_entries
-        )
+        entries = _split_entries(fact.levels)
 
         takes = _split_takes([level for level in fact.levels if level.role == "take"])
 
@@ -174,6 +201,39 @@ class DealEngine:
             message_id=fact.message_id,
             time=fact.time,
             levels=levels,
+            execution_kind=execution_kind,
+            stop=stop,
+            size=size,
+            uncertainty=_merge_uncertainty(fact.gaps, own),
+            redundant_close=False,
+        )
+
+    def _add_on(self, fact: Fact, deal: Deal) -> Result:
+        for level in fact.levels:
+            if level.role != "entry":
+                raise NotImplementedError(
+                    f"level role {level.role!r} is not handled on an add-on"
+                )
+
+        entries = _split_entries(fact.levels)
+        execution_kind: ExecutionKind | None = (
+            "limit" if fact.action_class == "deferred entry" else fact.execution_kind
+        )
+        size = fact.size if fact.size is not None else Decimal(1)
+        deal.add_steps(entries, size, pending=execution_kind == "limit")
+
+        stop, own = _resolve_stop(fact.stop, fact.timeframe or deal.timeframe)
+        if stop.kind != "none":
+            deal.restate(None, stop)
+
+        return Result(
+            deal=deal.tag,
+            deals=(),
+            action_class=fact.action_class,
+            source=fact.source,
+            message_id=fact.message_id,
+            time=fact.time,
+            levels=entries,
             execution_kind=execution_kind,
             stop=stop,
             size=size,
