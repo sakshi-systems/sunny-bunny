@@ -1,0 +1,12 @@
+{
+  "claude_agents": {
+    "planner": { "model": "opus", "effort": "medium" },
+    "plan_reviewer": { "model": "opus", "effort": "high" },
+    "implementer": { "model": "sonnet", "effort": "high" },
+    "code_reviewer": { "model": "opus", "effort": "high" }
+  },
+  "heads": {
+    "builder": { "repository": "/Users/Shared/sakshi-lab/testlab-sakshi", "owner": "sakshi-lab", "folder": "01" },
+    "razor": { "repository": "/Users/Shared/sakshi-lab/testlab-sakshi", "owner": "sakshi-lab", "folder": "02" }
+  }
+}
