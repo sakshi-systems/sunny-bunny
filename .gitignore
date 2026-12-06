@@ -1,0 +1,24 @@
+# Python and tool caches
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.pyright/
+.cache/
+
+# Local environment
+.env
+.env.*
+.ai-factory/orchestrator.json
+
+# Disposable local execution state
+.local/workspaces/
+.local/raw-logs/
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
