@@ -23,7 +23,7 @@ No head is above or below this one; the work from another repository reaches the
 
 ## Where things stand
 
-Founded 2026-12-07 in `testlab-sakshi`; the user assigned the role `architect` the same day through the question facility ("architect"). No question beyond the role skill's own is assigned, and this head keeps no hand. The brief is read and taken into `## Team` and `## Rulings in force`. The entry maps are read: ARCHITECTURE.md, the lab roadmap and the product roadmap `.ai-factory/roadmaps/trickster77777.md` — the one this team executes: eight phases, none decomposed. No engine code exists under `src/analyst` beyond the configuration boundary. Waiting for the builder's (01) steps.
+Founded 2026-12-07 in `testlab-sakshi`; the user assigned the role `architect` the same day through the question facility ("architect"). No question beyond the role skill's own is assigned, and this head keeps no hand. The brief is read and taken into `## Team` and `## Rulings in force`. The entry maps are read: ARCHITECTURE.md, the lab roadmap and the product roadmap `.ai-factory/roadmaps/trickster77777.md` — the one this team executes: eight phases, none decomposed. No engine code exists under `src/analyst` beyond the configuration boundary. Phase 1 is closed on branch `product/signal-engine`; Phase 2 is decomposed into task 2.1, read by me on the builder's call and judged to hold the architecture, with the forward turns in `## Ledger` sent to the builder. Waiting for the builder's (01) next call.
 
 ## Rulings in force
 
@@ -55,7 +55,11 @@ Founded 2026-12-07 in `testlab-sakshi`; the user assigned the role `architect` t
 
 ## Ledger
 
-<Deferrals not yet resolved: what, why deferred, and the trigger that resolves it.>
+- **The application flow is a per-observation step.** What: the Phase 6 flow must be driven by a thin loop over `SourceObservationProtocol`, never built around a whole export read, or the push-driven live relay (note 07, O28, MTProto userbot) forces a second flow. Why deferred: no flow exists before Phase 6. Trigger: Phase 6 decomposition.
+- **One place tells observation kinds apart.** What: the razor cut the edit and delete classes from 2.1, so `Observation` is one kind until Phase 7 widens it; widening a union is silent to pyright unless the consumer is exhaustive, so the flow should discriminate kinds in one place. Trigger: Phase 6 decomposition; again at Phase 7.
+- **What a photo's reference means outside the export.** What: `Photo(path)` is relative to an export root the domain does not know; who holds the root for the image port, and what a live photo carries, belongs in `docs/workloads/telegram-signals.md` § Observations. Why deferred: Phase 2 needs only the export meaning. Trigger: Phase 5 docs step; again at Phase 7.
+- **`adapters/telegram` package re-exports.** What: re-exporting both the export reader and the live adapter makes the reader's import pull the relay SDK. Trigger: Phase 7 decomposition.
+- **ARCHITECTURE.md upkeep, recommended to the builder (01), the write is its.** Link "Layer/Module Communication" to § Observations; delete the two build-status lines ("No engine code exists yet", "not implemented yet"), status living in the project CLAUDE.md § Status. Trigger: check the file when the builder next calls.
 
 ## Candidates — not tasks
 

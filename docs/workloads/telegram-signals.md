@@ -2,11 +2,33 @@
 
 ## Product boundary
 
-The workload is the Analyst's Telegram signal-producer face: captured message text and images pass through genuine OCR/extraction and product logic to an intelligible broker-shaped signal/result or no signal. The result covers the channel's entries, changes, cancellations, stops and takes by starting from current broker signal forms and extending fields or variants where needed. Input includes edits and deletes, whose meaning [Edits and deletes](#edits-and-deletes) governs; [Contract readiness](#contract-readiness) governs the unresolved wire contact. Saved inputs carry original message times and message relationships.
+The workload is the Analyst's Telegram signal-producer face: captured message text and images pass through genuine OCR/extraction and product logic to an intelligible broker-shaped signal/result or no signal. The result covers the channel's entries, changes, cancellations, stops and takes by starting from current broker signal forms and extending fields or variants where needed. Input includes edits and deletes, whose meaning [Edits and deletes](#edits-and-deletes) governs; [Contract readiness](#contract-readiness) governs the unresolved wire contact. [Observations](#observations) states what saved and live input carries.
 
 This slice inherits the relevant frozen Python stack and ports-and-adapters conventions from the Analyst's [project context](../../../../tradeoxy/tradeoxy_analyst/CLAUDE.md#stack) and [architecture](../../../../tradeoxy/tradeoxy_analyst/.ai-factory/ARCHITECTURE.md). The lab controller's stack is independent. The first channel's [chart grammar](#first-channel-chart-grammar) is defined below; an OCR provider and extraction prompt/model are not selected, and the canonical corpus is the saved export named under [Corpus preparation](#corpus-preparation).
 
 The broker governs signal behavior and core owns the current wire definition. A thin local CLI reads the saved export through the engine and prints structured results for inspection and end-to-end checks. Live Telegram receipt uses the same engine and output boundary. The future Analyst transport is broker-hosted internal service-key gRPC `SignalIngressService.PushSignals`; core defines that proto and is not a live relay. Forming and validating local output needs no running core or broker and does not require every result to fit today's proto. Broker gRPC transport, live platform rollout, provisioning, backtest initiation and trading-history analysis remain separate work. A future Core window pull can reconstruct results from source observations; this slice builds no reader API or Core clock.
+
+## Observations
+
+An observation is one thing the source delivered, kept as the source gave it and before any profile reads it. It is the engine's raw input; the [interpreted fact](#interpreted-facts) is what a profile makes of it.
+
+**Kinds.** An observation is a message, an edit or a delete. A message is one post of the channel. An edit links the message it revises and carries its own event time and the replacement content. A delete names the deleted message or messages and carries its own event time when known. [Edits and deletes](#edits-and-deletes) states what an edit and a delete yield.
+
+**Source identity.** The source is the configured channel identity when one is set, and otherwise the channel title of the saved export.
+
+**Time.** A message's time is its full original timestamp, with seconds and the UTC offset, as the export's block for the message carries it. Original order is message id order.
+
+**Text.** Text is plain: line breaks are kept, entities are decoded and formatting is dropped. Link and hashtag text stays as written, so a deal tag is text. A message without text has no text, not empty text.
+
+**Media.** Media is of one of the kinds photo, voice message, video, file and poll. A photo is the path of the full image relative to the export root, never its thumbnail, and two messages can share one path. A kind whose payload the export does not include states that it is absent. A poll keeps its question and its answers. The reader does not open media files.
+
+**Relationships.** A reply keeps its target message id as given, whichever link form the export uses and including a target outside the export.
+
+**Not observations.** Date separators and pin notices are not observations.
+
+**Saved export.** A saved export is read whole, its pages in page-number order. The saved-export reader receives the export's location when it is constructed; the settings do not change for it. Input the reader does not recognize fails loudly, naming the page and the block, and nothing is silently dropped.
+
+**Intake.** Intake yields observations as an ordered sequence, and live receipt supplies the same shape.
 
 ## Interpreted facts
 
@@ -14,7 +36,7 @@ The common engine's input is the interpreted fact: a channel-independent stateme
 
 - the deal it concerns, an identity the profile assigns from the channel's markers, with its direction;
 - the kind of action, one of the classes of the [Result contract](#result-contract);
-- the source message identity and its original time as given, never interpolated;
+- the source message identity and its original time as the [observation](#observations) gives them, never interpolated;
 - the values the message or image supplies: levels, shares with their stated base, size in standard positions, execution kind, stop kind and timeframe;
 - each explicit gap, with the reason it is unsettled.
 
@@ -26,7 +48,7 @@ The engine owns what a fact does to a deal. Owner rulings are cited as O followe
 
 **Deal and position.** A deal is the channel's tag; its direction marker says long or short (O5). An add-on posted under the tag of a closed deal joins the open deal of the same ticker and direction, and that deal's position is the sum of its steps under both tags; a share stated against the position is taken from that sum (O14: «80% от всей позиции. Сумма сп = 6.»). One message can concern several deals, and each gets its own fact. The unit of size is the standard position, СП. A stated size is taken as stated and, with none, the size is 1 СП (O12, O18). Several entry levels split the size equally.
 
-**Untagged messages.** A reply link supplies the deal for an untagged message only when the replied message concerns exactly one deal. Otherwise the untagged message is not processed, unless it is a bulk statement (O7, O23). A message that carries a tag takes its deal from the tag, whatever it replies to. The engine never guesses a deal. Team decision: the observation keeps every reply link, and this is the only role a reply link plays.
+**Untagged messages.** A reply link supplies the deal for an untagged message only when the replied message concerns exactly one deal. Otherwise the untagged message is not processed, unless it is a bulk statement (O7, O23). A message that carries a tag takes its deal from the tag, whatever it replies to. The engine never guesses a deal. Team decision: this is the only role a reply link plays; [Observations](#observations) (Relationships) states that the observation keeps it.
 
 **Unusual wording.** Size or take wording outside the standard vocabulary inside a parsed deal message defaults to 1 СП and equal shares of the position (O12, O13). A message that parses as no deal action is not processed (O4, O7). Team decision: this reading reconciles O12 and O13 with O4 and O7, whose scopes the owner's wording leaves open.
 
@@ -70,6 +92,13 @@ A result is broker-shaped, as the [Product boundary](#product-boundary) states. 
 
 A pending's execution kind is limit (O17); a kind the source does not state stays explicit. A pending with several levels is carried whole, and a mismatch with the wire's single price slot is marked, not resolved (O25).
 
+**Closed values.** The compared elements of a result take their values from closed sets.
+
+- A level's role is entry, take, exit, cancelled entry, placed entry or cancelled take. [Deal meaning](#deal-meaning) holds the behavior behind each: Entries and pendings, Changes and cancels, Takes and Exits.
+- A stop's kind is `triggered`, `БУ` or `none`. `triggered` and `БУ` are the kinds of the team decision on stop kinds in [Deal meaning](#deal-meaning) (Stops), and `none` is its "no stop in channel".
+- A share's base is `size`, `position`, `remainder` or `divided take`. `size` is the base of the equal split of the size among entry levels ([Deal meaning](#deal-meaning), Deal and position), and the other three are the bases Takes states.
+- An execution kind is `market`, `limit` or `not stated`; `not stated` is the explicit kind of an execution the source does not state, as the action classes above require.
+
 **Marks.**
 
 - **Uncertainty** names each unsettled element, one of the deal, the action class, the levels, the execution kind, the stop and the size, and its reason, and is stated once per result, listing the elements it covers (O20). Candidates stay unpicked unless a ruling settles them: the screenshot settles the number of lines when the text says «по голубым линиям» (O18), and the text settles which levels a cancel names (O24).
@@ -92,7 +121,7 @@ Red marks a stop; [Deal meaning](#deal-meaning) states the stop kinds and when e
 
 ## Edits and deletes
 
-An edit or a delete yields no signal and carries the "not processed" mark under O4's rule, with its reason category. The observation keeps the relationship: an edit's link to the message it revises and a deletion's naming of the deleted message. A later ruling can therefore give them meaning without reading the input again. Earlier results are never revised, and a deletion is not read as an exit signal.
+An edit or a delete yields no signal and carries the "not processed" mark under O4's rule, with its reason category. [Observations](#observations) (Kinds) states the relationship each keeps, so a later ruling can give them meaning without reading the input again. Earlier results are never revised, and a deletion is not read as an exit signal.
 
 This section is the one home of delete semantics. The saved export carries neither an edit nor a delete, and live receipt can deliver both. Whether the channel's edits and deletions carry trading meaning is unsettled at the owner, and no case of the [case set](telegram-signals-case-set.md) asserts one.
 

@@ -1,0 +1,11 @@
+{
+  "roles": {
+    "planner":       { "runtime": "claude", "model": "opus", "effort": "medium", "session": "task" },
+    "plan-reviewer": { "runtime": "claude", "model": "opus", "effort": "high", "session": "attempt" },
+    "implementer":   { "runtime": "claude", "model": "sonnet", "effort": "high", "session": "task" },
+    "code-reviewer": { "runtime": "claude", "model": "opus", "effort": "high", "session": "task" },
+    "builder":       { "runtime": "head", "head": { "repository": "/Users/Shared/sakshi-lab/testlab-sakshi", "owner": "sakshi-lab", "folder": "01" } },
+    "razor":         { "runtime": "head", "head": { "repository": "/Users/Shared/sakshi-lab/testlab-sakshi", "owner": "sakshi-lab", "folder": "02" } }
+  },
+  "teams": { "rescue": ["razor"], "close-phase": ["razor"] }
+}

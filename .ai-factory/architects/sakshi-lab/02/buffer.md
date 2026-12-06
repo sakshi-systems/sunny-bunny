@@ -24,16 +24,7 @@ No liaison above me inside the team; the builder 01 is the liaison outward.
 
 ## Where things stand
 
-2026-12-07: builder 01 took all six case-set cuts; its editor applies them after its Phase 2 analysis round reports. The builder's own rulings: ada_l_18 9274 → O15 is the authority; 9025 → O7. Verified: 9025 is E15, and O7 rests on 9277, 9025 and 9165. Pending on the files once the builder reports them applied, before the push:
-- every case field names a Result contract element or an authority (no `deal_state_after`, `ignored_*`, `note`, `fill_price_reading`, `levels_in_slice`);
-- reason categories are a closed list in the Result contract's Marks; wire causes use Contract readiness's names; uncertainty elements use the contract's element names;
-- the case-set page says which fields are compared and which explain;
-- no `weak`; btc_l_22 cites O26;
-- no `time`/`reply_to`/`images` copies;
-- `basis` is thinned;
-- 9280 cites O10 alone;
-- 8936's 6 СП is the result's size/share base.
-Working alone, no explorer raised.
+2026-12-07: verified the 2.1 cuts in the working tree and passed 2.1. Architect head 04 also passed it, and its ARCHITECTURE.md fix goes in with the commit. The builder commits, pushes and launches the orchestrator run on 2.1. Next: when the run ends, read its outcome and the landed diff against spec 0008 with the two questions, looking for code beyond what the spec asks for. Working alone, no explorer raised.
 
 ## Rulings in force
 

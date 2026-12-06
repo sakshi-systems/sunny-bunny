@@ -16,7 +16,9 @@ Phase 6: the live adapter feeds the same observation, profile, engine and result
 - Source timestamps and relationships are preserved; deal context is transient; there is no settings database and no platform deployment.
 - Historical reconstruction and live processing give the same input meaning ("Key Principles", item 2).
 - The relay reports a deletion as a tombstone naming the deleted message, and the observation keeps that relationship ([Edits and deletes](../../../docs/workloads/telegram-signals.md#edits-and-deletes)).
+- This phase's task adds the edit and delete observation classes and widens `Observation` where the relay first produces them; [Observations](../../../docs/workloads/telegram-signals.md#observations) states what they are.
 - The final verdict on the build follows the live relay and is recorded as the owner's only when he gives it.
+- A live photo carries the same meaning as an export `Photo`: the item of [the Phase 5 note](05-extract-the-first-channels-chart-evidence.md) ("Contracts the phase rests on") settles it. When the live adapter joins `adapters/telegram/`, re-exporting both adapters from its `__init__` would make importing the export reader import the relay SDK; this phase decides the package's exports.
 
 ## Owner's words that are the reason
 

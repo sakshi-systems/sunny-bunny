@@ -17,6 +17,10 @@ Agree a bounded set of linked Telegram text and image examples with original tim
 
 Build the saved-export reader and shared observation path, preserving message identity, original time, media and edit, delete or reply relationships. The reader's own tests check import fidelity through the source-observation port. Preserve the future [Core window-pull seam](../../../../tradeoxy/tradeoxy_core/docs/backtest-replay/06-external-intake.md#3-pull-windowed-core-clocked) as a constraint, without a reader API or Core virtual clock. Phase note: [Read saved observations](.ai-factory/specs/trickster77777/02-read-saved-observations.md)
 
+- [ ] **2.1 — Read the saved export** — No observation code exists. Add the stdlib frozen dataclass `MessageObservation` and its content types in `src/analyst/domain/channel/observations.py` (aware times) and `SourceObservationProtocol` in `src/analyst/ports/source.py`, then `SavedExportReader(export_root, channel_id=None)` in `src/analyst/adapters/telegram/saved_export.py` on stdlib `html.parser`, no new dependency. Guards: pages in numeric order, both reply link forms, date separators and pin notices skipped, a loud error naming page and block on unrecognized markup. Covered by `tests/test_saved_export_reader.py`. Spec: `.ai-factory/specs/trickster77777/0008-read-the-saved-export.md`.
+
+---STOP---
+
 ### Phase 3 — Resolve the common temporal deal engine
 
 Build the source-independent engine over the agreed already-interpreted facts. It relates prior deal context to market and deferred entries, level changes, cancellations, stops, partial takes and final exits, producing the agreed broker-shaped result or no signal. Check silent-result behavior at this phase while keeping channel grammar, chart colors and OCR outside the lifecycle. Phase note: [Resolve the common temporal deal engine](.ai-factory/specs/trickster77777/03-resolve-the-common-temporal-deal-engine.md)
@@ -36,3 +40,5 @@ Compose saved-export input, profile and common engine behind a new CLI that prin
 ### Phase 7 — Receive live Telegram observations
 
 Add live Telegram receipt as another input adapter to the same observation, profile, engine and result path. Environment configuration supplies channel identity and source/profile settings until Analyst owns its settings store. Live processing carries transient deal context and preserves source timestamps and relationships without an Analyst settings database or platform deployment. The phase closes by checking that live input yields the same meaning as the export. Phase note: [Receive live Telegram observations](.ai-factory/specs/trickster77777/07-receive-live-telegram-observations.md)
+
+---WON'T FIX---
