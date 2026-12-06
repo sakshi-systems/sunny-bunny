@@ -8,7 +8,7 @@
 
 ## After
 
-**Deal context.** The ledger lists its open deals in the order they were opened. The engine keeps a record from a message id to the deals its facts concerned, in the `Deal` objects the facts resolved to, not their tags. A step records, for each fact, its message id and the deal or deals it concerned. The record is deal context and not a history of emitted signals ([ARCHITECTURE](../../ARCHITECTURE.md), "Anti-Patterns"; [Interpreted facts](../../../docs/workloads/telegram-signals.md#interpreted-facts)).
+**Deal context.** The ledger lists its open deals in the order they were opened. The engine keeps a record from a message id to the deals its facts concerned, in the `Deal` objects the facts resolved to, not their tags. A step records, for each fact, its message id and the deal or deals it concerned. The record holds deals by their serial, and "latest opened" is the highest serial ([0014](0014-join-a-reused-tag-to-its-open-deal.md), Deal identity). The record is deal context and not a history of emitted signals ([ARCHITECTURE](../../ARCHITECTURE.md), "Anti-Patterns"; [Interpreted facts](../../../docs/workloads/telegram-signals.md#interpreted-facts)).
 
 **Reply reference.** A fact with a `ReplyReference` resolves to the one deal of the replied message when the record holds exactly one deal for that message id. A reply to a message that concerned several deals, to one that concerned none, and to a message id the record does not hold gives an `Outcome` of kind `"not processed"` with reason `unresolved deal`, and the engine guesses no deal ([Deal meaning](../../../docs/workloads/telegram-signals.md#deal-meaning), Untagged messages). A fact with a `TagReference` takes its deal from the tag; a tagged message names its deal itself.
 
