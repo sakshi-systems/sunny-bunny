@@ -17,6 +17,8 @@ Nothing is composed. [ARCHITECTURE](../../ARCHITECTURE.md) ("Composition root") 
 - Phase 1's pinned decision (b) applies: mismatches are marked, not resolved. The owner's principle is quoted in the Phase 1 note (`### O19`) and the no-look-ahead ruling in the Phase 3 note (`### O26`).
 - The application flow is a per-observation step driven by a thin loop over the source port, never "read the whole export, then process", so live receipt reuses the same flow; the architecture head is called at this phase's decomposition with this in hand.
 - The flow tells observation kinds apart in exactly one place: `Observation` has one kind after the Phase 2 task, and widening the union in Phase 7 is silent to pyright unless the consumer is exhaustive, so Phase 7 finds that place in the flow, not in the profile or the engine.
+- One engine instance serves one source: the ledger is keyed by tag and the record by message id, so composition builds one `DealEngine` per source.
+- The flow and the output adapter take only what `DealEngine.step` returns, and read no `DealEngine.ledger`.
 
 ## Owner's words that are the reason
 

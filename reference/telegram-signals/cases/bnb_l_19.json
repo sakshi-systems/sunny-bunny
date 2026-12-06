@@ -33,6 +33,9 @@
               }
             ],
             "execution_kind": "limit",
+            "stop": {
+              "kind": "none"
+            },
             "size": "2",
             "marks": {
               "uncertainty": [

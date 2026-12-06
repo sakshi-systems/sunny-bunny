@@ -14,6 +14,7 @@ No profile code exists. The channel's text surface is visible in [the sample exp
 - Text that the standard vocabulary does not parse is ignored with a mark that the message is not processed; the mark's form is Phase 1's decision.
 - The text rulings of Phases 1 and 3 apply here by citation: `### O12`, `### O17`, `### O4` (Phase 1 note), and `### O13`, `### O13a`, `### O14`, `### O15`, `### O16`, `### O22`, `### O7`, `### O26` (Phase 3 note). Chart-side rulings (`### O8`, `### O18`, `### O24`) belong to Phase 5.
 - A message can carry several deal tags: 8803 carries `#link_l_11`, `#zec_l_10` and `#trx_l_9`.
+- The docs step declares the home of a channel profile's implementation before the decomposition, since [ARCHITECTURE](../../ARCHITECTURE.md) "Folder Structure" names none; the architecture head is called there.
 
 ## Owner's words that are the reason
 

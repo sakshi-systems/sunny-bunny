@@ -24,7 +24,11 @@ No liaison above me inside the team; the builder 01 is the liaison outward.
 
 ## Where things stand
 
-2026-12-07: passed the builder's Phase 3 docs step (uncommitted). My dispositions of all 8 gaps landed. The builder added the reason category `unresolved deal`, and the case set does not compare bulk deals (the four bulk cases 9025/9277/9001/9046 have no deal field). I admitted my misreading of those four cases and offered an optional cut: a compared `deals` field instead of the exception, unless the lists depend on messages before the export starts. Next: the builder's Phase 3 decomposition. Read it with the open-enumeration rule and the standing entries. Working alone, no explorer raised.
+2026-12-07: read the Phase 3 decomposition (tasks 3.1–3.7, specs 0009–0015, uncommitted) and sent:
+- a cut: the docs sentence "Tags with no open deal: marks as uncertain each element it cannot know, such as…" is an open enumeration; bound it to the cases the specs name (levels ×2, size, stop, derived stop/timeframe) plus "and nothing else";
+- a question: spec 0010's pending change wipes the ledger's takes and stop when the fact is silent (cases 8774 and 8768), so a later stop-out or hand-closed take reads empty; keep takes and stop unless the fact states them, or record the wipe as a team decision;
+- a nit: `takes_made` could be a bool.
+I pass after those. Architect 04 reads in parallel. Next: the builder's reconciliation, then the 3.1 run. Working alone, no explorer raised.
 
 ## Rulings in force
 

@@ -127,7 +127,7 @@
                 "price": "0.006244"
               },
               {
-                "role": "entry",
+                "role": "placed entry",
                 "price": "0.005999",
                 "share": "1",
                 "share_base": "size"

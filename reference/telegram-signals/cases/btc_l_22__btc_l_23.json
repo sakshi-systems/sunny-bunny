@@ -116,7 +116,7 @@
             "action_class": "stop move to breakeven",
             "deal": "btc_l_22",
             "stop": {
-              "kind": "БУ"
+              "kind": "breakeven"
             },
             "marks": {
               "uncertainty": [],
@@ -157,7 +157,7 @@
             "action_class": "stop set",
             "deal": "btc_l_22",
             "stop": {
-              "kind": "БУ",
+              "kind": "breakeven",
               "level": "86230"
             },
             "marks": {
@@ -677,7 +677,7 @@
             "action_class": "stop move to breakeven",
             "deal": "btc_l_22",
             "stop": {
-              "kind": "БУ",
+              "kind": "breakeven",
               "level": "64330"
             },
             "marks": {

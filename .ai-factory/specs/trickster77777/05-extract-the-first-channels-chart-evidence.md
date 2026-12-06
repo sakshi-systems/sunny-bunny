@@ -17,6 +17,7 @@ Phase 4's profile and fact contract, which carry the unresolved image evidence; 
 - A level the chart does not settle stays explicit uncertainty; color identifies a candidate, not a price or an execution rule ([Telegram signals](../../../docs/workloads/telegram-signals.md) "First channel chart grammar").
 - Per `### O18` the screenshot outranks the message for the number of lines when the text says «по голубым линиям»; per `### O24` the text outweighs the picture when it says which levels are cancelled.
 - This phase's docs step settles in [Observations](../../../docs/workloads/telegram-signals.md#observations) who holds the export root a `Photo` path is relative to, and what a live photo's reference is, before an image provider adapter learns the export layout.
+- The docs step settles where extraction evidence becomes a fact, and the architecture head reads that place as the profile; `signals` cannot import `channel`, so nothing extraction puts in `signals` can know `Fact`.
 
 ## Owner's words that are the reason
 

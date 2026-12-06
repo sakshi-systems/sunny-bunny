@@ -22,7 +22,7 @@
               }
             ],
             "stop": {
-              "kind": "БУ"
+              "kind": "breakeven"
             },
             "marks": {
               "uncertainty": [],

@@ -111,7 +111,7 @@
             "action_class": "stop move to breakeven",
             "deal": "tia_l_4",
             "stop": {
-              "kind": "БУ"
+              "kind": "breakeven"
             },
             "marks": {
               "uncertainty": [],
