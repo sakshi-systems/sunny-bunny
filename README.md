@@ -28,9 +28,11 @@ uv run ruff check .
 uv run pytest
 ```
 
-These commands check strict typing, lint and import ordering, and the settings regression cases. Their configuration and dependency declarations live in [pyproject.toml](pyproject.toml).
+These commands check strict typing, lint and import ordering, and the settings, observation, export-reader, composition and CLI cases. Their configuration and dependency declarations live in [pyproject.toml](pyproject.toml).
 
 The installed `analyst` package exposes `AnalystSettings` through `analyst.config`. Each construction reads the process environment: `ANALYST_SOURCE_MODE` selects `export` (the default) or `telegram`, and `ANALYST_CHANNEL_ID` supplies an optional signed integer. Telegram requires a channel ID; export does not. Invalid values fail validation. Constructing settings requires no credentials, network access or database.
+
+The `analyst observations --export <dir>` console script reads a saved Telegram export through the source port and prints one JSON object per observation, in the export's order and original time zone; `--from`/`--to` restrict the message id range inclusively, `--limit N` caps the output and `--json` prints one array. It exits 2 on a usage error and 1 on an unreadable export. Selecting `telegram` fails with a not-yet-available error until the live adapter exists.
 
 The passing scaffold supplies the future reusable code starting state. A frozen baseline commit and accepted benchmark result remain unrecorded; [baseline preparation](.ai-factory/ROADMAP.md#phase-3--freeze-portable-starting-state-and-contracts) governs freezing that state. The canonical corpus and the owner's answers are recorded under [reference/telegram-signals/](reference/telegram-signals/).
 
