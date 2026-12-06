@@ -23,7 +23,7 @@ No head is above or below this one; the work from another repository reaches the
 
 ## Where things stand
 
-Founded 2026-12-07 in `testlab-sakshi`; the user assigned the role `architect` the same day through the question facility ("architect"). No question beyond the role skill's own is assigned, and this head keeps no hand. The brief is read and taken into `## Team` and `## Rulings in force`. The entry maps are read: ARCHITECTURE.md, the lab roadmap and the product roadmap `.ai-factory/roadmaps/trickster77777.md` — the one this team executes: eight phases, none decomposed. No engine code exists under `src/analyst` beyond the configuration boundary. Phases 1 and 2 are closed on branch `product/signal-engine`. Phase 3 (the common temporal deal engine, tasks 3.1–3.7, specs 0009–0015) is decomposed and read by me on the builder's call: it holds the architecture; two turns asked before the run (first two entries of `## Ledger`), the rest routed forward. Waiting for the builder's (01) answer or next call.
+Founded 2026-12-07 in `testlab-sakshi`; the user assigned the role `architect` the same day through the question facility ("architect"). No question beyond the role skill's own is assigned, and this head keeps no hand. The brief is read and taken into `## Team` and `## Rulings in force`. The entry maps are read: ARCHITECTURE.md, the lab roadmap and the product roadmap `.ai-factory/roadmaps/trickster77777.md` — the one this team executes: eight phases, none decomposed. No engine code exists under `src/analyst` beyond the configuration boundary. Phases 1 and 2 are closed on branch `product/signal-engine`. Phase 3 (the common temporal deal engine, tasks 3.1–3.7, specs 0009–0015) is decomposed and committed; my two turns (stop kind `breakeven`, the deal owning its transitions) landed and I checked them on the files. The builder (01) is running the Phase 3 orchestrator run. Next call expected: a rescue if a task does not converge, else the Phase 4 docs step, where the profile's home is declared.
 
 ## Rulings in force
 
@@ -55,8 +55,6 @@ Founded 2026-12-07 in `testlab-sakshi`; the user assigned the role `architect` t
 
 ## Ledger
 
-- **`БУ` in the shared result form — asked of the builder (01) before the Phase 3 run.** What: the stop kind `БУ` is channel vocabulary in the common result (docs Result contract, case files, `StopKind`); rename to `breakeven` at the docs, then cases and specs. I hold this one. Trigger: check docs and specs when the builder answers.
-- **A deal's transitions have one home — asked of the builder (01) before the Phase 3 run.** What: closing a deal is written in three tasks (0010, 0013, 0015); one line in 0009's Shared pins gives the deal or ledger its transitions. Open to reconciliation with the razor's reason. Trigger: the builder's answer.
 - **The channel profile's home is undeclared.** What: ARCHITECTURE "Folder Structure" names no place for a profile's implementation. Trigger: Phase 4 docs step, before decomposition.
 - **Where extraction evidence becomes a fact.** What: the template gives `domain/signals/` "extraction interpretation", but `signals` may never import `channel`, where `Fact` lives. Trigger: Phase 5 docs step.
 - **One engine per source; the flow reads only what `step` returns.** What: the ledger is keyed by tag and the record by message id; `DealEngine.ledger` is public and mutable. Trigger: Phase 6 decomposition.
@@ -64,7 +62,6 @@ Founded 2026-12-07 in `testlab-sakshi`; the user assigned the role `architect` t
 - **One place tells observation kinds apart.** What: the razor cut the edit and delete classes from 2.1, so `Observation` is one kind until Phase 7 widens it; widening a union is silent to pyright unless the consumer is exhaustive, so the flow should discriminate kinds in one place. Trigger: Phase 6 decomposition; again at Phase 7.
 - **What a photo's reference means outside the export.** What: `Photo(path)` is relative to an export root the domain does not know; who holds the root for the image port, and what a live photo carries, belongs in `docs/workloads/telegram-signals.md` § Observations. Why deferred: Phase 2 needs only the export meaning. Trigger: Phase 5 docs step; again at Phase 7.
 - **`adapters/telegram` package re-exports.** What: re-exporting both the export reader and the live adapter makes the reader's import pull the relay SDK. Trigger: Phase 7 decomposition.
-- **ARCHITECTURE.md upkeep, recommended to the builder (01), the write is its.** Link "Layer/Module Communication" to § Observations; delete the two build-status lines ("No engine code exists yet", "not implemented yet"), status living in the project CLAUDE.md § Status. Trigger: check the file when the builder next calls.
 
 ## Candidates — not tasks
 

@@ -69,7 +69,7 @@ Decisions taken (builder, under the held choice): numbering left as is; expected
 
 ## Ledger
 
-**caffeinate PID 63781** — this head's own `caffeinate -i`, started 2026-12-07 for the product pipeline. Release only this PID when the pipeline work stops, dropping this entry in the same act.
+**caffeinate PID 5421 (background task bujyoapfc)** — this head's own `caffeinate -i`, started 2026-12-07 for the product pipeline. Release only this PID when the pipeline work stops, dropping this entry in the same act.
 
 ## Candidates — not tasks
 
@@ -92,3 +92,4 @@ Editor-4 APPLY-EDIT sent: A docs rulings R1–R6, B case fixes 8701/8779, C road
 Editor-4 applied A/B/C (verified: tasks 3.1–3.7 above STOP, specs 0009–0015 ~42k chars, 0009 bounded). Its 12 residual guesses are in its report (staging via NotImplementedError; type surface; take consumption; auto-БУ at step end; join any class under closed tag; etc.) — accepted unless razor/architect object; open: 8779 wire_support lacks `deal without a stop` that 8804 has; 8774 vs 8768 stop-uncertainty inconsistency. Sent to razor 02 and architect 04 in parallel.
 Razor 02 on decomposition: pass after (1) docs "Tags with no open deal" "each element it cannot know, such as…" → closed list (cancel/change with no known pendings→levels; size from unknown position→size; hand-closed take with no known takes→levels; stop-out/add-on with no known stop→stop; derived missing stop + timeframe) "and nothing else"; (2) 0010 pending change keeps ledger takes/stop unless the fact states them (no wipe on silence); nit takes_made int→bool. All taken; waiting for architect 04 before one APPLY-EDIT.
 Architect 04 on decomposition: holds; turn 1 stop kind БУ→`breakeven` (docs, case-set, cases, 0009/0012/0013); turn 2 deal owns its transitions (0009 pin, other specs say "closes the deal"); back: ARCHITECTURE "relates observations"→facts; forward → notes 04 (profile home, call 04), 05 (extraction→fact in profile), 06 (one engine per source; flow reads only step output). All taken with razor cuts in one APPLY-EDIT to editor-4. Next: verify → tell razor+architect → my pass → commit+push → run Phase 3.
+Phase 3 decomposition committed `1156668` + razor buffer, pushed; gates green. caffeinate PID 63781 had died; restarted as 5421 (background task bujyoapfc). RUN LAUNCHED on Phase 3 (log scratchpad/run-3.log). On end: judge by artifacts, close Phase 3 (deferred obs with razor), send razor outcome+diff.
