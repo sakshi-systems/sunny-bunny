@@ -153,6 +153,58 @@ def test_partial_take_keeps_stated_shares() -> None:
     ]
 
 
+def test_partial_take_consumes_one_take_per_level() -> None:
+    """O13, Deal meaning (Takes): each level consumes one held take, so two price-only levels take 1/3 each and leave one take."""
+    engine = DealEngine()
+    market_entry(engine, "110", "120", "130")
+    result = step_one(
+        engine, make_fact("partial take", (take_level("110"), take_level("120")))
+    )
+    assert [(lv.share, lv.share_base) for lv in result.levels] == [
+        (Fraction(1, 3), "position")
+    ] * 2
+    assert [lv.price for lv in held_takes(engine)] == [Decimal("130")]
+
+
+def test_partial_take_splits_levels_beyond_held_takes() -> None:
+    """O2, O13, Deal meaning (Takes): a level beyond the held takes splits equally among the levels beyond, on base position."""
+    engine = DealEngine()
+    market_entry(engine)
+    step_one(
+        engine,
+        make_fact(
+            "take-level change",
+            (take_level("110", Fraction(1, 2), "remainder"),),
+        ),
+    )
+    result = step_one(
+        engine, make_fact("partial take", (take_level("110"), take_level("120")))
+    )
+    assert [(lv.share, lv.share_base) for lv in result.levels] == [
+        (Fraction(1, 2), "remainder"),
+        (Fraction(1), "position"),
+    ]
+    assert held_takes(engine) == []
+
+
+def test_partial_take_stated_share_still_consumes_its_take() -> None:
+    """O2, Deal meaning (Takes): a level that states its share keeps it and still consumes its paired take."""
+    engine = DealEngine()
+    market_entry(engine, "110", "120", "130")
+    result = step_one(
+        engine,
+        make_fact(
+            "partial take",
+            (take_level("110", Fraction(1, 4), "position"), take_level("120")),
+        ),
+    )
+    assert [(lv.share, lv.share_base) for lv in result.levels] == [
+        (Fraction(1, 4), "position"),
+        (Fraction(1, 3), "position"),
+    ]
+    assert [lv.price for lv in held_takes(engine)] == [Decimal("130")]
+
+
 def test_divided_take_replaces_earlier_take() -> None:
     """O13a: a divided take's halves keep base divided take and replace the earlier take."""
     engine = DealEngine()

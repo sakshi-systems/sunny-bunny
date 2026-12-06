@@ -481,21 +481,31 @@ class DealEngine:
                 own.append(
                     Uncertainty("levels", "the deal holds no known take to cancel")
                 )
+        elif not fact.levels:
+            deal.make_take()
+            levels = ()
         else:
-            consumed = deal.make_take()
-            if consumed is None:
-                levels = _split_takes(fact.levels)
-            else:
-                levels = tuple(
-                    level
-                    if level.share is not None
-                    else replace(
-                        level,
-                        share=consumed.share,
-                        share_base=consumed.share_base,
+            paired: list[Level | None] = []
+            beyond: list[Level] = []
+            for level in fact.levels:
+                consumed = deal.make_take()
+                if consumed is None:
+                    beyond.append(level)
+                    paired.append(None)
+                elif level.share is not None:
+                    paired.append(level)
+                else:
+                    paired.append(
+                        replace(
+                            level,
+                            share=consumed.share,
+                            share_base=consumed.share_base,
+                        )
                     )
-                    for level in fact.levels
-                )
+            split = iter(_split_takes(beyond))
+            levels = tuple(
+                next(split) if level is None else level for level in paired
+            )
 
         return Result(
             deal=deal.tag,
