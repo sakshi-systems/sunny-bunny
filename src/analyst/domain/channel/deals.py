@@ -21,6 +21,7 @@ class Deal:
     takes: list[Level] = field(default_factory=list[Level])
     entered: bool = False
     first_take_made: bool = False
+    breakeven_suppressed: bool = False
 
     def cancel_pendings(self, prices: Sequence[Decimal] | None) -> list[Level]:
         """Remove and return the named pendings, or all of them when `prices` is None."""
@@ -57,6 +58,28 @@ class Deal:
         if stop is not None:
             self.stop = stop
 
+    def set_stop(self, stop: Stop) -> None:
+        """Hold the stop as stated, including a stop of kind none."""
+        self.stop = stop
+
+    def move_to_breakeven(self, level: Decimal | None) -> None:
+        """Replace the stop with a breakeven stop at `level`, None when no level is known."""
+        self.stop = Stop("breakeven", None, level)
+
+    def suppress_breakeven(self) -> None:
+        """Forbid the automatic move to breakeven after the first take."""
+        self.breakeven_suppressed = True
+
+    def move_after_first_take(self) -> None:
+        """Move a triggered stop to breakeven once the first take is made, unless suppressed."""
+        if (
+            self.first_take_made
+            and not self.breakeven_suppressed
+            and self.stop is not None
+            and self.stop.kind == "triggered"
+        ):
+            self.move_to_breakeven(None)
+
 
 class DealLedger:
     def __init__(self) -> None:
@@ -64,6 +87,9 @@ class DealLedger:
 
     def get(self, tag: str) -> Deal | None:
         return self._deals.get(tag)
+
+    def deals(self) -> tuple[Deal, ...]:
+        return tuple(self._deals.values())
 
     def open(
         self,

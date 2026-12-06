@@ -18,6 +18,7 @@ from .facts import Fact, FactStop, TagReference
 ENTRY_CLASSES = ("entry", "market entry", "deferred entry")
 PENDING_CLASSES = ("pending change", "pending cancel")
 TAKE_CLASSES = ("partial take", "take-level change")
+STOP_CLASSES = ("stop set", "stop move to breakeven", "breakeven suppression")
 
 
 def _split_takes(levels: Sequence[Level]) -> tuple[Level, ...]:
@@ -58,7 +59,14 @@ class DealEngine:
         self.ledger = DealLedger()
 
     def step(self, facts: Sequence[Fact]) -> tuple[Result | Outcome, ...]:
-        return tuple(self._step_one(fact) for fact in facts)
+        taken_before = {
+            deal.tag for deal in self.ledger.deals() if deal.first_take_made
+        }
+        results = tuple(self._step_one(fact) for fact in facts)
+        for deal in self.ledger.deals():
+            if deal.first_take_made and deal.tag not in taken_before:
+                deal.move_after_first_take()
+        return results
 
     def _step_one(self, fact: Fact) -> Result | Outcome:
         reference = fact.reference
@@ -73,7 +81,7 @@ class DealEngine:
                     f"entry under the already held tag {reference.tag!r} is not handled yet"
                 )
             return self._open(fact, reference)
-        if fact.action_class in (*PENDING_CLASSES, *TAKE_CLASSES):
+        if fact.action_class in (*PENDING_CLASSES, *TAKE_CLASSES, *STOP_CLASSES):
             if deal is None:
                 deal = self.ledger.create_unknown(
                     reference.tag, reference.ticker, reference.direction, fact.timeframe
@@ -84,7 +92,13 @@ class DealEngine:
                 return self._cancel(fact, deal)
             if fact.action_class == "partial take":
                 return self._take(fact, deal)
-            return self._move_takes(fact, deal)
+            if fact.action_class == "take-level change":
+                return self._move_takes(fact, deal)
+            if fact.action_class == "stop set":
+                return self._set_stop(fact, deal)
+            if fact.action_class == "stop move to breakeven":
+                return self._move_to_breakeven(fact, deal)
+            return self._suppress_breakeven(fact, deal)
         raise NotImplementedError(
             f"action class {fact.action_class!r} is not handled yet"
         )
@@ -306,3 +320,51 @@ class DealEngine:
             uncertainty=_merge_uncertainty(fact.gaps, ()),
             redundant_close=False,
         )
+
+    def _stop_result(
+        self,
+        fact: Fact,
+        deal: Deal,
+        stop: Stop | None,
+        own: Sequence[Uncertainty],
+    ) -> Result:
+        return Result(
+            deal=deal.tag,
+            deals=(),
+            action_class=fact.action_class,
+            source=fact.source,
+            message_id=fact.message_id,
+            time=fact.time,
+            levels=(),
+            execution_kind=None,
+            stop=stop,
+            size=None,
+            uncertainty=_merge_uncertainty(fact.gaps, own),
+            redundant_close=False,
+        )
+
+    def _reject_levels(self, fact: Fact) -> None:
+        for level in fact.levels:
+            raise NotImplementedError(
+                f"level role {level.role!r} is not handled on a {fact.action_class}"
+            )
+
+    def _set_stop(self, fact: Fact, deal: Deal) -> Result:
+        self._reject_levels(fact)
+        stop, own = _resolve_stop(fact.stop, fact.timeframe or deal.timeframe)
+        deal.set_stop(stop)
+        return self._stop_result(fact, deal, stop, own)
+
+    def _move_to_breakeven(self, fact: Fact, deal: Deal) -> Result:
+        self._reject_levels(fact)
+        deal.move_to_breakeven(fact.stop.level if fact.stop is not None else None)
+        return self._stop_result(fact, deal, deal.stop, ())
+
+    def _suppress_breakeven(self, fact: Fact, deal: Deal) -> Result:
+        self._reject_levels(fact)
+        deal.suppress_breakeven()
+        if fact.stop is None:
+            return self._stop_result(fact, deal, None, ())
+        stop, own = _resolve_stop(fact.stop, fact.timeframe or deal.timeframe)
+        deal.set_stop(stop)
+        return self._stop_result(fact, deal, stop, own)
