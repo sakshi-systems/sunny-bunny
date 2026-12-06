@@ -24,11 +24,7 @@ No liaison above me inside the team; the builder 01 is the liaison outward.
 
 ## Where things stand
 
-2026-12-07: read the Phase 3 decomposition (tasks 3.1–3.7, specs 0009–0015, uncommitted) and sent:
-- a cut: the docs sentence "Tags with no open deal: marks as uncertain each element it cannot know, such as…" is an open enumeration; bound it to the cases the specs name (levels ×2, size, stop, derived stop/timeframe) plus "and nothing else";
-- a question: spec 0010's pending change wipes the ledger's takes and stop when the fact is silent (cases 8774 and 8768), so a later stop-out or hand-closed take reads empty; keep takes and stop unless the fact states them, or record the wipe as a team decision;
-- a nit: `takes_made` could be a bool.
-I pass after those. Architect 04 reads in parallel. Next: the builder's reconciliation, then the 3.1 run. Working alone, no explorer raised.
+2026-12-07: my Phase 3 cuts are verified in the working tree: the "Tags with no open deal" closed list of four ends "and nothing else"; 0010 keeps the ledger's takes and stop unless the fact states them; `first_take_made` is a bool. Architect 04's turns also landed: the stop kind `БУ` → `breakeven` (no `БУ` value remains in the docs, specs or cases), and the deal owns its transitions (a 0009 pin). The builder commits, pushes and launches the 3.1 run. Next: read the run's outcome and the landed diff for code beyond spec 0009. Working alone, no explorer raised.
 
 ## Rulings in force
 
@@ -66,7 +62,7 @@ Environment per the brief: orchestrator at `~/.local/bin/orchestrator`, scenario
 
 ## Orientation
 
-Export message 9280 is the channel's own rules post: БУ is fixed at the entry or the average entry; СТ and ГП are triggered; auto-БУ after the first take except for mid-term trades; you exit early only by a stop or a manual-exit post, while takes close on their own. Read it whenever a doc cites it as an authority.
+Export message 9280 is the channel's own rules post: БУ (stop kind `breakeven` in the docs) is fixed at the entry or the average entry; СТ and ГП are triggered; auto-БУ after the first take except for mid-term trades; you exit early only by a stop or a manual-exit post, while takes close on their own. Read it whenever a doc cites it as an authority.
 
 ## Ledger
 
