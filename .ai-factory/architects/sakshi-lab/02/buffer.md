@@ -24,7 +24,7 @@ No liaison above me inside the team; the builder 01 is the liaison outward.
 
 ## Where things stand
 
-2026-12-07: the 2.1 orchestrator run failed when plan review spent its 3 rounds (6 → 5 → 2 findings, all "malformed input passes without the error"). Rescue report: `skills/.ai-factory/rescue-reports/testlab-sakshi/0001-2-1-plan-review-exhausted.md`. Repair commit 2c9c588, pushed: loud failure is bounded to a closed list of kinds, "does not validate malformed HTML", the poll is carried as text only, class matching is stated once, and the failure tests are cut down to the kinds. I read it: no further cut, and I told the builder that passing "every branch" was my miss. The builder relaunches 2.1 from full reset. Next: when the run ends, read its outcome and the landed diff against spec 0008, looking for code beyond the spec. Working alone, no explorer raised.
+2026-12-07: 2.1 landed (954bf67, review PASS). For the Phase 2 closure I sent the builder my independent disposition of the one deferred entry, 8bbc9d1b… (a cross-page pin notice would be rejected): dismissed. It fails loudly by a listed kind; the sample's pins 9279 and 9290 are same-page; widening to unseen markup is the open enumeration the rescue cut. I also noted two small extras in the code, neither needing a task: the media_wrap element count raises although the rescue dropped that branch, and the channel title is required on every page. Next: the builder's reconciliation and the Phase 2 closure, then Phase 3 (deepening → docs → decomposition). Working alone, no explorer raised.
 
 ## Rulings in force
 
