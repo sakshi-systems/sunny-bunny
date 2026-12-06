@@ -1,0 +1,6606 @@
+{
+ "version": 1,
+ "title": "Telegram signals — representative cases",
+ "export": "reference/telegram-signals/ChatExport_2026-11-02_sample/",
+ "authority": "reference/telegram-signals/owner-answers.md (rulings O1–O28)",
+ "contract": "docs/workloads/telegram-signals.md",
+ "status": "Expectations derived from the owner's rulings and the channel's standard vocabulary. `basis` says how each was settled: owner_ruling (a ruling reads this message), pinned_rule (the channel's own pinned rules) or derived (standard vocabulary, awaiting the owner's confirmation per N2).",
+ "reading": {
+  "messages": "Message ids in the export; the case is the linked sequence in original order.",
+  "facts": "Interpreted facts the first-channel profile must yield (subset check).",
+  "results": "Engine results the composed product must yield (subset check; unspecified fields are not checked).",
+  "price": "Decimal string; null when the price lives on the chart or is 'at market'.",
+  "levels[].source": "chart levels were read by hand from the screenshot; they are what OCR must produce.",
+  "exit_percent_of_remaining": "share divided by the ledger remainder before the exit, as the broker's percentage of free remaining.",
+  "remaining": "Fraction of the accumulated allocated position still open after the result.",
+  "wire": "Support mark under the current wire, with gap notes from the contract."
+ },
+ "cases": [
+  {
+   "id": "A01",
+   "title": "Deferred entry; entry, take and stop read from the chart",
+   "messages": [
+    8700
+   ],
+   "time": "05.01.2026 20:21:32 UTC+06:00",
+   "reply_to": null,
+   "photo": "photos/photo_5759@05-01-2026_20-21-32.jpg",
+   "text": "📌 1000PEPE / USDT - 1D / / Отложка / / #1000pepe_l_25",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "entry_announced",
+     "deal": "1000pepe_l_25",
+     "side": "long",
+     "ticker": "1000PEPE",
+     "timeframe": "1D",
+     "entry_kind": "deferred",
+     "size": "1",
+     "takes": [
+      "0.008815"
+     ],
+     "stop": "0.003720"
+    }
+   ],
+   "results": [
+    {
+     "kind": "entry",
+     "deal": "1000pepe_l_25",
+     "side": "long",
+     "ticker": "1000PEPE",
+     "timeframe": "1D",
+     "execution": "limit",
+     "levels": [
+      {
+       "price": "0.006244",
+       "source": "chart"
+      }
+     ],
+     "size": "1",
+     "takes": [
+      {
+       "price": "0.008815",
+       "share_of_original": "1",
+       "source": "chart"
+      }
+     ],
+     "stop": {
+      "kind": "candle_close",
+      "price": "0.003720",
+      "source": "chart"
+     },
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-CANDLE-CLOSE-STOP"
+      ]
+     },
+     "after": {
+      "status": "announced",
+      "remaining": "1",
+      "accumulated_size": "1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "A02",
+   "title": "Market entry; levels only on the chart",
+   "messages": [
+    8704
+   ],
+   "time": "15.01.2026 00:55:03 UTC+06:00",
+   "reply_to": null,
+   "photo": "photos/photo_5761@15-01-2026_00-55-03.jpg",
+   "text": "📌 ZEN / USDT - 1D / / С текущих / / #zen_l_1",
+   "basis": "derived",
+   "rulings": [],
+   "note": "Chart read by hand: entry 12.160 at the current price, take 16.380, stop 7.930; the case leaves the chart-sourced prices to OCR.",
+   "facts": [
+    {
+     "kind": "entry_announced",
+     "deal": "zen_l_1",
+     "side": "long",
+     "ticker": "ZEN",
+     "timeframe": "1D",
+     "entry_kind": "market",
+     "size": "1"
+    }
+   ],
+   "results": [
+    {
+     "kind": "entry",
+     "deal": "zen_l_1",
+     "side": "long",
+     "ticker": "ZEN",
+     "timeframe": "1D",
+     "execution": "market",
+     "levels": [
+      {
+       "price": null,
+       "source": "chart"
+      }
+     ],
+     "size": "1",
+     "takes": [
+      {
+       "price": null,
+       "share_of_original": "1",
+       "source": "chart"
+      }
+     ],
+     "stop": {
+      "kind": "candle_close",
+      "price": null,
+      "source": "chart"
+     },
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-CANDLE-CLOSE-STOP"
+      ]
+     },
+     "after": {
+      "status": "open",
+      "remaining": "1",
+      "accumulated_size": "1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "A03",
+   "title": "Single-letter ticker H is a valid instrument",
+   "messages": [
+    8720
+   ],
+   "time": "19.01.2026 17:27:42 UTC+06:00",
+   "reply_to": null,
+   "photo": "photos/photo_5773@19-01-2026_17-27-42.jpg",
+   "text": "📌 H / USDT - 4H / / С текущих, но это рисковая сделка / / #h_l_1",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O1"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "entry_announced",
+     "deal": "h_l_1",
+     "side": "long",
+     "ticker": "H",
+     "timeframe": "4H",
+     "entry_kind": "market",
+     "size": "1"
+    }
+   ],
+   "results": [
+    {
+     "kind": "entry",
+     "deal": "h_l_1",
+     "side": "long",
+     "ticker": "H",
+     "timeframe": "4H",
+     "execution": "market",
+     "levels": [
+      {
+       "price": null,
+       "source": "chart"
+      }
+     ],
+     "size": "1",
+     "risk_mark": false,
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-CANDLE-CLOSE-STOP"
+      ]
+     },
+     "after": {
+      "status": "open",
+      "remaining": "1",
+      "accumulated_size": "1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "A04",
+   "title": "Deferred 3 СП by the cyan lines, without take; chart arbitrates two zones",
+   "messages": [
+    8742
+   ],
+   "time": "25.01.2026 23:57:56 UTC+06:00",
+   "reply_to": null,
+   "photo": "photos/photo_5793@25-01-2026_23-57-56.jpg",
+   "text": "📌 BTC / USDT - 1D / / Новая отложка на 3 СП по голубым линиям, без тейка / / #btc_l_23",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O18",
+    "O25"
+   ],
+   "note": "First level ascending takes the wire's single price slot; both levels and the 1.5+1.5 split stay in the local result.",
+   "facts": [
+    {
+     "kind": "entry_announced",
+     "deal": "btc_l_23",
+     "side": "long",
+     "ticker": "BTC",
+     "timeframe": "1D",
+     "entry_kind": "deferred",
+     "size": "3",
+     "zones": "cyan",
+     "takes": [],
+     "take_deferred": true
+    }
+   ],
+   "results": [
+    {
+     "kind": "entry",
+     "deal": "btc_l_23",
+     "side": "long",
+     "ticker": "BTC",
+     "timeframe": "1D",
+     "execution": "limit",
+     "levels": [
+      {
+       "price": "71560.0",
+       "source": "chart",
+       "share_of_size": "3/2"
+      },
+      {
+       "price": "84090.0",
+       "source": "chart",
+       "share_of_size": "3/2"
+      }
+     ],
+     "size": "3",
+     "takes": [],
+     "stop": {
+      "kind": "candle_close",
+      "price": null,
+      "source": "chart"
+     },
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-MULTI-LEVEL",
+       "W-SIZE-SOURCE-RELATIVE",
+       "W-CANDLE-CLOSE-STOP"
+      ]
+     },
+     "after": {
+      "status": "announced",
+      "remaining": "1",
+      "accumulated_size": "3"
+     }
+    }
+   ]
+  },
+  {
+   "id": "A05",
+   "title": "Deferred 2 СП, without take",
+   "messages": [
+    8769
+   ],
+   "time": "29.01.2026 22:20:46 UTC+06:00",
+   "reply_to": null,
+   "photo": "photos/photo_5815@29-01-2026_22-20-46.jpg",
+   "text": "📌 SOL / USDT - 1D / / Отложка на 2 СП, без тейка / / #sol_l_24",
+   "basis": "derived",
+   "rulings": [],
+   "note": "Chart read by hand: entry 106.80, no green line, stop 72.80.",
+   "facts": [
+    {
+     "kind": "entry_announced",
+     "deal": "sol_l_24",
+     "side": "long",
+     "ticker": "SOL",
+     "timeframe": "1D",
+     "entry_kind": "deferred",
+     "size": "2",
+     "takes": [],
+     "take_deferred": true
+    }
+   ],
+   "results": [
+    {
+     "kind": "entry",
+     "deal": "sol_l_24",
+     "side": "long",
+     "ticker": "SOL",
+     "timeframe": "1D",
+     "execution": "limit",
+     "levels": [
+      {
+       "price": null,
+       "source": "chart"
+      }
+     ],
+     "size": "2",
+     "takes": [],
+     "stop": {
+      "kind": "candle_close",
+      "price": null,
+      "source": "chart"
+     },
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-SIZE-SOURCE-RELATIVE",
+       "W-CANDLE-CLOSE-STOP"
+      ]
+     },
+     "after": {
+      "status": "announced",
+      "remaining": "1",
+      "accumulated_size": "2"
+     }
+    }
+   ]
+  },
+  {
+   "id": "A06",
+   "title": "One message announces three hedge shorts of different sizes",
+   "messages": [
+    8833
+   ],
+   "time": "27.03.2026 01:03:38 UTC+06:00",
+   "reply_to": null,
+   "photo": "photos/photo_5850@27-03-2026_01-03-38.jpg",
+   "text": "📌 Открыл хэдж-шорты на 1D-ТФ: / / 1) BTC - на 3 СП / 2) ETH - на 3 СП / 3) XRP - на 1 СП / / #btc_s_6 | #eth_s_5 | #xrp_s_2",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O5"
+   ],
+   "note": "_s_ is a short; hedging prose is ignored (O5). The entry kind comes from the chart.",
+   "facts": [
+    {
+     "kind": "entry_announced",
+     "deal": "btc_s_6",
+     "side": "short",
+     "ticker": "BTC",
+     "timeframe": "1D",
+     "size": "3"
+    },
+    {
+     "kind": "entry_announced",
+     "deal": "eth_s_5",
+     "side": "short",
+     "ticker": "ETH",
+     "timeframe": "1D",
+     "size": "3"
+    },
+    {
+     "kind": "entry_announced",
+     "deal": "xrp_s_2",
+     "side": "short",
+     "ticker": "XRP",
+     "timeframe": "1D",
+     "size": "1"
+    }
+   ],
+   "results": [
+    {
+     "kind": "entry",
+     "deal": "btc_s_6",
+     "side": "short",
+     "ticker": "BTC",
+     "timeframe": "1D",
+     "execution": null,
+     "levels": [
+      {
+       "price": null,
+       "source": "chart"
+      }
+     ],
+     "size": "3",
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-EXEC-TYPE-UNSETTLED",
+       "W-SIZE-SOURCE-RELATIVE"
+      ]
+     },
+     "after": {
+      "status": "announced",
+      "remaining": "1",
+      "accumulated_size": "3"
+     }
+    },
+    {
+     "kind": "entry",
+     "deal": "eth_s_5",
+     "side": "short",
+     "ticker": "ETH",
+     "timeframe": "1D",
+     "execution": null,
+     "levels": [
+      {
+       "price": null,
+       "source": "chart"
+      }
+     ],
+     "size": "3",
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-EXEC-TYPE-UNSETTLED",
+       "W-SIZE-SOURCE-RELATIVE"
+      ]
+     },
+     "after": {
+      "status": "announced",
+      "remaining": "1",
+      "accumulated_size": "3"
+     }
+    },
+    {
+     "kind": "entry",
+     "deal": "xrp_s_2",
+     "side": "short",
+     "ticker": "XRP",
+     "timeframe": "1D",
+     "execution": null,
+     "levels": [
+      {
+       "price": null,
+       "source": "chart"
+      }
+     ],
+     "size": "1",
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-EXEC-TYPE-UNSETTLED"
+      ]
+     },
+     "after": {
+      "status": "announced",
+      "remaining": "1",
+      "accumulated_size": "1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "A07",
+   "title": "Hedge-short announcement with a fractional size",
+   "messages": [
+    8835
+   ],
+   "time": "04.04.2026 01:33:01 UTC+06:00",
+   "reply_to": "8833",
+   "photo": "photos/photo_5852@04-04-2026_01-33-01.jpg",
+   "text": "📌 Открыл еще один хэдж-шорт по BNB на 1.5 СП / / #bnb_s_6",
+   "basis": "derived",
+   "rulings": [
+    "O5"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "entry_announced",
+     "deal": "bnb_s_6",
+     "side": "short",
+     "ticker": "BNB",
+     "timeframe": "1D",
+     "size": "1.5"
+    }
+   ],
+   "results": [
+    {
+     "kind": "entry",
+     "deal": "bnb_s_6",
+     "side": "short",
+     "ticker": "BNB",
+     "timeframe": "1D",
+     "execution": null,
+     "levels": [
+      {
+       "price": null,
+       "source": "chart"
+      }
+     ],
+     "size": "1.5",
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-EXEC-TYPE-UNSETTLED",
+       "W-SIZE-SOURCE-RELATIVE"
+      ]
+     },
+     "after": {
+      "status": "announced",
+      "remaining": "1",
+      "accumulated_size": "1.5"
+     }
+    }
+   ]
+  },
+  {
+   "id": "A08",
+   "title": "Market entry carrying the ⚠️ РИСК mark",
+   "messages": [
+    9287
+   ],
+   "time": "13.10.2026 17:45:54 UTC+06:00",
+   "reply_to": null,
+   "photo": "photos/photo_6220@13-10-2026_17-45-54.jpg",
+   "text": "📌 OP / USDT - 1D / / С текущих / / ⚠️ РИСК / / #op_l_7",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "entry_announced",
+     "deal": "op_l_7",
+     "side": "long",
+     "ticker": "OP",
+     "timeframe": "1D",
+     "entry_kind": "market",
+     "size": "1",
+     "risk_mark": true
+    }
+   ],
+   "results": [
+    {
+     "kind": "entry",
+     "deal": "op_l_7",
+     "side": "long",
+     "ticker": "OP",
+     "timeframe": "1D",
+     "execution": "market",
+     "levels": [
+      {
+       "price": null,
+       "source": "chart"
+      }
+     ],
+     "size": "1",
+     "risk_mark": true,
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-CANDLE-CLOSE-STOP"
+      ]
+     },
+     "after": {
+      "status": "open",
+      "remaining": "1",
+      "accumulated_size": "1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "A09",
+   "title": "Stock instrument named by its display name",
+   "messages": [
+    9294
+   ],
+   "time": "19.10.2026 18:30:39 UTC+06:00",
+   "reply_to": null,
+   "photo": "photos/photo_6223@19-10-2026_18-30-39.jpg",
+   "text": "📌 НОВАТЭК (NVTK) - 1D / / С текущих / / • Это РУ-фонда, пока стоит рынок крипты, я поработаю еще и здесь. У кого есть возможность - сами решайте, здесь я просто даю идеи / / #nvtk_l_1",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "entry_announced",
+     "deal": "nvtk_l_1",
+     "side": "long",
+     "ticker": "NVTK",
+     "display": "НОВАТЭК",
+     "timeframe": "1D",
+     "entry_kind": "market",
+     "size": "1",
+     "asset_class": "stock"
+    }
+   ],
+   "results": [
+    {
+     "kind": "entry",
+     "deal": "nvtk_l_1",
+     "side": "long",
+     "ticker": "NVTK",
+     "timeframe": "1D",
+     "execution": "market",
+     "levels": [
+      {
+       "price": null,
+       "source": "chart"
+      }
+     ],
+     "size": "1",
+     "asset_class": "stock",
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-CANDLE-CLOSE-STOP"
+      ]
+     },
+     "after": {
+      "status": "open",
+      "remaining": "1",
+      "accumulated_size": "1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "A10",
+   "title": "Commodity instrument on a 24H timeframe",
+   "messages": [
+    8946
+   ],
+   "time": "17.04.2026 21:14:08 UTC+06:00",
+   "reply_to": null,
+   "photo": "photos/photo_5951@17-04-2026_21-14-08.jpg",
+   "text": "📌 Нефть (UKO) - 24H / / Отложка / / #uko_l_1",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "entry_announced",
+     "deal": "uko_l_1",
+     "side": "long",
+     "ticker": "UKO",
+     "display": "Нефть",
+     "timeframe": "24H",
+     "entry_kind": "deferred",
+     "size": "1",
+     "asset_class": "commodity"
+    }
+   ],
+   "results": [
+    {
+     "kind": "entry",
+     "deal": "uko_l_1",
+     "side": "long",
+     "ticker": "UKO",
+     "timeframe": "24H",
+     "execution": "limit",
+     "levels": [
+      {
+       "price": null,
+       "source": "chart"
+      }
+     ],
+     "size": "1",
+     "asset_class": "commodity",
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-CANDLE-CLOSE-STOP"
+      ]
+     },
+     "after": {
+      "status": "announced",
+      "remaining": "1",
+      "accumulated_size": "1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B01",
+   "title": "поменял отложку: cancel plus place, limit; price on the chart",
+   "messages": [
+    8701
+   ],
+   "time": "08.01.2026 13:04:23 UTC+06:00",
+   "reply_to": "8700",
+   "photo": "photos/photo_5760@08-01-2026_13-04-23.jpg",
+   "text": "#1000pepe_l_25 - поменял отложку",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O8",
+    "O17"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "entry_changed",
+     "deal": "1000pepe_l_25"
+    }
+   ],
+   "results": [
+    {
+     "kind": "entry_resend",
+     "deal": "1000pepe_l_25",
+     "side": "long",
+     "levels": [
+      {
+       "price": null,
+       "source": "chart"
+      }
+     ],
+     "size": "1",
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "announced",
+      "remaining": "1",
+      "accumulated_size": "1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B02",
+   "title": "снял эту отложку: cancel only; deal never announced in the window",
+   "messages": [
+    8706
+   ],
+   "time": "16.01.2026 02:26:54 UTC+06:00",
+   "reply_to": null,
+   "photo": null,
+   "text": "#wlfi_l_1 - снял эту отложку",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O17",
+    "O22"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "entry_cancelled",
+     "deal": "wlfi_l_1"
+    }
+   ],
+   "results": [
+    {
+     "kind": "entry_cancel",
+     "deal": "wlfi_l_1",
+     "side": "long",
+     "cancelled_levels": [
+      null
+     ],
+     "flags": [
+      "U-NEVER-ANNOUNCED"
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B03",
+   "title": "снял отложку on an announced deal: cancel only, deal withdrawn",
+   "messages": [
+    8716
+   ],
+   "time": "19.01.2026 15:58:21 UTC+06:00",
+   "reply_to": "8711",
+   "photo": null,
+   "text": "#dusk_l_4 - снял отложку",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O17"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "entry_cancelled",
+     "deal": "dusk_l_4"
+    }
+   ],
+   "results": [
+    {
+     "kind": "entry_cancel",
+     "deal": "dusk_l_4",
+     "side": "long",
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B04",
+   "title": "вернул отложку: the withdrawn pending is placed again",
+   "messages": [
+    8732
+   ],
+   "time": "22.01.2026 16:41:51 UTC+06:00",
+   "reply_to": "8711",
+   "photo": "photos/photo_5785@22-01-2026_16-41-51.jpg",
+   "text": "#dusk_l_4 - вернул отложку с новыми параметрами",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "entry_announced",
+     "deal": "dusk_l_4",
+     "entry_kind": "deferred",
+     "replaced": true
+    }
+   ],
+   "results": [
+    {
+     "kind": "entry",
+     "deal": "dusk_l_4",
+     "side": "long",
+     "execution": "limit",
+     "levels": [
+      {
+       "price": null,
+       "source": "chart"
+      }
+     ],
+     "size": "1",
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-CANDLE-CLOSE-STOP"
+      ]
+     },
+     "after": {
+      "status": "announced",
+      "remaining": "1",
+      "accumulated_size": "1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B05",
+   "title": "Changed timeframe and parameters, then entered at market with two equal takes",
+   "messages": [
+    8752
+   ],
+   "time": "28.01.2026 17:11:57 UTC+06:00",
+   "reply_to": "8714",
+   "photo": "photos/photo_5801@28-01-2026_17-11-57.jpg",
+   "text": "#chz_l_4 - поменял ТФ на 4H, параметры сделки и вошел по текущим (на равных 2 тейка)",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "entry_cancelled",
+     "deal": "chz_l_4"
+    },
+    {
+     "kind": "entry_announced",
+     "deal": "chz_l_4",
+     "timeframe": "4H",
+     "entry_kind": "market",
+     "takes_count": 2,
+     "replaced": true
+    }
+   ],
+   "results": [
+    {
+     "kind": "entry_cancel",
+     "deal": "chz_l_4",
+     "side": "long",
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     }
+    },
+    {
+     "kind": "entry",
+     "deal": "chz_l_4",
+     "side": "long",
+     "ticker": "CHZ",
+     "timeframe": "4H",
+     "execution": "market",
+     "levels": [
+      {
+       "price": null,
+       "source": "chart"
+      }
+     ],
+     "size": "1",
+     "takes": [
+      {
+       "price": null,
+       "share_of_original": "1/2",
+       "source": "chart"
+      },
+      {
+       "price": null,
+       "share_of_original": "1/2",
+       "source": "chart"
+      }
+     ],
+     "stop": {
+      "kind": "candle_close",
+      "price": null,
+      "source": "chart"
+     },
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-CANDLE-CLOSE-STOP"
+      ]
+     },
+     "after": {
+      "status": "open",
+      "remaining": "1",
+      "accumulated_size": "1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B06",
+   "title": "Manual activation names the entry price",
+   "messages": [
+    8755
+   ],
+   "time": "28.01.2026 19:11:19 UTC+06:00",
+   "reply_to": "8754",
+   "photo": "photos/photo_5804@28-01-2026_19-11-19.jpg",
+   "text": "#jto_l_3 - активировал вручную прямо у ТВХ, по 0.4515$",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "entry_activated",
+     "deal": "jto_l_3",
+     "price": "0.4515",
+     "manual": true
+    }
+   ],
+   "results": [
+    {
+     "kind": "entry",
+     "deal": "jto_l_3",
+     "side": "long",
+     "ticker": "JTO",
+     "timeframe": "4H",
+     "execution": "manual",
+     "activation": "manual",
+     "levels": [
+      {
+       "price": "0.4515",
+       "source": "text"
+      }
+     ],
+     "size": "1",
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "open",
+      "remaining": "1",
+      "accumulated_size": "1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B07",
+   "title": "поменял отложку и ТФ на 4H: resend and timeframe change",
+   "messages": [
+    8751
+   ],
+   "time": "28.01.2026 17:06:46 UTC+06:00",
+   "reply_to": "8718",
+   "photo": "photos/photo_5800@28-01-2026_17-06-46.jpg",
+   "text": "#vvv_l_1 - поменял отложку и ТФ на 4H",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "entry_changed",
+     "deal": "vvv_l_1",
+     "timeframe": "4H"
+    }
+   ],
+   "results": [
+    {
+     "kind": "entry_resend",
+     "deal": "vvv_l_1",
+     "side": "long",
+     "ticker": "VVV",
+     "timeframe": "4H",
+     "levels": [
+      {
+       "price": null,
+       "source": "chart"
+      }
+     ],
+     "size": "1",
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "announced",
+      "remaining": "1",
+      "accumulated_size": "1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B08",
+   "title": "убрал отложку и вошел по текущим: cancel plus market entry",
+   "messages": [
+    8908
+   ],
+   "time": "16.04.2026 19:21:06 UTC+06:00",
+   "reply_to": null,
+   "photo": "photos/photo_5917@16-04-2026_19-21-06.jpg",
+   "text": "#icp_l_2 - убрал отложку, вошел по текущим с новыми параметрами сделки",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "entry_cancelled",
+     "deal": "icp_l_2"
+    },
+    {
+     "kind": "entry_replaced_with_market",
+     "deal": "icp_l_2"
+    }
+   ],
+   "results": [
+    {
+     "kind": "entry_cancel",
+     "deal": "icp_l_2",
+     "side": "long",
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     }
+    },
+    {
+     "kind": "entry",
+     "deal": "icp_l_2",
+     "side": "long",
+     "ticker": "ICP",
+     "timeframe": "4H",
+     "execution": "market",
+     "levels": [
+      {
+       "price": null,
+       "source": "chart"
+      }
+     ],
+     "size": "1",
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-CANDLE-CLOSE-STOP"
+      ]
+     },
+     "after": {
+      "status": "open",
+      "remaining": "1",
+      "accumulated_size": "1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B09",
+   "title": "Add-on parameters changed and add-on size raised to 3 СП on a pre-window deal",
+   "messages": [
+    8774
+   ],
+   "time": "30.01.2026 22:25:50 UTC+06:00",
+   "reply_to": "8683",
+   "photo": "photos/photo_5820@30-01-2026_22-25-50.jpg",
+   "text": "#eth_l_19 - поменял параметры добора и увеличил объем добора до 3 СП",
+   "basis": "derived",
+   "rulings": [
+    "O14"
+   ],
+   "note": "The deal's announced size is unknown; the ledger holds the 3 СП add-on on top of an unknown base (accumulated shown as 1 + 3).",
+   "facts": [
+    {
+     "kind": "entry_changed",
+     "deal": "eth_l_19",
+     "zones": "addon",
+     "size": "3",
+     "size_basis": "added"
+    }
+   ],
+   "results": [
+    {
+     "kind": "entry_resend",
+     "deal": "eth_l_19",
+     "side": "long",
+     "ticker": "ETH",
+     "levels": [
+      {
+       "price": null,
+       "source": "chart"
+      }
+     ],
+     "size": "3",
+     "size_basis": "added",
+     "flags": [
+      "U-NEVER-ANNOUNCED",
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-CANCEL",
+       "W-SIZE-SOURCE-RELATIVE"
+      ]
+     },
+     "after": {
+      "status": "open",
+      "remaining": "1",
+      "accumulated_size": "4"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B10",
+   "title": "Add-on 3 СП by the yellow lines under a closed deal's tag attaches to the live BTC long",
+   "messages": [
+    8804
+   ],
+   "time": "05.02.2026 23:32:05 UTC+06:00",
+   "reply_to": "8742",
+   "photo": "photos/photo_5841@05-02-2026_23-32-05.jpg",
+   "text": "#btc_l_22 - по желтым линиям доберу BTC еще на 3 СП, если даст / / — / / Средняя входа у меня сейчас ~92000$, и текущая цена на 27% ниже моей ТВХ / / Отскок будет в любом случае, и он будет сильным, а там уже буду думать что делать дальше (возможно захэджируюсь шортом), а так пока буду набирать позу, если все это дело не может отскочить даже на 5-10%",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O14",
+    "O18"
+   ],
+   "note": "One tag = one deal life, but the add-on under the reused btc_l_22 tag is economically the same BTC long (O14); the ledger accumulates 3 + 3 = 6 СП.",
+   "facts": [
+    {
+     "kind": "size_added",
+     "deal": "btc_l_22",
+     "zones": "yellow",
+     "size": "3"
+    }
+   ],
+   "results": [
+    {
+     "kind": "add_on",
+     "deal": "btc_l_23",
+     "side": "long",
+     "ticker": "BTC",
+     "zones": "yellow",
+     "levels": [
+      {
+       "price": "81770.0",
+       "source": "chart",
+       "share_of_size": "3/2"
+      },
+      {
+       "price": "69240.0",
+       "source": "chart",
+       "share_of_size": "3/2"
+      }
+     ],
+     "size": "3",
+     "flags": [
+      "U-TAG-REUSE",
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-MULTI-LEVEL",
+       "W-SIZE-SOURCE-RELATIVE"
+      ]
+     },
+     "after": {
+      "status": "announced",
+      "remaining": "1",
+      "accumulated_size": "6"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B11",
+   "title": "Add-on 2 СП by the cyan lines, plural: both zones, 1 + 1; take deferred",
+   "messages": [
+    8779
+   ],
+   "time": "31.01.2026 23:06:07 UTC+06:00",
+   "reply_to": "8674",
+   "photo": "photos/photo_5825@31-01-2026_23-06-07.jpg",
+   "text": "#bnb_l_19 - по голубым линиям добавлюсь еще на 2 СП / / Без тейка",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O18"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "size_added",
+     "deal": "bnb_l_19",
+     "zones": "cyan",
+     "size": "2"
+    },
+    {
+     "kind": "no_signal",
+     "deal": "bnb_l_19",
+     "reason": "take_deferred"
+    }
+   ],
+   "results": [
+    {
+     "kind": "add_on",
+     "deal": "bnb_l_19",
+     "side": "long",
+     "ticker": "BNB",
+     "zones": "cyan",
+     "levels": [
+      {
+       "price": "706.70",
+       "source": "chart",
+       "share_of_size": "1"
+      },
+      {
+       "price": "510.80",
+       "source": "chart",
+       "share_of_size": "1"
+      }
+     ],
+     "size": "2",
+     "takes": [],
+     "flags": [
+      "U-NEVER-ANNOUNCED",
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-MULTI-LEVEL",
+       "W-SIZE-SOURCE-RELATIVE"
+      ]
+     },
+     "after": {
+      "status": "open",
+      "remaining": "1",
+      "accumulated_size": "3"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B12",
+   "title": "Deferred entry with chart levels read by hand",
+   "messages": [
+    8790
+   ],
+   "time": "02.02.2026 22:17:30 UTC+06:00",
+   "reply_to": null,
+   "photo": "photos/photo_5829@02-02-2026_22-17-30.jpg",
+   "text": "📌 TRX / USDT - 1D / / Здесь поставил новую отложку. Готов снова купить, но только если даст ниже / / #trx_l_9",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "entry_announced",
+     "deal": "trx_l_9",
+     "side": "long",
+     "ticker": "TRX",
+     "timeframe": "1D",
+     "entry_kind": "deferred",
+     "size": "1",
+     "takes": [
+      "0.30450"
+     ],
+     "stop": "0.23930"
+    }
+   ],
+   "results": [
+    {
+     "kind": "entry",
+     "deal": "trx_l_9",
+     "side": "long",
+     "ticker": "TRX",
+     "timeframe": "1D",
+     "execution": "limit",
+     "levels": [
+      {
+       "price": "0.27221",
+       "source": "chart"
+      }
+     ],
+     "size": "1",
+     "takes": [
+      {
+       "price": "0.30450",
+       "share_of_original": "1",
+       "source": "chart"
+      }
+     ],
+     "stop": {
+      "kind": "candle_close",
+      "price": "0.23930",
+      "source": "chart"
+     },
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-CANDLE-CLOSE-STOP"
+      ]
+     },
+     "after": {
+      "status": "announced",
+      "remaining": "1",
+      "accumulated_size": "1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B13",
+   "title": "Reported fill plus a bulk cancel of two named pendings",
+   "messages": [
+    8803
+   ],
+   "time": "05.02.2026 23:16:19 UTC+06:00",
+   "reply_to": null,
+   "photo": null,
+   "text": "#link_l_11 - этот откупился / / А вот эти 2 лимитки снял: / / #zec_l_10 / #trx_l_9 / / — / / Достаточно, теперь просто жду. Ситуация конечно неприятная, но это не будет продолжаться долго без существенных отскоков, тем более что с первой половины ноября цена еще ни разу не отретестила 200Д-МА снизу вверх, а любая медвежка до этого всегда шла через ретест либо 200 либо 365Д мувингов",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O22",
+    "O23"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "entry_activated",
+     "deal": "link_l_11"
+    },
+    {
+     "kind": "entry_cancelled",
+     "deal": "zec_l_10"
+    },
+    {
+     "kind": "entry_cancelled",
+     "deal": "trx_l_9"
+    }
+   ],
+   "results": [
+    {
+     "kind": "entry",
+     "deal": "link_l_11",
+     "side": "long",
+     "ticker": "LINK",
+     "execution": "limit",
+     "activation": "reported",
+     "levels": [
+      {
+       "price": null,
+       "source": "chart"
+      }
+     ],
+     "size": "2",
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-SIZE-SOURCE-RELATIVE"
+      ]
+     },
+     "after": {
+      "status": "open",
+      "remaining": "1",
+      "accumulated_size": "2"
+     }
+    },
+    {
+     "kind": "entry_cancel",
+     "deal": "zec_l_10",
+     "side": "long",
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    },
+    {
+     "kind": "entry_cancel",
+     "deal": "trx_l_9",
+     "side": "long",
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B14",
+   "title": "All remaining pendings cancelled except commodities; targets resolve from the ledger",
+   "messages": [
+    9001
+   ],
+   "time": "24.04.2026 11:54:49 UTC+06:00",
+   "reply_to": null,
+   "photo": null,
+   "text": "⚠️ ВСЕ оставшиеся отложки пока что снял / / * Кроме товарки",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O23"
+   ],
+   "note": "Targets are the unfilled pendings the ledger holds at this message: #sol_l_24, #ada_l_18, #eth_l_20, #enj_l_3, #ont_l_3, #comp_l_3, #ar_l_6, #trb_l_4, #xmr_l_3, #theta_l_5. #btc_l_23 is an open position since 8936 proved its fills and is not a pending.",
+   "facts": [
+    {
+     "kind": "bulk_cancel",
+     "deal": null,
+     "scope": "all_unfilled_pendings",
+     "except_asset_classes": [
+      "commodity"
+     ]
+    }
+   ],
+   "results": [
+    {
+     "kind": "entry_cancel",
+     "deal": "sol_l_24",
+     "side": "long",
+     "bulk": true,
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    },
+    {
+     "kind": "entry_cancel",
+     "deal": "ada_l_18",
+     "side": "long",
+     "bulk": true,
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    },
+    {
+     "kind": "entry_cancel",
+     "deal": "eth_l_20",
+     "side": "long",
+     "bulk": true,
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    },
+    {
+     "kind": "entry_cancel",
+     "deal": "enj_l_3",
+     "side": "long",
+     "bulk": true,
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    },
+    {
+     "kind": "entry_cancel",
+     "deal": "ont_l_3",
+     "side": "long",
+     "bulk": true,
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    },
+    {
+     "kind": "entry_cancel",
+     "deal": "comp_l_3",
+     "side": "long",
+     "bulk": true,
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    },
+    {
+     "kind": "entry_cancel",
+     "deal": "ar_l_6",
+     "side": "long",
+     "bulk": true,
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    },
+    {
+     "kind": "entry_cancel",
+     "deal": "trb_l_4",
+     "side": "long",
+     "bulk": true,
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    },
+    {
+     "kind": "entry_cancel",
+     "deal": "xmr_l_3",
+     "side": "long",
+     "bulk": true,
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    },
+    {
+     "kind": "entry_cancel",
+     "deal": "theta_l_5",
+     "side": "long",
+     "bulk": true,
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B15",
+   "title": "All unfilled pendings cancelled; later exits prove some had filled",
+   "messages": [
+    9046
+   ],
+   "time": "05.05.2026 00:04:59 UTC+06:00",
+   "reply_to": null,
+   "photo": null,
+   "text": "Снял все оставшимся отложки, которые не откупились",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O23",
+    "O26"
+   ],
+   "note": "The ledger cancels what it holds as pending: #xag_l_2, #xcu_l_1, #xaut_l_2, #sushi_l_4, #zec_l_13, #dash_l_8, #rsr_l_8, #ordi_l_5. Exits on 9055, 9056, 9063, 9068 and 9084 then prove fills (U-ACTIVATION-INFERRED, U-WITHDRAWN-REFILLED).",
+   "facts": [
+    {
+     "kind": "bulk_cancel",
+     "deal": null,
+     "scope": "all_unfilled_pendings"
+    }
+   ],
+   "results": [
+    {
+     "kind": "entry_cancel",
+     "deal": "xag_l_2",
+     "side": "long",
+     "bulk": true,
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    },
+    {
+     "kind": "entry_cancel",
+     "deal": "xcu_l_1",
+     "side": "long",
+     "bulk": true,
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    },
+    {
+     "kind": "entry_cancel",
+     "deal": "xaut_l_2",
+     "side": "long",
+     "bulk": true,
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    },
+    {
+     "kind": "entry_cancel",
+     "deal": "sushi_l_4",
+     "side": "long",
+     "bulk": true,
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    },
+    {
+     "kind": "entry_cancel",
+     "deal": "zec_l_13",
+     "side": "long",
+     "bulk": true,
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    },
+    {
+     "kind": "entry_cancel",
+     "deal": "dash_l_8",
+     "side": "long",
+     "bulk": true,
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    },
+    {
+     "kind": "entry_cancel",
+     "deal": "rsr_l_8",
+     "side": "long",
+     "bulk": true,
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    },
+    {
+     "kind": "entry_cancel",
+     "deal": "ordi_l_5",
+     "side": "long",
+     "bulk": true,
+     "cancelled_levels": [
+      null
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CANCEL"
+      ]
+     },
+     "after": {
+      "status": "withdrawn"
+     }
+    }
+   ]
+  },
+  {
+   "id": "E01",
+   "title": "Pre-window deal: 2/3 closed at a price, take on the remainder, stop to breakeven",
+   "messages": [
+    8702
+   ],
+   "time": "15.01.2026 00:37:29 UTC+06:00",
+   "reply_to": "8682",
+   "photo": null,
+   "text": "#btc_l_22 - по 97000$ закрыл 2/3 позы / / На остаток тейк на 103890$ / / Стоп в БУ",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O14"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "btc_l_22",
+     "share": "2/3",
+     "price": "97000"
+    },
+    {
+     "kind": "take_levels_set",
+     "deal": "btc_l_22",
+     "on": "remainder",
+     "price": "103890"
+    },
+    {
+     "kind": "stop_moved",
+     "deal": "btc_l_22",
+     "action": "to_breakeven"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "btc_l_22",
+     "side": "long",
+     "share": {
+      "basis": "original",
+      "fraction": "2/3"
+     },
+     "exit_percent_of_remaining": "0.6667",
+     "price": "97000",
+     "execution": "limit",
+     "trigger": "take",
+     "finality": "partial",
+     "flags": [
+      "U-NEVER-ANNOUNCED"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "remaining": "0.3333"
+     }
+    },
+    {
+     "kind": "take_change",
+     "deal": "btc_l_22",
+     "side": "long",
+     "change": "set",
+     "takes": [
+      {
+       "price": "103890",
+       "share_of_original": "1/3",
+       "source": "text",
+       "on": "remainder"
+      }
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-TAKE-CHANGE"
+      ]
+     },
+     "after": {
+      "remaining": "0.3333"
+     }
+    },
+    {
+     "kind": "stop_change",
+     "deal": "btc_l_22",
+     "side": "long",
+     "stop": {
+      "action": "to_breakeven",
+      "price": null
+     },
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "remaining": "0.3333"
+     }
+    }
+   ]
+  },
+  {
+   "id": "E02",
+   "title": "Clarification names the breakeven price of the previous stop change",
+   "messages": [
+    8703
+   ],
+   "time": "15.01.2026 00:50:30 UTC+06:00",
+   "reply_to": "8702",
+   "photo": null,
+   "text": "БУ на 86230 имеется ввиду",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "correction",
+     "deal": "btc_l_22",
+     "amends": 8702,
+     "stop_price": "86230"
+    }
+   ],
+   "results": [
+    {
+     "kind": "correction",
+     "deal": "btc_l_22",
+     "side": "long",
+     "amends": 8702,
+     "stop": {
+      "action": "to_breakeven",
+      "price": "86230",
+      "source": "text"
+     },
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CORRECTION"
+      ]
+     },
+     "after": {
+      "remaining": "0.3333"
+     }
+    }
+   ]
+  },
+  {
+   "id": "E03",
+   "title": "The remaining third closed at market; deal closed",
+   "messages": [
+    8741
+   ],
+   "time": "25.01.2026 23:55:48 UTC+06:00",
+   "reply_to": "8702",
+   "photo": null,
+   "text": "#btc_l_22 - закрыл оставшуюся 1/3 лонга от 86230, по текущей цене (~87900$)",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O14"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "btc_l_22",
+     "share": "remainder"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "btc_l_22",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1/3"
+     },
+     "exit_percent_of_remaining": "1",
+     "price": "87900",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-NEVER-ANNOUNCED",
+      "U-PRICE-APPROXIMATE"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "E04",
+   "title": "2/3 closed at a price; stop to breakeven",
+   "messages": [
+    8743
+   ],
+   "time": "26.01.2026 13:15:18 UTC+06:00",
+   "reply_to": "8733",
+   "photo": null,
+   "text": "#rose_l_7 - закрыл 2/3 позы по 0.0197 / / Стоп в БУ",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "rose_l_7",
+     "share": "2/3",
+     "price": "0.0197"
+    },
+    {
+     "kind": "stop_moved",
+     "deal": "rose_l_7",
+     "action": "to_breakeven"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "rose_l_7",
+     "side": "long",
+     "share": {
+      "basis": "original",
+      "fraction": "2/3"
+     },
+     "exit_percent_of_remaining": "0.6667",
+     "price": "0.0197",
+     "execution": "limit",
+     "trigger": "take",
+     "finality": "partial",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "remaining": "0.3333"
+     }
+    },
+    {
+     "kind": "stop_change",
+     "deal": "rose_l_7",
+     "side": "long",
+     "stop": {
+      "action": "to_breakeven",
+      "price": null
+     },
+     "wire": {
+      "support": "supported",
+      "notes": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "E05",
+   "title": "The remaining third taken at market ahead of breakeven",
+   "messages": [
+    8758
+   ],
+   "time": "29.01.2026 01:23:29 UTC+06:00",
+   "reply_to": "8746",
+   "photo": "photos/photo_5807@29-01-2026_01-23-29.jpg",
+   "text": "#pippin_l_1 - закрыл оставшуюся треть в профит по ткущим, откатывает достаточно сильно, скорее всего дойдет до БУ, поэтому возьму оставшийся профит",
+   "basis": "derived",
+   "rulings": [],
+   "note": "8746 closed 2/3 of pippin_l_1 before this message.",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "pippin_l_1",
+     "share": "remainder"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "pippin_l_1",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1/3"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "E06",
+   "title": "First take closed by hand: that take level is cancelled and exits at market",
+   "messages": [
+    8776
+   ],
+   "time": "31.01.2026 22:54:31 UTC+06:00",
+   "reply_to": "8753",
+   "photo": "photos/photo_5822@31-01-2026_22-54-31.jpg",
+   "text": "#cc_l_1 - первый тейк закрыл вручную / / Стоп в БУ",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O9"
+   ],
+   "note": "Chart read by hand: takes 0.19780 and 0.21390, so the first take is half of the original position; the share is the take's own share, known once OCR reads the count.",
+   "facts": [
+    {
+     "kind": "take_level_cancelled",
+     "deal": "cc_l_1",
+     "take_index": 1
+    },
+    {
+     "kind": "exit",
+     "deal": "cc_l_1",
+     "take_index": 1,
+     "execution": "manual"
+    },
+    {
+     "kind": "stop_moved",
+     "deal": "cc_l_1",
+     "action": "to_breakeven"
+    }
+   ],
+   "results": [
+    {
+     "kind": "take_change",
+     "deal": "cc_l_1",
+     "side": "long",
+     "change": "cancel",
+     "takes": [
+      {
+       "index": 1,
+       "price": "0.19780"
+      }
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-TAKE-CHANGE"
+      ]
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "cc_l_1",
+     "side": "long",
+     "share": {
+      "basis": "original",
+      "fraction": "1/2",
+      "take_index": 1
+     },
+     "exit_percent_of_remaining": "0.5",
+     "execution": "manual",
+     "trigger": "manual",
+     "finality": "partial",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "remaining": "0.5"
+     }
+    },
+    {
+     "kind": "stop_change",
+     "deal": "cc_l_1",
+     "side": "long",
+     "stop": {
+      "action": "to_breakeven",
+      "price": null
+     },
+     "wire": {
+      "support": "supported",
+      "notes": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "E07",
+   "title": "Half closed at a price; stop to breakeven",
+   "messages": [
+    8832
+   ],
+   "time": "25.03.2026 14:03:27 UTC+06:00",
+   "reply_to": "8821",
+   "photo": "photos/photo_5849@25-03-2026_14-03-27.jpg",
+   "text": "#xaut_l_1 - закрыл половину по 4540$ / / Стоп в БУ",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "xaut_l_1",
+     "share": "1/2",
+     "price": "4540"
+    },
+    {
+     "kind": "stop_moved",
+     "deal": "xaut_l_1",
+     "action": "to_breakeven"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "xaut_l_1",
+     "side": "long",
+     "share": {
+      "basis": "original",
+      "fraction": "1/2"
+     },
+     "exit_percent_of_remaining": "0.5",
+     "price": "4540",
+     "execution": "limit",
+     "trigger": "take",
+     "finality": "partial",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "remaining": "0.5"
+     }
+    },
+    {
+     "kind": "stop_change",
+     "deal": "xaut_l_1",
+     "side": "long",
+     "stop": {
+      "action": "to_breakeven",
+      "price": null
+     },
+     "wire": {
+      "support": "supported",
+      "notes": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "E08",
+   "title": "The remaining half closed at a price; the deal is closed",
+   "messages": [
+    8834
+   ],
+   "time": "01.04.2026 13:45:28 UTC+06:00",
+   "reply_to": "8832",
+   "photo": "photos/photo_5851@01-04-2026_13-45-28.jpg",
+   "text": "#xaut_l_1 - закрыл оставшуюся половину по 4700$ / / Вся сделка закрыта в профит со средней 4620$",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "xaut_l_1",
+     "share": "remainder",
+     "price": "4700"
+    },
+    {
+     "kind": "close_confirmed",
+     "deal": "xaut_l_1"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "xaut_l_1",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1/2"
+     },
+     "exit_percent_of_remaining": "1",
+     "price": "4700",
+     "execution": "limit",
+     "trigger": "take",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "E09",
+   "title": "2/3 closed at a price; stop to breakeven (silver)",
+   "messages": [
+    8831
+   ],
+   "time": "25.03.2026 14:00:09 UTC+06:00",
+   "reply_to": "8822",
+   "photo": "photos/photo_5848@25-03-2026_14-00-09.jpg",
+   "text": "#xag_l_1 - закрыл 2/3 позы по 73$ / / Стоп в БУ",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "xag_l_1",
+     "share": "2/3",
+     "price": "73"
+    },
+    {
+     "kind": "stop_moved",
+     "deal": "xag_l_1",
+     "action": "to_breakeven"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "xag_l_1",
+     "side": "long",
+     "share": {
+      "basis": "original",
+      "fraction": "2/3"
+     },
+     "exit_percent_of_remaining": "0.6667",
+     "price": "73",
+     "execution": "limit",
+     "trigger": "take",
+     "finality": "partial",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "remaining": "0.3333"
+     }
+    },
+    {
+     "kind": "stop_change",
+     "deal": "xag_l_1",
+     "side": "long",
+     "stop": {
+      "action": "to_breakeven",
+      "price": null
+     },
+     "wire": {
+      "support": "supported",
+      "notes": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "E10",
+   "title": "Half of the remainder closed; the upper take stays",
+   "messages": [
+    8882
+   ],
+   "time": "14.04.2026 16:28:23 UTC+06:00",
+   "reply_to": "8831",
+   "photo": "photos/photo_5892@14-04-2026_16-28-23.jpg",
+   "text": "#xag_l_1 - закрыл половину остатка, верхний ТП без изменений",
+   "basis": "derived",
+   "rulings": [
+    "O2"
+   ],
+   "note": "Remainder 1/3 → half of it is 1/6 of the original position; the broker's percentage is 0.5.",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "xag_l_1",
+     "share": "half_of_remainder"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "xag_l_1",
+     "side": "long",
+     "share": {
+      "basis": "half_of_remainder",
+      "fraction": "1/6"
+     },
+     "exit_percent_of_remaining": "0.5",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "partial",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "remaining": "0.1667"
+     }
+    }
+   ]
+  },
+  {
+   "id": "E11",
+   "title": "A third closed; stop to breakeven",
+   "messages": [
+    8895
+   ],
+   "time": "16.04.2026 00:24:27 UTC+06:00",
+   "reply_to": "8884",
+   "photo": "photos/photo_5904@16-04-2026_00-24-27.jpg",
+   "text": "#aave_l_17 - закрыл треть / / Стоп в БУ",
+   "basis": "derived",
+   "rulings": [
+    "O2"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "aave_l_17",
+     "share": "1/3"
+    },
+    {
+     "kind": "stop_moved",
+     "deal": "aave_l_17",
+     "action": "to_breakeven"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "aave_l_17",
+     "side": "long",
+     "share": {
+      "basis": "original",
+      "fraction": "1/3"
+     },
+     "exit_percent_of_remaining": "0.3333",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "partial",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "remaining": "0.6667"
+     }
+    },
+    {
+     "kind": "stop_change",
+     "deal": "aave_l_17",
+     "side": "long",
+     "stop": {
+      "action": "to_breakeven",
+      "price": null
+     },
+     "wire": {
+      "support": "supported",
+      "notes": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "E12",
+   "title": "Half of the remainder closed and the take raised on the chart",
+   "messages": [
+    8916
+   ],
+   "time": "17.04.2026 01:20:35 UTC+06:00",
+   "reply_to": null,
+   "photo": "photos/photo_5925@17-04-2026_01-20-35.jpg",
+   "text": "#aave_l_17 - закрыл половину оставшегося / / На остаток поднял тейк повыше (см. скрин)",
+   "basis": "derived",
+   "rulings": [
+    "O2"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "aave_l_17",
+     "share": "half_of_remainder"
+    },
+    {
+     "kind": "take_levels_set",
+     "deal": "aave_l_17",
+     "on": "remainder",
+     "change": "raise"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "aave_l_17",
+     "side": "long",
+     "share": {
+      "basis": "half_of_remainder",
+      "fraction": "1/3"
+     },
+     "exit_percent_of_remaining": "0.5",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "partial",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "remaining": "0.3333"
+     }
+    },
+    {
+     "kind": "take_change",
+     "deal": "aave_l_17",
+     "side": "long",
+     "change": "raise",
+     "takes": [
+      {
+       "price": null,
+       "share_of_original": "1/3",
+       "source": "chart",
+       "on": "remainder"
+      }
+     ],
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-TAKE-CHANGE"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "E13",
+   "title": "A third closed and the automatic breakeven explicitly withheld",
+   "messages": [
+    8925
+   ],
+   "time": "17.04.2026 12:15:06 UTC+06:00",
+   "reply_to": null,
+   "photo": "photos/photo_5932@17-04-2026_12-15-06.jpg",
+   "text": "#ton_l_9 - закрыл треть / / Стоп в БУ пока что НЕ перевожу",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O3"
+   ],
+   "note": "The withheld state persists until a later «Стоп в БУ» (O3); the broker will still move to breakeven after the first take (O19).",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "ton_l_9",
+     "share": "1/3"
+    },
+    {
+     "kind": "auto_bu_withheld",
+     "deal": "ton_l_9"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "ton_l_9",
+     "side": "long",
+     "share": {
+      "basis": "original",
+      "fraction": "1/3"
+     },
+     "exit_percent_of_remaining": "0.3333",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "partial",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "remaining": "0.6667"
+     }
+    },
+    {
+     "kind": "stop_change",
+     "deal": "ton_l_9",
+     "side": "long",
+     "stop": {
+      "action": "withhold_auto_bu",
+      "price": null
+     },
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-AUTO-BU-SUPPRESS"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "E14",
+   "title": "Tag reuse: 80% of the accumulated 6 СП closed at market, take and breakeven on the remainder",
+   "messages": [
+    8936
+   ],
+   "time": "17.04.2026 18:43:25 UTC+06:00",
+   "reply_to": null,
+   "photo": "photos/photo_5942@17-04-2026_18-43-25.jpg",
+   "text": "#btc_l_22 - по этой покупке на 3 СП закрываю 80% позы / / На остаток ставлю тейк - 77690$ / / Стоп в БУ, на 64330$",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O14",
+    "O19"
+   ],
+   "note": "«80% от всей позиции. Сумма сп = 6»: the exit proves the cyan and yellow zones filled; 80% of 6 СП leaves 0.2.",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "btc_l_22",
+     "share": "80/100",
+     "of": "accumulated",
+     "execution": "market"
+    },
+    {
+     "kind": "take_levels_set",
+     "deal": "btc_l_22",
+     "on": "remainder",
+     "price": "77690"
+    },
+    {
+     "kind": "stop_moved",
+     "deal": "btc_l_22",
+     "action": "to_breakeven",
+     "price": "64330"
+    }
+   ],
+   "results": [
+    {
+     "kind": "position_reported",
+     "deal": "btc_l_23",
+     "side": "long",
+     "ticker": "BTC",
+     "flags": [
+      "U-TAG-REUSE",
+      "U-ACTIVATION-INFERRED"
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-LEDGER-ONLY"
+      ]
+     },
+     "after": {
+      "status": "open",
+      "remaining": "1",
+      "accumulated_size": "6"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "btc_l_23",
+     "side": "long",
+     "share": {
+      "basis": "original",
+      "fraction": "4/5"
+     },
+     "exit_percent_of_remaining": "0.8",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "partial",
+     "flags": [
+      "U-TAG-REUSE",
+      "U-ACTIVATION-INFERRED"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "remaining": "0.2"
+     }
+    },
+    {
+     "kind": "take_change",
+     "deal": "btc_l_23",
+     "side": "long",
+     "change": "set",
+     "takes": [
+      {
+       "price": "77690",
+       "share_of_original": "1/5",
+       "source": "text",
+       "on": "remainder"
+      }
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-TAKE-CHANGE"
+      ]
+     }
+    },
+    {
+     "kind": "stop_change",
+     "deal": "btc_l_23",
+     "side": "long",
+     "stop": {
+      "action": "to_breakeven",
+      "price": "64330",
+      "source": "text"
+     },
+     "wire": {
+      "support": "supported",
+      "notes": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "E15",
+   "title": "«готово» replying to the 80% exit acknowledges it; the 0.2 remainder with its take and breakeven stays open",
+   "messages": [
+    8941
+   ],
+   "time": "17.04.2026 20:51:15 UTC+06:00",
+   "reply_to": "8936",
+   "photo": "photos/photo_5946@17-04-2026_20-51-15.jpg",
+   "text": "#btc_l_22 - готово, можно было и подождать, буквально через пол часа Ормуз был открыт, но разница небольшая / / Теперь дело за остальными позами, но выше 80 буду добирать единственный оставшийся шорт по BTC, для хэджа",
+   "basis": "derived",
+   "rulings": [
+    "O16"
+   ],
+   "note": "A bare «Готово» is never read as a close; 9173 still lists #btc_l_23 among the remaining longs.",
+   "facts": [
+    {
+     "kind": "no_signal",
+     "deal": "btc_l_22",
+     "reason": "exit_acknowledged"
+    }
+   ],
+   "results": [
+    {
+     "kind": "no_signal",
+     "deal": "btc_l_23",
+     "reason": "exit_acknowledged",
+     "flags": [
+      "U-TAG-REUSE"
+     ],
+     "after": {
+      "status": "open",
+      "remaining": "0.2",
+      "accumulated_size": "6"
+     }
+    }
+   ]
+  },
+  {
+   "id": "E16",
+   "title": "Half closed; stop to breakeven (before the remainder exits)",
+   "messages": [
+    8942
+   ],
+   "time": "17.04.2026 20:53:29 UTC+06:00",
+   "reply_to": "8918",
+   "photo": "photos/photo_5947@17-04-2026_20-53-29.jpg",
+   "text": "#aero_l_1 - закрыл половину / / Стоп в БУ",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "aero_l_1",
+     "share": "1/2"
+    },
+    {
+     "kind": "stop_moved",
+     "deal": "aero_l_1",
+     "action": "to_breakeven"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "aero_l_1",
+     "side": "long",
+     "share": {
+      "basis": "original",
+      "fraction": "1/2"
+     },
+     "exit_percent_of_remaining": "0.5",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "partial",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "remaining": "0.5"
+     }
+    },
+    {
+     "kind": "stop_change",
+     "deal": "aero_l_1",
+     "side": "long",
+     "stop": {
+      "action": "to_breakeven",
+      "price": null
+     },
+     "wire": {
+      "support": "supported",
+      "notes": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "E17",
+   "title": "Half of the remainder closed and the last take raised",
+   "messages": [
+    8948
+   ],
+   "time": "17.04.2026 22:46:09 UTC+06:00",
+   "reply_to": "8942",
+   "photo": "photos/photo_5953@17-04-2026_22-46-09.jpg",
+   "text": "#aero_l_1 - закрыл ещё половину остатка / / Последний ТП поднял повыше (см. скрин)",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O2"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "aero_l_1",
+     "share": "half_of_remainder"
+    },
+    {
+     "kind": "take_levels_set",
+     "deal": "aero_l_1",
+     "on": "remainder",
+     "change": "raise"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "aero_l_1",
+     "side": "long",
+     "share": {
+      "basis": "half_of_remainder",
+      "fraction": "1/4"
+     },
+     "exit_percent_of_remaining": "0.5",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "partial",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "remaining": "0.25"
+     }
+    },
+    {
+     "kind": "take_change",
+     "deal": "aero_l_1",
+     "side": "long",
+     "change": "raise",
+     "takes": [
+      {
+       "price": null,
+       "share_of_original": "1/4",
+       "source": "chart",
+       "on": "remainder"
+      }
+     ],
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-TAKE-CHANGE"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "E18",
+   "title": "Half closed, the remainder split into two takes, stop to breakeven",
+   "messages": [
+    8981
+   ],
+   "time": "20.04.2026 11:59:10 UTC+06:00",
+   "reply_to": "8974",
+   "photo": "photos/photo_5981@20-04-2026_11-59-10.jpg",
+   "text": "#ordi_l_4 - закрыл половину, на остаток сделал 2 тейка (см. скрин) / / Стоп в БУ",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "ordi_l_4",
+     "share": "1/2"
+    },
+    {
+     "kind": "take_levels_set",
+     "deal": "ordi_l_4",
+     "on": "remainder",
+     "takes_count": 2
+    },
+    {
+     "kind": "stop_moved",
+     "deal": "ordi_l_4",
+     "action": "to_breakeven"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "ordi_l_4",
+     "side": "long",
+     "share": {
+      "basis": "original",
+      "fraction": "1/2"
+     },
+     "exit_percent_of_remaining": "0.5",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "partial",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "remaining": "0.5"
+     }
+    },
+    {
+     "kind": "take_change",
+     "deal": "ordi_l_4",
+     "side": "long",
+     "change": "set",
+     "takes": [
+      {
+       "price": null,
+       "share_of_original": "1/4",
+       "source": "chart",
+       "on": "remainder"
+      },
+      {
+       "price": null,
+       "share_of_original": "1/4",
+       "source": "chart",
+       "on": "remainder"
+      }
+     ],
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-TAKE-CHANGE"
+      ]
+     }
+    },
+    {
+     "kind": "stop_change",
+     "deal": "ordi_l_4",
+     "side": "long",
+     "stop": {
+      "action": "to_breakeven",
+      "price": null
+     },
+     "wire": {
+      "support": "supported",
+      "notes": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "E19",
+   "title": "A third closed without a price; breakeven withheld",
+   "messages": [
+    9053
+   ],
+   "time": "07.05.2026 11:25:54 UTC+06:00",
+   "reply_to": "9034",
+   "photo": null,
+   "text": "#inj_l_5 - закрыл треть по 3.89$ / / Без БУ пока что",
+   "basis": "derived",
+   "rulings": [
+    "O3"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "inj_l_5",
+     "share": "1/3"
+    },
+    {
+     "kind": "auto_bu_withheld",
+     "deal": "inj_l_5"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "inj_l_5",
+     "side": "long",
+     "share": {
+      "basis": "original",
+      "fraction": "1/3"
+     },
+     "exit_percent_of_remaining": "0.3333",
+     "price": "3.89",
+     "execution": "limit",
+     "trigger": "take",
+     "finality": "partial",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "remaining": "0.6667"
+     }
+    },
+    {
+     "kind": "stop_change",
+     "deal": "inj_l_5",
+     "side": "long",
+     "stop": {
+      "action": "withhold_auto_bu",
+      "price": null
+     },
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-AUTO-BU-SUPPRESS"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "E20",
+   "title": "Stop moved to breakeven by message",
+   "messages": [
+    9066
+   ],
+   "time": "08.05.2026 16:14:23 UTC+06:00",
+   "reply_to": "9053",
+   "photo": null,
+   "text": "#inj_l_5 - стоп перевел в БУ",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "stop_moved",
+     "deal": "inj_l_5",
+     "action": "to_breakeven"
+    }
+   ],
+   "results": [
+    {
+     "kind": "stop_change",
+     "deal": "inj_l_5",
+     "side": "long",
+     "stop": {
+      "action": "to_breakeven",
+      "price": null
+     },
+     "wire": {
+      "support": "supported",
+      "notes": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "E21",
+   "title": "Another 17% of the original closed; stated remainder agrees",
+   "messages": [
+    9067
+   ],
+   "time": "08.05.2026 17:04:34 UTC+06:00",
+   "reply_to": "9053",
+   "photo": "photos/photo_6045@08-05-2026_17-04-34.jpg",
+   "text": "#inj_l_5 - закрыл еще 17% позы, на руках осталась половина",
+   "basis": "derived",
+   "rulings": [],
+   "note": "Remainder 2/3 − 17% = 0.4967, which the message rounds to «половина»; no mismatch flag.",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "inj_l_5",
+     "share": "17/100"
+    },
+    {
+     "kind": "no_signal",
+     "deal": "inj_l_5",
+     "reason": "stated_remainder"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "inj_l_5",
+     "side": "long",
+     "share": {
+      "basis": "original",
+      "fraction": "17/100"
+     },
+     "exit_percent_of_remaining": "0.255",
+     "price": "3.89",
+     "execution": "limit",
+     "trigger": "take",
+     "finality": "partial",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "remaining": "0.4967"
+     }
+    }
+   ]
+  },
+  {
+   "id": "E22",
+   "title": "Another third closed; stated remainder agrees; stop to breakeven",
+   "messages": [
+    9077
+   ],
+   "time": "09.05.2026 21:35:52 UTC+06:00",
+   "reply_to": "9050",
+   "photo": "photos/photo_6054@09-05-2026_21-35-52.jpg",
+   "text": "#dusk_l_7 - закрыл еще треть / / на руках осталась 1/3 позы / / Стоп в БУ",
+   "basis": "derived",
+   "rulings": [],
+   "note": "9050 closed the first third; the remainder 1/3 matches «на руках осталась 1/3».",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "dusk_l_7",
+     "share": "1/3"
+    },
+    {
+     "kind": "stop_moved",
+     "deal": "dusk_l_7",
+     "action": "to_breakeven"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "dusk_l_7",
+     "side": "long",
+     "share": {
+      "basis": "original",
+      "fraction": "1/3"
+     },
+     "exit_percent_of_remaining": "0.3333",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "partial",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "remaining": "0.6667"
+     }
+    },
+    {
+     "kind": "stop_change",
+     "deal": "dusk_l_7",
+     "side": "long",
+     "stop": {
+      "action": "to_breakeven",
+      "price": null
+     },
+     "wire": {
+      "support": "supported",
+      "notes": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "E23",
+   "title": "The remaining third knocked out at breakeven; retrospective praise is commentary",
+   "messages": [
+    9090
+   ],
+   "time": "11.05.2026 15:07:37 UTC+06:00",
+   "reply_to": "9077",
+   "photo": "photos/photo_6067@11-05-2026_15-07-37.jpg",
+   "text": "#dusk_l_7 - оставшаяся треть вылетела в БУ / / Тем не менее, бОльшая часть сделка закрыта с профитом ✔️",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O15",
+    "O16"
+   ],
+   "note": "One closer only: the stop hit. «бОльшая часть сделка закрыта с профитом» is retrospective and yields no exit (O16).",
+   "facts": [
+    {
+     "kind": "stop_hit",
+     "deal": "dusk_l_7",
+     "stop_kind": "breakeven",
+     "subject": "position"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "dusk_l_7",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "2/3"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "stop",
+     "trigger": "stop",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "E24",
+   "title": "«вышла в ноль» with the position as subject: the breakeven stop fired",
+   "messages": [
+    9274
+   ],
+   "time": "05.10.2026 16:17:23 UTC+06:00",
+   "reply_to": null,
+   "photo": "photos/photo_6219@05-10-2026_16-17-23.jpg",
+   "text": "#ada_l_18 - эта также спустя долгое время наконец-то вышла в ноль (одна из нескольких оставшихся старых сделок с начала года) / / Оба ранее поставленных тейка актуальны",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O15"
+   ],
+   "note": "The ledger held ada_l_18 as a pending cancelled at 9001; the stop hit proves it had filled. «Оба ранее поставленных тейка актуальны» is status, not an action.",
+   "facts": [
+    {
+     "kind": "stop_hit",
+     "deal": "ada_l_18",
+     "stop_kind": "breakeven",
+     "subject": "position"
+    },
+    {
+     "kind": "no_signal",
+     "deal": "ada_l_18",
+     "reason": "takes_reaffirmed"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "ada_l_18",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "stop",
+     "trigger": "stop",
+     "finality": "final",
+     "flags": [
+      "U-ACTIVATION-INFERRED",
+      "U-WITHDRAWN-REFILLED"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "E25",
+   "title": "«я вышел в ноль»: a manual exit at market, not a stop",
+   "messages": [
+    8807
+   ],
+   "time": "06.02.2026 22:26:37 UTC+06:00",
+   "reply_to": "8792",
+   "photo": "photos/photo_5842@06-02-2026_22-26-37.jpg",
+   "text": "#xrp_l_16 - здесь вышел в ноль на отскоке, освобожу часть ликвидности на случай непредвиденных обстоятельств",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O21"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "xrp_l_16",
+     "share": "remainder",
+     "subject": "trader",
+     "outcome": "breakeven"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "xrp_l_16",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-ACTIVATION-INFERRED"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "E26",
+   "title": "«закрыл около ноля»: manual exit at market",
+   "messages": [
+    8863
+   ],
+   "time": "11.04.2026 20:41:21 UTC+06:00",
+   "reply_to": "8851",
+   "photo": "photos/photo_5875@11-04-2026_20-41-21.jpg",
+   "text": "#near_l_4 - закрыл около ноля",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O21"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "near_l_4",
+     "share": "remainder",
+     "outcome": "near_breakeven"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "near_l_4",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "E27",
+   "title": "«закрылся в микро-профит, считаю что в ноль»: manual exit at market",
+   "messages": [
+    9104
+   ],
+   "time": "12.05.2026 20:25:19 UTC+06:00",
+   "reply_to": "9084",
+   "photo": null,
+   "text": "#ordi_l_5 - аналогично, закрылся в микро-профит, считаю что в ноль",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O21"
+   ],
+   "note": "9084 closed a third after the pending had been cancelled at 9046, so the fill was already inferred there.",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "ordi_l_5",
+     "share": "remainder",
+     "outcome": "near_breakeven"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "ordi_l_5",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "2/3"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-ACTIVATION-INFERRED",
+      "U-WITHDRAWN-REFILLED"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "E28",
+   "title": "«вышел в микро-убыток (-0.08 СП)»: manual exit at market",
+   "messages": [
+    9021
+   ],
+   "time": "29.04.2026 01:07:13 UTC+06:00",
+   "reply_to": "9000",
+   "photo": "photos/photo_6015@29-04-2026_01-07-13.jpg",
+   "text": "#zec_l_12 - вышел в микро-убыток (-0.08 СП)",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O21"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "zec_l_12",
+     "share": "remainder",
+     "outcome": "small_loss"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "zec_l_12",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "E29",
+   "title": "Late report of a fill and a take that happened days earlier",
+   "messages": [
+    9056
+   ],
+   "time": "07.05.2026 22:12:30 UTC+06:00",
+   "reply_to": "9002",
+   "photo": "photos/photo_6035@07-05-2026_22-12-30.jpg",
+   "text": "#xcu_l_1 - да, и про медь совсем забыл. Вчера закрылся единственный тейк / / Откупилось 4 мая, до снятия всех оставшихся отложек / / Сделка закрыта ✔️",
+   "basis": "derived",
+   "rulings": [
+    "O26"
+   ],
+   "note": "One take («единственный тейк») closes all of it. The result carries the message's own time; nothing is retro-patched (O26).",
+   "facts": [
+    {
+     "kind": "entry_activated",
+     "deal": "xcu_l_1",
+     "reported_late": true,
+     "filled_on": "2026-05-04"
+    },
+    {
+     "kind": "exit",
+     "deal": "xcu_l_1",
+     "take_index": 1,
+     "trigger": "take"
+    },
+    {
+     "kind": "close_confirmed",
+     "deal": "xcu_l_1"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "xcu_l_1",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1",
+      "take_index": 1
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "limit",
+     "trigger": "take",
+     "finality": "final",
+     "flags": [
+      "U-LATE-REPORT",
+      "U-ACTIVATION-INFERRED",
+      "U-WITHDRAWN-REFILLED"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "E30",
+   "title": "75% closed; stop to breakeven",
+   "messages": [
+    8713
+   ],
+   "time": "19.01.2026 15:54:18 UTC+06:00",
+   "reply_to": "8707",
+   "photo": "photos/photo_5767@19-01-2026_15-54-18.jpg",
+   "text": "#xmr_l_2 - закрыл 75% позы / / Стоп в БУ",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "xmr_l_2",
+     "share": "75/100"
+    },
+    {
+     "kind": "stop_moved",
+     "deal": "xmr_l_2",
+     "action": "to_breakeven"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "xmr_l_2",
+     "side": "long",
+     "share": {
+      "basis": "original",
+      "fraction": "3/4"
+     },
+     "exit_percent_of_remaining": "0.75",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "partial",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "remaining": "0.25"
+     }
+    },
+    {
+     "kind": "stop_change",
+     "deal": "xmr_l_2",
+     "side": "long",
+     "stop": {
+      "action": "to_breakeven",
+      "price": null
+     },
+     "wire": {
+      "support": "supported",
+      "notes": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "E31",
+   "title": "Remainder knocked out at breakeven and a new deferred entry in one message",
+   "messages": [
+    8723
+   ],
+   "time": "20.01.2026 17:14:21 UTC+06:00",
+   "reply_to": "8713",
+   "photo": "photos/photo_5776@20-01-2026_17-14-21.jpg",
+   "text": "#xmr_l_2 - выбил остатки в БУ / / Поставил новую отложку по дневке / / #xmr_l_3",
+   "basis": "derived",
+   "rulings": [
+    "O15"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "stop_hit",
+     "deal": "xmr_l_2",
+     "stop_kind": "breakeven",
+     "subject": "position"
+    },
+    {
+     "kind": "entry_announced",
+     "deal": "xmr_l_3",
+     "side": "long",
+     "ticker": "XMR",
+     "timeframe": "1D",
+     "entry_kind": "deferred",
+     "size": "1"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "xmr_l_2",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1/4"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "stop",
+     "trigger": "stop",
+     "finality": "final",
+     "flags": [
+      "U-NEVER-ANNOUNCED"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "entry",
+     "deal": "xmr_l_3",
+     "side": "long",
+     "ticker": "XMR",
+     "timeframe": "1D",
+     "execution": "limit",
+     "levels": [
+      {
+       "price": null,
+       "source": "chart"
+      }
+     ],
+     "size": "1",
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-CANDLE-CLOSE-STOP"
+      ]
+     },
+     "after": {
+      "status": "announced",
+      "remaining": "1",
+      "accumulated_size": "1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "E32",
+   "title": "A third closed on an old deal; size restated; breakeven withheld",
+   "messages": [
+    9227
+   ],
+   "time": "21.09.2026 22:28:00 UTC+06:00",
+   "reply_to": null,
+   "photo": "photos/photo_6183@21-09-2026_22-28-00.jpg",
+   "text": "#bnb_l_19 - закрыл треть / / Без БУ / / Тоже еще из старых лонгов, на 2 СП",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O19"
+   ],
+   "note": "«на 2 СП» restates the add-on size of 8779 (O19: the withheld request names the deal's stop, which lives on the chart at 715.10).",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "bnb_l_19",
+     "share": "1/3"
+    },
+    {
+     "kind": "auto_bu_withheld",
+     "deal": "bnb_l_19"
+    },
+    {
+     "kind": "no_signal",
+     "deal": "bnb_l_19",
+     "reason": "size_restated"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "bnb_l_19",
+     "side": "long",
+     "share": {
+      "basis": "original",
+      "fraction": "1/3"
+     },
+     "exit_percent_of_remaining": "0.3333",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "partial",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "remaining": "0.6667"
+     }
+    },
+    {
+     "kind": "stop_change",
+     "deal": "bnb_l_19",
+     "side": "long",
+     "stop": {
+      "action": "withhold_auto_bu",
+      "price": null
+     },
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-AUTO-BU-SUPPRESS"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "E33",
+   "title": "A third closed at a price after the pending had been cancelled; fill inferred",
+   "messages": [
+    9055
+   ],
+   "time": "07.05.2026 14:08:47 UTC+06:00",
+   "reply_to": "8989",
+   "photo": null,
+   "text": "#xaut_l_2 - закрыл треть по 4733$ / / Без БУ пока что",
+   "basis": "derived",
+   "rulings": [
+    "O3"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "xaut_l_2",
+     "share": "1/3",
+     "price": "4733"
+    },
+    {
+     "kind": "auto_bu_withheld",
+     "deal": "xaut_l_2"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "xaut_l_2",
+     "side": "long",
+     "share": {
+      "basis": "original",
+      "fraction": "1/3"
+     },
+     "exit_percent_of_remaining": "0.3333",
+     "price": "4733",
+     "execution": "limit",
+     "trigger": "take",
+     "finality": "partial",
+     "flags": [
+      "U-ACTIVATION-INFERRED",
+      "U-WITHDRAWN-REFILLED"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "remaining": "0.6667"
+     }
+    },
+    {
+     "kind": "stop_change",
+     "deal": "xaut_l_2",
+     "side": "long",
+     "stop": {
+      "action": "withhold_auto_bu",
+      "price": null
+     },
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-AUTO-BU-SUPPRESS"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "E34",
+   "title": "Second take closed; the deal is closed; share is the take's own",
+   "messages": [
+    9175
+   ],
+   "time": "24.08.2026 22:57:32 UTC+06:00",
+   "reply_to": "9071",
+   "photo": "photos/photo_6133@24-08-2026_22-57-32.jpg",
+   "text": "#link_l_11 - закрыл второй тейк / / Сделка закрыта ✔ / / +1.5 СП (в сделке было 2СП)",
+   "basis": "derived",
+   "rulings": [],
+   "note": "«Сделка закрыта» makes the second take the whole remainder; its price is on the chart.",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "link_l_11",
+     "take_index": 2
+    },
+    {
+     "kind": "close_confirmed",
+     "deal": "link_l_11"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "link_l_11",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1",
+      "take_index": 2
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "limit",
+     "trigger": "take",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "E35",
+   "title": "The last third closed at market",
+   "messages": [
+    9232
+   ],
+   "time": "23.09.2026 16:34:51 UTC+06:00",
+   "reply_to": "9212",
+   "photo": "photos/photo_6188@23-09-2026_16-34-51.jpg",
+   "text": "#inj_l_8 - закрыл последнюю треть по текущим / / Сняли более +25% чистого роста / / Сделка полностью закрыта ✔️",
+   "basis": "derived",
+   "rulings": [],
+   "note": "9207 and 9212 closed a third each before this message.",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "inj_l_8",
+     "share": "remainder",
+     "final": true
+    },
+    {
+     "kind": "close_confirmed",
+     "deal": "inj_l_8"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "inj_l_8",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1/3"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "T01",
+   "title": "«разделил тейк пополам»: one take becomes two halves of its size",
+   "messages": [
+    8757
+   ],
+   "time": "29.01.2026 00:46:25 UTC+06:00",
+   "reply_to": "8749",
+   "photo": "photos/photo_5806@29-01-2026_00-46-25.jpg",
+   "text": "#hype_l_8 - разделил тейк пополам",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O13a"
+   ],
+   "note": "Chart read by hand: one take at 39.590, so each half is 1/2 of the position.",
+   "facts": [
+    {
+     "kind": "take_split",
+     "deal": "hype_l_8",
+     "parts": 2,
+     "basis": "that_take"
+    }
+   ],
+   "results": [
+    {
+     "kind": "take_change",
+     "deal": "hype_l_8",
+     "side": "long",
+     "ticker": "HYPE",
+     "timeframe": "4H",
+     "change": "split",
+     "takes": [
+      {
+       "price": null,
+       "share_of_original": "1/2",
+       "source": "chart"
+      },
+      {
+       "price": null,
+       "share_of_original": "1/2",
+       "source": "chart"
+      }
+     ],
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-TAKE-CHANGE"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "T02",
+   "title": "«это разделил на 2 тейка»: the take is split in two",
+   "messages": [
+    8763
+   ],
+   "time": "29.01.2026 16:42:22 UTC+06:00",
+   "reply_to": "8748",
+   "photo": "photos/photo_5811@29-01-2026_16-42-22.jpg",
+   "text": "#rose_l_8 - это разделил на 2 тейка",
+   "basis": "derived",
+   "rulings": [
+    "O13a"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "take_split",
+     "deal": "rose_l_8",
+     "parts": 2,
+     "basis": "that_take"
+    }
+   ],
+   "results": [
+    {
+     "kind": "take_change",
+     "deal": "rose_l_8",
+     "side": "long",
+     "ticker": "ROSE",
+     "timeframe": "1D",
+     "change": "split",
+     "takes": [
+      {
+       "price": null,
+       "share_of_original": "1/2",
+       "source": "chart"
+      },
+      {
+       "price": null,
+       "share_of_original": "1/2",
+       "source": "chart"
+      }
+     ],
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-TAKE-CHANGE"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "T03",
+   "title": "«выставил 2 равных тейка» on a deal entered without a take",
+   "messages": [
+    8793
+   ],
+   "time": "02.02.2026 22:22:47 UTC+06:00",
+   "reply_to": "8769",
+   "photo": "photos/photo_5832@02-02-2026_22-22-47.jpg",
+   "text": "#sol_l_24 - выставил 2 равных тейка",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O13"
+   ],
+   "note": "Two takes of equal share of the position (O13); their prices are on the chart of this message.",
+   "facts": [
+    {
+     "kind": "take_levels_set",
+     "deal": "sol_l_24",
+     "takes_count": 2,
+     "equal": true,
+     "basis": "position"
+    }
+   ],
+   "results": [
+    {
+     "kind": "take_change",
+     "deal": "sol_l_24",
+     "side": "long",
+     "ticker": "SOL",
+     "timeframe": "1D",
+     "change": "set",
+     "takes": [
+      {
+       "price": null,
+       "share_of_original": "1/2",
+       "source": "chart"
+      },
+      {
+       "price": null,
+       "share_of_original": "1/2",
+       "source": "chart"
+      }
+     ],
+     "flags": [
+      "U-LEVEL-ON-CHART"
+     ],
+     "wire": {
+      "support": "partial",
+      "notes": [
+       "W-TAKE-CHANGE"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "K01",
+   "title": "Bulk exit of every long except seven tags: no open target in the window",
+   "messages": [
+    8712
+   ],
+   "time": "19.01.2026 15:52:55 UTC+06:00",
+   "reply_to": null,
+   "photo": null,
+   "text": "Вышел из всех лонгов, кроме: / / #bnb_l_19 / #btc_l_22 / #eth_l_19 / #sol_l_23 / #zen_l_1 / #dash_l_5 / #xmr_l_2 / / — / / Трамп с Гренландией внес свои коррективы на выходных. Изначально крипта никак не отреагировала, но затем все это дело в понедельник решили слить / / Если день закроется также или хуже, придется взять несколько защитных шортов",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O7"
+   ],
+   "note": "Deals the window never announced are unobservable; the pendings in the window are not positions and stay.",
+   "facts": [
+    {
+     "kind": "bulk_exit",
+     "deal": null,
+     "scope": "all_open_positions",
+     "side": "long",
+     "except_deals": [
+      "bnb_l_19",
+      "btc_l_22",
+      "eth_l_19",
+      "sol_l_23",
+      "zen_l_1",
+      "dash_l_5",
+      "xmr_l_2"
+     ]
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": null,
+     "side": "long",
+     "bulk": true,
+     "targets": [],
+     "flags": [
+      "U-BULK-NO-TARGETS"
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-LEDGER-ONLY"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "K02",
+   "title": "Four market entries closed by tag in one message",
+   "messages": [
+    8734
+   ],
+   "time": "25.01.2026 23:34:04 UTC+06:00",
+   "reply_to": null,
+   "photo": null,
+   "text": "#zen_l_1 / #dash_l_5 / #h_l_1 / #at_l_1 / / — / / Закрыл эти лонги, больше из-за времени, которого уже было достаточно, нежели из-за техники. Плюс, шторма в США, протесты в Миннесоте, возможная атака на Иран и т.п. прелести, которые будут довлеть над рынком на предстоящей неделе. В эти лонгах не хочу рисковать, остальные пока оставил",
+   "basis": "derived",
+   "rulings": [],
+   "note": "h_l_1 (8720) and at_l_1 (8722) are announced in the window; zen_l_1 and dash_l_5 too (8704, 8705).",
+   "facts": [
+    {
+     "kind": "bulk_exit",
+     "deal": null,
+     "deals": [
+      "zen_l_1",
+      "dash_l_5",
+      "h_l_1",
+      "at_l_1"
+     ]
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "zen_l_1",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "dash_l_5",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "h_l_1",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "at_l_1",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "K03",
+   "title": "Two pendings closed by tag: the exits prove they had filled",
+   "messages": [
+    8789
+   ],
+   "time": "02.02.2026 22:13:48 UTC+06:00",
+   "reply_to": null,
+   "photo": null,
+   "text": "#vvv_l_2 и #trx_l_8 / / Закрыл этих с мини-профитом",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "bulk_exit",
+     "deal": null,
+     "deals": [
+      "vvv_l_2",
+      "trx_l_8"
+     ]
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "vvv_l_2",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-ACTIVATION-INFERRED"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "trx_l_8",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-ACTIVATION-INFERRED"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "K04",
+   "title": "Both hedge shorts closed",
+   "messages": [
+    8811
+   ],
+   "time": "26.02.2026 02:13:26 UTC+06:00",
+   "reply_to": null,
+   "photo": null,
+   "text": "#hype_s_1 | #xrp_s_1 / / Закрыл оба вчерашних хэджа, рынок сегодня неплохо отскочил, вместо с основным пулом открытых лонгов / / В хэдж теперь перезайду только при подтверждении вчерашнего провала (для того же XRP это повторный закреп ниже 1.38$), либо буду набирать новый хэдж, но уже сильно выше текущих значений",
+   "basis": "derived",
+   "rulings": [
+    "O5"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "bulk_exit",
+     "deal": null,
+     "deals": [
+      "hype_s_1",
+      "xrp_s_1"
+     ]
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "hype_s_1",
+     "side": "short",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-ACTIVATION-INFERRED"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "xrp_s_1",
+     "side": "short",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-ACTIVATION-INFERRED"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "K05",
+   "title": "Three shorts closed in three consecutive messages",
+   "messages": [
+    8937,
+    8938,
+    8939
+   ],
+   "time": "17.04.2026 18:47:06 UTC+06:00",
+   "reply_to": null,
+   "photo": "photos/photo_5943@17-04-2026_18-47-06.jpg",
+   "text": "#xrp_s_2 - закрыл шорт по XRP",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "xrp_s_2",
+     "share": "remainder"
+    },
+    {
+     "kind": "exit",
+     "deal": "bnb_s_6",
+     "share": "remainder"
+    },
+    {
+     "kind": "exit",
+     "deal": "eth_s_5",
+     "share": "remainder"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "xrp_s_2",
+     "side": "short",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-ACTIVATION-INFERRED"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "bnb_s_6",
+     "side": "short",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-ACTIVATION-INFERRED"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "eth_s_5",
+     "side": "short",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-ACTIVATION-INFERRED"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "K06",
+   "title": "«оставляю только #btc_s_6» after the other shorts were closed: nothing left to exit",
+   "messages": [
+    8940
+   ],
+   "time": "17.04.2026 18:52:28 UTC+06:00",
+   "reply_to": null,
+   "photo": null,
+   "text": "Из хэдж-шортов оставляю только #btc_s_6 / / С ним буду работать в диапазоне",
+   "basis": "derived",
+   "rulings": [
+    "O7"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "bulk_exit",
+     "deal": null,
+     "scope": "all_open_positions",
+     "side": "short",
+     "except_deals": [
+      "btc_s_6"
+     ]
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": null,
+     "side": "short",
+     "bulk": true,
+     "targets": [],
+     "flags": [
+      "U-BULK-NO-TARGETS"
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-LEDGER-ONLY"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "K07",
+   "title": "Three positions closed by tag",
+   "messages": [
+    9023
+   ],
+   "time": "29.04.2026 23:45:34 UTC+06:00",
+   "reply_to": null,
+   "photo": null,
+   "text": "#sei_l_12 / #tia_l_3 / #near_l_5 / / — / / Эти закрыл с убытком перед ФРС, выглядят плохо, гадать не хочу",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "bulk_exit",
+     "deal": null,
+     "deals": [
+      "sei_l_12",
+      "tia_l_3",
+      "near_l_5"
+     ]
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "sei_l_12",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "tia_l_3",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "near_l_5",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "K08",
+   "title": "«из последних лонгов оставил только ICP»: an implied bulk whose scope the engine cannot resolve",
+   "messages": [
+    9025,
+    9026
+   ],
+   "time": "29.04.2026 23:47:19 UTC+06:00",
+   "reply_to": null,
+   "photo": null,
+   "text": "из последних лонгов оставил только ICP",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O7"
+   ],
+   "note": "«оставил только» implies exits, but «последних» names no set the ledger can resolve; the engine does not guess which deals to close.",
+   "facts": [
+    {
+     "kind": "no_signal",
+     "deal": null,
+     "reason": "bulk_scope_unresolved"
+    }
+   ],
+   "results": [
+    {
+     "kind": "no_signal",
+     "deal": null,
+     "reason": "bulk_scope_unresolved",
+     "flags": [
+      "U-BULK-SCOPE-IMPLIED"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "K09",
+   "title": "Twelve longs closed by tag in one message",
+   "messages": [
+    9164
+   ],
+   "time": "28.05.2026 20:08:21 UTC+06:00",
+   "reply_to": null,
+   "photo": null,
+   "text": "#icp_l_4 / #fil_l_4 / #op_l_5 / #atom_l_5 / #dusk_l_8 / #zec_l_14 / #dash_l_9 / #aero_l_4 / #tia_l_5 / #comp_l_4 / #ondo_l_11 / #sei_l_14 / / — / / Закрыл все эти оставшиеся лонги в общий убыток. Импульс вниз негативный, так BTC может и до 68000$ падать. Буду пробовать откупать ниже",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "bulk_exit",
+     "deal": null,
+     "deals": [
+      "icp_l_4",
+      "fil_l_4",
+      "op_l_5",
+      "atom_l_5",
+      "dusk_l_8",
+      "zec_l_14",
+      "dash_l_9",
+      "aero_l_4",
+      "tia_l_5",
+      "comp_l_4",
+      "ondo_l_11",
+      "sei_l_14"
+     ]
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "icp_l_4",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "fil_l_4",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "op_l_5",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "atom_l_5",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "dusk_l_8",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "zec_l_14",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "dash_l_9",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "aero_l_4",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "tia_l_5",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "comp_l_4",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "ondo_l_11",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "sei_l_14",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "K10",
+   "title": "«откупаю все это обратно» is outside the standard set: unprocessed",
+   "messages": [
+    9165,
+    9166
+   ],
+   "time": "28.05.2026 20:15:57 UTC+06:00",
+   "reply_to": "9164",
+   "photo": null,
+   "text": "Отмена, откупаю все это обратно, плюс-минус по тем же ценам с тем же остаточным PnL что и закрыл. Прямо перед новостью про Иран",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O7"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "unprocessed",
+     "deal": null,
+     "reason": "not_in_standard_dictionary"
+    },
+    {
+     "kind": "unprocessed",
+     "deal": null,
+     "reason": "not_in_standard_dictionary"
+    }
+   ],
+   "results": [
+    {
+     "kind": "unprocessed",
+     "deal": null,
+     "reason": "not_in_standard_dictionary"
+    },
+    {
+     "kind": "unprocessed",
+     "deal": null,
+     "reason": "not_in_standard_dictionary"
+    }
+   ]
+  },
+  {
+   "id": "K11",
+   "title": "The same twelve tags closed again: emitted and annotated, never suppressed",
+   "messages": [
+    9171
+   ],
+   "time": "01.06.2026 16:22:16 UTC+06:00",
+   "reply_to": "9164",
+   "photo": null,
+   "text": "#icp_l_4 / #fil_l_4 / #op_l_5 / #atom_l_5 / #dusk_l_8 / #zec_l_14 / #dash_l_9 / #aero_l_4 / #tia_l_5 / #comp_l_4 / #ondo_l_11 / #sei_l_14 / / — / / ⚠️ Снова закрыл все эти лонги, где-то чуть выше, где-то чуть ниже ТВХ, суммарно практически без изменений от реверса 28 мая, т.е. зафиксировал практически тот же убыток что и 28 мая. Положительной реакции крипты нет, время уходит. Рынок слабый, если бу",
+   "basis": "derived",
+   "rulings": [
+    "O16"
+   ],
+   "note": "The ledger holds these closed since 9164 because the re-buy at 9165 is unprocessed; the exits go out with the annotation (O16).",
+   "facts": [
+    {
+     "kind": "bulk_exit",
+     "deal": null,
+     "deals": [
+      "icp_l_4",
+      "fil_l_4",
+      "op_l_5",
+      "atom_l_5",
+      "dusk_l_8",
+      "zec_l_14",
+      "dash_l_9",
+      "aero_l_4",
+      "tia_l_5",
+      "comp_l_4",
+      "ondo_l_11",
+      "sei_l_14"
+     ]
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "icp_l_4",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": null,
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-LEDGER-REDUNDANT-CLOSE"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "fil_l_4",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": null,
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-LEDGER-REDUNDANT-CLOSE"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "op_l_5",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": null,
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-LEDGER-REDUNDANT-CLOSE"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "atom_l_5",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": null,
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-LEDGER-REDUNDANT-CLOSE"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "dusk_l_8",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": null,
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-LEDGER-REDUNDANT-CLOSE"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "zec_l_14",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": null,
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-LEDGER-REDUNDANT-CLOSE"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "dash_l_9",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": null,
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-LEDGER-REDUNDANT-CLOSE"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "aero_l_4",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": null,
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-LEDGER-REDUNDANT-CLOSE"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "tia_l_5",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": null,
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-LEDGER-REDUNDANT-CLOSE"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "comp_l_4",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": null,
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-LEDGER-REDUNDANT-CLOSE"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "ondo_l_11",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": null,
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-LEDGER-REDUNDANT-CLOSE"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "sei_l_14",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": null,
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-LEDGER-REDUNDANT-CLOSE"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "K12",
+   "title": "Every remaining long closed except eight tickers, named without tags",
+   "messages": [
+    9277
+   ],
+   "time": "07.10.2026 21:18:40 UTC+06:00",
+   "reply_to": null,
+   "photo": null,
+   "text": "Закрыл все оставшиеся лонги, КРОМЕ: BTC, ETH, BNB, XMR, SOL, ADA, TRX и AVAX / / В остальном там что то закрыто в профит, что-то около нуля, что-то в небольшой убыток, перечислять здесь досконально не буду, т.к. большого влияния на портфель нет. В таблицу все результаты записал / / Завтра начнем новый поток с меньшим количеством позиций, так удобнее, плюс будет гораздо больше свободной ликвидности",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O7"
+   ],
+   "note": "Targets are the open long positions the ledger holds: #bch_l_11, #xrp_l_17, #1inch_l_4, #twt_l_8, #vet_l_6, #ar_l_10, #arb_l_10, #inj_l_9, #xag_l_3, #xaut_l_2. The five tickers excepted are kept or, like btc_l_23, still pendings to the ledger.",
+   "facts": [
+    {
+     "kind": "bulk_exit",
+     "deal": null,
+     "scope": "all_open_positions",
+     "side": "long",
+     "except_tickers": [
+      "BTC",
+      "ETH",
+      "BNB",
+      "XMR",
+      "SOL",
+      "ADA",
+      "TRX",
+      "AVAX"
+     ]
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "bch_l_11",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "xrp_l_17",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "1inch_l_4",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "twt_l_8",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "vet_l_6",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "ar_l_10",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "arb_l_10",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "inj_l_9",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "xag_l_3",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "exit",
+     "deal": "xaut_l_2",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "2/3"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "X01",
+   "title": "An exit re-targeted by a correction; a status statement yields nothing",
+   "messages": [
+    8915,
+    8920,
+    8921
+   ],
+   "time": "17.04.2026 01:19:08 UTC+06:00",
+   "reply_to": null,
+   "photo": "photos/photo_5924@17-04-2026_01-19-08.jpg",
+   "text": "#neo_l_3 - закрыл половину, стоп в БУ",
+   "basis": "derived",
+   "rulings": [],
+   "note": "After the correction the half exit and the breakeven belong to vet_l_5 and neo_l_3 is whole again.",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "neo_l_3",
+     "share": "1/2"
+    },
+    {
+     "kind": "stop_moved",
+     "deal": "neo_l_3",
+     "action": "to_breakeven"
+    },
+    {
+     "kind": "correction",
+     "deal": "vet_l_5",
+     "retargets": 8915,
+     "from_deal": "neo_l_3"
+    },
+    {
+     "kind": "no_signal",
+     "deal": "neo_l_3",
+     "reason": "status_statement"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "neo_l_3",
+     "side": "long",
+     "share": {
+      "basis": "original",
+      "fraction": "1/2"
+     },
+     "exit_percent_of_remaining": "0.5",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "partial",
+     "flags": [],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "remaining": "0.5"
+     }
+    },
+    {
+     "kind": "stop_change",
+     "deal": "neo_l_3",
+     "side": "long",
+     "stop": {
+      "action": "to_breakeven",
+      "price": null
+     },
+     "wire": {
+      "support": "supported",
+      "notes": []
+     }
+    },
+    {
+     "kind": "correction",
+     "deal": "vet_l_5",
+     "side": "long",
+     "retargets": 8915,
+     "from_deal": "neo_l_3",
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-CORRECTION"
+      ]
+     }
+    },
+    {
+     "kind": "no_signal",
+     "deal": "neo_l_3",
+     "reason": "status_statement"
+    }
+   ]
+  },
+  {
+   "id": "X02",
+   "title": "Pending filled and the single take taken at once",
+   "messages": [
+    8735
+   ],
+   "time": "25.01.2026 23:36:20 UTC+06:00",
+   "reply_to": "8732",
+   "photo": "photos/photo_5787@25-01-2026_23-36-20.jpg",
+   "text": "#dusk_l_4 - откупился и почти сразу закрыл тейк на +45% роста одним махом",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "entry_activated",
+     "deal": "dusk_l_4"
+    },
+    {
+     "kind": "exit",
+     "deal": "dusk_l_4",
+     "take_index": 1,
+     "trigger": "take"
+    },
+    {
+     "kind": "close_confirmed",
+     "deal": "dusk_l_4"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "dusk_l_4",
+     "side": "long",
+     "share": {
+      "basis": "original",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "limit",
+     "trigger": "take",
+     "finality": "final",
+     "flags": [
+      "U-ACTIVATION-INFERRED"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "X03",
+   "title": "Pending filled and the take taken; «Готово» confirms",
+   "messages": [
+    8843
+   ],
+   "time": "10.04.2026 09:58:00 UTC+06:00",
+   "reply_to": "8841",
+   "photo": "photos/photo_5856@10-04-2026_09-58-00.jpg",
+   "text": "#zec_l_11 - откупился и быстро закрыл тейк / / Готов ✔️",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "entry_activated",
+     "deal": "zec_l_11"
+    },
+    {
+     "kind": "exit",
+     "deal": "zec_l_11",
+     "take_index": 1,
+     "trigger": "take"
+    },
+    {
+     "kind": "close_confirmed",
+     "deal": "zec_l_11"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "zec_l_11",
+     "side": "long",
+     "share": {
+      "basis": "original",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "execution": "limit",
+     "trigger": "take",
+     "finality": "final",
+     "flags": [
+      "U-ACTIVATION-INFERRED"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "X04",
+   "title": "«зацепило» is not in the standard dictionary: unprocessed",
+   "messages": [
+    8996
+   ],
+   "time": "23.04.2026 22:51:36 UTC+06:00",
+   "reply_to": "8987",
+   "photo": "photos/photo_5995@23-04-2026_22-51-36.jpg",
+   "text": "#xag_l_2 - зацепило )",
+   "basis": "derived",
+   "rulings": [
+    "O4",
+    "O5"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "unprocessed",
+     "deal": "xag_l_2",
+     "reason": "not_in_standard_dictionary"
+    }
+   ],
+   "results": [
+    {
+     "kind": "unprocessed",
+     "deal": "xag_l_2",
+     "reason": "not_in_standard_dictionary"
+    }
+   ]
+  },
+  {
+   "id": "X05",
+   "title": "Voice message: no content, no signal",
+   "messages": [
+    8787
+   ],
+   "time": "01.02.2026 23:55:51 UTC+06:00",
+   "reply_to": null,
+   "photo": null,
+   "text": "",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O11"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "no_signal",
+     "deal": null,
+     "reason": "voice_message"
+    }
+   ],
+   "results": [
+    {
+     "kind": "no_signal",
+     "deal": null,
+     "reason": "voice_message"
+    }
+   ]
+  },
+  {
+   "id": "X06",
+   "title": "Voice message: no content, no signal",
+   "messages": [
+    9284
+   ],
+   "time": "12.10.2026 17:16:47 UTC+06:00",
+   "reply_to": null,
+   "photo": null,
+   "text": "",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O11"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "no_signal",
+     "deal": null,
+     "reason": "voice_message"
+    }
+   ],
+   "results": [
+    {
+     "kind": "no_signal",
+     "deal": null,
+     "reason": "voice_message"
+    }
+   ]
+  },
+  {
+   "id": "X07",
+   "title": "The pinned rules message: channel policy, not a deal",
+   "messages": [
+    9280
+   ],
+   "time": "08.10.2026 19:10:52 UTC+06:00",
+   "reply_to": null,
+   "photo": null,
+   "text": "🔶 Вся важная информация по работе в текущем потоке собрана здесь. / / — / / 1) САМОЕ ВАЖНОЕ - Как читать мои сделки (сокращения и т.п) / - текстовое описание - здесь / - наглядный пример открытия сделки на видео - здесь / / 2) Риск-менеджмент. Что такое СП, каким объемом оптимально входить в сделку - здесь / / 3) Торговый словарь, аббревиатуры (все сокращения, которые я использую в торговом канале",
+   "basis": "pinned_rule",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "no_signal",
+     "deal": null,
+     "reason": "pinned_rules"
+    }
+   ],
+   "results": [
+    {
+     "kind": "no_signal",
+     "deal": null,
+     "reason": "pinned_rules"
+    }
+   ]
+  },
+  {
+   "id": "X08",
+   "title": "Book commentary without a directive",
+   "messages": [
+    9015
+   ],
+   "time": "27.04.2026 16:32:37 UTC+06:00",
+   "reply_to": null,
+   "photo": null,
+   "text": "Сократился в позах, т.к. прошлая 4H-свеча в BTC спорная, плюс коррекции на фонде уже давно не было, а проблема с Ормузом по факту не решена",
+   "basis": "owner_ruling",
+   "rulings": [
+    "O12"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "no_signal",
+     "deal": null,
+     "reason": "commentary"
+    }
+   ],
+   "results": [
+    {
+     "kind": "no_signal",
+     "deal": null,
+     "reason": "commentary"
+    }
+   ]
+  },
+  {
+   "id": "X09",
+   "title": "«Отмена» replying to a message outside the window: unprocessed",
+   "messages": [
+    8824
+   ],
+   "time": "23.03.2026 17:12:39 UTC+06:00",
+   "reply_to": "8823",
+   "photo": null,
+   "text": "Отмена 🤪",
+   "basis": "derived",
+   "rulings": [],
+   "note": "Reply target 8823 is not in the export; the engine cannot know what is cancelled.",
+   "facts": [
+    {
+     "kind": "unprocessed",
+     "deal": null,
+     "reason": "target_not_in_window"
+    }
+   ],
+   "results": [
+    {
+     "kind": "unprocessed",
+     "deal": null,
+     "reason": "target_not_in_window"
+    }
+   ]
+  },
+  {
+   "id": "X10",
+   "title": "A remark on a duplicate announcement",
+   "messages": [
+    8810
+   ],
+   "time": "24.02.2026 17:46:53 UTC+06:00",
+   "reply_to": "8809",
+   "photo": null,
+   "text": "второй XRP, извиняюсь",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "no_signal",
+     "deal": null,
+     "reason": "commentary"
+    }
+   ],
+   "results": [
+    {
+     "kind": "no_signal",
+     "deal": null,
+     "reason": "commentary"
+    }
+   ]
+  },
+  {
+   "id": "X11",
+   "title": "Stops are for sizing only: policy commentary",
+   "messages": [
+    8805
+   ],
+   "time": "06.02.2026 00:22:48 UTC+06:00",
+   "reply_to": null,
+   "photo": null,
+   "text": "Я также напомню, стопы в последних сделках я ставил только для расчета размера позы, выходить по СТ я не планирую. Жду первого вменяемого отскока, а дальше будет видно",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "no_signal",
+     "deal": null,
+     "reason": "commentary"
+    }
+   ],
+   "results": [
+    {
+     "kind": "no_signal",
+     "deal": null,
+     "reason": "commentary"
+    }
+   ]
+  },
+  {
+   "id": "X12",
+   "title": "Averaged entry stated: status commentary",
+   "messages": [
+    8806
+   ],
+   "time": "06.02.2026 18:10:06 UTC+06:00",
+   "reply_to": "8804",
+   "photo": null,
+   "text": "#btc_l_22 - 82837$ получается у меня сейчас средняя ТВХ по битку / / Достаточно высоко, не ожидал такого сильного пролива без прямых негативных на крипту новостей (фактически ближайший аналог по силе, только коронодамп) / / На отскок я все равно рассчитываю, т.к. слишком большая проходка с кучей оставленных наверху разрывов + дневной и недельный RSI в полу / / Но, т.к. средняя ТВХ получается не ни",
+   "basis": "derived",
+   "rulings": [
+    "O14"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "no_signal",
+     "deal": "btc_l_22",
+     "reason": "status_statement"
+    }
+   ],
+   "results": [
+    {
+     "kind": "no_signal",
+     "deal": "btc_l_22",
+     "reason": "status_statement"
+    }
+   ]
+  },
+  {
+   "id": "X13",
+   "title": "A status list of remaining positions proves fills the ledger never saw",
+   "messages": [
+    9173
+   ],
+   "time": "21.08.2026 14:26:53 UTC+06:00",
+   "reply_to": null,
+   "photo": null,
+   "text": "⬆️Нормально полетел рынок на шортовых ликвидациях. Я, если честно, не особо верю в силу этого роста (развернут на любом же первом негативе), но индикаторы улетели в космос (сказывается долгий период консолидации), поэтому с такой силой тренда нужно считаться / / У нас остались некоторые лонги на высоком объеме, которые, возможно, все-таки выйдут хотя бы в ноль, а как максимум - закроются в прибыль",
+   "basis": "derived",
+   "rulings": [
+    "O26"
+   ],
+   "note": "No order goes out; the ledger learns these deals are positions. #btc_l_23 is already open since 8936 and xaut_l_2 since its 9055 exit, so they yield nothing here.",
+   "facts": [
+    {
+     "kind": "no_signal",
+     "deal": "sol_l_24",
+     "reason": "status_statement"
+    },
+    {
+     "kind": "no_signal",
+     "deal": "ada_l_18",
+     "reason": "status_statement"
+    },
+    {
+     "kind": "no_signal",
+     "deal": "eth_l_20",
+     "reason": "status_statement"
+    },
+    {
+     "kind": "no_signal",
+     "deal": "xag_l_3",
+     "reason": "status_statement"
+    }
+   ],
+   "results": [
+    {
+     "kind": "position_reported",
+     "deal": "sol_l_24",
+     "side": "long",
+     "flags": [
+      "U-ACTIVATION-INFERRED",
+      "U-WITHDRAWN-REFILLED"
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-LEDGER-ONLY"
+      ]
+     },
+     "after": {
+      "status": "open",
+      "remaining": "1"
+     }
+    },
+    {
+     "kind": "position_reported",
+     "deal": "ada_l_18",
+     "side": "long",
+     "flags": [
+      "U-ACTIVATION-INFERRED",
+      "U-WITHDRAWN-REFILLED"
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-LEDGER-ONLY"
+      ]
+     },
+     "after": {
+      "status": "open",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "position_reported",
+     "deal": "eth_l_20",
+     "side": "long",
+     "flags": [
+      "U-ACTIVATION-INFERRED",
+      "U-WITHDRAWN-REFILLED"
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-LEDGER-ONLY"
+      ]
+     },
+     "after": {
+      "status": "open",
+      "remaining": "1"
+     }
+    },
+    {
+     "kind": "position_reported",
+     "deal": "xag_l_3",
+     "side": "long",
+     "flags": [
+      "U-ACTIVATION-INFERRED",
+      "U-WITHDRAWN-REFILLED"
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-LEDGER-ONLY"
+      ]
+     },
+     "after": {
+      "status": "open",
+      "remaining": "0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "X14",
+   "title": "«оба поставленных ранее ТП актуальны»: status commentary",
+   "messages": [
+    9176
+   ],
+   "time": "27.08.2026 22:47:18 UTC+06:00",
+   "reply_to": null,
+   "photo": "photos/photo_6134@27-08-2026_22-47-18.jpg",
+   "text": "#sol_l_24 - солана снова оживает, оба поставленных ранее ТП актуальны",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "no_signal",
+     "deal": "sol_l_24",
+     "reason": "status_statement"
+    }
+   ],
+   "results": [
+    {
+     "kind": "no_signal",
+     "deal": "sol_l_24",
+     "reason": "status_statement"
+    }
+   ]
+  },
+  {
+   "id": "X15",
+   "title": "«монеро оживает»: commentary",
+   "messages": [
+    9185
+   ],
+   "time": "31.08.2026 15:38:58 UTC+06:00",
+   "reply_to": null,
+   "photo": "photos/photo_6142@31-08-2026_15-38-58.jpg",
+   "text": "#xmr_l_3 - монеро оживает, спустя долгое время. Возможно, пойдет по пути ZEC",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "no_signal",
+     "deal": "xmr_l_3",
+     "reason": "commentary"
+    }
+   ],
+   "results": [
+    {
+     "kind": "no_signal",
+     "deal": "xmr_l_3",
+     "reason": "commentary"
+    }
+   ]
+  },
+  {
+   "id": "X16",
+   "title": "The same announcement posted twice: the second is a duplicate",
+   "messages": [
+    8866
+   ],
+   "time": "11.04.2026 20:53:14 UTC+06:00",
+   "reply_to": null,
+   "photo": "photos/photo_5877@11-04-2026_20-52-53.jpg",
+   "text": "📌 TON / USDT - 4H / / Отложка / / #ton_l_9",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "duplicate_announcement",
+     "deal": "ton_l_9"
+    }
+   ],
+   "results": [
+    {
+     "kind": "no_signal",
+     "deal": "ton_l_9",
+     "reason": "duplicate_announcement"
+    }
+   ]
+  },
+  {
+   "id": "X17",
+   "title": "Old deal exited at a price; the forward-looking re-entry is not an action",
+   "messages": [
+    8794
+   ],
+   "time": "02.02.2026 23:28:28 UTC+06:00",
+   "reply_to": "8774",
+   "photo": null,
+   "text": "#eth_l_19 - здесь вышел по 2375$, около ноля / / Поменяю отложку, учитывая уже набранный объем позы на других активах",
+   "basis": "derived",
+   "rulings": [
+    "O14"
+   ],
+   "note": "«Поменяю отложку» is future intent; 8795 announces eth_l_20 as a new deal.",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "eth_l_19",
+     "share": "remainder",
+     "price": "2375",
+     "outcome": "near_breakeven"
+    },
+    {
+     "kind": "no_signal",
+     "deal": "eth_l_19",
+     "reason": "hypothetical"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "eth_l_19",
+     "side": "long",
+     "share": {
+      "basis": "remainder",
+      "fraction": "1"
+     },
+     "exit_percent_of_remaining": "1",
+     "price": "2375",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "final",
+     "flags": [
+      "U-NEVER-ANNOUNCED"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "status": "closed",
+      "remaining": "0"
+     }
+    },
+    {
+     "kind": "no_signal",
+     "deal": "eth_l_19",
+     "reason": "hypothetical"
+    }
+   ]
+  },
+  {
+   "id": "X18",
+   "title": "A comment on a market entry's risk: no action",
+   "messages": [
+    8935
+   ],
+   "time": "17.04.2026 18:27:27 UTC+06:00",
+   "reply_to": "8933",
+   "photo": null,
+   "text": "Здесь тоже высокий риск, прошли хорошие объемы в последних свечах, расчет чисто на продолжение, бока в битке локальный боковик",
+   "basis": "derived",
+   "rulings": [],
+   "note": "",
+   "facts": [
+    {
+     "kind": "no_signal",
+     "deal": "scrt_l_3",
+     "reason": "commentary"
+    }
+   ],
+   "results": [
+    {
+     "kind": "no_signal",
+     "deal": "scrt_l_3",
+     "reason": "commentary"
+    }
+   ]
+  },
+  {
+   "id": "X19",
+   "title": "Pre-window deal: a third closed, breakeven withheld",
+   "messages": [
+    8998
+   ],
+   "time": "23.04.2026 23:00:09 UTC+06:00",
+   "reply_to": null,
+   "photo": "photos/photo_5997@23-04-2026_23-00-09.jpg",
+   "text": "#sber_l_10 - закрыл треть / / пока что без БУ",
+   "basis": "derived",
+   "rulings": [
+    "O3"
+   ],
+   "note": "",
+   "facts": [
+    {
+     "kind": "exit",
+     "deal": "sber_l_10",
+     "share": "1/3"
+    },
+    {
+     "kind": "auto_bu_withheld",
+     "deal": "sber_l_10"
+    }
+   ],
+   "results": [
+    {
+     "kind": "exit",
+     "deal": "sber_l_10",
+     "side": "long",
+     "share": {
+      "basis": "original",
+      "fraction": "1/3"
+     },
+     "exit_percent_of_remaining": "0.3333",
+     "execution": "market",
+     "trigger": "manual",
+     "finality": "partial",
+     "flags": [
+      "U-NEVER-ANNOUNCED"
+     ],
+     "wire": {
+      "support": "supported",
+      "notes": []
+     },
+     "after": {
+      "remaining": "0.6667"
+     }
+    },
+    {
+     "kind": "stop_change",
+     "deal": "sber_l_10",
+     "side": "long",
+     "stop": {
+      "action": "withhold_auto_bu",
+      "price": null
+     },
+     "flags": [
+      "U-NEVER-ANNOUNCED"
+     ],
+     "wire": {
+      "support": "uncarryable",
+      "notes": [
+       "W-AUTO-BU-SUPPRESS"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}
