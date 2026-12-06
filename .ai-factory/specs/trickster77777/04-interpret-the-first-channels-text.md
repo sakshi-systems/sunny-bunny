@@ -6,16 +6,39 @@ Phase 1's interpreted-fact contract and the vocabulary rulings; Phase 3's engine
 
 ## Problem today
 
-No profile code exists. The channel's text surface is visible in [the sample export](../../../reference/telegram-signals/ChatExport_2026-11-02_sample/) and defined by the owner's rulings, not by any doc: [Telegram signals](../../../docs/workloads/telegram-signals.md) ("First channel chart grammar") governs only the chart colors. The header form of an announcement (a pin, the ticker and the timeframe) and the deal tag `#<ticker>_<l|s>_<n>` are read from the export; the timeframe feeds the candle-close stop rule of the grammar.
+No profile code exists, and `ports/` holds the source port only: `ChannelProfileProtocol` is named by [ARCHITECTURE](../../ARCHITECTURE.md) "What varies" and is not declared. The engine, the fact types and the result types exist: `Fact` with its three references in `domain/channel/facts.py`, `DealEngine` in `domain/channel/engine.py`, and `Result`, `Outcome` and the reason categories in `domain/signals/results.py`. Edit and delete are never the profile's: the flow produces those outcomes ([Edits and deletes](../../../docs/workloads/telegram-signals.md#edits-and-deletes)).
+
+The channel's text surface is [the sample export](../../../reference/telegram-signals/ChatExport_2026-11-02_sample/) and the owner's rulings. [Telegram signals](../../../docs/workloads/telegram-signals.md#first-channel-text-grammar) ("First channel text grammar") governs the announcement header (a pin, the ticker against USDT and the timeframe), the words «Отложка» and «С текущих», the vocabulary and the remarks the profile ignores; [Deal meaning](../../../docs/workloads/telegram-signals.md#deal-meaning) (Stops) governs the stop rules the timeframe feeds. The deal tag `#<ticker>_<l|s>_<n>` is read from the export. The grammar's closed phrase table gives each wording its fact ([First channel text grammar](../../../docs/workloads/telegram-signals.md#first-channel-text-grammar)); "Settled in the docs step" lists where each rule stands. The engine's pending change reports no stop where the fact states none, and the docs now have it report the stop its deal holds.
+
+## The shape the phase needs
+
+- The change is additive: a profile Protocol in `ports/` and the first profile as a new package under `profiles/`. No existing code needs preparation except the engine's pending change, which reports the held stop of a change that states none ([Deal meaning](../../../docs/workloads/telegram-signals.md#deal-meaning), Changes and cancels).
+- The profile is stateless and deterministic, a pure `interpret(observation)` over one observation, with no LLM, no provider port and no deal state. A reply or a bulk selector is stated for the engine to resolve ([Interpreted facts](../../../docs/workloads/telegram-signals.md#interpreted-facts)).
+- It returns the facts of the observation in the order the message mentions them, or one `Outcome` without a signal. The flow that merges a profile's outcome with the engine's step output is built at [Phase 6](06-complete-the-local-message-to-result-path.md).
+- The bound: the vocabulary is a closed phrase table drawn from the case-set messages and the owner's terms. Text matching no row is not processed, as `outside the vocabulary` (O4), tagged or not; commentary comes only from its closed rows ([Result contract](../../../docs/workloads/telegram-signals.md#result-contract), Marks). The export's other messages get whatever the table gives; no oracle judges them.
+- A text-only fact carries the elements the image supplies as explicit gaps and no placeholder levels; Phase 5 supplies them. A deferred entry with no levels leaves a deal with no pending, so a later cancel closes nothing and the deal stays open. A text-only run therefore does not reproduce the case set's deal lifecycle, which Phases 5 and 6 complete.
+- The profile's checks compare facts, not engine results: for each case message, the text-settled elements its result implies, the elements whose authority cites no chart image. The case set applies end to end at Phase 6.
 
 ## Contracts the phase rests on
 
 - The profile yields the same interpreted-fact contract for text that Phase 5 yields for images. Unresolved image evidence stays explicit in the fact for Phase 5.
-- Text that the standard vocabulary does not parse is ignored with a mark that the message is not processed; the mark's form is Phase 1's decision.
-- The text rulings of Phases 1 and 3 apply here by citation: `### O12`, `### O17`, `### O4` (Phase 1 note), and `### O13`, `### O13a`, `### O14`, `### O15`, `### O16`, `### O22`, `### O7`, `### O26` (Phase 3 note). Chart-side rulings (`### O8`, `### O18`, `### O24`) belong to Phase 5.
+- A message the profile gives no fact is an `Outcome` of kind `no signal` or `not processed` with one reason category ([Result contract](../../../docs/workloads/telegram-signals.md#result-contract), Marks); whoever finds the cause produces it, and the profile every one whose cause is grammar. The categories `edit` and `delete` are never the profile's: the flow produces those outcomes ([Edits and deletes](../../../docs/workloads/telegram-signals.md#edits-and-deletes)).
+- `ChannelProfileProtocol.interpret` takes a `MessageObservation`, not the `Observation` alias, so that Phase 7's widening never hands a profile an edit or a delete; it returns the facts of one observation or one `Outcome`. The Protocol lives in `ports/` and the implementation under `profiles/`; what a profile may import is [ARCHITECTURE](../../ARCHITECTURE.md) "Dependency Rules".
+- The text rulings of Phases 1 and 3 apply here by citation: `### O12`, `### O17`, `### O4` (Phase 1 note), and `### O13`, `### O13a`, `### O14`, `### O15`, `### O16`, `### O22`, `### O7`, `### O26` (Phase 3 note), and `### O1`, `### O2`, `### O3`, `### O5`, `### O9`, `### O10`, `### O11`, `### O21` (quoted below) and `### O23`. Chart-side rulings (`### O8`, `### O18`, `### O24`) belong to Phase 5.
 - A message can carry several deal tags: 8803 carries `#link_l_11`, `#zec_l_10` and `#trx_l_9`.
-- The docs step declares the home of a channel profile's implementation before the decomposition, since [ARCHITECTURE](../../ARCHITECTURE.md) "Folder Structure" names none; the architecture head is called there.
-- A `take-level change` replaces all of the deal's takes, and the profile holds no deal state, so dividing one of two held takes would drop the other. The deepening decides whether the profile names the divided take, for example by its chart price, so that the engine replaces only that one. Until then this is a known limit, and no case exercises it.
+
+## Settled in the docs step
+
+The docs step settled the questions this phase's decomposition reads. Each rule stands at its home:
+
+1. The closed phrase table and its aliases: [First channel text grammar](../../../docs/workloads/telegram-signals.md#first-channel-text-grammar).
+2. The closed list of image-sourced gaps a text-only fact states, the live takes a take-level change states, and the ticker's one form: [Interpreted facts](../../../docs/workloads/telegram-signals.md#interpreted-facts).
+3. The stop-less change reports the held stop: [Deal meaning](../../../docs/workloads/telegram-signals.md#deal-meaning) (Changes and cancels). The engine change, `_change` reporting the ledger's held stop with the stop uncertainty when it is `none`, is a Phase 4 task.
+4. A remark inside an action message, and the outcomes told apart (commentary, outside the vocabulary and the companion label): [Result contract](../../../docs/workloads/telegram-signals.md#result-contract) (Marks).
+5. The outcomes of an edit and a delete: [Edits and deletes](../../../docs/workloads/telegram-signals.md#edits-and-deletes).
+6. The profile's home and what it imports: [ARCHITECTURE](../../ARCHITECTURE.md) "Folder Structure" and "Dependency Rules".
+7. Messages in no case file (a reply that corrects a bulk selector, a video, a file or a poll, a multi-tag layout beyond 8833 and 8803) take whatever the table gives: [First channel text grammar](../../../docs/workloads/telegram-signals.md#first-channel-text-grammar).
+8. The reason category `hedging remark` is cut: `ReasonCategory` in `src/analyst/domain/signals/results.py` drops `"hedging remark"`, and this is part of Phase 4's first engine task. Where O5's purpose lives now: [Result contract](../../../docs/workloads/telegram-signals.md#result-contract) (Marks).
 
 ## Owner's words that are the reason
 

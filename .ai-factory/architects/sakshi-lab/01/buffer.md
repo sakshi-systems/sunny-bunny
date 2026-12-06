@@ -20,7 +20,7 @@ All heads in repository `testlab-sakshi`, owner `sakshi-lab`:
 
 No liaison above inside the team; this head drives.
 
-Hand: editor, handle `ab3f2d89d841f843e` (editor-5), spawned 2026-12-07; relieved hands and snapshots in `01/editor/` (01–04).
+Hand: editor, handle `a56cf008cb45cc697` (editor-7), spawned 2026-12-07; relieved hands with snapshots in `01/editor/` (01–06).
 
 ## Where things stand
 
@@ -53,6 +53,8 @@ Decisions taken (builder, under the held choice): numbering left as is; expected
 **Standing entry — the hand's window.** The hand's window is 1M. The floor is at 500k: the hand is not replaced before it. The soft mark is at 800k: aim to have replaced the hand by then, and do not treat it as a line to police. Between the two, replace it at a break in the work.
 
 **Standing entry — the pair reads a judgment target.** A judgment target is a question of judgment put to the head, as distinct from a factual one. The head reads it itself to the end of the chain of its own question. Whether the target raises a hand is the head's judgment.
+
+- **Call architect 04 at every rescue, as it happens.** The cycle calls it after decomposition and at a rescue; I skipped it at the 3.6 rescue (the root was a spec gap, but only the architect can tell a boundary root from a spec gap). Architect 04 asked for it explicitly, 2026-12-07.
 
 ## Orientation
 
@@ -104,3 +106,16 @@ Phase 3 CLOSED: 17 dispositions recorded (0 null), answer deposited, committed+p
 Re-closure reconciled: razor routed the 3 entries to docs + engine fix (its 8776 evidence wrong — 8776 is O9 cancelled take + take; no multi-level partial take in cases); I took its rule over mine (Phase 4 route moves the same complexity). Editor-5: docs per-level consumption + task 3.9 spec 0017. Then dispose 3 → routed spec 0017, answer, commit+push. NOTE: the running orchestrator picks up any open task above STOP — adding 3.9 mid-closure means the same run may implement it next; that is fine.
 Razor 02 conceded 8776 misread (its second role-blind count; it is fixing its reading); still backs 3.9 on the open fact contract (plural take levels allowed); would not contest a one-level docs cut. Decision: keep 3.9.
 Re-closure done: 3 entries routed to spec 0017 (0 null), answer deposited, committed+pushed `03fa460` (docs per-level take rule, task 3.9, spec 0017). Run bcbwwccq8 still active — expect it to implement 3.9 then re-ask closure.
+Phase 3 DONE: 3.9 landed `34dfd8d`, scenario done, 0 undisposed. Next: Phase 4 cycle — deepening (note 04: profile home + call architect 04; take-division limit; fact never carries stop none; profile emits facts/outcomes).
+Phase 4 deepening: REPORT-ONLY to editor-5 sent. My held reading: (1) no ChannelProfileProtocol; shape interpret(observation) -> facts | Outcome; profile stateless; (2) BIGGEST RISK = open vocabulary: the docs text grammar is thin prose; natural-language phrase→action mapping is an endless enumeration for plan review (2.1 trap) → docs must state a CLOSED phrase table (phrase forms → action class, share, stop words) drawn from the case-set messages + owner terms, everything else `outside the vocabulary` (O4); (3) prices mostly live in charts → text facts carry level gaps for Phase 5; (4) tests on sample messages by id through the profile; case set end to end at Phase 6; (5) profile home → architect 04 at docs step; (6) take division: text cannot name it; stays a known limit; (7) profile never emits stop none.
+Phase 4 deepening: editor-5 report taken whole (sharper: text-only entries without levels drift the ledger; take-level change wider; stop-less change rule reads ledger stop; commentary/outside-vocab discriminator; 26 of 52 signal cases text-settled). My addition = the bound: closed phrase table from case messages + owner terms, rest `outside the vocabulary`; profile checks compare facts. APPLY-EDIT note 04 + editor-5 relief snapshot 05. Next: razor reads deepening; docs step (phrase table — biggest), architect 04 at docs step for profile home.
+
+Note 04 deepened (verified sections). Sent to razor. Editor-5 relieved.
+
+Razor 02 on Phase 4 deepening — taken: phrase table bounded to case-set messages (rows with ids, "and nothing else"; owner terms absent from export = aliases); cut 9026, video/file/poll, multi-tag except 8833/8803; take division → note 05 (lean option B: price-matching level keeps held take share); kept rest. Editor-6 APPLY-EDIT: note 04 cuts + docs step (phrase table, gaps, stop-less change = ledger stop (verify 8768/8774), uppercase tickers, discriminator, 3 repairs). Architect 04 asked for the profile home. Next: verify → razor + architect read → commit → decomposition.
+Architect 04 ruled profile home: top-level `src/analyst/profiles/<channel>/`; rule in ARCHITECTURE "Dependency Rules" (Profiles and adapters bullet); port `interpret(MessageObservation)`, flow owns edit/delete (note 06); Phase 5 seam: flow fetches evidence via extraction ports, lean (note 05). Sent to editor-6 as part C. Answered architect: 3.8/3.9 were closure-driven take-contract fixes, not rescues; 3.6 rescue = deal identity.
+Architect 04 acknowledged 3.6/3.8/3.9 — nothing needs a turn; it asked to be called at every rescue (method entry added). It reads ARCHITECTURE, note 06 and Phase 4 specs after decomposition.
+Editor-6 docs step applied (56-row phrase table "holds nothing else", gaps, uppercase tickers, held-stop change verified on 8768/8774 but needs engine change → Phase 4 task, ARCHITECTURE profiles/, notes 04/05/06). Fix sent: unknown wording tagged or not → outside the vocabulary (O4); commentary only by rows for 8806/8941; stale lines; then editor-6 snapshot 06 and relief. Next: razor reads docs step → commit → Phase 4 decomposition (task 1: engine held-stop change) → architect 04.
+
+
+Razor 02 on Phase 4 docs: kept all; cut `hedging remark` (docs+notes now, Literal in Phase 4 first task); add whole-word matching clause — editor-7 applying. Razor cost question (bounded table = coverage ≈ case set) sent to navigator 03 (lab-navigator) as a vector question; decomposition waits for its ruling.

@@ -16,10 +16,11 @@ Nothing is composed. [ARCHITECTURE](../../ARCHITECTURE.md) ("Composition root") 
 - Nothing is transferred into the Analyst; the broker adapter is a later one, outside the product ([Experiments](../../../docs/experiments.md) "Later adapter").
 - Phase 1's pinned decision (b) applies: mismatches are marked, not resolved. The owner's principle is quoted in the Phase 1 note (`### O19`) and the no-look-ahead ruling in the Phase 3 note (`### O26`).
 - The application flow is a per-observation step driven by a thin loop over the source port, never "read the whole export, then process", so live receipt reuses the same flow; the architecture head is called at this phase's decomposition with this in hand.
+- The flow tells observation kinds apart. An edit or a delete yields the not-processed outcome from the flow, for every channel alike ([Edits and deletes](../../../docs/workloads/telegram-signals.md#edits-and-deletes)), and only a message reaches the profile.
 - The flow tells observation kinds apart in exactly one place: `Observation` has one kind after the Phase 2 task, and widening the union in Phase 7 is silent to pyright unless the consumer is exhaustive, so Phase 7 finds that place in the flow, not in the profile or the engine.
 - One engine instance serves one source: the ledger is keyed by tag and the record by message id, so composition builds one `DealEngine` per source.
 - The flow and the output adapter take only what `DealEngine.step` returns, and read no `DealEngine.ledger`.
-- Cases 8768 and 8774 are both pending changes stating no stop, yet 8768 expects the stop `none` with a stop uncertainty and 8774 expects no stop. A fact never carries `none` ([Interpreted facts](../../../docs/workloads/telegram-signals.md#interpreted-facts)), and the engine's change carries the fact's stop. Before acceptance the case set settles which form a stop-less change takes, one form for both cases.
+- Cases 8768 and 8774 are both pending changes stating no stop, yet 8768 expects the stop `none` with a stop uncertainty and 8774 expects no stop. A stop-less change reports the stop its deal holds, which gives both cases their expected results ([Deal meaning](../../../docs/workloads/telegram-signals.md#deal-meaning), Changes and cancels); the engine change lands in Phase 4.
 
 ## Owner's words that are the reason
 

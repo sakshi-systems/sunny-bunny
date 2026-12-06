@@ -49,6 +49,7 @@ src/analyst/
   adapters/llm/          text and image interpretation providers
   adapters/output/       shared result serialization with support marks
   adapters/cli/          saved-export command and structured result printing
+  profiles/              one package per channel: its grammar from a message to interpreted facts
   app/                   observation flow and environment-driven composition
   config/                source and channel profile selection
 ```
@@ -60,7 +61,7 @@ Testlab's reference examples, planning inputs and evaluation evidence stay outsi
 ## Dependency Rules
 
 - The domain depends only on domain value types and its own `Protocol` contracts. The application flow depends on those contracts and the domain.
-- Profiles and adapters depend on the core contracts they implement. The single output adapter consumes the shared result form across profiles. Only composition knows concrete implementations and environment settings.
+- Profiles and adapters depend on the core contracts they implement. A profile imports the domain (observations, facts, the outcome and its closed values), `ports` and the standard library, and nothing else: no adapter, no `config`, no `app`, no third-party package and no other profile. Nothing in `domain/`, `ports/` or `adapters/` imports a profile; only composition does, selecting it by the configured channel identity. The single output adapter consumes the shared result form across profiles. Only composition knows concrete implementations and environment settings.
 - Vendor SDKs, Telegram HTML, broker/core wire models and Testlab reference data stay outside the domain. Importing them into deal logic would make a source or platform change alter the shared behavior.
 
 ## Layer/Module Communication

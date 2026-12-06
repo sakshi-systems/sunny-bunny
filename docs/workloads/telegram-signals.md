@@ -42,6 +42,12 @@ The common engine's input is the interpreted fact: a channel-independent stateme
 
 The level roles a fact carries follow its action: an entry class carries entry and take levels, an add-on entry levels, a pending change entry and take levels, a pending cancel entry levels, a partial take and a take-level change take levels, and a final exit and a stop-out exit levels; the stop classes carry none. The engine reads a `placed entry` level of a pending change and a `cancelled entry` level of a pending cancel as an entry level. A fact never carries the stop kind `none`: silence is the absence of a stop, and `none` is the engine's own derived statement of "no stop in channel" ([Result contract](#result-contract), Closed values).
 
+A take-level change states the deal's live takes after the change, each with the share the message states, and the engine replaces the deal's takes with them; a take level that states no share takes the equal split of the takes ([Deal meaning](#deal-meaning), Takes).
+
+A fact built from the text alone leaves to the image these elements, and no others, and states each the message does not settle as an explicit gap with its reason: the prices of its entry levels and take levels, and their number where the message points at coloured lines (O18); the level of the stop an entry announces; and the execution kind of a close that a fill drawn on the chart settles (8936). A gap is never filled with a stand-in: a level exists in a fact only where the message states its price or its share, and a stop the text does not state stays unstated.
+
+A fact states a ticker in one form, uppercase, the form the pin headers and the bulk lists write; the ticker a deal tag carries is read case-insensitively and stated in that form, so the engine compares one spelling.
+
 Team decision on the deal reference: a tag reference states its ticker and direction beside the tag, because the engine resolves a reused tag and a bulk selection by ticker and direction and the tag's grammar is the profile's, never the engine's; a bulk selector states the side its message names («из всех лонгов») because the engine selects by it. [Deal meaning](#deal-meaning) (Bulk selectors) states what the engine selects.
 
 One observation yields one fact per deal reference and action, in the order the message mentions them, and can yield none, in which case the profile produces an [outcome without a signal](#result-contract) (Marks). A fact carries no channel vocabulary, chart color, OCR confidence or provider name, and asserts nothing its source does not settle. The profile owns the grammar from message to fact and holds no deal state; the engine owns meaning from facts onward. It resolves a deal reference from its own deal context, which records the deals each processed message concerned. That record is deal context, not a history of emitted signals. This contract governs the engine's input only: the acceptance oracle never records facts ([case set](telegram-signals-case-set.md#what-a-case-records)).
@@ -58,11 +64,11 @@ The engine owns what a fact does to a deal. Owner rulings are cited as O followe
 
 **Bulk selectors.** A bulk selector's side, long or short, is the one its message states. A named ticker selects that ticker's latest open deal of the side (O7, «по последним состояниям»). Tickers by exception select every open deal of the side except the deals of the excepted tickers. All remaining pendings selects every deal with a live pending (O23), a live pending being one the channel has neither changed nor cancelled (Entries and pendings). A selector that finds no deal still yields its result, which lists none; a bulk exit that finds none carries the [`redundant close`](#result-contract) mark (O16). Team decision: the side is the message's own wording, a result states what the channel asked even where the engine's reckoning finds nothing to act on, and a bulk exit that meets nothing is the already-closed close O16 describes.
 
-**Unusual wording.** Size or take wording outside the standard vocabulary inside a parsed deal message defaults to 1 СП and equal shares of the position (O12, O13). A message that parses as no deal action is not processed (O4, O7). Team decision: this reading reconciles O12 and O13 with O4 and O7, whose scopes the owner's wording leaves open.
+**Unusual wording.** Size or take wording outside the standard vocabulary inside a parsed deal message defaults to 1 СП and equal shares of the position (O12, O13). A message that parses as no deal action is handled by the closed table of [First channel text grammar](#first-channel-text-grammar) (O4, O7). Team decision: this reading reconciles O12 and O13 with O4 and O7, whose scopes the owner's wording leaves open.
 
 **Entries and pendings.** An entry is at the market or deferred. A pending order (отложка) is a limit order and the blueprint of its deal, not yet a position (O22, O17). The engine learns no fills: a pending stays a blueprint, live, until the channel changes or cancels it (O22, O23). Team decision: the channel reports no fill, and the earlier run's ledger tracked none (O23), so a filled pending cannot be told from a waiting one. A deal announced «без тейка» has an entry only, and its takes are announced later (O3). A pending with several levels is several pendings with equal shares, and every level stays visible (O18, O25).
 
-**Changes and cancels.** A changed pending is a cancel plus a placement, as a limit order; a lifted pending (снял отложку) is a cancel only (O17). A cancel acts on the levels its text names, and the text outweighs the picture (O24). A cancel of all remaining pendings removes all blueprints (O23), and a message that names several deals cancels each. A deal whose pendings are all cancelled before any entry holds no position and is not open (O22). A deal from before the export never closes by cancel, because its entries are unknown (O22 applied to unknown history). A named cancel level with no price cancels nothing and is marked uncertain on `levels`.
+**Changes and cancels.** A changed pending is a cancel plus a placement, as a limit order; a lifted pending (снял отложку) is a cancel only (O17). A cancel acts on the levels its text names, and the text outweighs the picture (O24). A cancel of all remaining pendings removes all blueprints (O23), and a message that names several deals cancels each. A deal whose pendings are all cancelled before any entry holds no position and is not open (O22). A deal from before the export never closes by cancel, because its entries are unknown (O22 applied to unknown history). A named cancel level with no price cancels nothing and is marked uncertain on `levels`. A pending change that states no stop reports the stop its deal holds: the channel's stop, "no stop in channel" for a deal the channel gave none, and no stop for a deal from before the export, whose stop is unknown; a change that states a stop replaces the held one. Team decision: a change silent on the stop leaves it as it was, so the result states what the deal holds and the change reads whole.
 
 **Takes.** By default each take closes an equal share of the original position: one level closes all of it, and two levels close half each. A partial take consumes one ledger take per take level, in order; each take level with an unstated share takes the share of the take it consumes, which makes that equal share exact, and levels beyond the ledger's takes fall back to the equal split of those levels. A stated share keeps its stated base:
 
@@ -115,13 +121,113 @@ A pending's execution kind is limit (O17); a kind the source does not state stay
 - **Uncertainty** names each unsettled element, one of the deal, the action class, the levels, the execution kind, the stop and the size, and its reason, and is stated once per result, listing the elements it covers (O20). Candidates stay unpicked unless a ruling settles them: the screenshot settles the number of lines when the text says «по голубым линиям» (O18), and the text settles which levels a cancel names (O24).
 - **Wire support** says whether today's wire carries the result and names the cause among the incompatibilities of [Contract readiness](#contract-readiness).
 - **`redundant close`** says the close met nothing open. The engine sets it on a close of a deal it saw close and on a bulk exit whose selector finds no deal ([Deal meaning](#deal-meaning), Tags with no open deal and Bulk selectors), and the close is emitted with it, never suppressed (O16).
-- **Outcomes without a signal** are two. "No signal" is recognized non-actionable content: a voice message (O11), commentary, the mid-term-long label (O10), and a hedging remark in a message with no action (O5). "Not processed" is text outside the vocabulary (O4, O7), and also an edit or a delete ([Edits and deletes](#edits-and-deletes)). Each names its message and a reason category, one of voice message, commentary, companion label (the mid-term-long label), hedging remark, outside the vocabulary, edit, delete and unresolved deal. Whoever finds the cause produces the outcome: the profile every one whose cause is grammar, and the engine exactly one, a message whose deal does not resolve, which is not processed with the reason category `unresolved deal` ([Deal meaning](#deal-meaning), Untagged messages and Tags with no open deal).
+- **A remark inside an action message** is ignored and the message's actions stay (O5, O4): the text of such a message that no row of the [first channel's text grammar](#first-channel-text-grammar) matches is a remark, whatever it says, and it yields no outcome of its own.
+- **Outcomes without a signal** are two. "No signal" is recognized non-actionable content: a voice message (O11), commentary and the mid-term-long label (O10). A hedging remark (O5) has no category of its own: inside an action message the remark rule above ignores it, and elsewhere the commentary rows of the [text grammar](#first-channel-text-grammar) apply. "Not processed" is text outside the vocabulary (O4, O7), and also an edit or a delete ([Edits and deletes](#edits-and-deletes)). Each names its message and a reason category, one of voice message, commentary, companion label (the mid-term-long label), outside the vocabulary, edit, delete and unresolved deal. Whoever finds the cause produces the outcome: the profile every one whose cause is grammar, and the engine exactly one, a message whose deal does not resolve, which is not processed with the reason category `unresolved deal` ([Deal meaning](#deal-meaning), Untagged messages and Tags with no open deal).
+- **Telling the profile's outcomes apart.** A message that yields no fact is told by the outcome rows of the [text grammar](#first-channel-text-grammar): the voice row, the companion-label row and the commentary rows are closed, each citing its case messages. A message that matches none of them is not processed, as outside the vocabulary (O4), whether it carries a deal tag or not (9015, 9118, 9165). The rules post 9280 matches the mid-term row and is the companion label (O10): its case records that category with O10 as its only authority and no fact, since the label carries nothing for the engine. Team decision: an action in a wording the table lacks must not pass as commentary, so a deal tag never turns unparsed text into an outcome with no signal.
 
 ## First channel text grammar
 
 A deal message carries the deal tag, shaped as the ticker, a long or short marker and a serial number (O5). A new deal's announcement opens with a pin, the ticker against USDT and the timeframe, and that timeframe is the deal's announced timeframe. The profile parses the channel's vocabulary: СП, БУ, СЛ (stop loss, O4), тейк and отложка. An announcement says «Отложка» for a deferred entry (O22) and «С текущих» for a market entry; the owner quoted «С текущих» as a deal announcement (O1). Team decision: «С текущих» names the current price, and its contrast with «Отложка» is the only evidence of its meaning in the saved export. The owner equates ГП with БУ (O4); channel post 9280 classes ГП among the triggered stops, and the saved export does not exercise that divergence.
 
-The profile ignores hedging remarks inside a deal message while keeping the message's actions (O5), the mid-term-long label (O10) and voice messages (O11). Text the vocabulary does not parse is not processed (O4, O7). The channel's published dictionary is not in the saved export, so the vocabulary is the owner's terms plus those that occur in the export.
+The channel's published dictionary is not in the saved export, so the profile's vocabulary is the table below: a closed set of wordings drawn from the messages of the [case set](telegram-signals-case-set.md), with the owner's terms the export lacks as aliases of its rows. Each row is one wording, the fact it yields and the case messages that carry it. The table holds nothing else: text that no row matches yields no fact, and [Result contract](#result-contract) (Marks) tells what such a message becomes (O4, O7).
+
+**Reading the table.**
+
+- A message is read line by line and letter case is ignored. A row matches the wording it gives and no other form of it: another tense, person or ending is no match, and a wording matches whole words only, so «закрыл» never matches inside «закрылся» or «закрыла». A slot stands for what it names: ⟨N⟩ and ⟨M⟩ whole numbers, ⟨P⟩ a whole number of percent, ⟨price⟩ a number written with or without «$», ⟨TICKER⟩ a ticker, ⟨TF⟩ a timeframe as the pin header writes it, ⟨k⟩ the number of a list line.
+- Where the wordings of two rows overlap in a line, the longer applies and the shorter adds nothing.
+- A row yields a fact for the reference it names and nothing in a message that lacks it. The references are: tag, the message's own deal tag, the one that ends a pin header or leads a line before « - »; listed tags, the tags that stand alone on their lines or in one row separated by «|»; reply, the message the observation replies to; bulk, the selector the row states.
+- A qualifier row acts on the action row it names in its own line. Rows that name one action class for one reference yield one fact, with the qualifiers of every line, and a message's facts follow the order in which it first mentions them.
+- A row that states no size leaves it unstated, which the engine reads as 1 СП. A gap a cell names is an explicit gap of the fact ([Interpreted facts](#interpreted-facts)).
+
+**Announcements** (reference: tag; the message opens with the pin).
+
+| Wording | Fact | Cases |
+|---------|------|-------|
+| «Отложка» | `deferred entry`; execution kind `limit`; gaps: levels, stop | 8700, 8719, 8748, 8749, 8769 |
+| «Новая отложка» | as «Отложка» | 8742 |
+| «поставил новую отложку» | as «Отложка» | 8790 |
+| «С текущих» | `market entry`; execution kind `market`; gaps: levels, stop | 8720, 8722, 8753, 8884 |
+| «Хэдж-шорт» | `entry`; execution kind `not stated`; gaps: action class, execution kind, levels, stop | 8808 |
+| «Открыл хэдж-шорты на ⟨TF⟩-ТФ:» with the list lines «⟨k⟩) ⟨TICKER⟩ - на ⟨N⟩ СП» | reference: listed tags; one `entry` per tag as «Хэдж-шорт», with the timeframe ⟨TF⟩ and the size ⟨N⟩ of the list line whose ticker the tag names | 8833 |
+| «на ⟨N⟩ СП» | qualifier: size ⟨N⟩ СП on an entry, an add-on or a pending change | 8742, 8769, 8779, 8804 |
+| «без тейка» | qualifier: the entry carries no take levels, so its levels gap covers the entry levels only | 8742, 8769, 8779 |
+| «по голубым линиям» | qualifier: the entry levels are the chart's lines of that colour, their number included (O18), as a levels gap; on an add-on, execution kind `limit` (O17) | 8742, 8779 |
+| «по желтым линиям» | as «по голубым линиям» | 8804 |
+
+**Add-ons and pendings** (reference: tag unless the row says otherwise).
+
+| Wording | Fact | Cases |
+|---------|------|-------|
+| «добавлюсь еще» | `add-on`; gap: levels | 8779 |
+| «доберу ⟨TICKER⟩ еще» | `add-on`; gap: levels | 8804 |
+| «поменял отложку» | `pending change`; execution kind `limit`; gap: levels; no stop stated | 8701, 8768 |
+| «поменял параметры добора» | as «поменял отложку» | 8774 |
+| «увеличил объем добора до ⟨N⟩ СП» | qualifier: size ⟨N⟩ СП on the pending change | 8774 |
+| «снял отложку» | `pending cancel`; execution kind `limit`; no levels | 8716 |
+| «снял эту отложку» | as «снял отложку» | 8706 |
+| «эти ⟨N⟩ лимитки снял:» | reference: listed tags; one `pending cancel` per tag as «снял отложку» | 8803 |
+| «ВСЕ оставшиеся отложки пока что снял» | reference: bulk, all remaining pendings, no side stated; `pending cancel`; execution kind `limit` | 9001 |
+| «Снял все оставшимся отложки» | as «ВСЕ оставшиеся отложки пока что снял» | 9046 |
+| «Кроме товарки» | qualifier: gap: deal, since the exception names no deal tag | 9001 |
+
+**Takes** (reference: tag).
+
+| Wording | Fact | Cases |
+|---------|------|-------|
+| «закрыл ⟨N⟩/⟨M⟩ позы» | `partial take`; one take level with the share ⟨N⟩/⟨M⟩ on base `position`; execution kind `not stated`, gap: execution kind | 8702, 9111 |
+| «закрываю ⟨P⟩% позы» | as «закрыл ⟨N⟩/⟨M⟩ позы» with the share ⟨P⟩/100 in lowest terms | 8936 |
+| «закрыл треть» | as «закрыл ⟨N⟩/⟨M⟩ позы» with the share 1/3 (O2) | 9227 |
+| «зафиксировал треть» | as «закрыл треть» | 9087 |
+| «закрыл ещё половину остатка» | as «закрыл ⟨N⟩/⟨M⟩ позы» with the share 1/2 on base `remainder` | 8948 |
+| «первый тейк закрыл вручную» | `partial take`; execution kind `market`; no levels (O9) | 8776 |
+| «по ⟨price⟩$» | qualifier: the price of the take level of a `partial take`, or of the exit level of a `final exit`, in its line | 8702, 8794 |
+| «На остаток тейк на ⟨price⟩$» | `take-level change`; one take level at ⟨price⟩ with the share 1 on base `remainder` | 8702 |
+| «На остаток ставлю тейк - ⟨price⟩$» | as «На остаток тейк на ⟨price⟩$» | 8936 |
+| «На остаток поднял тейк повыше (см. скрин)» | `take-level change`; one take level with the share 1 on base `remainder`; gap: levels | 9111 |
+| «Последний ТП поднял повыше (см. скрин)» | as «На остаток поднял тейк повыше (см. скрин)» | 8948 |
+| «разделил тейк пополам» | `take-level change`; two take levels, each 1/2 on base `divided take`; gap: levels | 8757, 8792 |
+| «это разделил на 2 тейка» | `take-level change`; two take levels, each 1/2 on base `position`; gap: levels | 8763 |
+| «выставил 2 равных тейка» | as «это разделил на 2 тейка» | 8793 |
+
+**Stops** (reference: tag unless the row says otherwise).
+
+| Wording | Fact | Cases |
+|---------|------|-------|
+| «Стоп в БУ» | `stop move to breakeven`; stop kind `breakeven`, no level | 8702, 8776, 9111 |
+| «Стоп в БУ, на ⟨price⟩$» | as «Стоп в БУ» with the level ⟨price⟩ | 8936 |
+| «БУ на ⟨price⟩ имеется ввиду» | reference: reply; `stop set`; stop kind `breakeven` at ⟨price⟩ | 8703 |
+| «Без БУ» | `breakeven suppression`; no stop stated | 9087, 9227 |
+| «вылетела в БУ» | `stop-out`; one exit level with the share 1 on base `remainder`; no stop stated | 9090 |
+| «вышла в ноль» | as «вылетела в БУ» | 9274 |
+
+**Exits** (reference: tag unless the row says otherwise).
+
+| Wording | Fact | Cases |
+|---------|------|-------|
+| «вышел» | `final exit`; one exit level with the share 1 on base `position`; execution kind `not stated` unless a qualifier gives `market`, gap: execution kind | 8766, 8794, 8807, 8967, 9014, 9020 |
+| «закрыл» | as «вышел» | 8741, 8863, 9045, 9103 |
+| «закрылся» | as «вышел» | 9104 |
+| «в ноль» | qualifier: execution kind `market` on a `final exit` (O21) | 8807, 9014, 9020, 9045, 9104 |
+| «около ноля» | as «в ноль» | 8766, 8794, 8863, 8870, 8967, 9103 |
+| «по текущей цене (~⟨price⟩$)» | qualifier: execution kind `market` and the exit price ⟨price⟩ on a `final exit` | 8741 |
+| «остаток» | qualifier: base `remainder` on a `final exit` | 9103 |
+| «оставшуюся» | as «остаток» | 8741 |
+| «вторую половину» | as «остаток» | 9045 |
+| «эти ⟨N⟩ позы закрыл» | reference: listed tags; one `final exit` per tag as «закрыл» | 8870 |
+| «Закрыл все эти оставшиеся лонги» | reference: listed tags; one `final exit` per tag with one exit level, the share 1 on base `remainder`; execution kind `not stated`, gap: execution kind | 9164 |
+| «Закрыл все оставшиеся лонги, КРОМЕ:» followed by the tickers, separated by commas and «и» | reference: bulk, tickers by exception, side long; `bulk exit`; execution kind `not stated`, gap: execution kind | 9277 |
+| «из последних лонгов оставил только ⟨TICKER⟩» | as «Закрыл все оставшиеся лонги, КРОМЕ:» with the one ticker excepted | 9025 |
+
+**Outcomes without a fact** (no reference needed; each applies to a message that yields no fact).
+
+| Wording | Outcome | Cases |
+|---------|---------|-------|
+| a voice message, which carries no text | no signal, reason category `voice message` (O11) | 8787, 9284 |
+| «среднесрочных» | no signal, reason category `companion label` (O10) | 9280 |
+| «средняя ТВХ» | no signal, reason category `commentary` (O5) | 8806 |
+| «можно было и подождать» | no signal, reason category `commentary` (O5) | 8941 |
+
+**Aliases.** The owner's terms the saved export lacks stand for words of the rows and are no rows of their own: «СЛ» (stop loss, O4) for «стоп», «ГП» (guaranteed profit, O4) for «БУ», «на всю малину» (O12) for «на 1 СП», and «Стоп в БУ пока что НЕ» (O3) for «Без БУ».
 
 ## First channel chart grammar
 
@@ -133,7 +239,7 @@ Red marks a stop; [Deal meaning](#deal-meaning) states the stop kinds and when e
 
 ## Edits and deletes
 
-An edit or a delete yields no signal and carries the "not processed" mark under O4's rule, with its reason category. [Observations](#observations) (Kinds) states the relationship each keeps, so a later ruling can give them meaning without reading the input again. Earlier results are never revised, and a deletion is not read as an exit signal.
+An edit or a delete is not processed under O4's rule: it yields the outcome "not processed" with the reason category `edit` or `delete`, produced by the observation flow for every channel alike and never by a channel profile, which reads messages only. [Observations](#observations) (Kinds) states the relationship each keeps, so a later ruling can give them meaning without reading the input again. Earlier results are never revised, and a deletion is not read as an exit signal.
 
 This section is the one home of delete semantics. The saved export carries neither an edit nor a delete, and live receipt can deliver both. Whether the channel's edits and deletions carry trading meaning is unsettled at the owner, and no case of the [case set](telegram-signals-case-set.md) asserts one.
 

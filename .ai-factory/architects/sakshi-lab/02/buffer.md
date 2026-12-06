@@ -24,7 +24,11 @@ No liaison above me inside the team; the builder 01 is the liaison outward.
 
 ## Where things stand
 
-2026-12-07: the builder takes the per-level consumption rule for the 3.8 entries: docs § Takes, plus task 3.9 / spec 0017, with the three entries routed there. My evidence was wrong: cc_l_1 8776 is the O9 hand-closed shape (a `cancelled take` plus a `take`), and no case holds a multi-level partial take. I said so, and told the builder that 3.9 still stands on the fact contract's plural take levels, or could be cut to a one-level fact rule; its call. Next: the 3.9 outcome, the Phase 3 closure, then Phase 4. Working alone, no explorer raised.
+2026-12-07: read the Phase 4 docs step (uncommitted): a closed phrase table of 58 rows with matching rules, plus Interpreted facts, Marks, Edits/deletes and ARCHITECTURE `profiles/`. Sent:
+- a cut: the reason category `hedging remark` (no row yields it; O5 is served by the remark rule and the commentary rows);
+- a clause: a wording matches whole words only («закрыл»/«закрылся»/«закрыла», «вышел пост» in 9280);
+- a cost from my own case-set bound: the profile covers only the case-set wordings, and the rest of the export is outside the vocabulary. I asked the builder to put it to navigator 03 as a vector question before decomposition.
+Next: the builder's reconciliation and the navigator's ruling, then the Phase 4 decomposition. Working alone, no explorer raised.
 
 ## Rulings in force
 
