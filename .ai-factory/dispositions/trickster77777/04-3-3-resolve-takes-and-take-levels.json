@@ -1,0 +1,21 @@
+{
+  "57cf816394b5d4243e49a2672e2498526deba9ed8daec0a3848923e02995ef1f": {
+    "kind": "routed",
+    "target": {
+      "roadmap": "roadmaps/trickster77777.md",
+      "phase": 4
+    }
+  },
+  "1d5d0f74df7278700c297652cd6312c4cce65e83d994d7734b1f7809b0c77a2a": {
+    "kind": "fixed"
+  },
+  "193d3bbb57ec99e57bbf48348ca1c1c4acf58ca58bcc5f5cdde4c86ea0d7a4a2": {
+    "kind": "routed",
+    "target": {
+      "spec": ".ai-factory/specs/trickster77777/0016-take-the-share-of-the-consumed-take.md"
+    }
+  },
+  "175e80636c23490e194d621f51ce2cce2713e2f0e09fc219f07f19aca3669f9d": {
+    "kind": "fixed"
+  }
+}

@@ -19,6 +19,7 @@ Nothing is composed. [ARCHITECTURE](../../ARCHITECTURE.md) ("Composition root") 
 - The flow tells observation kinds apart in exactly one place: `Observation` has one kind after the Phase 2 task, and widening the union in Phase 7 is silent to pyright unless the consumer is exhaustive, so Phase 7 finds that place in the flow, not in the profile or the engine.
 - One engine instance serves one source: the ledger is keyed by tag and the record by message id, so composition builds one `DealEngine` per source.
 - The flow and the output adapter take only what `DealEngine.step` returns, and read no `DealEngine.ledger`.
+- Cases 8768 and 8774 are both pending changes stating no stop, yet 8768 expects the stop `none` with a stop uncertainty and 8774 expects no stop. A fact never carries `none` ([Interpreted facts](../../../docs/workloads/telegram-signals.md#interpreted-facts)), and the engine's change carries the fact's stop. Before acceptance the case set settles which form a stop-less change takes, one form for both cases.
 
 ## Owner's words that are the reason
 

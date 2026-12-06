@@ -24,12 +24,7 @@ No liaison above me inside the team; the builder 01 is the liaison outward.
 
 ## Where things stand
 
-2026-12-07: Phase 3 run status:
-- landed: 3.1–3.5 (54d6085, 73693c4, f770cd4, 5785cea, 74091f5);
-- 3.6 plan review spent all 3 rounds (findings 3 → 1 → 2), all from one hole: spec 0014 gave a deal no identity;
-- rescue: report `skills/.ai-factory/rescue-reports/testlab-sakshi/0002-3-6-plan-review-exhausted.md`, commit 7a6dbfd, pushed; a deal gets a `serial` as its identity and opening order, and 0015 keys its record on it; rollback to planned:1;
-- relaunched for 3.6 and 3.7.
-I read the serial diff and asked for no mid-run cut. Next: the Phase 3 closure entries and the full Phase 3 diff, to read the code against 0009–0015. Working alone, no explorer raised.
+2026-12-07: the builder reconciled the Phase 3 closure with my reading. One divergence, accepted: 9b674 is fixed by dropping `size` from case 8936, since no other take/exit/stop-out result carries a size (checked) and O14's sum is carried by share 4/5 on `position`. New task 3.8 (spec 0016): an unstated partial-take share comes from the consumed ledger take, and the stale "not handled yet" text is renamed. The docs closure clauses are being applied, and 57cf8 goes to the Phase 4 note. Next: read 3.8/0016 if sent, then its outcome, then Phase 4. Working alone, no explorer raised.
 
 ## Rulings in force
 

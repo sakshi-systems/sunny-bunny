@@ -1,0 +1,20 @@
+{
+  "runtime": {
+    "planner": {
+      "runtime": "claude"
+    },
+    "plan_reviewer": {
+      "runtime": "claude"
+    },
+    "implementer": {
+      "runtime": "claude"
+    },
+    "code_reviewer": {
+      "runtime": "claude"
+    }
+  },
+  "step": "planning:1",
+  "bases": [
+    "fba5eb2fc3b5b6978c795faed18bd08048449d13"
+  ]
+}

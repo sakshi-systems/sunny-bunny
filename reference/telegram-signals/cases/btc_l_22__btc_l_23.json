@@ -580,7 +580,6 @@
               }
             ],
             "execution_kind": "market",
-            "size": "6",
             "marks": {
               "uncertainty": [],
               "wire_support": []
@@ -594,13 +593,8 @@
               {
                 "element": "share",
                 "kind": "owner ruling",
-                "ref": "### O14 — exit percent 2.4 in message 8936 (2026-11-30)"
-              },
-              {
-                "element": "size",
-                "kind": "owner ruling",
                 "ref": "### O14 — exit percent 2.4 in message 8936 (2026-11-30)",
-                "basis": "the position is the sum of the blue-line and yellow-line adds"
+                "basis": "the 4/5 share is taken from the position summed across both tags, 6 СП, the sum of the blue-line and yellow-line adds; the result carries no size because the base position carries that sum"
               },
               {
                 "element": "share",

@@ -15,6 +15,7 @@ No profile code exists. The channel's text surface is visible in [the sample exp
 - The text rulings of Phases 1 and 3 apply here by citation: `### O12`, `### O17`, `### O4` (Phase 1 note), and `### O13`, `### O13a`, `### O14`, `### O15`, `### O16`, `### O22`, `### O7`, `### O26` (Phase 3 note). Chart-side rulings (`### O8`, `### O18`, `### O24`) belong to Phase 5.
 - A message can carry several deal tags: 8803 carries `#link_l_11`, `#zec_l_10` and `#trx_l_9`.
 - The docs step declares the home of a channel profile's implementation before the decomposition, since [ARCHITECTURE](../../ARCHITECTURE.md) "Folder Structure" names none; the architecture head is called there.
+- A `take-level change` replaces all of the deal's takes, and the profile holds no deal state, so dividing one of two held takes would drop the other. The deepening decides whether the profile names the divided take, for example by its chart price, so that the engine replaces only that one. Until then this is a known limit, and no case exercises it.
 
 ## Owner's words that are the reason
 
