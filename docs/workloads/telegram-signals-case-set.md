@@ -20,7 +20,9 @@ A case's fields are of two kinds. The compared fields are what a run's output is
 - the marks: the elements of an uncertainty and the causes of wire support, each named by the [Result contract](telegram-signals.md#result-contract);
 - the unchecked marker.
 
-The closed values of level roles, stop kinds, share bases and execution kinds are those of the [Result contract](telegram-signals.md#result-contract) (Closed values). The explaining fields are never compared: the case's name, its origin, the action classes it covers, and each authority with its element, kind, `ref`, flag and `basis`. A `basis` is written only where the case adds something, such as a curator's chart reading, the quoted phrase a rule hinges on or a choice between readings; where an element simply applies a rule, its `ref` alone is the authority.
+Text values compare by numeric value, so `"706.70"` equals `706.7`, and a share compares as an exact fraction. A bulk result carries no deal field: the deals it acts on are the engine's reckoning at that message, and a case names them only in the basis of an authority.
+
+The closed values of action classes, level roles, stop kinds, share bases and execution kinds are those of the [Result contract](telegram-signals.md#result-contract) (Closed values). The explaining fields are never compared: the case's name, its origin, the action classes it covers, and each authority with its element, kind, `ref`, flag and `basis`. A `basis` is written only where the case adds something, such as a curator's chart reading, the quoted phrase a rule hinges on or a choice between readings; where an element simply applies a rule, its `ref` alone is the authority.
 
 A case holds no fact-level input. The engine's regression checks build their own facts from the [Interpreted facts](telegram-signals.md#interpreted-facts) contract, so the oracle stays independent of the format the engine uses inside.
 

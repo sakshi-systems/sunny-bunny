@@ -24,7 +24,7 @@ No liaison above me inside the team; the builder 01 is the liaison outward.
 
 ## Where things stand
 
-2026-12-07: 2.1 landed (954bf67, review PASS). For the Phase 2 closure I sent the builder my independent disposition of the one deferred entry, 8bbc9d1b… (a cross-page pin notice would be rejected): dismissed. It fails loudly by a listed kind; the sample's pins 9279 and 9290 are same-page; widening to unseen markup is the open enumeration the rescue cut. I also noted two small extras in the code, neither needing a task: the media_wrap element count raises although the rescue dropped that branch, and the channel title is required on every page. Next: the builder's reconciliation and the Phase 2 closure, then Phase 3 (deepening → docs → decomposition). Working alone, no explorer raised.
+2026-12-07: passed the builder's Phase 3 docs step (uncommitted). My dispositions of all 8 gaps landed. The builder added the reason category `unresolved deal`, and the case set does not compare bulk deals (the four bulk cases 9025/9277/9001/9046 have no deal field). I admitted my misreading of those four cases and offered an optional cut: a compared `deals` field instead of the exception, unless the lists depend on messages before the export starts. Next: the builder's Phase 3 decomposition. Read it with the open-enumeration rule and the standing entries. Working alone, no explorer raised.
 
 ## Rulings in force
 
@@ -41,6 +41,8 @@ Environment per the brief: orchestrator at `~/.local/bin/orchestrator`, scenario
 <A mistake as the pattern behind it and the reason that pattern holds, never the episode that revealed it.>
 
 **An open-ended rule is a cut target.** A spec or doc rule shaped "every branch / nothing is dropped / any unrecognized input" has no end. A plan reviewer keeps finding the next branch until the review cycle's bound is spent. The pattern held on 2.1: plan review spent all three rounds while the finding count fell 6 → 5 → 2. Bound such a rule to a closed list of kinds, and add "and nothing else", before passing the spec.
+
+**My own survey output is read for what it printed, not for what I expected.** A script that prints a row for "field absent" alongside "field present" can be misread as a confirmation; I did that with the bulk cases. Before citing a shape to a peer, print the exact keys.
 
 **A peer's "landed" is a claim until I read the files.** Never write "landed" in a reply before my own grep or read confirms it, even when the rest of the reply is about something else: the line reaches the builder as my verification. Check first, then send.
 
@@ -68,7 +70,7 @@ Export message 9280 is the channel's own rules post: БУ is fixed at the entry 
 
 ## Candidates — not tasks
 
-<Ideas not yet promoted to a task, each with the trigger that would promote it.>
+- The saved-export reader (`src/analyst/adapters/telegram/saved_export.py`): drop the `media_wrap` element-count raise, which is outside spec 0008's closed list, and read the channel title from the first page only. Trigger: any later task touching the reader. The builder holds it too.
 
 ## Current thread
 

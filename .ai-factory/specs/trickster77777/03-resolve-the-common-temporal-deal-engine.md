@@ -2,21 +2,47 @@
 
 ## Gate
 
-Phase 1: the interpreted-fact input and the result contract. The engine is source-independent, so it needs neither Phase 2 nor any profile.
+Phase 1 gives the interpreted-fact input and the result contract; Phase 2 has landed. The engine consumes facts, not observations, and touches no Phase 2 type except to carry the source, message id and time the observation gives. It needs no profile.
 
 ## Problem today
 
-No domain code exists. [ARCHITECTURE](../../ARCHITECTURE.md) binds it already: "The rule" and "Dependency Rules" keep the domain free of Telegram HTML, vendor SDKs and wire models, and "Anti-Patterns" forbids both a channel-name switch in the engine and a stored history of emitted signals. Live and export input must mean the same thing ("Key Principles", item 2); deal context in live processing is transient, and historical reconstruction reads earlier observations in original order.
+Domain code exists for observations only: `domain/channel/` holds the Phase 2 observation types, and `ports/` holds the source port. There is no `domain/signals/`, no profile port, no `app/`, and no fact type, result type or engine. [ARCHITECTURE](../../ARCHITECTURE.md) binds the engine already: "The rule" and "Dependency Rules" keep the domain free of Telegram HTML, vendor SDKs and wire models, and "Anti-Patterns" forbids both a channel-name switch in the engine and a stored history of emitted signals. Live and export input must mean the same thing ("Key Principles", item 2); deal context in live processing is transient, and historical reconstruction reads earlier observations in original order.
+
+## The shape the phase needs
+
+- The change is additive. It adds the fact type, the result type and the engine as new modules, and no existing code needs preparation.
+- The engine is stateful and incremental. One step takes the facts of one observation and returns its results. Replay feeds earlier facts back in through the same step, and no history of emitted signals is stored ([ARCHITECTURE](../../ARCHITECTURE.md) "Layer/Module Communication" and "Anti-Patterns").
+- The temporal deal rules live in `domain/channel/` and the results in `domain/signals/` ([ARCHITECTURE](../../ARCHITECTURE.md) "Folder Structure"). The domain stays stdlib-only ("Dependency Rules").
+- The engine takes the facts in the order given and does not re-sort them. The order of the observations is the flow's, built at [Phase 6](06-complete-the-local-message-to-result-path.md).
 
 ## Contracts the phase rests on
 
 - The engine relates prior deal context to market and deferred entries, level changes, cancellations, stops, partial takes and final exits, and yields the Phase 1 result or no signal. The roadmap fixes silent-result checks at this phase, with channel grammar, chart colors and OCR outside the lifecycle.
 - The engine never looks ahead. The owner's ruling is quoted below.
-- A tag can return after its deal closed; the ledger accumulates under the reused tag.
+- A deal is keyed by the open deal of the same ticker and direction. An add-on posted under the tag of a closed deal joins that open deal, and the position is the sum of its steps under both tags ([Deal meaning](../../../docs/workloads/telegram-signals.md#deal-meaning), Deal and position).
 - A signal for an already-closed position is emitted and annotated, never suppressed.
 - Cancelling pendings cancels the blueprints.
 - Every ruling here cites its `###` heading in the case set (Phase 1 pinned decision (a)).
-- Edits and deletes yield no signal and are not processed ([Edits and deletes](../../../docs/workloads/telegram-signals.md#edits-and-deletes)); the engine revises no earlier result.
+- `Observation` has one kind, so the engine never meets an edit or a delete in this phase. [The Phase 7 note](07-receive-live-telegram-observations.md) ("Contracts the phase rests on") widens `Observation`, and [Edits and deletes](../../../docs/workloads/telegram-signals.md#edits-and-deletes) states what an edit and a delete yield. The engine revises no earlier result.
+
+## Settled in the docs step
+
+The docs step settled the gaps this phase's decomposition reads. Each rule stands at its home:
+
+1. Who produces the "no signal" and "not processed" outcomes: [Result contract](../../../docs/workloads/telegram-signals.md#result-contract) (Marks, Outcomes without a signal).
+2. The untagged reply binding against a fact's deal identity: [Interpreted facts](../../../docs/workloads/telegram-signals.md#interpreted-facts).
+3. Bulk statements: [Interpreted facts](../../../docs/workloads/telegram-signals.md#interpreted-facts) for the bulk selector and [Result contract](../../../docs/workloads/telegram-signals.md#result-contract) for the bulk result.
+4. Who marks wire support: [Contract readiness](../../../docs/workloads/telegram-signals.md#contract-readiness).
+5. The redundant-close annotation: [Result contract](../../../docs/workloads/telegram-signals.md#result-contract) (Marks).
+6. The action-class names: [Result contract](../../../docs/workloads/telegram-signals.md#result-contract) (Closed values).
+7. The numeric forms: the compared fields of the [case set](../../../docs/workloads/telegram-signals-case-set.md#what-a-case-records).
+8. One result citing a source message: [Result contract](../../../docs/workloads/telegram-signals.md#result-contract).
+
+Numeric types are a task-spec choice: `Decimal` for prices and sizes and `Fraction` for shares.
+
+## Test shape
+
+The [case set](../../../docs/workloads/telegram-signals-case-set.md#what-a-case-records) holds no fact-level input. The engine's checks hand-build facts from the [Interpreted facts](../../../docs/workloads/telegram-signals.md#interpreted-facts) contract, each citing the `### O…` heading of [owner-answers](../../../reference/telegram-signals/owner-answers.md) that it pins (Phase 1 pinned decision (a)). The case set applies end to end at Phase 6 ([the Phase 6 note](06-complete-the-local-message-to-result-path.md), "Gate").
 
 ## Owner's words that are the reason
 
