@@ -26,7 +26,7 @@ An observation is one thing the source delivered, kept as the source gave it and
 
 **Not observations.** Date separators and pin notices are not observations.
 
-**Saved export.** A saved export is read whole, its pages in page-number order. The saved-export reader receives the export's location when it is constructed; the settings do not change for it. Input the reader does not recognize fails loudly, naming the page and the block, and nothing is silently dropped.
+**Saved export.** A saved export is read whole, its pages in page-number order. The saved-export reader receives the export's location when it is constructed; the settings do not change for it. A block, a media kind, a time or a reply link of a kind the reader does not know fails loudly, naming the page and the block. The reader recognizes the export's structure and does not validate malformed HTML.
 
 **Intake.** Intake yields observations as an ordered sequence, and live receipt supplies the same shape.
 

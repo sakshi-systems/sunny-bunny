@@ -8,7 +8,7 @@ The typed Python scaffold has environment configuration and runnable development
 
 ## Commands
 
-From the repository root, use `uv sync` for setup, `uv run pyright` for strict type checking, `uv run ruff check .` for lint and import ordering, and `uv run pytest` for the settings regression tests. Prerequisites and the setup procedure live in [Repository setup](README.md#repository-setup).
+From the repository root, use `uv sync` for setup, `uv run pyright` for strict type checking, `uv run ruff check .` for lint and import ordering, and `uv run pytest` for the test suite. Prerequisites and the setup procedure live in [Repository setup](README.md#repository-setup).
 
 ## Stack
 

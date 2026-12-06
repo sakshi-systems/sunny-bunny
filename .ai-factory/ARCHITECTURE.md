@@ -53,7 +53,7 @@ src/analyst/
   config/                source and channel profile selection
 ```
 
-`tests/test_settings.py` protects environment-driven source and channel selection through the public configuration boundary. Gate configuration and development dependencies live in `pyproject.toml`, with their resolution in `uv.lock`.
+`tests/` holds the test suite that protects the product's behavior through its public boundaries. Gate configuration and development dependencies live in `pyproject.toml`, with their resolution in `uv.lock`.
 
 Testlab's reference examples, planning inputs and evaluation evidence stay outside this product template.
 
