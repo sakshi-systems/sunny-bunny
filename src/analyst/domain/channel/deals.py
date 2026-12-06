@@ -39,7 +39,12 @@ class Deal:
     def close_if_spent(self) -> None:
         """Close a deal known from its start that never entered and holds no pending."""
         if not self.prior_unknown and not self.entered and not self.pendings:
-            self.state = "closed"
+            self.close()
+
+    def close(self) -> None:
+        """Close the deal: a closed deal holds no live pendings."""
+        self.state = "closed"
+        self.pendings = []
 
     def replace_pendings(self, placed: Sequence[Level]) -> None:
         self.pendings = list(placed)

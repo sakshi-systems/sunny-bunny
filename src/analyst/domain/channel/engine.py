@@ -19,6 +19,8 @@ ENTRY_CLASSES = ("entry", "market entry", "deferred entry")
 PENDING_CLASSES = ("pending change", "pending cancel")
 TAKE_CLASSES = ("partial take", "take-level change")
 STOP_CLASSES = ("stop set", "stop move to breakeven", "breakeven suppression")
+EXIT_CLASSES = ("final exit", "stop-out")
+REDUNDANT_CLOSE_CLASSES = ("partial take", "final exit", "stop-out")
 
 
 def _split_takes(levels: Sequence[Level]) -> tuple[Level, ...]:
@@ -57,16 +59,20 @@ def _merge_uncertainty(
 class DealEngine:
     def __init__(self) -> None:
         self.ledger = DealLedger()
+        self._taken_before: set[str] = set()
 
     def step(self, facts: Sequence[Fact]) -> tuple[Result | Outcome, ...]:
-        taken_before = {
+        self._taken_before = {
             deal.tag for deal in self.ledger.deals() if deal.first_take_made
         }
         results = tuple(self._step_one(fact) for fact in facts)
         for deal in self.ledger.deals():
-            if deal.first_take_made and deal.tag not in taken_before:
+            if self._first_take_this_step(deal):
                 deal.move_after_first_take()
         return results
+
+    def _first_take_this_step(self, deal: Deal) -> bool:
+        return deal.first_take_made and deal.tag not in self._taken_before
 
     def _step_one(self, fact: Fact) -> Result | Outcome:
         reference = fact.reference
@@ -81,27 +87,43 @@ class DealEngine:
                     f"entry under the already held tag {reference.tag!r} is not handled yet"
                 )
             return self._open(fact, reference)
-        if fact.action_class in (*PENDING_CLASSES, *TAKE_CLASSES, *STOP_CLASSES):
+        if fact.action_class in (
+            *PENDING_CLASSES,
+            *TAKE_CLASSES,
+            *STOP_CLASSES,
+            *EXIT_CLASSES,
+        ):
             if deal is None:
                 deal = self.ledger.create_unknown(
                     reference.tag, reference.ticker, reference.direction, fact.timeframe
                 )
-            if fact.action_class == "pending change":
-                return self._change(fact, deal)
-            if fact.action_class == "pending cancel":
-                return self._cancel(fact, deal)
-            if fact.action_class == "partial take":
-                return self._take(fact, deal)
-            if fact.action_class == "take-level change":
-                return self._move_takes(fact, deal)
-            if fact.action_class == "stop set":
-                return self._set_stop(fact, deal)
-            if fact.action_class == "stop move to breakeven":
-                return self._move_to_breakeven(fact, deal)
-            return self._suppress_breakeven(fact, deal)
+            redundant = deal.state == "closed"
+            result = self._dispatch(fact, deal)
+            if redundant and fact.action_class in REDUNDANT_CLOSE_CLASSES:
+                return replace(result, redundant_close=True)
+            return result
         raise NotImplementedError(
             f"action class {fact.action_class!r} is not handled yet"
         )
+
+    def _dispatch(self, fact: Fact, deal: Deal) -> Result:
+        if fact.action_class == "pending change":
+            return self._change(fact, deal)
+        if fact.action_class == "pending cancel":
+            return self._cancel(fact, deal)
+        if fact.action_class == "partial take":
+            return self._take(fact, deal)
+        if fact.action_class == "take-level change":
+            return self._move_takes(fact, deal)
+        if fact.action_class == "stop set":
+            return self._set_stop(fact, deal)
+        if fact.action_class == "stop move to breakeven":
+            return self._move_to_breakeven(fact, deal)
+        if fact.action_class == "final exit":
+            return self._final_exit(fact, deal)
+        if fact.action_class == "stop-out":
+            return self._stop_out(fact, deal)
+        return self._suppress_breakeven(fact, deal)
 
     def _open(self, fact: Fact, reference: TagReference) -> Result:
         for level in fact.levels:
@@ -368,3 +390,52 @@ class DealEngine:
         stop, own = _resolve_stop(fact.stop, fact.timeframe or deal.timeframe)
         deal.set_stop(stop)
         return self._stop_result(fact, deal, stop, own)
+
+    def _exit_levels(self, fact: Fact) -> tuple[Level, ...]:
+        for level in fact.levels:
+            if level.role != "exit":
+                raise NotImplementedError(
+                    f"level role {level.role!r} is not handled on a {fact.action_class}"
+                )
+        return fact.levels
+
+    def _exit_result(
+        self,
+        fact: Fact,
+        deal: Deal,
+        stop: Stop | None,
+        own: Sequence[Uncertainty],
+    ) -> Result:
+        result = Result(
+            deal=deal.tag,
+            deals=(),
+            action_class=fact.action_class,
+            source=fact.source,
+            message_id=fact.message_id,
+            time=fact.time,
+            levels=self._exit_levels(fact),
+            execution_kind=fact.execution_kind,
+            stop=stop,
+            size=fact.size,
+            uncertainty=_merge_uncertainty(fact.gaps, own),
+            redundant_close=False,
+        )
+        if deal.state == "open":
+            deal.close()
+        return result
+
+    def _final_exit(self, fact: Fact, deal: Deal) -> Result:
+        return self._exit_result(fact, deal, None, ())
+
+    def _stop_out(self, fact: Fact, deal: Deal) -> Result:
+        self._exit_levels(fact)
+        if self._first_take_this_step(deal):
+            deal.move_after_first_take()
+        own: list[Uncertainty] = []
+        stop = deal.stop
+        if stop is None:
+            stop = Stop("none", None, None)
+            own.append(Uncertainty("stop", "the deal holds no known stop"))
+        elif stop.kind == "triggered" and stop.timeframe is None:
+            own.append(Uncertainty("stop", "no stop timeframe was announced"))
+        return self._exit_result(fact, deal, stop, own)
