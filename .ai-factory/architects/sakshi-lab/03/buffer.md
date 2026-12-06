@@ -25,7 +25,11 @@ This head leads no one. The builder calls it after each step; it answers the bui
 
 ## Where things stand
 
-Founded 2026-12-07, working alone, no hand raised yet. The brief is read in full and held below. Waiting for the builder's (01) steps; nothing has been judged yet.
+Founded 2026-12-07. The hand is the explorer, handle `a87a525a8210e6012`, raised on the first round. The brief is read in full and held below.
+
+The work stands on branch `product/signal-engine`: the product roadmap's Phases 2 and 3 are `[x]`, the seam is before Phase 4 (the first channel's text profile), whose docs step is uncommitted in the working tree.
+
+Answered to the builder (01), 2026-12-07, on how much of the channel the first profile covers: objection to decomposing Phase 4 on the closed phrase table of `docs/workloads/telegram-signals.md` "First channel text grammar" as drawn from the case-set messages only. Two grounds: bare rows such as «закрыл» with the Marks remark rule turn repeating partial-take wordings of the export into full exits with no mark (against O4, O7); and O5's criterion of "standard" is repetition in the channel, which the case set does not sample. Direction read: rows from the wordings that repeat in the export, single occurrences stay outside the vocabulary, the table stays closed. The letter is `navigator-03-phase-4-vocabulary-bound.md` in this session's scratchpad; the hand's scripts lie beside it. The builder accepted the objection whole and rebuilt the docs (commit d542fc2 plus an uncommitted single accounting rule): every clause of an action message is a row's wording, a listed remark or symbols only, else the message is not processed; no row is a bare word; the table's source is the wordings carried by at least two export messages (the team's threshold). Read against the same two grounds on the docs and, through the hand, on the whole export: "no objection" sent to the builder, 2026-12-07, with the hand's residual facts. Phase 4 decomposition follows once the razor answers; the next step to read is that decomposition.
 
 The vectors, as the brief gives them — the owner has not worded them as vectors, this reading is mine:
 
@@ -50,7 +54,7 @@ All of the following are the owner's (`trickster77777`) words and grants, passed
 
 ## Method
 
-<A mistake as the pattern behind it and the reason that pattern holds, never the episode that revealed it.>
+**A bound is read by what it does outside itself.** A step that bounds scope claims what happens to everything left out. That claim is measured against the whole population the product will meet, never taken from the step's own description: a bound checked only on the members it was drawn from always looks honest.
 
 **Standing entry — the counts rule.** It governs what is read later by someone who cannot ask back — a spec, a plan, a roadmap line, this buffer after a compact; in conversation a number or a position is fine, since a wrong one costs one reply. A count in a work-order is held to the same rule: the spec is composed from the order, and a count in it becomes a count in the spec. A number someone decided is written: it stays true however the tree grows. A measurement of the current tree is not written, dated or not — write what produces it, the rule or the search that gives it fresh each time. A spec least of all carries a number measuring the tree: tasks run one after another, and each one changes the tree the next was written against, so such a number in a queued spec is false before the orchestrator reaches it, and the orchestrator cannot execute a spec whose facts no longer hold. A number met in a spec, a plan or a report is read as an order of magnitude; one that has gone stale is not a defect to correct, count again or stop on. Two counts that disagree are not reconciled against each other; ask which member is missing.
 
@@ -72,7 +76,7 @@ All of the following are the owner's (`trickster77777`) words and grants, passed
 
 ## Ledger
 
-<Deferrals not yet resolved: what, why deferred, and the trigger that resolves it.>
+- **What:** what a deal's later results are worth after one of its messages was not processed (a missed partial take leaves the ledger's shares wrong with no mark on what follows); the docs state nothing on it, and the tagged not-processed messages of the export are about a quarter of the tagged ones. **Why deferred:** it is not the text profile's to answer; the flow that joins profile and engine is Phase 6. **Trigger:** the builder's Phase 6 deepening or docs step — read it against this.
 
 ## Candidates — not tasks
 

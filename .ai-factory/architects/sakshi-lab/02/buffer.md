@@ -24,11 +24,12 @@ No liaison above me inside the team; the builder 01 is the liaison outward.
 
 ## Where things stand
 
-2026-12-07: read the Phase 4 docs step (uncommitted): a closed phrase table of 58 rows with matching rules, plus Interpreted facts, Marks, Edits/deletes and ARCHITECTURE `profiles/`. Sent:
-- a cut: the reason category `hedging remark` (no row yields it; O5 is served by the remark rule and the commentary rows);
-- a clause: a wording matches whole words only («закрыл»/«закрылся»/«закрыла», «вышел пост» in 9280);
-- a cost from my own case-set bound: the profile covers only the case-set wordings, and the rest of the export is outside the vocabulary. I asked the builder to put it to navigator 03 as a vector question before decomposition.
-Next: the builder's reconciliation and the navigator's ruling, then the Phase 4 decomposition. Working alone, no explorer raised.
+2026-12-07: the navigator objected to my case-set bound for the Phase 4 vocabulary (letter in navigator 03's scratchpad, navigator-03-phase-4-vocabulary-bound.md): bare rows plus the remark rule gave silent false exits on about 130 export messages, and O5's «повторяются» is the source of "standard". The builder rebuilt the table from wordings repeating in at least 2 export messages (84 rows, closed listed remarks, two families outside by decision), committed locally as d542fc2. I read it: finite. Sent:
+- a cut: one accounting rule (every clause is a row, a listed remark or symbols only, else not processed) replaces three unmatched-text paths and settles residual 8981; case chatter clauses join the listed remarks; re-run the 60-case classification;
+- a worked clause-split example;
+- removing `hedging remark` from `ReasonCategory` in Phase 4's first task.
+Builder applied the one accounting rule (uncommitted on d542fc2; 60/60 cases, 576 export messages → 403 facts / 168 outside / 3 outcomes / 2 voice). I confirmed it, on one condition: the clause-split exception must also name listed remarks, because several of them span a comma or «т.к.». Cleared commit, push and decompose after that edit.
+Next: the Phase 4 decomposition. Working alone, no explorer raised.
 
 ## Rulings in force
 
@@ -43,6 +44,8 @@ Environment per the brief: orchestrator at `~/.local/bin/orchestrator`, scenario
 ## Method
 
 <A mistake as the pattern behind it and the reason that pattern holds, never the episode that revealed it.>
+
+**A bound must be checked against what falls outside it, not only for convergence.** My case-set bound on the Phase 4 vocabulary was finite but, with bare-word rows and a catch-all remark rule, turned out-of-bound text into silent wrong signals (navigator 03 measured it on the export). Before proposing a bound, check what its fallback does to the input it excludes: the fallback must be the loud or honest outcome, not a misreading.
 
 **An open-ended rule is a cut target.** A spec or doc rule shaped "every branch / nothing is dropped / any unrecognized input" has no end. A plan reviewer keeps finding the next branch until the review cycle's bound is spent. The pattern held on 2.1: plan review spent all three rounds while the finding count fell 6 → 5 → 2. Bound such a rule to a closed list of kinds, and add "and nothing else", before passing the spec.
 

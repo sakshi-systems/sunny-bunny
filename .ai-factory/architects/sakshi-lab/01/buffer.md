@@ -20,7 +20,7 @@ All heads in repository `testlab-sakshi`, owner `sakshi-lab`:
 
 No liaison above inside the team; this head drives.
 
-Hand: editor, handle `a56cf008cb45cc697` (editor-7), spawned 2026-12-07; relieved hands with snapshots in `01/editor/` (01–06).
+Hand: editor-8 `a6b6b317374039d7e` (spawned 2026-12-07 on the one accounting rule). Relieved: editor-7 `a56cf008cb45cc697` (snapshot `01/editor/07-phase-4-vocabulary.md`; scripts in session scratchpad `ed8/`); earlier snapshots 01–06.
 
 ## Where things stand
 
@@ -79,6 +79,8 @@ Decisions taken (builder, under the held choice): numbering left as is; expected
 
 - ARCHITECTURE.md "Layer/Module Communication" restates the observation's content; could link to `telegram-signals.md#observations`. Trigger: the Phase 2 prune or architect head 04's read of the decomposition — its zone, raise it there.
 
+- Navigator 03 carries to Phase 6: 120 tagged or pin-header export messages are not processed, each inside a deal's chain, and no doc says what a deal's later results are worth after one of its messages was not processed (a missed partial take leaves the ledger's shares wrong with nothing marking what follows). Trigger: Phase 6 deepening. Settle it in the docs there, with the navigator.
+
 ## Current thread
 
 Phase 2 CLOSED (2026-12-07): 2.1 landed `954bf67` (review PASS, sidecar done, scenario done exit 0). Closure: one deferred entry (cross-page pin notice) dismissed — mine and razor 02's readings agreed independently; recorded via `orchestrator dispose`, answer deposited. Rescue report in skills repo stays uncommitted (not ours).
@@ -119,3 +121,9 @@ Editor-6 docs step applied (56-row phrase table "holds nothing else", gaps, uppe
 
 
 Razor 02 on Phase 4 docs: kept all; cut `hedging remark` (docs+notes now, Literal in Phase 4 first task); add whole-word matching clause — editor-7 applying. Razor cost question (bounded table = coverage ≈ case set) sent to navigator 03 (lab-navigator) as a vector question; decomposition waits for its ruling.
+Phase 4 docs step committed (hedging remark cut, whole-word clause). Waiting for navigator 03 on coverage before decomposition.
+Navigator 03 OBJECTED to the case-set-bound table (letter: /private/tmp/claude-503/-Users-Shared-sakshi-lab-testlab-sakshi/c24af186-440b-4ccd-afb8-b3a4d0a5575e/scratchpad/navigator-03-phase-4-vocabulary-bound.md): (1) bare rows «закрыл»/«вышел» + remark rule turn «закрыл половину» into a final exit — silent wrong signal, against O4/O7; (2) O5 «повторяются» → rows come from wordings that repeat in the export, not from the case sample. Accepted whole. Editor-7 second docs pass: line accounting (whole line or not processed), repeating-wording source (≥2 export messages, team decision citing O5), decisions for unruled repeating wordings, six disagreements, note 04; re-run navigator classification. Then: razor + navigator read → commit → decomposition.
+- Method candidate (once): a bound proposed by the razor for spec finiteness can trade away the product vector — route a coverage cost to the navigator before taking it, not after.
+Editor-7 second pass: 84 rows, clause-level accounting (flag 1 accepted), case wordings as whole rows (flag 2), decided-outside wordings; export: 430 facts / 141 outside / 3 outcomes / 2 voice; no partial take → final exit. Flag 3 (unmatched whole lines silently ignored = take drop) → closed remark list, else not processed; flag 4 Unusual wording → pointer. Then editor-7 snapshot 07 + relief; razor + navigator read.
+
+Second docs pass done: closed remark list; export 417 facts / 154 outside / 3 outcomes / 2 voice; 60/60 cases as expected; residual 8981 (trailing clause carries a take-level change, dropped). Proposed rule: trailing clause allowed only as a listed remark. Sent to razor + navigator; committed locally.
