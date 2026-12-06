@@ -1,4 +1,6 @@
 from .engine import DealEngineProtocol as DealEngineProtocol
+from .extraction import ChartHint as ChartHint
+from .extraction import ChartReaderProtocol as ChartReaderProtocol
 from .profile import ChannelProfileProtocol as ChannelProfileProtocol
 from .profile import MessageWindow as MessageWindow
 from .profile import ProfileContext as ProfileContext

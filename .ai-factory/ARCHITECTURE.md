@@ -2,15 +2,15 @@
 
 ## Overview
 
-Testlab builds the signal engine of a Telegram channel from text, images, edits, deletes and replies, covering the channel's functionality and shaped with an eye on what tradeoxy roughly expects. A source observation passes through a selected channel profile to one temporal engine that relates the deal and yields an intelligible broker-shaped signal/result or no signal. The result starts from current broker signal forms and extends them where the channel requires more expression; it is not required to fit today's wire. Ports and adapters hold the input and extraction choices that vary, while Explicit Architecture packages the domain, application flow and external details in technical layers. [Telegram signals](../docs/workloads/telegram-signals.md#product-boundary) governs the product slice; the Analyst's [architecture](../../../tradeoxy/tradeoxy_analyst/.ai-factory/ARCHITECTURE.md) is a reference for its shape. Connecting the engine to tradeoxy, or to any trading engine up to an exchange directly, is a [later adapter](../docs/experiments.md#later-adapter) outside the test, and nothing is transferred into the Analyst. On `paperclip/build` the observation model, saved-export reader, interpreted facts, ledger, temporal engine and the first channel's text profile exist; chart extraction, the output adapter and live receipt do not yet.
+Testlab builds the signal engine of a Telegram channel from text, images, edits, deletes and replies, covering the channel's functionality and shaped with an eye on what tradeoxy roughly expects. A source observation passes through a selected channel profile to one temporal engine that relates the deal and yields an intelligible broker-shaped signal/result or no signal. The result starts from current broker signal forms and extends them where the channel requires more expression; it is not required to fit today's wire. Ports and adapters hold the input and extraction choices that vary, while Explicit Architecture packages the domain, application flow and external details in technical layers. [Telegram signals](../docs/workloads/telegram-signals.md#product-boundary) governs the product slice; the Analyst's [architecture](../../../tradeoxy/tradeoxy_analyst/.ai-factory/ARCHITECTURE.md) is a reference for its shape. Connecting the engine to tradeoxy, or to any trading engine up to an exchange directly, is a [later adapter](../docs/experiments.md#later-adapter) outside the test, and nothing is transferred into the Analyst. On `paperclip/build` the observation model, saved-export reader, interpreted facts, ledger, temporal engine, the first channel's text profile and its chart reader exist; the output adapter and live receipt do not yet.
 
 ## What varies
 
 | Axis | Port owned by the product core | Adapters and selection |
 |------|--------------------------------|------------------------|
 | Source intake | `SourceObservationProtocol` | Live Telegram receipt and the saved-export reader are input adapters of this slice. Both supply the same observation shape; the composition root selects one. |
-| Channel interpretation | `ChannelProfileProtocol` | The first profile interprets this channel's tags, language and charts (`adapters/telegram/profile/`: text now, charts once extraction exists). A later channel supplies its own profile, selected by configured channel identity. |
-| OCR and extraction | `ImageTextProtocol` and `SignalExtractionProtocol` | Provider implementations handle images and uncertain text behind the ports. The composition root selects their configured implementations. |
+| Channel interpretation | `ChannelProfileProtocol` | The first profile interprets this channel's tags, language and charts (`adapters/telegram/profile/`: the text, and the chart levels a `ChartReading` hands it). A later channel supplies its own profile, selected by configured channel identity. |
+| OCR and extraction | `ChartReaderProtocol` (the first face of the architecture's OCR-and-extraction axis) | The Bybit chart reader (`adapters/ocr/`) locates the price axis's coloured labels by colour and reads them with RapidOCR offline; it returns a domain `ChartReading`, never a fact. The composition root selects the configured implementation from `AnalystSettings`; the second face, what levels mean for a deal, is the profile's. |
 
 These are intended variation axes, not claims of built implementations. A new channel changes its profile and, if its source format differs, its intake adapter. The common deal engine contains no channel-name or provider-name branches.
 
@@ -45,7 +45,7 @@ src/analyst/
   domain/signals/        broker-shaped results and extraction interpretation
   ports/                 typed source, profile and extraction Protocols
   adapters/telegram/     live Telegram input and saved-export input
-  adapters/ocr/          image text extraction
+  adapters/ocr/          chart reading: the price axis's coloured labels, read offline (numpy, Pillow, RapidOCR)
   adapters/llm/          text and image interpretation providers
   adapters/output/       shared result serialization with support marks
   adapters/cli/          saved-export command and structured result printing
@@ -61,7 +61,7 @@ Testlab's reference examples, planning inputs and evaluation evidence stay outsi
 
 - The domain depends only on domain value types and its own `Protocol` contracts. The application flow depends on those contracts and the domain.
 - Profiles and adapters depend on the core contracts they implement. The single output adapter consumes the shared result form across profiles. Only composition knows concrete implementations and environment settings.
-- Vendor SDKs, Telegram HTML, broker/core wire models and Testlab reference data stay outside the domain. Importing them into deal logic would make a source or platform change alter the shared behavior.
+- Vendor SDKs, Telegram HTML, image libraries, broker/core wire models and Testlab reference data stay outside the domain. Importing them into deal logic would make a source or platform change alter the shared behavior.
 
 ## Layer/Module Communication
 

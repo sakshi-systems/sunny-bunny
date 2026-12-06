@@ -8,13 +8,16 @@ can be attributed to what it replies to. It never keeps a deal's state: whether 
 a position, which deal a reused tag routes to and what a bulk fact's targets are belong to
 the engine.
 
-The profile reads text only. Chart-sourced prices (the purple entry, the green takes, the red
-stop) stay ``None`` with source ``chart`` until the image extraction phase reads them.
+The profile reads text, and chart evidence when the composition hands it the observation's
+:class:`~analyst.domain.signals.chart.ChartReading`: the levels then come from the chart's
+labels (entries, takes, stop, zones) with source ``chart`` and the same fact contract. Without
+a reading, chart-sourced prices stay ``None`` with source ``chart`` and their flags.
 """
 
 from collections.abc import Sequence
 
-from analyst.adapters.telegram.profile.reading import Reader, Recall
+from analyst.adapters.telegram.profile import vocabulary as v
+from analyst.adapters.telegram.profile.reading import Reader, Recall, zone_in
 from analyst.adapters.telegram.profile.tags import (
     header_instrument,
     read_header,
@@ -22,6 +25,8 @@ from analyst.adapters.telegram.profile.tags import (
 )
 from analyst.domain.channel.facts import DuplicateAnnouncement, EntryAnnounced, Fact
 from analyst.domain.channel.observations import SourceObservation
+from analyst.domain.signals.chart import ChartReading
+from analyst.ports.extraction import ChartHint
 from analyst.ports.profile import ProfileContext
 
 __all__ = ["TelegramTextProfile"]
@@ -33,14 +38,16 @@ class TelegramTextProfile:
     def __init__(self) -> None:
         self._recall = Recall()
 
-    def interpret(self, observation: SourceObservation, context: ProfileContext) -> Sequence[Fact]:
+    def interpret(self, observation: SourceObservation, context: ProfileContext, chart: ChartReading | None = None) -> Sequence[Fact]:
         """The observation's facts, in the message's own order.
 
         A 📌 announcement of a tag the run already announced is a duplicate announcement, not
         a second deal. An edited message is read again as it stands; a deleted one is marked
-        unprocessed, since no ruling says what a deletion means.
+        unprocessed, since no ruling says what a deletion means. ``chart`` is the reading of the
+        observation's photo when the composition made one; it prices what the text leaves to
+        the chart and never overrides a price the text states (O24).
         """
-        reader = Reader(observation, context, self._recall)
+        reader = Reader(observation, context, self._recall, chart)
         facts = list(reader.read())
         if observation.edited:
             # the revision of an announcement is the same announcement, not a duplicate of itself
@@ -48,6 +55,12 @@ class TelegramTextProfile:
         facts = self._without_duplicates(observation, facts)
         self._remember(observation)
         return facts
+
+    def chart_hint(self, observation: SourceObservation) -> ChartHint:
+        """What the message's text says about its chart: the colour it names, the entry kind, a deferred take."""
+        text = observation.text or ""
+        entry_kind = "deferred" if v.DEFERRED.search(text) is not None else "market" if v.MARKET.search(text) is not None else None
+        return ChartHint(zones=zone_in(text), entry_kind=entry_kind, take_deferred=v.TAKE_DEFERRED.search(text) is not None)
 
     def _without_duplicates(self, observation: SourceObservation, facts: list[Fact]) -> list[Fact]:
         """A 📌 announcement of a tag announced earlier in the run becomes a duplicate announcement."""

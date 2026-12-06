@@ -8,10 +8,11 @@ meaning. :meth:`Result.to_dict` is the JSON shape the representative cases are w
 output adapter has only to print it.
 """
 
-from dataclasses import dataclass
-from typing import Literal
+from __future__ import annotations
 
-from analyst.domain.channel.facts import FactSource, Instrument, Level
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Literal
+
 from analyst.domain.format import format_fraction, parse_decimal
 from analyst.domain.vocabulary import (
     RESULT_KINDS,
@@ -34,6 +35,11 @@ from analyst.domain.vocabulary import (
     order_flags,
     order_notes,
 )
+
+if TYPE_CHECKING:
+    # annotations only: the channel package imports this module back for its views, so importing
+    # it here at run time would make the two packages depend on the order they are first loaded in
+    from analyst.domain.channel.facts import FactSource, Instrument, Level
 
 __all__ = [
     "AddOnResult",

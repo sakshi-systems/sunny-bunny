@@ -1,9 +1,15 @@
 """Typed profile port: the channel interpretation boundary every profile adapter implements.
 
-A channel profile owns one channel's source grammar: which words mean an entry, a cancel or
-an exit, which hashtag is which deal, and which price is approximate. It hands the common
+A channel profile owns one channel's source grammar: which words mean an entry, a cancel or an
+exit, which hashtag is which deal, and which price is approximate. It hands the common
 engine facts of the interpreted-fact contract and never decides deal meaning. Another channel
 supplies another profile; the engine holds no channel branch.
+
+Chart evidence enters the same way for every profile: the composition reads the observation's
+photo through the extraction port and hands the profile the :class:`ChartReading` beside the
+observation, after asking the profile what the message's text says about its chart
+(:class:`ChartHint`). The profile turns levels into facts; a reading never becomes a fact by
+itself.
 """
 
 from collections.abc import Sequence
@@ -12,6 +18,8 @@ from typing import Protocol, runtime_checkable
 
 from analyst.domain.channel.facts import Fact
 from analyst.domain.channel.observations import SourceObservation
+from analyst.domain.signals.chart import ChartReading
+from analyst.ports.extraction import ChartHint
 
 __all__ = ["ChannelProfileProtocol", "MessageWindow", "ProfileContext"]
 
@@ -33,7 +41,6 @@ class MessageWindow:
     """A :class:`ProfileContext` over the message ids of the observed window."""
 
     message_ids: frozenset[int]
-
     def has_message(self, message_id: int) -> bool:
         return message_id in self.message_ids
 
@@ -48,6 +55,12 @@ class ChannelProfileProtocol(Protocol):
     time, reply target and media reference so a result always traces to its message. The
     protocol is structural, so the concrete profile satisfies it without composition importing
     it for the type's sake.
+
+    ``chart`` is the reading of the observation's photo, or ``None`` when the message has no
+    photo or no reader ran: the profile then leaves chart-sourced prices ``None`` with their
+    flags, exactly as a text-only read does. ``chart_hint`` is what the message's text says
+    about its chart, asked before the photo is read.
     """
 
-    def interpret(self, observation: SourceObservation, context: ProfileContext) -> Sequence[Fact]: ...
+    def interpret(self, observation: SourceObservation, context: ProfileContext, chart: ChartReading | None = None) -> Sequence[Fact]: ...
+    def chart_hint(self, observation: SourceObservation) -> ChartHint: ...

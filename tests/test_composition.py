@@ -5,7 +5,12 @@ import pytest
 
 from analyst.adapters.telegram import ExportObservationSource
 from analyst.adapters.telegram.profile import TelegramTextProfile
-from analyst.app import select_profile, select_source
+from analyst.app import (
+    chart_reading,
+    select_chart_reader,
+    select_profile,
+    select_source,
+)
 from analyst.config import AnalystSettings
 from analyst.domain.channel import DealEngine, SourceObservation
 from analyst.domain.signals import CorrectionResult, Result
@@ -15,7 +20,8 @@ from analyst.ports import (
     SourceObservationProtocol,
     SourceUnavailableError,
 )
-from tests.engine_support import dicts
+from tests.engine_support import at, dicts
+from tests.profile_messages import MESSAGES
 
 FIXTURE_EXPORT = Path(__file__).parent / "fixtures" / "telegram_export"
 
@@ -23,7 +29,7 @@ FIXTURE_EXPORT = Path(__file__).parent / "fixtures" / "telegram_export"
 @pytest.fixture(autouse=True)
 def clear_settings_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in tuple(os.environ):
-        if name.upper() in {"ANALYST_SOURCE_MODE", "ANALYST_CHANNEL_ID"}:
+        if name.upper() in {"ANALYST_SOURCE_MODE", "ANALYST_CHANNEL_ID", "ANALYST_OCR_ENGINE", "ANALYST_OCR_MODEL_PATH"}:
             monkeypatch.delenv(name)
 
 
@@ -62,6 +68,62 @@ def test_select_profile_returns_the_first_channels_text_profile() -> None:
     assert isinstance(profile, ChannelProfileProtocol)
     # one profile per call, each with recall of its own run
     assert select_profile(AnalystSettings()) is not profile
+
+
+def test_select_chart_reader_is_the_bybit_reader_by_default_and_none_when_off() -> None:
+    from analyst.adapters.ocr import BybitChartReader
+    from analyst.ports import ChartReaderProtocol
+
+    reader = select_chart_reader(AnalystSettings())
+
+    assert isinstance(reader, BybitChartReader)
+    assert isinstance(reader, ChartReaderProtocol)
+    assert select_chart_reader(AnalystSettings(ocr_engine="none")) is None
+
+
+def test_chart_reading_is_none_without_a_photo_a_root_or_a_reader(tmp_path: Path) -> None:
+    photo = next(message for message in MESSAGES.values() if message.photo)
+    with_photo = SourceObservation(source="export", message_id=photo.message_id, time=at(photo.message_id).time, text=photo.text, photo=photo.photo, media="photo")
+    without_photo = SourceObservation(source="export", message_id=8706, time=at(8706).time, text=MESSAGES[8706].text)
+    profile = select_profile(AnalystSettings())
+    reader = select_chart_reader(AnalystSettings())
+    assert reader is not None
+
+    assert chart_reading(None, tmp_path, with_photo, profile) is None
+    assert chart_reading(reader, None, with_photo, profile) is None
+    assert chart_reading(reader, tmp_path, without_photo, profile) is None
+    assert chart_reading(reader, tmp_path, with_photo, profile) is not None  # a missing file reads as an unread chart, not None
+
+
+def test_source_chart_profile_and_engine_compose_over_a_real_photo(tmp_path: Path) -> None:
+    """The fixture export's first message carries photo_5759; its axis crop stands in for the photo under the export's name."""
+    from PIL import Image
+
+    photos = tmp_path / "photos"
+    photos.mkdir()
+    with Image.open(FIXTURE_EXPORT.parent / "chart_axis" / "photo_5759_axis.png") as crop:
+        crop.convert("RGB").save(photos / "photo_5759@05-01-2026_20-21-32.jpg", quality=95)
+    settings = AnalystSettings()
+    profile = select_profile(settings)
+    reader = select_chart_reader(settings)
+    assert reader is not None
+    engine = DealEngine()
+    source = select_source(settings, export_dir=FIXTURE_EXPORT)
+    observations = list(source.observe())
+    window = MessageWindow(frozenset(observation.message_id for observation in observations))
+
+    results: list[Result] = []
+    for observation in observations:
+        results.extend(engine.apply(profile.interpret(observation, window, chart_reading(reader, tmp_path, observation, profile))))
+
+    first = dicts(results)[0]
+    assert first["deal"] == "1000pepe_l_25" and first["execution"] == "limit"
+    assert [(level["price"], level["source"]) for level in first["levels"]] == [("0.006244", "chart")]  # type: ignore[index]
+    assert [(take["price"], take["source"]) for take in first["takes"]] == [("0.008815", "chart")]  # type: ignore[index]
+    assert first["stop"] == {"kind": "candle_close", "price": "0.003720", "source": "chart"}  # type: ignore[index]
+    assert first["flags"] == ["U-LEVEL-ON-CHART"]  # type: ignore[index]
+    second = dicts(results)[1]
+    assert "U-CHART-UNREAD" in second["flags"]  # type: ignore[index]  # photo_5760 is not on disk: its chart is unread, said so
 
 
 def test_source_profile_and_engine_compose_in_a_few_lines() -> None:

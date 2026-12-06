@@ -9,8 +9,48 @@ from analyst.config import AnalystSettings
 @pytest.fixture(autouse=True)
 def clear_settings_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in tuple(os.environ):
-        if name.upper() in {"ANALYST_SOURCE_MODE", "ANALYST_CHANNEL_ID"}:
+        if name.upper() in {"ANALYST_SOURCE_MODE", "ANALYST_CHANNEL_ID", "ANALYST_OCR_ENGINE", "ANALYST_OCR_MODEL_PATH"}:
             monkeypatch.delenv(name)
+
+
+@pytest.mark.parametrize(
+    ("engine", "model", "expected_engine", "expected_model"),
+    [
+        (None, None, "rapidocr", None),
+        ("rapidocr", None, "rapidocr", None),
+        ("none", None, "none", None),
+        ("none", "/models/rec.onnx", "none", "/models/rec.onnx"),
+        ("rapidocr", "models/rec.onnx", "rapidocr", "models/rec.onnx"),
+        ("rapidocr", "", "rapidocr", None),
+    ],
+)
+def test_chart_reader_selection(
+    monkeypatch: pytest.MonkeyPatch,
+    engine: str | None,
+    model: str | None,
+    expected_engine: str,
+    expected_model: str | None,
+) -> None:
+    """The OCR engine and model path are optional settings with working defaults and no credentials."""
+    if engine is not None:
+        monkeypatch.setenv("ANALYST_OCR_ENGINE", engine)
+    if model is not None:
+        monkeypatch.setenv("ANALYST_OCR_MODEL_PATH", model)
+
+    settings = AnalystSettings()
+
+    assert settings.ocr_engine == expected_engine
+    assert settings.ocr_model_path == expected_model
+
+
+@pytest.mark.parametrize("engine", ["tesseract", "cloud", "RAPIDOCR", ""])
+def test_an_unknown_ocr_engine_is_rejected(monkeypatch: pytest.MonkeyPatch, engine: str) -> None:
+    monkeypatch.setenv("ANALYST_OCR_ENGINE", engine)
+
+    with pytest.raises(ValidationError) as exc_info:
+        AnalystSettings()
+
+    assert any(error["loc"] == ("ocr_engine",) and error["type"] == "literal_error" for error in exc_info.value.errors())
 
 
 @pytest.mark.parametrize(
