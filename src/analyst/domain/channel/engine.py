@@ -17,6 +17,7 @@ from .facts import Fact, FactStop, TagReference
 
 ENTRY_CLASSES = ("entry", "market entry", "deferred entry")
 PENDING_CLASSES = ("pending change", "pending cancel")
+TAKE_CLASSES = ("partial take", "take-level change")
 
 
 def _split_takes(levels: Sequence[Level]) -> tuple[Level, ...]:
@@ -72,14 +73,18 @@ class DealEngine:
                     f"entry under the already held tag {reference.tag!r} is not handled yet"
                 )
             return self._open(fact, reference)
-        if fact.action_class in PENDING_CLASSES:
+        if fact.action_class in (*PENDING_CLASSES, *TAKE_CLASSES):
             if deal is None:
                 deal = self.ledger.create_unknown(
                     reference.tag, reference.ticker, reference.direction, fact.timeframe
                 )
             if fact.action_class == "pending change":
                 return self._change(fact, deal)
-            return self._cancel(fact, deal)
+            if fact.action_class == "pending cancel":
+                return self._cancel(fact, deal)
+            if fact.action_class == "partial take":
+                return self._take(fact, deal)
+            return self._move_takes(fact, deal)
         raise NotImplementedError(
             f"action class {fact.action_class!r} is not handled yet"
         )
@@ -229,5 +234,75 @@ class DealEngine:
             stop=None,
             size=None,
             uncertainty=_merge_uncertainty(fact.gaps, own),
+            redundant_close=False,
+        )
+
+    def _take(self, fact: Fact, deal: Deal) -> Result:
+        for level in fact.levels:
+            if level.role != "take":
+                raise NotImplementedError(
+                    f"level role {level.role!r} is not handled on a partial take"
+                )
+
+        own: list[Uncertainty] = []
+
+        if fact.execution_kind == "market" and not fact.levels:
+            consumed = deal.make_take()
+            if consumed is not None:
+                levels: tuple[Level, ...] = (
+                    Level(
+                        "cancelled take",
+                        consumed.price,
+                        consumed.share,
+                        consumed.share_base,
+                    ),
+                    Level("take", None, consumed.share, consumed.share_base),
+                )
+            else:
+                levels = (Level("take", None, None, None),)
+                own.append(
+                    Uncertainty("levels", "the deal holds no known take to cancel")
+                )
+        else:
+            levels = _split_takes(fact.levels)
+            deal.make_take()
+
+        return Result(
+            deal=deal.tag,
+            deals=(),
+            action_class="partial take",
+            source=fact.source,
+            message_id=fact.message_id,
+            time=fact.time,
+            levels=levels,
+            execution_kind=fact.execution_kind,
+            stop=None,
+            size=fact.size,
+            uncertainty=_merge_uncertainty(fact.gaps, own),
+            redundant_close=False,
+        )
+
+    def _move_takes(self, fact: Fact, deal: Deal) -> Result:
+        for level in fact.levels:
+            if level.role != "take":
+                raise NotImplementedError(
+                    f"level role {level.role!r} is not handled on a take-level change"
+                )
+
+        takes = _split_takes(fact.levels)
+        deal.restate(takes, None)
+
+        return Result(
+            deal=deal.tag,
+            deals=(),
+            action_class="take-level change",
+            source=fact.source,
+            message_id=fact.message_id,
+            time=fact.time,
+            levels=takes,
+            execution_kind=None,
+            stop=None,
+            size=None,
+            uncertainty=_merge_uncertainty(fact.gaps, ()),
             redundant_close=False,
         )

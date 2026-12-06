@@ -20,6 +20,7 @@ class Deal:
     entries: list[Level] = field(default_factory=list[Level])
     takes: list[Level] = field(default_factory=list[Level])
     entered: bool = False
+    first_take_made: bool = False
 
     def cancel_pendings(self, prices: Sequence[Decimal] | None) -> list[Level]:
         """Remove and return the named pendings, or all of them when `prices` is None."""
@@ -41,6 +42,13 @@ class Deal:
 
     def replace_pendings(self, placed: Sequence[Level]) -> None:
         self.pendings = list(placed)
+
+    def make_take(self) -> Level | None:
+        """Count a take: remove and return the first held take, if any, and mark the first take made."""
+        self.first_take_made = True
+        if not self.takes:
+            return None
+        return self.takes.pop(0)
 
     def restate(self, takes: Sequence[Level] | None, stop: Stop | None) -> None:
         """Replace takes and stop where stated; None leaves the field as held."""
