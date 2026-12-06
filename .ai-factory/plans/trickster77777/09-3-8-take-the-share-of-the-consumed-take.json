@@ -13,8 +13,14 @@
       "runtime": "claude"
     }
   },
-  "step": "planning:1",
+  "step": "done",
   "bases": [
     "fba5eb2fc3b5b6978c795faed18bd08048449d13"
-  ]
+  ],
+  "planner": "93ef063f-1417-4e55-8d89-4e8366970876",
+  "elapsed": "293",
+  "plan-reviewer-1": "26b360cd-6d4f-4113-9d7c-084202f7fc0f",
+  "plan-reviewer-2": "f17cdb72-4d85-4ee9-a8ab-ba267f01a5d4",
+  "implementer": "ae292952-02d5-458f-a155-cc38198fa707",
+  "code-reviewer": "9693c7ad-7252-456a-8063-d412e0c74c5d"
 }

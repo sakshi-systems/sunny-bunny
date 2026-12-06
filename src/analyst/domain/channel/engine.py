@@ -113,7 +113,7 @@ class DealEngine:
         else:
             if fact.action_class not in HANDLED_CLASSES:
                 raise NotImplementedError(
-                    f"action class {fact.action_class!r} is not handled yet"
+                    f"action class {fact.action_class!r} is not part of the fact contract"
                 )
             if isinstance(reference, TagReference):
                 routed, concerned = self._route(fact, reference)
@@ -275,7 +275,7 @@ class DealEngine:
         if fact.action_class == "breakeven suppression":
             return self._suppress_breakeven(fact, deal)
         raise NotImplementedError(
-            f"action class {fact.action_class!r} is not handled yet"
+            f"action class {fact.action_class!r} is not part of the fact contract"
         )
 
     def _open(self, fact: Fact, reference: TagReference) -> Result:
@@ -482,8 +482,20 @@ class DealEngine:
                     Uncertainty("levels", "the deal holds no known take to cancel")
                 )
         else:
-            levels = _split_takes(fact.levels)
-            deal.make_take()
+            consumed = deal.make_take()
+            if consumed is None:
+                levels = _split_takes(fact.levels)
+            else:
+                levels = tuple(
+                    level
+                    if level.share is not None
+                    else replace(
+                        level,
+                        share=consumed.share,
+                        share_base=consumed.share_base,
+                    )
+                    for level in fact.levels
+                )
 
         return Result(
             deal=deal.tag,

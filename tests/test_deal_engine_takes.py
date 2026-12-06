@@ -75,10 +75,42 @@ def held_takes(engine: DealEngine) -> list[Level]:
     return deal.takes
 
 
-def test_partial_take_splits_shares_equally() -> None:
-    """O13: takes with no stated share split the position equally and sum to exactly 1."""
+def test_partial_take_takes_consumed_take_share() -> None:
+    """O13, Deal meaning (Takes): a level with no stated share takes the share of the held take the partial take consumes."""
     engine = DealEngine()
     market_entry(engine, "110", "120", "130")
+    result = step_one(engine, make_fact("partial take", (take_level("110"),)))
+    assert [(lv.share, lv.share_base) for lv in result.levels] == [
+        (Fraction(1, 3), "position")
+    ]
+    assert [lv.price for lv in held_takes(engine)] == [
+        Decimal("120"),
+        Decimal("130"),
+    ]
+
+
+def test_partial_take_carries_consumed_take_base() -> None:
+    """O2, Deal meaning (Takes): the consumed take's base carries over with its share, not position."""
+    engine = DealEngine()
+    market_entry(engine)
+    step_one(
+        engine,
+        make_fact(
+            "take-level change",
+            (take_level("110", Fraction(1, 2), "remainder"),),
+        ),
+    )
+    result = step_one(engine, make_fact("partial take", (take_level("110"),)))
+    assert [(lv.share, lv.share_base) for lv in result.levels] == [
+        (Fraction(1, 2), "remainder")
+    ]
+    assert held_takes(engine) == []
+
+
+def test_partial_take_splits_shares_equally_without_held_take() -> None:
+    """O13, Deal meaning (Takes): with no held take, unstated shares split the position equally and sum to exactly 1."""
+    engine = DealEngine()
+    market_entry(engine)
     two = step_one(
         engine, make_fact("partial take", (take_level("110"), take_level("120")))
     )
