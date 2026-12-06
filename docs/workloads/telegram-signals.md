@@ -64,7 +64,7 @@ The engine owns what a fact does to a deal. Owner rulings are cited as O followe
 
 **Changes and cancels.** A changed pending is a cancel plus a placement, as a limit order; a lifted pending (снял отложку) is a cancel only (O17). A cancel acts on the levels its text names, and the text outweighs the picture (O24). A cancel of all remaining pendings removes all blueprints (O23), and a message that names several deals cancels each. A deal whose pendings are all cancelled before any entry holds no position and is not open (O22). A deal from before the export never closes by cancel, because its entries are unknown (O22 applied to unknown history). A named cancel level with no price cancels nothing and is marked uncertain on `levels`.
 
-**Takes.** By default each take closes an equal share of the original position: one level closes all of it, and two levels close half each. A partial take whose share is unstated takes the share of the ledger take it consumes, which makes that equal share exact; with no ledger take, the equal split of the fact's take levels applies. A stated share keeps its stated base:
+**Takes.** By default each take closes an equal share of the original position: one level closes all of it, and two levels close half each. A partial take consumes one ledger take per take level, in order; each take level with an unstated share takes the share of the take it consumes, which makes that equal share exact, and levels beyond the ledger's takes fall back to the equal split of those levels. A stated share keeps its stated base:
 
 - a fraction of the position is taken from the whole accumulated position (O14);
 - «треть» is always 1/3 (O2);

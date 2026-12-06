@@ -24,7 +24,7 @@ No liaison above me inside the team; the builder 01 is the liaison outward.
 
 ## Where things stand
 
-2026-12-07: the builder reconciled the Phase 3 closure with my reading. One divergence, accepted: 9b674 is fixed by dropping `size` from case 8936, since no other take/exit/stop-out result carries a size (checked) and O14's sum is carried by share 4/5 on `position`. New task 3.8 (spec 0016): an unstated partial-take share comes from the consumed ledger take, and the stale "not handled yet" text is renamed. The docs closure clauses are being applied, and 57cf8 goes to the Phase 4 note. Next: read 3.8/0016 if sent, then its outcome, then Phase 4. Working alone, no explorer raised.
+2026-12-07: the builder takes the per-level consumption rule for the 3.8 entries: docs § Takes, plus task 3.9 / spec 0017, with the three entries routed there. My evidence was wrong: cc_l_1 8776 is the O9 hand-closed shape (a `cancelled take` plus a `take`), and no case holds a multi-level partial take. I said so, and told the builder that 3.9 still stands on the fact contract's plural take levels, or could be cut to a one-level fact rule; its call. Next: the 3.9 outcome, the Phase 3 closure, then Phase 4. Working alone, no explorer raised.
 
 ## Rulings in force
 
@@ -42,7 +42,7 @@ Environment per the brief: orchestrator at `~/.local/bin/orchestrator`, scenario
 
 **An open-ended rule is a cut target.** A spec or doc rule shaped "every branch / nothing is dropped / any unrecognized input" has no end. A plan reviewer keeps finding the next branch until the review cycle's bound is spent. The pattern held on 2.1: plan review spent all three rounds while the finding count fell 6 → 5 → 2. Bound such a rule to a closed list of kinds, and add "and nothing else", before passing the spec.
 
-**My own survey output is read for what it printed, not for what I expected.** A script that prints a row for "field absent" alongside "field present" can be misread as a confirmation; I did that with the bulk cases. Before citing a shape to a peer, print the exact keys.
+**My own survey output is read for what it printed, not for what I expected — failed twice, a debt.** A script that prints a row for "field absent" alongside "field present", or counts levels without their roles, can be misread as a confirmation (bulk `deals`; the 8776 "two-take partial take" that was an O9 hand-closed shape). Before citing a case's shape to a peer as evidence, print the exact keys and the discriminating values (roles, kinds), and read the printed row, not the count.
 
 **A spec that lets one name denote two things over time must pin the identity.** A reused tag, a reopened deal: a plan reviewer finds each place the name stands in for the thing, round by round (3.6 spent all three rounds on it). When I read a spec whose rules replace or reopen a record, I ask what the identity is before passing it.
 

@@ -1,0 +1,20 @@
+{
+  "7ad3578dd9d6d18b1653ce31ff4465c12ce31234b9dc548df08b50d6045597bd": {
+    "kind": "routed",
+    "target": {
+      "spec": ".ai-factory/specs/trickster77777/0017-consume-one-take-per-take-level.md"
+    }
+  },
+  "b12df26270cceabf7fd009bdf7ed299e01e49ad1773b5c5743c13eea8f4d179c": {
+    "kind": "routed",
+    "target": {
+      "spec": ".ai-factory/specs/trickster77777/0017-consume-one-take-per-take-level.md"
+    }
+  },
+  "71973be4ad9ce7e319626b26c99ec22950924cb9d33c80c82f5c2e832b8ef788": {
+    "kind": "routed",
+    "target": {
+      "spec": ".ai-factory/specs/trickster77777/0017-consume-one-take-per-take-level.md"
+    }
+  }
+}
