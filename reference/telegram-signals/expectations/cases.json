@@ -1257,6 +1257,18 @@
       }
      ],
      "size": "1",
+     "takes": [
+      {
+       "price": "2.977",
+       "share_of_original": "1",
+       "source": "chart"
+      }
+     ],
+     "stop": {
+      "kind": "candle_close",
+      "price": "2.202",
+      "source": "chart"
+     },
      "flags": [
       "U-LEVEL-ON-CHART"
      ],
