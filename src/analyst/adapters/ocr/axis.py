@@ -22,7 +22,7 @@ from rapidocr import RapidOCR
 
 from analyst.domain.signals import parse_price
 
-from .tags import Box, read_lines
+from .tags import BOX_INSET, Box, read_lines
 
 # Pixel priors tied to the screenshot scale of the first channel's charts.
 _COLUMN_LEFT_TOLERANCE = 8
@@ -215,25 +215,39 @@ def fit_ticks(ticks: Sequence[Tick]) -> Fit | None:
 def stack_allowances(boxes: Sequence[Box]) -> dict[Box, int]:
     """The extra tolerance of each box, in pixels, from the boxes stacked against it.
 
-    Boxes taken in order of their top form a stack while each one's gap to the previous
-    box, its top minus the previous top plus height, is at most 3 pixels. A box in a
-    stack of more than one is allowed the summed heights of the other boxes of its
-    stack; any other box is allowed none.
+    A stack is measured on the drawn extent: each found box grown by `BOX_INSET` on
+    every side, for both the gap and the summed heights. Boxes taken in order of their
+    top form a stack while each one's gap to the previous box, its grown top minus the
+    previous grown top plus grown height, is at most 3 pixels. A box in a stack of more
+    than one is allowed the summed grown heights of the other boxes of its stack; any
+    other box is allowed none.
     """
     stacks: list[list[Box]] = []
     previous: Box | None = None
     for box in sorted(boxes, key=lambda item: item.top):
-        if previous is not None and box.top - (previous.top + previous.height) <= _STACK_GAP:
+        if (
+            previous is not None
+            and _drawn_top(box) - (_drawn_top(previous) + _drawn_height(previous))
+            <= _STACK_GAP
+        ):
             stacks[-1].append(box)
         else:
             stacks.append([box])
         previous = box
     allowances: dict[Box, int] = {}
     for stack in stacks:
-        total = sum(box.height for box in stack)
+        total = sum(_drawn_height(box) for box in stack)
         for box in stack:
-            allowances[box] = total - box.height if len(stack) > 1 else 0
+            allowances[box] = total - _drawn_height(box) if len(stack) > 1 else 0
     return allowances
+
+
+def _drawn_top(box: Box) -> int:
+    return box.top - BOX_INSET
+
+
+def _drawn_height(box: Box) -> int:
+    return box.height + 2 * BOX_INSET
 
 
 def confirm(text: str, y: float, fit: Fit | None, allowance: int) -> bool:

@@ -43,6 +43,10 @@ _SCALES = (3, 4, 2, 5)
 _PAD = 12
 _CONTRAST_GAIN = 1.6
 
+# The median blur and the opening inset a found box by about this many pixels on
+# every side of the box the chart draws.
+BOX_INSET = 1
+
 
 @dataclass(frozen=True, slots=True)
 class Box:

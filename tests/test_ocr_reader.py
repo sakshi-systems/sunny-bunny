@@ -2,10 +2,12 @@ import math
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
 import pytest
 from PIL import Image, ImageDraw, ImageFont
 
-from analyst.adapters.ocr import RapidOcrChartReader
+from analyst.adapters.ocr import RapidOcrChartReader, find_boxes
+from analyst.adapters.ocr.axis import stack_allowances
 from analyst.domain.channel import Photo
 from analyst.domain.signals import ChartEvidence, Colour
 
@@ -80,8 +82,8 @@ def reader(folder: Path) -> RapidOcrChartReader:
     return RapidOcrChartReader(folder)
 
 
-def save(folder: Path, name: str, columns: list[DrawnColumn]) -> Photo:
-    """Draw the columns' tick labels and boxes on one canvas and save it as a PNG."""
+def draw_canvas(columns: list[DrawnColumn]) -> Image.Image:
+    """Draw the columns' tick labels and boxes on one canvas."""
     canvas = Image.new("RGB", CANVAS, BACKGROUND)
     pen = ImageDraw.Draw(canvas)
     font = ImageFont.load_default(size=16)
@@ -99,8 +101,13 @@ def save(folder: Path, name: str, columns: list[DrawnColumn]) -> Photo:
                 font=font,
                 anchor="mm",
             )
+    return canvas
+
+
+def save(folder: Path, name: str, columns: list[DrawnColumn]) -> Photo:
+    """Draw the columns on one canvas and save it as a PNG."""
     file_name = f"{name}.png"
-    canvas.save(folder / file_name)
+    draw_canvas(columns).save(folder / file_name)
     return Photo(file_name)
 
 
@@ -214,9 +221,9 @@ def test_column_with_too_few_ticks_is_no_axis(
 def test_stacked_tag_is_allowed_its_neighbour_height(
     reader: RapidOcrChartReader, folder: Path
 ) -> None:
-    # N1 — the OCR provider: boxes abutting with a gap of 3 measured pixels form a
-    # stack, whose box drawn off its price by its neighbour's height is confirmed,
-    # while the same displacement of a box that stands alone is not
+    # N1 — the OCR provider: boxes drawn one row apart abut on their drawn extent
+    # and form a stack, whose box drawn off its price by its neighbour's height is
+    # confirmed, while the same displacement of a box that stands alone is not
     top_a = 360
     top_b = top_a + 22
     stacked_a: Drawn = (top_a, LIME, price_text(linear_price(top_a + 10.5)), BLACK)
@@ -237,6 +244,37 @@ def test_stacked_tag_is_allowed_its_neighbour_height(
         (Colour(*LIME), True),
         (Colour(*MUTED_GREEN), True),
     ]
+
+
+def test_touching_boxes_form_a_stack_on_their_drawn_extent() -> None:
+    # N1 — the OCR provider: two boxes drawn touching form a stack although the
+    # finder returns them about 2 pixels apart, and each is allowed the drawn
+    # height of the other
+    boxes: list[Drawn] = [
+        (100, LIME, price_text(150.00), BLACK),
+        (121, MUTED_GREEN, price_text(140.00), WHITE),
+    ]
+    image = np.asarray(
+        draw_canvas([DrawnColumn(AXIS_LEFT, [], boxes)]), dtype=np.uint8
+    )
+    found = find_boxes(image)
+    assert len(found) == 2
+    assert list(stack_allowances(found).values()) == [HEIGHT, HEIGHT]
+
+
+def test_boxes_six_pixels_apart_form_no_stack() -> None:
+    # N1 — the OCR provider: two boxes drawn 6 pixels apart form no stack, and
+    # each is allowed nothing
+    boxes: list[Drawn] = [
+        (100, LIME, price_text(150.00), BLACK),
+        (127, MUTED_GREEN, price_text(140.00), WHITE),
+    ]
+    image = np.asarray(
+        draw_canvas([DrawnColumn(AXIS_LEFT, [], boxes)]), dtype=np.uint8
+    )
+    found = find_boxes(image)
+    assert len(found) == 2
+    assert list(stack_allowances(found).values()) == [0, 0]
 
 
 def test_ticks_no_line_fits_leave_every_tag_unconfirmed(
