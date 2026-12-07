@@ -1,7 +1,8 @@
 """Reading a message into facts, and accounting for every clause of it.
 
 `read` turns the action rows a message matches into facts, with the qualifiers
-applied and no veto. `accounted` says whether every clause of every line is
+applied and no veto, then fills the chart elements of an announcement fact from the
+chart evidence. `accounted` says whether every clause of every line is
 accounted for by a row's wording, a listed remark or symbols alone; the profile
 refuses a message whose clause is left over.
 """
@@ -19,6 +20,7 @@ from analyst.domain.channel import (
 )
 from analyst.domain.signals import ENTRY_CLASSES, ChartEvidence
 
+from .chart import fill
 from .rows.announcements import ANNOUNCEMENT_ROWS
 from .rows.exits import EXIT_ROWS
 from .rows.pendings import PENDING_ROWS
@@ -244,7 +246,11 @@ def _analyse(observation: MessageObservation) -> _Reading | None:
 def read(
     observation: MessageObservation, evidence: ChartEvidence | None = None
 ) -> tuple[Fact, ...]:
-    """The facts of every action row the message matches, with no accounting applied."""
+    """The facts of every action row the message matches, with no accounting applied.
+
+    The chart evidence fills the chart elements of a fact that carries a deal tag; every
+    such fact reads the same evidence, and a fact keeps each gap the chart does not settle.
+    """
     reading = _analyse(observation)
     if reading is None:
         return ()
@@ -289,6 +295,8 @@ def read(
             assert qualifier.row.effect is not None  # Row guarantees it
             elements = qualifier.row.effect(elements, qualifier.slots)
         reference, _ = key
+        if isinstance(reference, TagReference):
+            elements = fill(elements, reference.direction, evidence)
         facts.append(
             Fact(
                 reference=reference,

@@ -1,0 +1,94 @@
+"""Filling an announcement's chart elements from the chart's price tags.
+
+`fill` gives an entry, market entry or deferred entry fact the entry levels of the
+purple tags, the take levels of the green tags and, when it lists a stop gap, the
+triggered stop of the one red tag. A group of tags settles only when it holds at
+least one tag and every tag in it is confirmed with a price that parses; one doubtful
+tag leaves the whole group unsettled. The levels fill only when both the purple and
+the green group settle, and the stop fills only after them, on the loss side of the
+entry levels. A fact keeps every gap the chart does not settle. A chart that stands on
+more than one price axis holds several charts and settles nothing.
+"""
+
+from collections.abc import Iterable
+from dataclasses import replace
+from decimal import Decimal
+
+from analyst.domain.channel import FactStop
+from analyst.domain.signals import (
+    ENTRY_CLASSES,
+    ChartEvidence,
+    Direction,
+    Level,
+    PriceTag,
+    parse_price,
+)
+
+from .palette import ColourClass, colour_class
+from .table import Elements, without_gap
+
+
+def fill(
+    elements: Elements, direction: Direction, evidence: ChartEvidence | None
+) -> Elements:
+    """The elements with the levels and stop the chart settles, the other gaps kept."""
+    if elements.action_class not in ENTRY_CLASSES or evidence is None:
+        return elements
+    if not evidence.tags or len({tag.axis for tag in evidence.tags}) > 1:
+        return elements
+    if not any(gap.element == "levels" for gap in elements.gaps):
+        return elements
+    entries = settled_prices(evidence.tags, "purple")
+    takes = settled_prices(evidence.tags, "green")
+    if entries is None or takes is None:
+        return elements
+    long = direction == "long"
+    entry_prices = sorted(entries, reverse=long)
+    take_prices = sorted(takes, reverse=not long)
+    filled = without_gap(
+        replace(
+            elements,
+            levels=(
+                *(Level("entry", price, None, None) for price in entry_prices),
+                *(Level("take", price, None, None) for price in take_prices),
+            ),
+        ),
+        "levels",
+    )
+    if not any(gap.element == "stop" for gap in filled.gaps):
+        return filled
+    stop = _triggered_stop(evidence.tags, entry_prices, long)
+    if stop is None:
+        return filled
+    return without_gap(replace(filled, stop=stop), "stop")
+
+
+def settled_prices(
+    tags: Iterable[PriceTag], colour: ColourClass
+) -> tuple[Decimal, ...] | None:
+    """The prices of the tags of one colour class, or `None` when the group is unsettled.
+
+    A group is unsettled when it is empty or any tag in it is unconfirmed or its text
+    is not a price.
+    """
+    prices: list[Decimal] = []
+    for tag in tags:
+        if colour_class(tag.colour) != colour:
+            continue
+        price = parse_price(tag.text)
+        if not tag.confirmed or price is None:
+            return None
+        prices.append(price)
+    return tuple(prices) if prices else None
+
+
+def _triggered_stop(
+    tags: Iterable[PriceTag], entry_prices: list[Decimal], long: bool
+) -> FactStop | None:
+    """The stop of the one confirmed red tag when it lies on the loss side of the entries."""
+    prices = settled_prices(tags, "red")
+    if prices is None or len(prices) != 1:
+        return None
+    (price,) = prices
+    on_loss_side = price < min(entry_prices) if long else price > max(entry_prices)
+    return FactStop("triggered", price) if on_loss_side else None
