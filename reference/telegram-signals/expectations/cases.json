@@ -4,7 +4,7 @@
  "export": "reference/telegram-signals/ChatExport_2026-11-02_sample/",
  "authority": "reference/telegram-signals/owner-answers.md (rulings O1–O28)",
  "contract": "docs/workloads/telegram-signals.md",
- "status": "Expectations derived from the owner's rulings and the channel's standard vocabulary. `basis` says how each was settled: owner_ruling (a ruling reads this message), pinned_rule (the channel's own pinned rules) or derived (standard vocabulary, awaiting the owner's confirmation per N2).",
+ "status": "Expectations derived from the owner's rulings and the channel's standard vocabulary. `basis` says how each was settled: owner_ruling (a ruling reads this message), pinned_rule (the channel's own pinned rules) or derived (standard vocabulary). The owner accepted the set as the reference without reviewing the derived cases (2026-12-07; no reference standard exists); acceptance reports which are derived.",
  "reading": {
   "messages": "Message ids in the export; the case is the linked sequence in original order.",
   "facts": "Interpreted facts the first-channel profile must yield (subset check).",
