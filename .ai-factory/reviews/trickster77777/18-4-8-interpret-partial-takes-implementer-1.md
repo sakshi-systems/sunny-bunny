@@ -1,0 +1,10 @@
+All four units are done. `uv run pyright` reports 0 errors, `uv run ruff check .` is clean, and `uv run pytest` passes 275 tests, including every existing test.
+
+- **Helpers:** `table.py` has `without_gap` next to `with_gap`, and `price(slots)` next to `_SLOTS`. `price` reads the comma as the decimal point.
+- **Take rows:** `rows/takes.py` holds `TAKE_ROWS`: the 12 action rows and the two qualifiers, in the docs Takes table order. All of them use the shared `_partial_take` builder except «первый тейк закрыл вручную», which has its own build function. A zero ⟨M⟩ in «закрыл ⟨N⟩/⟨M⟩» gives no take level, so `read` doesn't raise. Percent shares use `Fraction(P, 100)`. «по текущим» uses `without_gap`.
+- **Reader:** `reading.py` now sets `_ROWS` to the announcement, pending, take, then remark rows. The reading logic is unchanged.
+- **Tests:** `tests/test_profile_takes.py` covers 8702, 9111, 8936, 9227, 9087, 8948 and 8776 through `read`, each compared with `assert_matches` and checked by hand. It also covers the hand-built cases: 25% reads as 1/4, «закрыл половину остатка» reads base `remainder` where «закрыл половину» reads `position`, and the comma price 0,45 reads as `Decimal("0.45")`. Each test cites its O-ruling.
+- **Registry:** `Expectation` has the new `at` override, documented in its docstring, and `test_cited_message_holds_the_expected_fact` uses it. The seven literals are added with the overrides the plan lists (9207, 9068, 8832, 9233). They are written by hand from the docs table and message texts, and all pass at their export messages.
+- **Zero-denominator test:** I added one test the plan did not list, `test_zero_denominator_states_no_share`. It pins the zero-⟨M⟩ guard the plan's assumptions describe.
+
+The files and the plan agreed throughout, so there are no `DEVIATION` lines.

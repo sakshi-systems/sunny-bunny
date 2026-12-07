@@ -58,7 +58,8 @@ def test_cited_message_holds_the_expected_fact(
 ) -> None:
     expectation: Expectation = EXPECTED[wording]
     facts = read(sample[message_id])
-    holds = any(agrees(fact, expectation.fact) for fact in facts)
+    expected = dict(expectation.at).get(message_id, expectation.fact)
+    holds = any(agrees(fact, expected) for fact in facts)
     if message_id in expectation.no_fact_at:
         assert not holds, f"«{wording}» gives a fact at {message_id}"
     else:

@@ -11,6 +11,7 @@ from analyst.domain.signals import (
     Level,
     ReasonCategory,
     Uncertainty,
+    UncertaintyElement,
 )
 
 RowRole = Literal["action", "qualifier", "outcome", "remark"]
@@ -42,6 +43,12 @@ _SLOTS: dict[str, str] = {
     "TF": r"(?P<TF>\d+[A-Za-z])",
     "k": r"(?P<k>\d+)",
 }
+
+
+def price(slots: Mapping[str, str]) -> Decimal:
+    """The ⟨price⟩ slot as a number; the slot's comma is a decimal point."""
+    return Decimal(slots["price"].replace(",", "."))
+
 
 _SLOT_TOKEN = re.compile(r"⟨[^⟩]*⟩")
 _YO_LETTERS = frozenset("еёЕЁ")
@@ -115,6 +122,14 @@ def with_gap(elements: Elements, gap: Uncertainty) -> Elements:
     else:
         gaps = (*elements.gaps, gap)
     return replace(elements, gaps=gaps)
+
+
+def without_gap(elements: Elements, element: UncertaintyElement) -> Elements:
+    """The elements with any gap on this element removed."""
+    return replace(
+        elements,
+        gaps=tuple(gap for gap in elements.gaps if gap.element != element),
+    )
 
 
 @dataclass(frozen=True, slots=True)

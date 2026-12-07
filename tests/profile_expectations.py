@@ -45,8 +45,38 @@ class ExpectedFact:
 
 @dataclass(frozen=True, slots=True)
 class Expectation:
+    """What a row's wording gives at the messages the docs table cites.
+
+    `at` gives the literal for an export message where the row's slot or
+    qualifier states a different value than `fact` does.
+    """
+
     fact: ExpectedFact
     no_fact_at: tuple[int, ...] = ()
+    at: tuple[tuple[int, ExpectedFact], ...] = ()
+
+
+def _take(
+    share: Fraction | None,
+    base: ShareBase,
+    *,
+    price: Decimal | None = None,
+    kind: ExecutionKind = "not stated",
+) -> ExpectedFact:
+    """A partial take with no size and no stop; the gap goes with kind `not stated`."""
+    levels = (
+        ()
+        if share is None
+        else (ExpectedLevel(role="take", price=price, share=share, share_base=base),)
+    )
+    return ExpectedFact(
+        action_class="partial take",
+        execution_kind=kind,
+        size=None,
+        levels=levels,
+        stop=None,
+        gaps=("execution kind",) if kind == "not stated" else (),
+    )
 
 
 EXPECTED: dict[str, Expectation] = {
@@ -70,5 +100,24 @@ EXPECTED: dict[str, Expectation] = {
             stop=None,
             gaps=("levels",),
         )
+    ),
+    "закрыл ⟨N⟩/⟨M⟩": Expectation(
+        _take(Fraction(2, 3), "position"),
+        at=((9207, _take(Fraction(1, 3), "position")),),
+    ),
+    "закрыл еще ⟨N⟩/⟨M⟩": Expectation(_take(Fraction(1, 3), "position")),
+    "закрыл ⟨P⟩% позы": Expectation(
+        _take(Fraction(3, 4), "position"),
+        at=((9068, _take(Fraction(4, 5), "position")),),
+    ),
+    "закрыл еще треть": Expectation(_take(Fraction(1, 3), "position")),
+    "закрыл половину": Expectation(
+        _take(Fraction(1, 2), "position"),
+        at=((8832, _take(Fraction(1, 2), "position", price=Decimal("4540"))),),
+    ),
+    "закрыл половину остатка": Expectation(_take(Fraction(1, 2), "remainder")),
+    "по текущим": Expectation(
+        _take(Fraction(1, 3), "position", kind="market"),
+        at=((9233, _take(Fraction(1, 2), "remainder", kind="market")),),
     ),
 }

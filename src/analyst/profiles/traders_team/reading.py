@@ -22,6 +22,7 @@ from analyst.domain.signals import ENTRY_CLASSES
 from .rows.announcements import ANNOUNCEMENT_ROWS
 from .rows.pendings import PENDING_ROWS
 from .rows.remarks import REMARK_ROWS
+from .rows.takes import TAKE_ROWS
 from .table import Elements, Row, compile_wording
 
 Reference = TagReference | ReplyReference | BulkReference
@@ -45,7 +46,12 @@ _ABBREVIATION = re.compile(r"(?<!\w)(?:см\.|т\.к\.)", re.IGNORECASE)
 _WORD = re.compile(r"[^\W_]+")
 _TICKER_TOKEN = re.compile(r"[A-Z0-9]+")
 
-_ROWS: tuple[Row, ...] = (*ANNOUNCEMENT_ROWS, *PENDING_ROWS, *REMARK_ROWS)
+_ROWS: tuple[Row, ...] = (
+    *ANNOUNCEMENT_ROWS,
+    *PENDING_ROWS,
+    *TAKE_ROWS,
+    *REMARK_ROWS,
+)
 
 
 def read_tag(text: str) -> TagReference | None:
