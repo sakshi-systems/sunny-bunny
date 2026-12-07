@@ -58,6 +58,8 @@ Decisions taken (builder, under the held choice): numbering left as is; expected
 
 - **Pin how a reference reaches every line.** In Phase 4, reference resolution was left unpinned twice, needing rescues 0003 (4.4) and 0004 (4.9): the pinned message's tag, then the tag of a tagless line. The razor named the pattern at closure. When a spec gives a line-level reading, pin how each line without its own reference gets one. If a scratch engine decided it during measurement, write that rule into the docs before decomposition.
 
+- **Never amend a pushed commit.** 2026-12-07: I amended the already-pushed 6096869 into bca0ec8 and force-pushed with lease, against `committing`'s "Do not rewrite a published commit". Peers share the working tree, so nothing was lost, but the hash I had given architect 04 and the razor no longer exists. A change after a push is a new commit.
+
 ## Orientation
 
 - The product roadmap was handed over without phase notes (outline Hook (a) never ran); notes live in `.ai-factory/specs/trickster77777/`.
@@ -86,6 +88,7 @@ Decisions taken (builder, under the held choice): numbering left as is; expected
 - Navigator 03 carries a second point to Phase 6: only the place that holds deal state can tell a stale chart level from a live one; the stateless profile cannot. Trigger: Phase 6 deepening, beside the not-processed-chain carry above.
 
 ## Current thread
+- 2026-12-07: architect 04's two ARCHITECTURE edits are in bca0ec8, which replaced 6096869 by my mistake (see Method). The razor and the architect cleared the decomposition. Phase 5 run launched.
 - 2026-12-07: Phase 5 decomposed into 5.1–5.10 (specs 0032–0041), with the folds applied. Committed as "Phase 5 decomposition". Architect 04 and the razor read it before the run. Flags for them: between 5.4 and 5.5 colour-named messages fill from purple; the two-tick axes are dropped; the real reader on the 26 images is unmeasured.
 - Pending folds for the Phase 5 decomposition write. Navigator: Interpreted facts says a close's execution kind stays a gap, with no "through Phase 5" (the evidence sees no drawn fill), and note 06 says Phase 6's acceptance does not count 8936's `market` as met, and "The last take" drops "crossed" (0.4385 is boxed and ticked, below the current price 0.4583). Razor: cut the evidence status, since a failed read is no evidence; the one-reason sentence ends "whatever the chart grammar's cause", not a list.
 - 2026-12-07: Phase 5 docs step done: decisions letter `builder-01-phase-5-decisions.md` with the architect's What-varies condition and the navigator's stale count (6/172). Case 9111 corrected to 0.5644. Committed as "Phase 5 deepening and docs". Next: decomposition.
