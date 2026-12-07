@@ -3,10 +3,13 @@
 Usage::
 
     uv run python reference/telegram-signals/expectations/live_vs_export.py --live live.json --expect 8700-8703 [--export DIR] [--no-photos]
+    uv run python reference/telegram-signals/expectations/live_vs_export.py --live live.json --as-sequence 8700-8703   # posts copied into the test channel
 
-``live.json`` is the array printed by ``analyst live --json`` after the owner forwarded the
-channel's posts to the bot, in channel order, starting from the export's first message
-(8700). Two checks run over the live results, grouped by message id:
+``live.json`` is the array printed by ``analyst live --json`` (a trailing ``--summary`` is
+tolerated) after the owner forwarded the channel's posts to the bot, in channel order, starting
+from the export's first message (8700). Posts copied into the test channel carry that channel's
+own ids; ``--as-sequence 8700-8703`` maps them to the export's messages by arrival order. Two
+checks run over the live results, grouped by message id:
 
 1. every representative case whose messages are all present is checked against the live
    results exactly as ``check.py`` checks the export path;
@@ -46,7 +49,9 @@ CASES = HERE / "cases.json"
 def load_live(path: Path) -> list[dict[str, Any]]:
     text = path.read_text(encoding="utf-8").strip()
     if text.startswith("["):
-        return cast(list[dict[str, Any]], json.loads(text))
+        # `--summary` appends the ledger summary after the array: read the array and nothing else
+        records, _ = json.JSONDecoder().raw_decode(text)
+        return cast(list[dict[str, Any]], records)
     return [
         cast(dict[str, Any], json.loads(line))
         for line in text.splitlines()
@@ -91,11 +96,45 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=None,
         help="message ids the owner forwarded: a comma list or first-last (default: the live ids)",
     )
+    parser.add_argument(
+        "--as-sequence",
+        default=None,
+        help="export message ids that the live posts copy, in arrival order (comma list or first-last); "
+        "the live posts are mapped to them by order, not by id, and `amends`/`retargets` ids are remapped",
+    )
     args = parser.parse_args(argv)
 
     live = load_live(args.live)
     live_by_message = results_by_message(live)
     ids = sorted(live_by_message)
+    if args.as_sequence:
+        # Posts copied into the test channel carry the channel's own ids: map them to the export's
+        # messages by arrival order and re-key everything the comparison reads.
+        sequence = parse_expect(args.as_sequence)
+        order = sorted(
+            ids,
+            key=lambda i: (
+                str((live_by_message[i][0].get("source") or {}).get("time")),
+                i,
+            ),
+        )
+        if len(order) != len(sequence):
+            print(
+                f"live posts: {len(order)} ({order}); sequence names {len(sequence)} ({sequence})"
+            )
+            return 1
+        remap = dict(zip(order, sequence, strict=True))
+        rekeyed: dict[int, list[dict[str, Any]]] = {}
+        for live_id, export_id in remap.items():
+            for result in live_by_message[live_id]:
+                copy = dict(result)
+                for key in ("amends", "retargets"):
+                    if isinstance(copy.get(key), int):
+                        copy[key] = remap.get(cast(int, copy[key]), copy[key])
+                rekeyed.setdefault(export_id, []).append(copy)
+        live_by_message = rekeyed
+        ids = sorted(live_by_message)
+        print(f"sequence mode: live posts {order} read as export messages {sequence}")
     if not ids and not args.expect:
         print("no live results with a message id: nothing to compare")
         return 1

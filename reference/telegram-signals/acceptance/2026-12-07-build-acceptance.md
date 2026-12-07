@@ -3,7 +3,7 @@
 - **Date:** 2026-12-07 · **Acceptor:** Sauron (task setter) · **Implementer:** Angmar · **Reviewer:** Khamul
 - **Head accepted:** `318b120` (product head `1249bf2`; `318b120` adds only this lab tooling) · base `main` at `9669a6d`
 - **Scope:** the product roadmap `.ai-factory/roadmaps/trickster77777.md`, phases 1–7 built and reviewed; phase 8 is this record.
-- **Evidence in this directory:** `check-318b120-photos.txt` (composed path, charts read) and `check-318b120-text-only.txt` (text only), the outputs of `reference/telegram-signals/expectations/check.py`.
+- **Evidence in this directory:** `check-318b120-photos.txt` (composed path, charts read) and `check-318b120-text-only.txt` (text only), the outputs of `reference/telegram-signals/expectations/check.py`; `live-smoke-2026-12-07.md`, the live receipt against the owner's test channel.
 
 ## What is built
 
@@ -49,7 +49,9 @@ Three milestones, each reviewed by Khamul against the contracts and the cases, e
 
 ## Live smoke against the owner's test channel
 
-**Status: not yet run.** The owner chose the Bot API (`@mozart_analyst_2_bot`, posts forwarded from «Mozart Analyst Test», `-1005690537237`) and a Paperclip secret for the token, but the token has not reached an agent run yet (card `6b7dcb4c` pending). The procedure is ready and self-tested: forward export posts **8700, 8701, 8702, 8703** in order to the bot, run `analyst live --limit 4 --json --summary > live.json`, then `uv run python reference/telegram-signals/expectations/live_vs_export.py --live live.json --expect 8700-8703`, which compares the live results with the export path's results for the same posts field by field and runs the four representative cases they cover (A01, B01, E01, E02); an expected post the live run yields nothing for fails. Its result is appended here when it runs. Until then, the one thing this build has not exercised is Telegram's own `text` encoding versus the export's rendering.
+**Run on 2026-12-07 from the acceptor's run, with the live settings in the host environment** — record in `live-smoke-2026-12-07.md`. The bot authenticated (`@mozart_analyst_2_bot`), long polling returned the test channel's pending post (a `channel_post` carrying a forward origin of the same channel: «📌 TEST2 / USDT - 1H / С текущих / #test_l_2», with a chart), `analyst live --from-backlog --limit 1` downloaded and read the photo (entry 38.30, take 46.10, stop 30.30), read a market long for `#test_l_2`, and yielded one `entry` result with the wire marks — a post the product had never seen, end to end through Telegram, the token in no output (the raw files were searched).
+
+**Not exercised:** the order-based comparison with the export's own posts — the owner has not copied 8700–8703 into the test channel. `live_vs_export.py --as-sequence 8700-8703` is ready for it: posts copied into the test channel carry the channel's own ids, so they are mapped to the export's messages by arrival order and `amends`/`retargets` ids are remapped; self-tested on simulated input (intact: PASS with A01, B01, E01, E02 and 6 results compared; one price altered: FAIL; one post missing: FAIL). Telegram's `text` encoding versus the export's rendering was exercised on this one post only (entities, line breaks and hashtags read as the export's reader would).
 
 ## Known limits, stated plainly
 
