@@ -13,6 +13,7 @@ from __future__ import annotations
 import email.message
 import email.policy
 import importlib
+import inspect
 import io
 import json
 import socket
@@ -34,6 +35,7 @@ from analyst.adapters.telegram.live import (
 )
 from analyst.adapters.telegram.live.transport import HTTP_MARGIN, RETRIES
 from analyst.ports import SourceReadError
+from analyst.ports import transport as port_module
 from analyst.ports.transport import TransportProtocol, Update
 from tests.settings_support import CR, MALFORMED_TOKENS, SECRET, TOKEN
 from tests.telegram_updates import channel_post, deletion, edited_channel_post, unix
@@ -116,6 +118,14 @@ def test_the_client_is_the_transport_port() -> None:
 
     assert isinstance(transport, TransportProtocol)
     assert ALLOWED_UPDATES == ("channel_post", "message", "edited_message", "edited_channel_post")
+
+
+def test_the_port_itself_names_no_service() -> None:
+    """The port knows updates, files and deletions; the service's vocabulary — the Bot API and its update types — is the client's, so the port's prose names none of it."""
+    prose = inspect.getsource(port_module)
+
+    for term in ("Bot API", "Telegram", "channel_post", "edited_message"):
+        assert term not in prose, term
 
 
 def test_get_updates_posts_the_offset_the_timeout_and_the_allowed_types_and_reads_the_updates() -> None:

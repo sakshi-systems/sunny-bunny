@@ -1,9 +1,11 @@
 """``AnalystSettings`` through its public boundary: every variable read from the environment, validated, never printed when secret."""
 
 import json
+from collections.abc import Mapping
 
 import pytest
 from pydantic import SecretStr, ValidationError
+from pydantic_core import ErrorDetails
 
 from analyst.adapters.cli.main import describe_validation_error
 from analyst.config import AnalystSettings
@@ -287,6 +289,29 @@ def test_a_token_outside_the_bot_api_shape_is_refused_by_its_variables_name_alon
     id_part, _, secret = token.partition(":")
     for part in (token, token.strip(), secret.strip(), id_part.strip(), repr(token)[1:-1], repr(secret.strip())[1:-1]):
         assert not part or part not in rejected, (part, rejected)
+
+
+def test_the_record_the_description_is_built_from_carries_no_rejected_input(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``describe_validation_error`` reads pydantic's record without its ``input``: the rejected token is dropped where the record is read, not only left out of the printed line."""
+    live_environment(monkeypatch, token="123456:abc DEF")
+
+    with pytest.raises(ValidationError) as exc_info:
+        AnalystSettings()
+
+    read: list[Mapping[str, object]] = []
+    errors = exc_info.value.errors
+
+    def recording(**options: bool) -> list[ErrorDetails]:
+        record = errors(**options)
+        read.extend(record)
+        return record
+
+    exc_info.value.errors = recording  # type: ignore[method-assign]
+    described = describe_validation_error(exc_info.value)
+
+    assert "ANALYST_TELEGRAM_BOT_TOKEN" in described and "123456" not in described
+    assert read, "the description read no record"
+    assert all("input" not in error for error in read), read
 
 
 def test_a_well_formed_token_is_still_required_only_in_the_live_mode(monkeypatch: pytest.MonkeyPatch) -> None:

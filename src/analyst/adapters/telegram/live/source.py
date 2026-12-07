@@ -17,9 +17,11 @@ Edits arrive as their own updates: the observation keeps the message's id and ca
 set; the flow applies it as an amendment of the message's earlier facts. Its time is the edit's
 when this source saw the original (the profile then keeps the original time on the facts), and
 the message's own ``date`` when nothing was seen before — the edit is then the message's first
-sighting, at the time it was posted. A deletion never arrives over long polling — the Bot API has
-no such update — but a relay can report one through the transport, and the source yields a
-``deleted`` observation with no content for it, at the relay's time.
+sighting, at the time it was posted. The same edit delivered again reads the same whichever
+delivery carries it, so the flow can tell a revision from its re-delivery by message id, edit
+time and text. A deletion never arrives over long polling — the Bot API has no such update — but
+a relay can report one through the transport, and the source yields a ``deleted`` observation
+with no content for it, at the relay's time.
 
 Where a run starts is the offset. A fresh start (no saved offset) confirms the Bot API's backlog
 first — every queued update is confirmed without being yielded, so nothing already old is emitted
@@ -31,7 +33,9 @@ there, so what was emitted is not emitted again. ``from_backlog`` ignores a save
 Photos are downloaded through ``getFile`` into a run-scoped temporary directory the source owns
 and removes on :meth:`TelegramLiveSource.close`; the observation's ``photo`` is the file's name
 under it, which the composition joins to :attr:`TelegramLiveSource.photo_dir` as it joins an
-export-relative path to the export directory. Text is the Bot API's plain ``text`` or ``caption``:
+export-relative path to the export directory. A message delivered again — the same update, an
+edit, a forward — carries the photo's name as its first delivery did: the first delivery alone
+downloads, so a duplicate costs no ``getFile``. Text is the Bot API's plain ``text`` or ``caption``:
 hashtags already read ``#tag`` and line breaks are newlines, since the Bot API keeps entities as
 metadata beside the text rather than markup inside it. An album arrives as one update per photo:
 the caption-bearing one is the signal, each other is read as a post without text.
@@ -131,7 +135,10 @@ class TelegramLiveSource:
         self._resumed = saved is not None and not from_backlog
         self._processed = 0
         self._iterated = False
-        self._seen: set[int] = set()
+        self._received: dict[int, str | None] = {}
+        """Every message id this source yielded an observation for, with the name of the photo it downloaded for it (``None`` when none)."""
+        self._first_edit: dict[int, int | None] = {}
+        """The messages first sighted through an edit, by that edit's ``edit_date``: the same edit delivered again is the same sighting."""
         self._own_dir = photo_dir is None
         self._photo_dir = Path(tempfile.mkdtemp(prefix="analyst-live-")) if photo_dir is None else photo_dir
 
@@ -205,14 +212,23 @@ class TelegramLiveSource:
         if identity is None:
             return None
         message_id, date = identity
-        if update.edited and message_id not in self._seen:
-            # an edit of a post this source never yielded is the post's first sighting: it keeps the time it was posted
+        edit_date = _int(message.get("edit_date")) if update.edited else None
+        if not update.edited:
             edited_at = None
+        elif message_id not in self._received or self._first_edit.get(message_id) == edit_date:
+            # an edit of a post this source never yielded is the post's first sighting: it keeps the time it was posted,
+            # and so does the same edit delivered again, so a revision reads the same whichever delivery carries it
+            edited_at = None
+            self._first_edit[message_id] = edit_date
         else:
-            edited_at = _int(message.get("edit_date")) if update.edited else None
-        photo = self._photo_of(message, message_id)
+            edited_at = edit_date
+        if message_id in self._received:
+            # delivered again: its photo, if any, was downloaded with its first delivery and is still under the run's directory
+            photo = self._received[message_id]
+        else:
+            photo = self._photo_of(message, message_id)
         media: Media = "photo" if photo is not None else "voice" if message.get("voice") is not None else "none"
-        self._seen.add(message_id)
+        self._received[message_id] = photo
         return SourceObservation(
             source="telegram",
             message_id=message_id,

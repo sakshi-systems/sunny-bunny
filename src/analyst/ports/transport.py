@@ -2,9 +2,10 @@
 
 A transport moves two things and understands nothing of the channel: the updates the source's
 service has queued (:class:`Update`), and a file's bytes by its identifier. The live source turns
-updates into observations; nothing here knows a channel, a deal or an observation. The Bot API
-client behind it lives in ``adapters/telegram/live/``, and a relay (another client, a test feeder)
-can stand in for it: the flow depends on this port, and only the composition knows the client.
+updates into observations; nothing here knows a channel, a deal or an observation, nor the
+service's own vocabulary of update types: the client behind the port names those. One client
+lives in ``adapters/telegram/live/``, and a relay (another client, a test feeder) can stand in
+for it: the flow depends on this port, and only the composition knows the client.
 """
 
 from collections.abc import Mapping
@@ -31,9 +32,10 @@ class DeletedMessage:
 class Update:
     """One update as the transport hands it to the source.
 
-    ``message`` is the service's ``Message`` object of a ``channel_post`` or ``message`` update, or
-    of an ``edited_channel_post`` / ``edited_message`` one with ``edited`` set; ``deleted`` is a
-    relay's deletion report. An update carries one of them.
+    ``message`` is the message the update carries, as the service's client parsed it: a post as
+    it was sent, or an edited one with ``edited`` set — which of the service's update types it
+    came from is the client's to know; ``deleted`` is a relay's deletion report. An update
+    carries one of them.
     """
 
     update_id: int

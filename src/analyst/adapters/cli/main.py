@@ -121,9 +121,13 @@ def observation_to_json(observation: SourceObservation) -> dict[str, object]:
 
 
 def describe_validation_error(exc: ValidationError) -> str:
-    """A settings validation failure as one line: each offending variable with pydantic's message."""
+    """A settings validation failure as one line: each offending variable with pydantic's message.
+
+    The record is read without pydantic's ``input`` — the rejected value, a token included — so
+    the description is built from a record that never holds it, not only printed without it.
+    """
     parts: list[str] = []
-    for error in exc.errors():
+    for error in exc.errors(include_input=False):
         location = ".".join(str(piece) for piece in error["loc"]) or "settings"
         parts.append(f"{location}: {error['msg']}")
     return "; ".join(parts)

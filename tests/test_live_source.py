@@ -302,6 +302,16 @@ def test_an_edit_of_a_post_the_backlog_confirmed_is_a_first_sighting_at_the_post
     assert [(observation.message_id, observation.edited, observation.time) for observation in observations] == [(8700, True, utc(T8700 - 3600))]
 
 
+def test_the_same_edit_of_an_unseen_post_delivered_twice_reads_the_same_both_times() -> None:
+    """A revision is one observation whichever delivery carries it: the first sighting's edit reads at the post's time again when re-delivered, while a later edit of the post reads at its own edit time."""
+    first = edited_channel_post(1, 8700, "📌 x\\n\\n#1000pepe_l_25", date=T8700 - 3600, edit_date=T8700)
+    later = edited_channel_post(2, 8700, "📌 x\\n\\nОтложка на 2 СП\\n\\n#1000pepe_l_25", date=T8700 - 3600, edit_date=T8700 + 60)
+
+    observations, _, _ = observe([[first], [first], [later]])
+
+    assert [(observation.edited, observation.time) for observation in observations] == [(True, utc(T8700 - 3600)), (True, utc(T8700 - 3600)), (True, utc(T8700 + 60))]
+
+
 def test_a_forward_of_a_post_carries_the_posts_own_id_whichever_way_it_arrives() -> None:
     """A direct post and a forward of it are the same message to the source: the same id, so the flow reads them as one."""
     text = "📌 1000PEPE / USDT - 1D\\n\\nОтложка\\n\\n#1000pepe_l_25"
@@ -463,6 +473,25 @@ def test_a_given_photo_directory_survives_close_and_an_own_one_is_removed() -> N
     given = Path("/nonexistent-but-never-touched")
     borrowed = TelegramLiveSource(FakeTransport([]), CHANNEL, photo_dir=given)
     borrowed.close()  # nothing is removed that the source did not create
+
+
+def test_a_message_delivered_again_does_not_download_its_photo_again(tmp_path: Path) -> None:
+    """A post delivered again — the same update, an edit, a forward — carries the photo downloaded the first time: one ``getFile``, not one per delivery."""
+    caption = "📌 1000PEPE / USDT - 1D\n\nОтложка\n\n#1000pepe_l_25"
+    observations, transport, _ = observe(
+        [
+            [channel_post(1, 8700, None, date=T8700, caption=caption, photo=photo_sizes("direct", "unique"))],
+            [channel_post(1, 8700, None, date=T8700, caption=caption, photo=photo_sizes("direct", "unique"))],
+            [edited_channel_post(2, 8700, None, date=T8700, edit_date=T8700 + 5, caption=caption.replace("Отложка", "Отложка на 2 СП"), photo=photo_sizes("direct", "unique"))],
+            [forwarded_post(3, origin_message_id=8700, origin_date=T8700, forward_date=T8700 + 10, forward_message_id=42, caption=caption, photo=photo_sizes("forwarded", "unique"))],
+        ],
+        photo_dir=tmp_path,
+    )
+
+    assert transport.files_requested == ["direct"]  # the first delivery alone downloads: the forward's own file_id is never asked for
+    assert [observation.photo for observation in observations] == ["8700_unique.jpg"] * 4
+    assert [observation.media for observation in observations] == ["photo"] * 4
+    assert (tmp_path / "8700_unique.jpg").read_bytes() == PHOTO_BYTES
 
 
 def test_a_voice_message_is_observed_as_voice_with_no_text() -> None:

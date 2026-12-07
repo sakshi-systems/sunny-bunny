@@ -14,16 +14,19 @@ the results of each of the channel's posts as it arrives. A post delivered again
 posted and then forwarded, the same update twice — is one message: the first delivery is applied,
 each later one yields one ``no_signal(reason="duplicate_delivery")`` and the engine never sees it,
 so the ledger never applies a message twice. An edited post is applied as an amendment of its
-earlier facts (``DealEngine.amend``), never as a second signal; a deleted one is the profile's
-no-signal — a deletion report is never a re-delivery of the message it names, only of itself.
-The ledger lives for the process only: a restart finds earlier deals as never announced, and
-nothing of what was emitted is stored — a state file, when one is named, carries the source's
-offset alone.
+earlier facts (``DealEngine.amend``), never as a second signal; the same edit delivered again is
+skipped like any re-delivery — a revision is known by its message id, edit time and text, so an
+edit of the same second whose text differs is another revision and goes through. A deleted post
+is the profile's no-signal — a deletion report is never a re-delivery of the message it names,
+only of itself. The ledger lives for the process only: a restart finds earlier deals as never
+announced, and nothing of what was emitted is stored — a state file, when one is named, carries
+the source's offset alone.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterator
+from datetime import datetime
 from pathlib import Path
 
 from analyst.app.composition import (
@@ -139,12 +142,12 @@ class LiveRun:
 
     Iterate :meth:`results` once: it blocks on the transport, yields the results of each of the
     channel's posts as it arrives, and ends when the source ends (its limit) or the transport
-    fails; the caller's interrupt ends it from outside. A post delivered again yields one
-    ``no_signal`` saying so and is not applied. :meth:`snapshot` is the engine's ledger as it
-    stands. The ledger lives for the process only — a restart finds earlier deals as never
-    announced — and nothing of what was emitted is stored; ``state_file`` carries the source's
-    offset alone, when one is named. The source's photo directory is removed when the iteration
-    ends.
+    fails; the caller's interrupt ends it from outside. A post delivered again — a re-delivered
+    edit included — yields one ``no_signal`` saying so and is not applied. :meth:`snapshot` is
+    the engine's ledger as it stands. The ledger lives for the process only — a restart finds
+    earlier deals as never announced — and nothing of what was emitted is stored; ``state_file``
+    carries the source's offset alone, when one is named. The source's photo directory is removed
+    when the iteration ends.
     """
 
     def __init__(
@@ -164,6 +167,7 @@ class LiveRun:
         self._engine = DealEngine()
         self._window = _LiveWindow()
         self._deleted: set[int] = set()
+        self._edits: set[tuple[int, datetime, str | None]] = set()
         self._iterated = False
 
     def results(self) -> Iterator[list[Result]]:
@@ -178,27 +182,33 @@ class LiveRun:
         return self._engine.snapshot()
 
     def _redelivered(self, observation: SourceObservation) -> bool:
-        """Whether the run already received this message: a post's id seen before, or a deletion already reported.
+        """Whether the run already received this message: a post's id seen before, an edit's revision seen before, or a deletion already reported.
 
-        An edit is a revision, never a re-delivery; a deletion is not a re-delivery of the message
-        it names — the first report goes through — only of itself.
+        An edit is a revision, never a re-delivery of the post it edits — but the same revision
+        delivered again (message id, edit time and text) is a re-delivery of itself: its first
+        delivery already amended the facts, and a second identical correction would say nothing
+        new. An edit of the same second whose text differs is another revision and goes through.
+        A deletion is not a re-delivery of the message it names — the first report goes through —
+        only of itself.
         """
         if observation.deleted:
             return observation.message_id in self._deleted
         if observation.edited:
-            return False
+            return _revision(observation) in self._edits
         return self._window.has_message(observation.message_id)
 
     def _follow(self) -> Iterator[list[Result]]:
         try:
             for observation in self._source.observe():
                 if self._redelivered(observation):
-                    # a forward of a post already received, or the same update again: one message, applied once
+                    # a forward of a post already received, the same update or the same edit again: one message, applied once
                     yield [_duplicate_delivery(observation)]
                     continue
                 if observation.deleted:
                     self._deleted.add(observation.message_id)
                 self._window.add(observation.message_id)
+                if observation.edited:
+                    self._edits.add(_revision(observation))
                 chart = chart_reading(self._reader, self._photo_root, observation, self._profile)
                 facts = self._profile.interpret(observation, self._window, chart)
                 if observation.edited:
@@ -208,6 +218,11 @@ class LiveRun:
                     yield self._engine.apply(facts)
         finally:
             self._source.close()
+
+
+def _revision(observation: SourceObservation) -> tuple[int, datetime, str | None]:
+    """The revision an edit is known by: its message id, the edit's time and its text."""
+    return observation.message_id, observation.time, observation.text
 
 
 def _duplicate_delivery(observation: SourceObservation) -> NoSignalResult:

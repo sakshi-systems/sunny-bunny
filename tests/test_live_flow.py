@@ -377,6 +377,97 @@ def test_a_relayed_deletion_delivered_twice_is_reported_once_and_then_as_a_dupli
     assert [deal.deal_id for deal in run.snapshot().announced] == ["1000pepe_l_25"]
 
 
+# -- a re-delivered edit: one revision --------------------------------------------------------------------
+
+
+def test_a_redelivered_edit_is_one_correction_then_one_visible_skip() -> None:
+    """📌 entered, its edit corrected it to «Отложка на 2 СП», and the same edit is handed over again: one correction, then one skip — never a second identical correction."""
+    edited_pin = PIN_8700.replace("Отложка", "Отложка на 2 СП")
+    edit = edited_channel_post(2, 8700, edited_pin, date=T8700, edit_date=T8700 + 600)
+    run, _ = live([[channel_post(1, 8700, PIN_8700, date=T8700)], [edit], [edit]])
+
+    per_post = follow(run)
+
+    assert [kinds([post]) for post in per_post] == [["entry"], ["correction"], ["no_signal"]]
+    assert_duplicate_delivery(per_post[2], 8700)
+    announced = run.snapshot().announced
+    assert [deal.deal_id for deal in announced] == ["1000pepe_l_25"] and announced[0].accumulated_size == "2"  # the edit applied once
+
+    once, _ = live([[channel_post(1, 8700, PIN_8700, date=T8700)], [edit]])
+    follow(once)
+    assert run.snapshot() == once.snapshot()  # the ledger is what the edit alone leaves: the re-delivery touched nothing
+
+
+def test_an_edit_of_the_same_second_with_new_text_is_another_revision_and_goes_through() -> None:
+    """Two edits within one second, «на 2 СП» then «на 3 СП»: the text tells the revisions apart, so a second correction goes out and the ledger holds 3."""
+    run, _ = live(
+        [
+            [channel_post(1, 8700, PIN_8700, date=T8700)],
+            [edited_channel_post(2, 8700, PIN_8700.replace("Отложка", "Отложка на 2 СП"), date=T8700, edit_date=T8700 + 600)],
+            [edited_channel_post(3, 8700, PIN_8700.replace("Отложка", "Отложка на 3 СП"), date=T8700, edit_date=T8700 + 600)],
+        ]
+    )
+
+    per_post = follow(run)
+
+    assert [kinds([post]) for post in per_post] == [["entry"], ["correction"], ["correction"]]
+    assert all(isinstance(post[0], CorrectionResult) and post[0].amends == 8700 for post in per_post[1:])
+    announced = run.snapshot().announced
+    assert [deal.deal_id for deal in announced] == ["1000pepe_l_25"] and announced[0].accumulated_size == "3"
+
+
+def test_the_same_text_at_a_later_edit_time_is_another_revision() -> None:
+    """«на 2 СП», then «на 3 СП», then back to «на 2 СП» a minute later: the edit time tells the third from the first, so it goes through and the ledger holds 2."""
+    run, _ = live(
+        [
+            [channel_post(1, 8700, PIN_8700, date=T8700)],
+            [edited_channel_post(2, 8700, PIN_8700.replace("Отложка", "Отложка на 2 СП"), date=T8700, edit_date=T8700 + 600)],
+            [edited_channel_post(3, 8700, PIN_8700.replace("Отложка", "Отложка на 3 СП"), date=T8700, edit_date=T8700 + 900)],
+            [edited_channel_post(4, 8700, PIN_8700.replace("Отложка", "Отложка на 2 СП"), date=T8700, edit_date=T8700 + 1200)],
+        ]
+    )
+
+    per_post = follow(run)
+
+    assert [kinds([post]) for post in per_post] == [["entry"], ["correction"], ["correction"], ["correction"]]
+    announced = run.snapshot().announced
+    assert [deal.deal_id for deal in announced] == ["1000pepe_l_25"] and announced[0].accumulated_size == "2"
+
+
+def test_a_forward_of_an_edited_post_is_a_duplicate_of_the_original() -> None:
+    """📌 entered and was edited to «Отложка на 2 СП»; the owner then forwards the post, which carries the edited text: the forward resolves to the original id and reads as its duplicate, not as a third result."""
+    edited_pin = PIN_8700.replace("Отложка", "Отложка на 2 СП")
+    run, _ = live(
+        [
+            [channel_post(1, 8700, PIN_8700, date=T8700)],
+            [edited_channel_post(2, 8700, edited_pin, date=T8700, edit_date=T8700 + 600)],
+            [forward_of(8700, T8700, 3, edited_pin, forward_message_id=46)],
+        ]
+    )
+
+    per_post = follow(run)
+
+    assert [kinds([post]) for post in per_post] == [["entry"], ["correction"], ["no_signal"]]
+    assert_duplicate_delivery(per_post[2], 8700)
+    announced = run.snapshot().announced
+    assert [deal.deal_id for deal in announced] == ["1000pepe_l_25"] and announced[0].accumulated_size == "2"
+
+
+def test_a_redelivered_edit_of_a_message_from_before_the_run_is_one_sighting_then_a_duplicate() -> None:
+    """A restarted process sees only the edit of an old 📌, and the same edit arrives twice: the first sighting is applied as it stands, the second is its duplicate — the edit reads at the post's time whichever delivery carries it."""
+    edit = edited_channel_post(1, 8700, PIN_8700, date=T8700 - 3600, edit_date=T8700)
+    run, _ = live([[edit], [edit]])
+
+    per_post = follow(run)
+
+    assert [kinds([post]) for post in per_post] == [["entry"], ["no_signal"]]
+    entry = per_post[0][0]
+    assert isinstance(entry, EntryResult)
+    assert entry.source.time is not None and int(entry.source.time.timestamp()) == T8700 - 3600
+    assert_duplicate_delivery(per_post[1], 8700)
+    assert [deal.deal_id for deal in run.snapshot().announced] == ["1000pepe_l_25"]
+
+
 # -- where a run starts ----------------------------------------------------------------------------------
 
 
