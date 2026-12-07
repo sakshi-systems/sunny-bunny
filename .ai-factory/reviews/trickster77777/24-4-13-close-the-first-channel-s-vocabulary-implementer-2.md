@@ -1,0 +1,3 @@
+I applied the review's one fix. The comment on `test_two_tag_pending_cancel_message_yields_two_facts` in `tests/test_profile_vocabulary.py` now cites the First channel text grammar row «А вот эти ⟨N⟩ лимитки снял:» instead of O4 and O7. The row reads the listed tags, one `pending cancel` per tag. Only that comment changed. The 84 tests in the file pass, and Ruff and Pyright are clean on it.
+
+DEVIATION: the plan grouped Tests 3–5 under O4 and O7 / the file showed that 8803 yields facts and neither ruling states the per-tag rule / I cited the docs table row for 8803 and left O4 and O7 on the multi-tag layouts and the file, video and poll messages.
