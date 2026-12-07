@@ -1339,8 +1339,8 @@
       "support": "partial",
       "notes": [
        "W-CANCEL",
-       "W-SIZE-SOURCE-RELATIVE",
-       "W-MULTI-LEVEL"
+       "W-MULTI-LEVEL",
+       "W-SIZE-SOURCE-RELATIVE"
       ]
      },
      "after": {
@@ -4874,7 +4874,7 @@
    "text": "#xrp_s_2 - закрыл шорт по XRP",
    "basis": "derived",
    "rulings": [],
-   "note": "",
+   "note": "The hedge shorts opened at market (A06, A07), so their exits infer no fill.",
    "facts": [
     {
      "kind": "exit",
@@ -4905,9 +4905,7 @@
      "execution": "market",
      "trigger": "manual",
      "finality": "final",
-     "flags": [
-      "U-ACTIVATION-INFERRED"
-     ],
+     "flags": [],
      "wire": {
       "support": "supported",
       "notes": []
@@ -4929,9 +4927,7 @@
      "execution": "market",
      "trigger": "manual",
      "finality": "final",
-     "flags": [
-      "U-ACTIVATION-INFERRED"
-     ],
+     "flags": [],
      "wire": {
       "support": "supported",
       "notes": []
@@ -4953,9 +4949,7 @@
      "execution": "market",
      "trigger": "manual",
      "finality": "final",
-     "flags": [
-      "U-ACTIVATION-INFERRED"
-     ],
+     "flags": [],
      "wire": {
       "support": "supported",
       "notes": []
