@@ -189,13 +189,33 @@ def _grey_crop(image: NDArray[np.uint8], box: Box) -> NDArray[np.uint8]:
     return grey
 
 
+def _run(engine: RapidOCR, rgb: NDArray[np.uint8]) -> RapidOCROutput:
+    """The engine's output on an image, narrowed once to the type that carries its lines."""
+    return cast(RapidOCROutput, engine(rgb))
+
+
 def _first_line(engine: RapidOCR, rgb: NDArray[np.uint8]) -> str | None:
     """The first line the engine reads, or `None` when it reads none."""
-    output = cast(RapidOCROutput, engine(rgb))
-    texts = output.txts
+    texts = _run(engine, rgb).txts
     if texts is None or len(texts) == 0:
         return None
     return texts[0]
+
+
+def read_lines(
+    engine: RapidOCR, rgb: NDArray[np.uint8]
+) -> tuple[tuple[str, float], ...]:
+    """Every line the engine reads, in its order, with the mean y of the line's text polygon."""
+    output = _run(engine, rgb)
+    texts = output.txts
+    polygons = output.boxes
+    if texts is None or len(texts) == 0 or polygons is None or len(polygons) == 0:
+        return ()
+    corners = np.asarray(polygons, dtype=np.float64)
+    heights = corners[:, :, 1].mean(axis=1)
+    return tuple(
+        (text, float(height)) for text, height in zip(texts, heights, strict=True)
+    )
 
 
 def read_tag_text(engine: RapidOCR, image: NDArray[np.uint8], box: Box) -> str:
