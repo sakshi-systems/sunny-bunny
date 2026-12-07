@@ -93,7 +93,7 @@ class _Span:
     row: Row
     slots: Mapping[str, str]
     order: int
-    # Empty for a row whose reference is "none" or "bulk": it names no deal reference of its own.
+    # Empty for a row whose reference is "none", or for a non-action row: it names no deal reference of its own.
     references: tuple[Reference, ...]
 
 
@@ -123,7 +123,9 @@ def _references_of(
             if observation.reply_to is None:
                 return None
             return (ReplyReference(observation.reply_to),)
-        case "bulk" | "none":
+        case "bulk":
+            return () if row.bulk is None else (row.bulk,)
+        case "none":
             return ()
         case "listed tags":
             return listed or None

@@ -7,6 +7,7 @@ from profile_oracle import CaseMessage, assert_matches, read_cases
 
 from analyst.adapters.telegram import SavedExportReader
 from analyst.domain.channel import (
+    BulkReference,
     Content,
     Fact,
     MessageObservation,
@@ -14,7 +15,7 @@ from analyst.domain.channel import (
 )
 from analyst.domain.signals import Outcome, Uncertainty
 from analyst.profiles.traders_team import TradersTeamProfile
-from analyst.profiles.traders_team.gaps import LEVELS_ON_CHART
+from analyst.profiles.traders_team.gaps import DEAL_NOT_NAMED, LEVELS_ON_CHART
 
 SAMPLE = (
     Path(__file__).parents[1] / "reference/telegram-signals/ChatExport_2026-11-02_sample"
@@ -135,3 +136,85 @@ def test_add_on_ticker_slot_does_not_rename_the_deal() -> None:
     assert fact.action_class == "add-on"
     assert fact.reference == TagReference("btc_l_22", "BTC", "long")
     assert fact.execution_kind is None
+
+
+@pytest.mark.parametrize(
+    ("message_id", "tag", "ticker"),
+    [(8716, "dusk_l_4", "DUSK"), (8706, "wlfi_l_1", "WLFI")],
+)
+def test_lifted_pending_is_a_cancel_without_levels(
+    sample: dict[int, MessageObservation],
+    cases: dict[int, CaseMessage],
+    message_id: int,
+    tag: str,
+    ticker: str,
+) -> None:
+    # O22 — a deal whose pendings are cancelled holds no position; O17 — a lifted pending
+    # is a cancel only, as a limit; the tag outweighs the reply link
+    obs = sample[message_id]
+    result = PROFILE.interpret(obs)
+    fact = only_fact(result)
+    assert fact.reference == TagReference(tag, ticker, "long")
+    assert fact.action_class == "pending cancel"
+    assert fact.execution_kind == "limit"
+    assert fact.levels == ()
+    assert fact.stop is None
+    assert fact.size is None
+    assert fact.timeframe is None
+    assert fact.gaps == ()
+    assert_matches(obs, result, cases[message_id])
+
+
+def test_listed_cancel_cancels_each_deal_in_order(
+    sample: dict[int, MessageObservation], cases: dict[int, CaseMessage]
+) -> None:
+    # O22 — a message naming several deals cancels each; the lifted remark of
+    # link_l_11 yields no fact
+    obs = sample[8803]
+    result = PROFILE.interpret(obs)
+    assert isinstance(result, tuple)
+    assert [fact.reference for fact in result] == [
+        TagReference("zec_l_10", "ZEC", "long"),
+        TagReference("trx_l_9", "TRX", "long"),
+    ]
+    for fact in result:
+        assert fact.action_class == "pending cancel"
+        assert fact.execution_kind == "limit"
+        assert fact.levels == ()
+    assert not any(
+        isinstance(fact.reference, TagReference) and fact.reference.tag == "link_l_11"
+        for fact in result
+    )
+    assert_matches(obs, result, cases[8803])
+
+
+def test_bulk_cancel_with_an_exception_leaves_the_deal_uncertain(
+    sample: dict[int, MessageObservation], cases: dict[int, CaseMessage]
+) -> None:
+    # O23 — a cancel of all remaining pendings; O7 — the exception names no deal tag,
+    # so the deal stays uncertain. The oracle compares no bulk reference, so the
+    # selector is asserted by hand
+    obs = sample[9001]
+    result = PROFILE.interpret(obs)
+    fact = only_fact(result)
+    assert fact.reference == BulkReference("all remaining pendings", (), None)
+    assert fact.action_class == "pending cancel"
+    assert fact.execution_kind == "limit"
+    assert fact.levels == ()
+    assert fact.gaps == (Uncertainty("deal", DEAL_NOT_NAMED),)
+    assert_matches(obs, result, cases[9001])
+
+
+def test_bulk_cancel_of_the_remaining_pendings(
+    sample: dict[int, MessageObservation], cases: dict[int, CaseMessage]
+) -> None:
+    # O23 — a cancel of all remaining pendings removes all blueprints
+    obs = sample[9046]
+    result = PROFILE.interpret(obs)
+    fact = only_fact(result)
+    assert fact.reference == BulkReference("all remaining pendings", (), None)
+    assert fact.action_class == "pending cancel"
+    assert fact.execution_kind == "limit"
+    assert fact.levels == ()
+    assert fact.gaps == ()
+    assert_matches(obs, result, cases[9046])

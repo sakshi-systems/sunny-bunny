@@ -2,10 +2,11 @@ from collections.abc import Mapping
 from dataclasses import replace
 from decimal import Decimal
 
+from analyst.domain.channel import BulkReference
 from analyst.domain.signals import Uncertainty
 
-from ..gaps import LEVELS_ON_CHART
-from ..table import Elements, Row
+from ..gaps import DEAL_NOT_NAMED, LEVELS_ON_CHART
+from ..table import Elements, Row, with_gap
 
 
 def _add_on(slots: Mapping[str, str]) -> Elements:
@@ -35,6 +36,25 @@ def _pending_change_with_size(slots: Mapping[str, str]) -> Elements:
     return replace(_pending_change(slots), size=Decimal(slots["N"]))
 
 
+def _pending_cancel(slots: Mapping[str, str]) -> Elements:
+    # The text names no level, so the fact states none and lists no levels gap.
+    return Elements(
+        action_class="pending cancel",
+        execution_kind="limit",
+        levels=(),
+        size=None,
+        stop=None,
+        gaps=(),
+    )
+
+
+def _deal_not_named(elements: Elements, slots: Mapping[str, str]) -> Elements:
+    return with_gap(elements, Uncertainty("deal", DEAL_NOT_NAMED))
+
+
+_ALL_REMAINING_PENDINGS = BulkReference("all remaining pendings", (), None)
+
+
 # The order is the docs table's order, the final tie-break between two wordings.
 PENDING_ROWS: tuple[Row, ...] = (
     Row("добавлюсь еще", role="action", reference="tag", build=_add_on),
@@ -47,4 +67,27 @@ PENDING_ROWS: tuple[Row, ...] = (
         reference="tag",
         build=_pending_change_with_size,
     ),
+    Row("снял отложку", role="action", reference="tag", build=_pending_cancel),
+    Row("снял эту отложку", role="action", reference="tag", build=_pending_cancel),
+    Row(
+        "А вот эти ⟨N⟩ лимитки снял:",
+        role="action",
+        reference="listed tags",
+        build=_pending_cancel,
+    ),
+    Row(
+        "ВСЕ оставшиеся отложки пока что снял",
+        role="action",
+        reference="bulk",
+        build=_pending_cancel,
+        bulk=_ALL_REMAINING_PENDINGS,
+    ),
+    Row(
+        "Снял все оставшимся отложки",
+        role="action",
+        reference="bulk",
+        build=_pending_cancel,
+        bulk=_ALL_REMAINING_PENDINGS,
+    ),
+    Row("Кроме товарки", role="qualifier", reference="none", effect=_deal_not_named),
 )

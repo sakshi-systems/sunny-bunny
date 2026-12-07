@@ -4,7 +4,7 @@ from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import Literal
 
-from analyst.domain.channel import FactStop
+from analyst.domain.channel import BulkReference, FactStop
 from analyst.domain.signals import (
     ActionClass,
     ExecutionKind,
@@ -129,6 +129,8 @@ class Row:
     # A qualifier row's effect changes the elements of the row it reaches.
     effect: Callable[[Elements, Mapping[str, str]], Elements] | None = None
     requires_pin: bool = False
+    # The selector a row with reference "bulk" states.
+    bulk: BulkReference | None = None
     # Pairs of an alias wording and the slot values the alias states.
     aliases: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = ()
     alias_patterns: tuple[re.Pattern[str], ...] = field(
@@ -144,6 +146,13 @@ class Row:
         if self.role == "action" and (self.build is None or self.effect is not None):
             raise ValueError(
                 f"Row {self.wording!r}: an action row needs a build and no effect"
+            )
+        if (self.role == "action" and self.reference == "bulk") != (
+            self.bulk is not None
+        ):
+            raise ValueError(
+                f"Row {self.wording!r}: a bulk action row needs its selector, "
+                "and only it"
             )
         if self.role == "qualifier" and (self.effect is None or self.build is not None):
             raise ValueError(
