@@ -19,9 +19,11 @@ when this source saw the original (the profile then keeps the original time on t
 the message's own ``date`` when nothing was seen before — the edit is then the message's first
 sighting, at the time it was posted. The same edit delivered again reads the same whichever
 delivery carries it, so the flow can tell a revision from its re-delivery by message id, edit
-time and text. A deletion never arrives over long polling — the Bot API has no such update — but
+time and text — and two genuine edits with the same edit time and the same text are one by that
+key's definition. A deletion never arrives over long polling — the Bot API has no such update — but
 a relay can report one through the transport, and the source yields a ``deleted`` observation
-with no content for it, at the relay's time.
+with no content for it, at the relay's time. The report is informational: the source records
+nothing for it, so a later edit of the message is yielded as any edit is.
 
 Where a run starts is the offset. A fresh start (no saved offset) confirms the Bot API's backlog
 first — every queued update is confirmed without being yielded, so nothing already old is emitted
@@ -33,12 +35,16 @@ there, so what was emitted is not emitted again. ``from_backlog`` ignores a save
 Photos are downloaded through ``getFile`` into a run-scoped temporary directory the source owns
 and removes on :meth:`TelegramLiveSource.close`; the observation's ``photo`` is the file's name
 under it, which the composition joins to :attr:`TelegramLiveSource.photo_dir` as it joins an
-export-relative path to the export directory. A message delivered again — the same update, an
-edit, a forward — carries the photo's name as its first delivery did: the first delivery alone
-downloads, so a duplicate costs no ``getFile``. Text is the Bot API's plain ``text`` or ``caption``:
-hashtags already read ``#tag`` and line breaks are newlines, since the Bot API keeps entities as
-metadata beside the text rather than markup inside it. An album arrives as one update per photo:
-the caption-bearing one is the signal, each other is read as a post without text.
+export-relative path to the export directory. A photo is known by its identity — the largest
+size's ``file_unique_id``, the same for every ``file_id`` the Bot API hands out for the file. A
+message delivered again — the same update, an edit, a forward — carrying the same photo carries
+the photo's name as its first delivery did: the first delivery alone downloads, so a duplicate
+costs no ``getFile``. A delivery carrying another photo — an edit that replaced the chart, or
+added one to a text post — downloads that one, so a revision is read from what the message now
+carries. Text is the Bot API's plain ``text`` or ``caption``: hashtags already read ``#tag`` and
+line breaks are newlines, since the Bot API keeps entities as metadata beside the text rather
+than markup inside it. An album arrives as one update per photo: the caption-bearing one is the
+signal, each other is read as a post without text.
 """
 
 from __future__ import annotations
@@ -135,10 +141,15 @@ class TelegramLiveSource:
         self._resumed = saved is not None and not from_backlog
         self._processed = 0
         self._iterated = False
-        self._received: dict[int, str | None] = {}
-        """Every message id this source yielded an observation for, with the name of the photo it downloaded for it (``None`` when none)."""
+        self._received: set[int] = set()
+        """Every message id this source yielded an observation for."""
         self._first_edit: dict[int, int | None] = {}
         """The messages first sighted through an edit, by that edit's ``edit_date``: the same edit delivered again is the same sighting."""
+        self._photos: dict[tuple[int, str | None], str | None] = {}
+        """The photo downloaded for a message, by the message's id and the identity of the photo it carried (``None`` for none).
+
+        A later delivery with the same identity reuses the name; one carrying another photo — another identity, or a photo where there was none — downloads.
+        """
         self._own_dir = photo_dir is None
         self._photo_dir = Path(tempfile.mkdtemp(prefix="analyst-live-")) if photo_dir is None else photo_dir
 
@@ -222,13 +233,17 @@ class TelegramLiveSource:
             self._first_edit[message_id] = edit_date
         else:
             edited_at = edit_date
-        if message_id in self._received:
-            # delivered again: its photo, if any, was downloaded with its first delivery and is still under the run's directory
-            photo = self._received[message_id]
+        largest = _largest(message)
+        photo_key = (message_id, _photo_identity(largest))
+        if photo_key in self._photos:
+            # delivered again with the same photo: it was downloaded with its first delivery and is still under the run's directory
+            photo = self._photos[photo_key]
         else:
-            photo = self._photo_of(message, message_id)
+            # a first delivery, or one carrying another photo (a replaced chart, a chart where there was none): what the message now carries is downloaded
+            photo = self._download(message_id, largest)
+            self._photos[photo_key] = photo
         media: Media = "photo" if photo is not None else "voice" if message.get("voice") is not None else "none"
-        self._received[message_id] = photo
+        self._received.add(message_id)
         return SourceObservation(
             source="telegram",
             message_id=message_id,
@@ -240,23 +255,13 @@ class TelegramLiveSource:
             media=media,
         )
 
-    def _photo_of(self, message: Mapping[str, Any], message_id: int) -> str | None:
-        """The largest photo of the post, downloaded into the photo directory; ``None`` when the post has none."""
-        sizes = message.get("photo")
-        if not isinstance(sizes, list):
+    def _download(self, message_id: int, largest: Mapping[str, Any] | None) -> str | None:
+        """The photo ``getFile`` returns for the post's largest size, written into the photo directory under its identity; ``None`` when the post has none."""
+        if largest is None:
             return None
-        candidates: list[tuple[tuple[int, int], Mapping[str, Any]]] = []
-        for size in cast(list[Any], sizes):
-            photo = _mapping(size)
-            if photo is not None and _str(photo.get("file_id")) is not None:
-                candidates.append((_area(photo), photo))
-        if not candidates:
-            return None
-        largest = max(candidates, key=lambda candidate: candidate[0])[1]
         file_id = _str(largest.get("file_id"))
-        unique_id = _str(largest.get("file_unique_id")) or file_id or ""
         content = self._transport.get_file(file_id if file_id is not None else "")
-        path = self._photo_dir / f"{message_id}_{unique_id}.jpg"
+        path = self._photo_dir / f"{message_id}_{_photo_identity(largest)}.jpg"
         path.write_bytes(content)
         return path.name
 
@@ -359,6 +364,31 @@ def _area(size: Mapping[str, Any]) -> tuple[int, int]:
         (_int(size.get("width")) or 0) * (_int(size.get("height")) or 0),
         _int(size.get("file_size")) or 0,
     )
+
+
+def _largest(message: Mapping[str, Any]) -> Mapping[str, Any] | None:
+    """The post's largest photo size, by :func:`_area`; ``None`` when the post carries no photo."""
+    sizes = message.get("photo")
+    if not isinstance(sizes, list):
+        return None
+    candidates: list[tuple[tuple[int, int], Mapping[str, Any]]] = []
+    for size in cast(list[Any], sizes):
+        photo = _mapping(size)
+        if photo is not None and _str(photo.get("file_id")) is not None:
+            candidates.append((_area(photo), photo))
+    if not candidates:
+        return None
+    return max(candidates, key=lambda candidate: candidate[0])[1]
+
+
+def _photo_identity(largest: Mapping[str, Any] | None) -> str | None:
+    """A photo's identity: its ``file_unique_id``, the same over time and for every ``file_id`` the Bot API hands out for the file.
+
+    ``None`` when there is no photo; the ``file_id`` stands in when a size carries no ``file_unique_id``, so the name under the directory stays unique.
+    """
+    if largest is None:
+        return None
+    return _str(largest.get("file_unique_id")) or _str(largest.get("file_id")) or ""
 
 
 def _time(seconds: int) -> datetime:

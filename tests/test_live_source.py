@@ -476,7 +476,7 @@ def test_a_given_photo_directory_survives_close_and_an_own_one_is_removed() -> N
 
 
 def test_a_message_delivered_again_does_not_download_its_photo_again(tmp_path: Path) -> None:
-    """A post delivered again — the same update, an edit, a forward — carries the photo downloaded the first time: one ``getFile``, not one per delivery."""
+    """A post delivered again — the same update, an edit, a forward — carrying the same photo, known by its ``file_unique_id``: it carries the photo downloaded the first time. One ``getFile``, not one per delivery."""
     caption = "📌 1000PEPE / USDT - 1D\n\nОтложка\n\n#1000pepe_l_25"
     observations, transport, _ = observe(
         [
@@ -488,10 +488,44 @@ def test_a_message_delivered_again_does_not_download_its_photo_again(tmp_path: P
         photo_dir=tmp_path,
     )
 
-    assert transport.files_requested == ["direct"]  # the first delivery alone downloads: the forward's own file_id is never asked for
+    assert transport.files_requested == ["direct"]  # the first delivery alone downloads: the forward's own file_id is never asked for — the identity is the same
     assert [observation.photo for observation in observations] == ["8700_unique.jpg"] * 4
     assert [observation.media for observation in observations] == ["photo"] * 4
     assert (tmp_path / "8700_unique.jpg").read_bytes() == PHOTO_BYTES
+
+
+def test_an_edit_that_carries_another_photo_downloads_it_beside_the_original(tmp_path: Path) -> None:
+    """The chart replaced on edit: the edit's photo is another file, known by its ``file_unique_id``, so it is downloaded under its own name and the original's file stays."""
+    caption = "📌 1000PEPE / USDT - 1D\n\nОтложка\n\n#1000pepe_l_25"
+    observations, transport, _ = observe(
+        [
+            [channel_post(1, 8700, None, date=T8700, caption=caption, photo=photo_sizes("chart", "chart-1"))],
+            [edited_channel_post(2, 8700, None, date=T8700, edit_date=T8700 + 5, caption=caption.replace("Отложка", "Отложка на 2 СП"), photo=photo_sizes("chart-2", "chart-2"))],
+        ],
+        files={"chart": b"the first chart", "chart-2": b"the replaced chart"},
+        photo_dir=tmp_path,
+    )
+
+    assert transport.files_requested == ["chart", "chart-2"]  # what the message now carries is downloaded: the edit's own file_id is asked for
+    assert [observation.photo for observation in observations] == ["8700_chart-1.jpg", "8700_chart-2.jpg"]
+    assert [observation.media for observation in observations] == ["photo", "photo"]
+    assert (tmp_path / "8700_chart-1.jpg").read_bytes() == b"the first chart"
+    assert (tmp_path / "8700_chart-2.jpg").read_bytes() == b"the replaced chart"
+
+
+def test_an_edit_that_adds_a_photo_to_a_text_post_downloads_it(tmp_path: Path) -> None:
+    """A text post edited to carry a chart: there was no photo to reuse, so the chart is downloaded and the revision reads as a photo."""
+    observations, transport, _ = observe(
+        [
+            [channel_post(1, 8700, "📌 1000PEPE / USDT - 1D\n\nОтложка\n\n#1000pepe_l_25", date=T8700)],
+            [edited_channel_post(2, 8700, None, date=T8700, edit_date=T8700 + 5, caption="📌 1000PEPE / USDT - 1D\n\nОтложка на 2 СП\n\n#1000pepe_l_25", photo=photo_sizes("chart", "chart-1"))],
+        ],
+        photo_dir=tmp_path,
+    )
+
+    assert transport.files_requested == ["chart"]
+    assert [(observation.photo, observation.media) for observation in observations] == [(None, "none"), ("8700_chart-1.jpg", "photo")]
+    assert (tmp_path / "8700_chart-1.jpg").read_bytes() == PHOTO_BYTES
 
 
 def test_a_voice_message_is_observed_as_voice_with_no_text() -> None:

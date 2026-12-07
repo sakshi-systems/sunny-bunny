@@ -18,6 +18,7 @@ from pydantic import SecretStr
 
 from analyst.adapters.telegram.live import TelegramTransportError
 from analyst.app import LiveRun, run_live
+from analyst.app.composition import select_chart_reader
 from analyst.config import AnalystSettings
 from analyst.domain.signals import (
     CorrectionResult,
@@ -26,7 +27,9 @@ from analyst.domain.signals import (
     NoSignalResult,
     Result,
 )
+from analyst.domain.signals.chart import ChartReading
 from analyst.ports import SourceUnavailableError
+from analyst.ports.extraction import ChartHint, ChartReaderProtocol
 from analyst.ports.transport import Update
 from tests.engine_support import dicts
 from tests.profile_messages import MESSAGES
@@ -35,6 +38,7 @@ from tests.settings_support import (
     clear_settings_environment as _clear_settings_environment,
 )
 from tests.telegram_updates import (
+    PHOTO_BYTES,
     FakeTransport,
     channel_post,
     deletion,
@@ -377,25 +381,71 @@ def test_a_relayed_deletion_delivered_twice_is_reported_once_and_then_as_a_dupli
     assert [deal.deal_id for deal in run.snapshot().announced] == ["1000pepe_l_25"]
 
 
-# -- a re-delivered edit: one revision --------------------------------------------------------------------
-
-
-def test_a_redelivered_edit_is_one_correction_then_one_visible_skip() -> None:
-    """📌 entered, its edit corrected it to «Отложка на 2 СП», and the same edit is handed over again: one correction, then one skip — never a second identical correction."""
+def test_an_edit_after_a_deletion_report_amends_the_deal_as_any_edit_does() -> None:
+    """A relay reports 📌 deleted, then the channel edits it to «Отложка на 2 СП»: the report is informational — it leaves the ledger as the entry did — and the edit is the correction of the deal, not a skip."""
     edited_pin = PIN_8700.replace("Отложка", "Отложка на 2 СП")
-    edit = edited_channel_post(2, 8700, edited_pin, date=T8700, edit_date=T8700 + 600)
-    run, _ = live([[channel_post(1, 8700, PIN_8700, date=T8700)], [edit], [edit]])
+    run, _ = live([[channel_post(1, 8700, PIN_8700, date=T8700)], [deletion(2, 8700, date=T8700 + 90)], [edited_channel_post(3, 8700, edited_pin, date=T8700, edit_date=T8700 + 600)]])
+
+    results = run.results()
+    assert kinds([next(results)]) == ["entry"]
+    after_entry = run.snapshot()
+
+    (report,) = next(results)
+    assert isinstance(report, NoSignalResult) and report.reason == "message_deleted" and report.source.message_id == 8700
+    assert run.snapshot() == after_entry  # the deletion never touches the ledger
+
+    (correction,) = next(results)
+    assert isinstance(correction, CorrectionResult) and correction.amends == 8700 and correction.deal_id == "1000pepe_l_25"
+    assert correction.state_after is not None and correction.state_after.accumulated_size == "2"
+    without, _ = live([[channel_post(1, 8700, PIN_8700, date=T8700)], [edited_channel_post(2, 8700, edited_pin, date=T8700, edit_date=T8700 + 600)]])
+    follow(without)
+    assert run.snapshot() == without.snapshot()  # what the post and its edit alone leave: the report changed nothing between them
+
+
+def test_a_deletion_reported_twice_then_an_edit_is_one_report_one_skip_and_the_correction() -> None:
+    """The relay reports the deletion twice, then the channel edits the message: one ``message_deleted``, one duplicate of the report, and the edit still goes through as the correction."""
+    edited_pin = PIN_8700.replace("Отложка", "Отложка на 2 СП")
+    run, _ = live(
+        [
+            [channel_post(1, 8700, PIN_8700, date=T8700)],
+            [deletion(2, 8700, date=T8700 + 90)],
+            [deletion(3, 8700, date=T8700 + 90)],
+            [edited_channel_post(4, 8700, edited_pin, date=T8700, edit_date=T8700 + 600)],
+        ]
+    )
 
     per_post = follow(run)
 
-    assert [kinds([post]) for post in per_post] == [["entry"], ["correction"], ["no_signal"]]
-    assert_duplicate_delivery(per_post[2], 8700)
+    assert [kinds([post]) for post in per_post] == [["entry"], ["no_signal"], ["no_signal"], ["correction"]]
+    reasons = [result.reason for post in per_post for result in post if isinstance(result, NoSignalResult)]
+    assert reasons == ["message_deleted", "duplicate_delivery"]
+    correction = next(iter(per_post[3]))
+    assert isinstance(correction, CorrectionResult) and correction.amends == 8700
+    announced = run.snapshot().announced
+    assert [deal.deal_id for deal in announced] == ["1000pepe_l_25"] and announced[0].accumulated_size == "2"
+
+
+# -- a re-delivered edit: one revision --------------------------------------------------------------------
+
+
+def test_the_same_edit_delivered_three_times_is_one_correction_then_two_visible_skips() -> None:
+    """📌 entered, its edit corrected it to «Отложка на 2 СП», and the same edit is handed over twice more: one correction, then one skip per re-delivery — never a second identical correction, and the dedupe does not spend itself on the first match."""
+    edited_pin = PIN_8700.replace("Отложка", "Отложка на 2 СП")
+    edit = edited_channel_post(2, 8700, edited_pin, date=T8700, edit_date=T8700 + 600)
+    run, _ = live([[channel_post(1, 8700, PIN_8700, date=T8700)], [edit], [edit], [edit]])
+
+    per_post = follow(run)
+
+    assert [kinds([post]) for post in per_post] == [["entry"], ["correction"], ["no_signal"], ["no_signal"]]
+    assert isinstance(per_post[1][0], CorrectionResult)
+    for skip in per_post[2:]:
+        assert_duplicate_delivery(skip, 8700)
     announced = run.snapshot().announced
     assert [deal.deal_id for deal in announced] == ["1000pepe_l_25"] and announced[0].accumulated_size == "2"  # the edit applied once
 
     once, _ = live([[channel_post(1, 8700, PIN_8700, date=T8700)], [edit]])
     follow(once)
-    assert run.snapshot() == once.snapshot()  # the ledger is what the edit alone leaves: the re-delivery touched nothing
+    assert run.snapshot() == once.snapshot()  # the ledger is what the edit alone leaves: the re-deliveries touched nothing
 
 
 def test_an_edit_of_the_same_second_with_new_text_is_another_revision_and_goes_through() -> None:
@@ -547,6 +597,44 @@ def test_the_run_removes_its_photo_directory_after_the_last_result() -> None:
     assert isinstance(entry, EntryResult) and entry.source.photo == "8700_AQADdXcxG3Y8gQ.jpg"  # the name under the run's directory, carried on the result's source
     assert not created.exists()
     assert live_photo_dirs() == before
+
+
+def test_an_edited_chart_is_downloaded_and_the_chart_reader_reads_the_new_file(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The chart replaced on edit: the edit carries another photo — another ``file_unique_id`` — so it is downloaded under its own name, and the reader is handed that file for the correction, never the original's."""
+    read: list[Path] = []
+
+    def recording(config: AnalystSettings) -> ChartReaderProtocol | None:
+        selected = select_chart_reader(config)
+        assert selected is not None
+        inner: ChartReaderProtocol = selected  # bound non-optional: the narrowing does not reach into the class below
+
+        class Recording:
+            def read(self, image_path: Path, hint: ChartHint) -> ChartReading:
+                read.append(image_path)
+                assert image_path.read_bytes() == PHOTO_BYTES  # the reader is handed a file that is still under the run's directory
+                return inner.read(image_path, hint)
+
+        return Recording()
+
+    monkeypatch.setattr("analyst.app.flow.select_chart_reader", recording)
+    caption = "📌 1000PEPE / USDT - 1D\n\nОтложка\n\n#1000pepe_l_25"
+    run, transport = live(
+        [
+            [channel_post(1, 8700, None, date=T8700, caption=caption, photo=photo_sizes("chart", "chart-1"))],
+            [edited_channel_post(2, 8700, None, date=T8700, edit_date=T8700 + 600, caption=caption.replace("Отложка", "Отложка на 2 СП"), photo=photo_sizes("chart-2", "chart-2"))],
+        ],
+        photos=True,
+        ocr="rapidocr",
+    )
+
+    per_post = follow(run)
+
+    assert transport.files_requested == ["chart", "chart-2"]  # the replaced chart's own file_id is asked for: what the message now carries
+    entry, correction = per_post[0][0], per_post[1][0]
+    assert isinstance(entry, EntryResult) and entry.source.photo == "8700_chart-1.jpg"
+    assert isinstance(correction, CorrectionResult) and correction.source.photo == "8700_chart-2.jpg"
+    assert [path.name for path in read] == ["8700_chart-1.jpg", "8700_chart-2.jpg"]  # the correction was read from the new file
+    assert len({path.parent for path in read}) == 1  # both under the one run-scoped directory
 
 
 # -- failures and interrupts -------------------------------------------------------------------------------

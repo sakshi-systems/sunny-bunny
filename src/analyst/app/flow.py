@@ -16,11 +16,13 @@ each later one yields one ``no_signal(reason="duplicate_delivery")`` and the eng
 so the ledger never applies a message twice. An edited post is applied as an amendment of its
 earlier facts (``DealEngine.amend``), never as a second signal; the same edit delivered again is
 skipped like any re-delivery — a revision is known by its message id, edit time and text, so an
-edit of the same second whose text differs is another revision and goes through. A deleted post
-is the profile's no-signal — a deletion report is never a re-delivery of the message it names,
-only of itself. The ledger lives for the process only: a restart finds earlier deals as never
-announced, and nothing of what was emitted is stored — a state file, when one is named, carries
-the source's offset alone.
+edit of the same second whose text differs is another revision and goes through, while two genuine
+edits with the same edit time and the same text are one by that key's definition and are applied
+once. A deleted post is the profile's no-signal: the report is informational — it never touches
+the ledger and never blocks a later edit of the message, which amends as any edit does — and a
+deletion report is never a re-delivery of the message it names, only of itself. The ledger lives
+for the process only: a restart finds earlier deals as never announced, and nothing of what was
+emitted is stored — a state file, when one is named, carries the source's offset alone.
 """
 
 from __future__ import annotations
@@ -187,9 +189,12 @@ class LiveRun:
         An edit is a revision, never a re-delivery of the post it edits — but the same revision
         delivered again (message id, edit time and text) is a re-delivery of itself: its first
         delivery already amended the facts, and a second identical correction would say nothing
-        new. An edit of the same second whose text differs is another revision and goes through.
-        A deletion is not a re-delivery of the message it names — the first report goes through —
-        only of itself.
+        new, however many times it arrives. An edit of the same second whose text differs is
+        another revision and goes through; two genuine edits with the same edit time and the
+        same text are one by the key's definition.
+        A deletion is not a re-delivery of the message it names — the first report goes through
+        — only of itself; and it is informational: it is recorded as reported, nothing more, so
+        a later edit of the message is not a re-delivery and amends as any edit does.
         """
         if observation.deleted:
             return observation.message_id in self._deleted
