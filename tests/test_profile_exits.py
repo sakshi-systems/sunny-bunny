@@ -7,7 +7,13 @@ import pytest
 from profile_oracle import CaseMessage, assert_matches, read_cases
 
 from analyst.adapters.telegram import SavedExportReader
-from analyst.domain.channel import Content, Fact, MessageObservation
+from analyst.domain.channel import (
+    BulkReference,
+    Content,
+    Fact,
+    MessageObservation,
+    TagReference,
+)
 from analyst.profiles.traders_team.profile import TradersTeamProfile
 
 SAMPLE = (
@@ -179,3 +185,114 @@ def test_closed_by_hand_is_a_market_exit_of_the_remainder() -> None:
     assert fact.execution_kind == "market"
     assert fact.gaps == ()
     assert fact.levels[0].share_base == "remainder"
+
+
+def test_listed_tags_closed_near_zero_give_a_market_exit_each(
+    sample: dict[int, MessageObservation], cases: dict[int, CaseMessage]
+) -> None:
+    # O21 — «вышла в ноль» and «я вышел в ноль»: each listed deal closes at the market
+    obs = sample[8870]
+    facts = interpreted_facts(obs)
+    exits = of_class(facts, "final exit")
+    assert len(facts) == len(exits) == 3
+    assert [fact.reference for fact in exits] == [
+        TagReference("zro_l_2", "ZRO", "long"),
+        TagReference("super_l_7", "SUPER", "long"),
+        TagReference("theta_l_4", "THETA", "long"),
+    ]
+    for fact in exits:
+        assert fact.execution_kind == "market"
+        assert fact.gaps == ()
+        assert fact.size is None
+        assert fact.stop is None
+        assert len(fact.levels) == 1
+        level = fact.levels[0]
+        assert level.role == "exit"
+        assert level.price is None
+        assert level.share == Fraction(1)
+        assert level.share_base == "position"
+    assert_matches(obs, facts, cases[8870])
+
+
+def test_listed_longs_closed_at_a_loss_exit_the_remainder_of_each(
+    sample: dict[int, MessageObservation], cases: dict[int, CaseMessage]
+) -> None:
+    # O16 — redundant closes (2026-11-30, point 4): the listed deals close, kind not stated
+    obs = sample[9164]
+    facts = interpreted_facts(obs)
+    exits = of_class(facts, "final exit")
+    assert len(facts) == len(exits) == 12
+    assert [
+        fact.reference.tag for fact in exits if isinstance(fact.reference, TagReference)
+    ] == [
+        "icp_l_4",
+        "fil_l_4",
+        "op_l_5",
+        "atom_l_5",
+        "dusk_l_8",
+        "zec_l_14",
+        "dash_l_9",
+        "aero_l_4",
+        "tia_l_5",
+        "comp_l_4",
+        "ondo_l_11",
+        "sei_l_14",
+    ]
+    for fact in exits:
+        assert fact.execution_kind == "not stated"
+        assert [gap.element for gap in fact.gaps] == ["execution kind"]
+        assert len(fact.levels) == 1
+        assert fact.levels[0].share == Fraction(1)
+        assert fact.levels[0].share_base == "remainder"
+    assert_matches(obs, facts, cases[9164])
+
+
+def only_bulk_exit(facts: tuple[Fact, ...]) -> Fact:
+    assert len(facts) == 1
+    fact = facts[0]
+    assert fact.action_class == "bulk exit"
+    assert fact.levels == ()
+    assert fact.execution_kind == "not stated"
+    assert [gap.element for gap in fact.gaps] == ["execution kind"]
+    return fact
+
+
+def test_longs_closed_except_the_listed_tickers_are_one_bulk_exit(
+    sample: dict[int, MessageObservation], cases: dict[int, CaseMessage]
+) -> None:
+    # O7 — Bulk exits: the selector, tickers and side are asserted here, as the oracle skips them
+    obs = sample[9277]
+    facts = interpreted_facts(obs)
+    fact = only_bulk_exit(facts)
+    assert fact.reference == BulkReference(
+        "tickers by exception",
+        ("BTC", "ETH", "BNB", "XMR", "SOL", "ADA", "TRX", "AVAX"),
+        "long",
+    )
+    assert_matches(obs, facts, cases[9277])
+
+
+def test_longs_kept_only_for_one_ticker_are_one_bulk_exit(
+    sample: dict[int, MessageObservation], cases: dict[int, CaseMessage]
+) -> None:
+    # O7 — Bulk exits: «оставил только» excepts the one ticker from the longs
+    obs = sample[9025]
+    facts = interpreted_facts(obs)
+    fact = only_bulk_exit(facts)
+    assert fact.reference == BulkReference("tickers by exception", ("ICP",), "long")
+    assert_matches(obs, facts, cases[9025])
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Закрыл все оставшиеся лонги, КРОМЕ: btc и eth",
+        "Закрыл все оставшиеся лонги, КРОМЕ: btc И eth",
+    ],
+)
+def test_excepted_tickers_split_on_and_in_either_case(text: str) -> None:
+    # O7 — Bulk exits: the tickers follow the wording, uppercase, in the order written
+    fact = only_bulk_exit(interpreted_facts(hand_built(text)))
+    assert fact.reference == BulkReference(
+        "tickers by exception", ("BTC", "ETH"), "long"
+    )

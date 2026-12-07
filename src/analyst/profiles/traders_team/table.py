@@ -40,6 +40,10 @@ _SLOTS: dict[str, str] = {
     "P": r"(?P<P>\d+)",
     "price": rf"\$?(?P<price>{_NUMBER})\$?",
     "TICKER": r"(?P<TICKER>[0-9A-Za-z]+)",
+    # One or more tickers, separated by a comma or by the whole word «и».
+    "TICKERS": (
+        r"(?P<TICKERS>[0-9A-Za-z]+(?:\s*,\s*[0-9A-Za-z]+|\s+и\s+[0-9A-Za-z]+)*)"
+    ),
     "TF": r"(?P<TF>\d+[A-Za-z])",
     "k": r"(?P<k>\d+)",
 }
@@ -48,6 +52,19 @@ _SLOTS: dict[str, str] = {
 def price(slots: Mapping[str, str]) -> Decimal:
     """The ⟨price⟩ slot as a number; the slot's comma is a decimal point."""
     return Decimal(slots["price"].replace(",", "."))
+
+
+_TICKER_SEPARATOR = re.compile(r"\s*,\s*|\s+и\s+", re.IGNORECASE)
+
+
+def tickers(slots: Mapping[str, str]) -> tuple[str, ...]:
+    """The ⟨TICKERS⟩ slot as uppercase tickers in the order written.
+
+    The split is case-blind like the pattern that matched the slot, so «BTC И ETH»
+    is two tickers.
+    """
+    parts = (part.strip() for part in _TICKER_SEPARATOR.split(slots["TICKERS"]))
+    return tuple(part.upper() for part in parts if part)
 
 
 _SLOT_TOKEN = re.compile(r"⟨[^⟩]*⟩")
@@ -173,8 +190,12 @@ class Row:
     # A qualifier row's effect changes the elements of the row it reaches.
     effect: Callable[[Elements, Mapping[str, str]], Elements] | None = None
     requires_pin: bool = False
-    # The selector a row with reference "bulk" states.
-    bulk: BulkReference | None = None
+    # The selector a row with reference "bulk" states, built from the slot values of
+    # each match: a row that names the tickers it excepts states them per match.
+    bulk: Callable[[Mapping[str, str]], BulkReference] | None = None
+    # Slot text appended to the wording when the pattern is compiled; the wording
+    # itself stays the docs string.
+    trailing: str = ""
     # Pairs of an alias wording and the slot values the alias states.
     aliases: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = ()
     alias_patterns: tuple[re.Pattern[str], ...] = field(
@@ -195,8 +216,8 @@ class Row:
             self.bulk is not None
         ):
             raise ValueError(
-                f"Row {self.wording!r}: a bulk action row needs its selector, "
-                "and only it"
+                f"Row {self.wording!r}: a bulk action row needs its selector "
+                "builder, and only it"
             )
         if self.role == "qualifier" and (self.effect is None or self.build is not None):
             raise ValueError(
@@ -208,7 +229,9 @@ class Row:
             raise ValueError(
                 f"Row {self.wording!r}: a {self.role} row has neither build nor effect"
             )
-        object.__setattr__(self, "pattern", compile_wording(self.wording))
+        object.__setattr__(
+            self, "pattern", compile_wording(self.wording + self.trailing)
+        )
         object.__setattr__(
             self,
             "alias_patterns",

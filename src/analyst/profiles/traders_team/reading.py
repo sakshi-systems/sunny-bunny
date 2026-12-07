@@ -134,11 +134,19 @@ def _references_of(
                 return None
             return (ReplyReference(observation.reply_to),)
         case "bulk":
-            return () if row.bulk is None else (row.bulk,)
+            # The selector of a bulk action row is built from each match's slots.
+            return ()
         case "none":
             return ()
         case "listed tags":
             return listed or None
+
+
+def _references_for(
+    row: Row, slots: Mapping[str, str], references: tuple[Reference, ...]
+) -> tuple[Reference, ...]:
+    """The references of one match: a bulk row's selector is built from the match."""
+    return references if row.bulk is None else (row.bulk(slots),)
 
 
 def _candidates(
@@ -155,15 +163,31 @@ def _candidates(
             continue
         if row.role == "action" and row.requires_pin and not has_pin:
             continue
-        if row.role == "action" and not references:
+        if row.role == "action" and not references and row.bulk is None:
             raise ValueError(f"Row {row.wording!r}: its reference has no reading")
         for match in row.pattern.finditer(text):
             slots = {k: v for k, v in match.groupdict().items() if v is not None}
-            found.append(_Span(match.start(), match.end(), row, slots, order, references))
+            found.append(
+                _Span(
+                    match.start(),
+                    match.end(),
+                    row,
+                    slots,
+                    order,
+                    _references_for(row, slots, references),
+                )
+            )
         for pattern, (_, stated) in zip(row.alias_patterns, row.aliases):
             for match in pattern.finditer(text):
                 found.append(
-                    _Span(match.start(), match.end(), row, dict(stated), order, references)
+                    _Span(
+                        match.start(),
+                        match.end(),
+                        row,
+                        dict(stated),
+                        order,
+                        _references_for(row, dict(stated), references),
+                    )
                 )
     return found
 

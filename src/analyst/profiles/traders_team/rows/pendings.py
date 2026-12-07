@@ -55,6 +55,10 @@ def _deal_not_named(elements: Elements, slots: Mapping[str, str]) -> Elements:
 _ALL_REMAINING_PENDINGS = BulkReference("all remaining pendings", (), None)
 
 
+def _all_remaining_pendings(slots: Mapping[str, str]) -> BulkReference:
+    return _ALL_REMAINING_PENDINGS
+
+
 # The order is the docs table's order, the final tie-break between two wordings.
 PENDING_ROWS: tuple[Row, ...] = (
     Row("добавлюсь еще", role="action", reference="tag", build=_add_on),
@@ -80,14 +84,14 @@ PENDING_ROWS: tuple[Row, ...] = (
         role="action",
         reference="bulk",
         build=_pending_cancel,
-        bulk=_ALL_REMAINING_PENDINGS,
+        bulk=_all_remaining_pendings,
     ),
     Row(
         "Снял все оставшимся отложки",
         role="action",
         reference="bulk",
         build=_pending_cancel,
-        bulk=_ALL_REMAINING_PENDINGS,
+        bulk=_all_remaining_pendings,
     ),
     Row("Кроме товарки", role="qualifier", reference="none", effect=_deal_not_named),
 )

@@ -3,10 +3,11 @@ from dataclasses import replace
 from fractions import Fraction
 from typing import Literal
 
+from analyst.domain.channel import BulkReference
 from analyst.domain.signals import Level, ShareBase, Uncertainty
 
 from ..gaps import EXECUTION_KIND_NOT_STATED
-from ..table import Elements, Row, price, without_gap
+from ..table import Elements, Row, price, tickers, without_gap
 
 
 def _final_exit(base: ShareBase, kind: Literal["market", "not stated"]) -> Elements:
@@ -40,6 +41,28 @@ def _remainder_not_stated(slots: Mapping[str, str]) -> Elements:
 
 def _remainder_at_market(slots: Mapping[str, str]) -> Elements:
     return _final_exit("remainder", "market")
+
+
+def _bulk_exit(slots: Mapping[str, str]) -> Elements:
+    # The engine rejects levels on a bulk exit, so the fact states none.
+    return Elements(
+        action_class="bulk exit",
+        execution_kind="not stated",
+        levels=(),
+        size=None,
+        stop=None,
+        gaps=(Uncertainty("execution kind", EXECUTION_KIND_NOT_STATED),),
+    )
+
+
+def _longs_except_listed(slots: Mapping[str, str]) -> BulkReference:
+    # The side is the one «лонгов» names: a direction left None would select both.
+    return BulkReference("tickers by exception", tickers(slots), "long")
+
+
+def _longs_except_one(slots: Mapping[str, str]) -> BulkReference:
+    # The engine compares tickers by spelling, so the ticker is uppercase.
+    return BulkReference("tickers by exception", (slots["TICKER"].upper(),), "long")
 
 
 def _market_on_final_exit(elements: Elements, slots: Mapping[str, str]) -> Elements:
@@ -178,4 +201,38 @@ EXIT_ROWS: tuple[Row, ...] = (
         build=_remainder_not_stated,
     ),
     Row("закрыл его руками", role="action", reference="tag", build=_remainder_at_market),
+    Row(
+        "Вот эти ⟨N⟩ позы закрыл около ноля и в микро-убыток в случае с ⟨TICKER⟩",
+        role="action",
+        reference="listed tags",
+        build=_position_at_market,
+    ),
+    Row(
+        "Закрыл все эти оставшиеся лонги в общий убыток",
+        role="action",
+        reference="listed tags",
+        build=_remainder_not_stated,
+    ),
+    Row(
+        "Закрыл эти лонги",
+        role="action",
+        reference="listed tags",
+        build=_remainder_not_stated,
+    ),
+    Row(
+        "Закрыл все оставшиеся лонги, КРОМЕ:",
+        role="action",
+        reference="bulk",
+        build=_bulk_exit,
+        bulk=_longs_except_listed,
+        # The tickers after the wording are part of its match, else «и» is unaccounted.
+        trailing=" ⟨TICKERS⟩",
+    ),
+    Row(
+        "из последних лонгов оставил только ⟨TICKER⟩",
+        role="action",
+        reference="bulk",
+        build=_bulk_exit,
+        bulk=_longs_except_one,
+    ),
 )

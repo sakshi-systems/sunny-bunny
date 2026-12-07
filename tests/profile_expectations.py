@@ -168,4 +168,5 @@ EXPECTED: dict[str, Expectation] = {
     "закрыл последний тейк": Expectation(_exit("remainder")),
     "прошил финальный тейк": Expectation(_exit("remainder")),
     "закрыл его руками": Expectation(_exit("remainder", kind="market")),
+    "Закрыл эти лонги": Expectation(_exit("remainder")),
 }
