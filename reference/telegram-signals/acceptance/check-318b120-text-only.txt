@@ -1,0 +1,180 @@
+reference/telegram-signals/ChatExport_2026-11-02_sample with photos off: 781 results in 0.3 s; checking 96 cases
+FAIL A01: [0].levels[0].price: expected '0.006244', got None
+     [0].takes: expected 'a list of 1 items', got 'a list of 0 items'
+     [0].stop: expected {'kind': 'candle_close', 'price': '0.003720', 'source': 'chart'}, got '<missing>'
+     [0].wire.support: expected 'partial', got 'supported'
+     [0].wire.notes: expected 'a list of 1 items', got 'a list of 0 items'
+FAIL A02: [0].levels[0].price: expected '12.160', got None
+     [0].takes: expected 'a list of 1 items', got 'a list of 0 items'
+     [0].stop: expected {'kind': 'candle_close', 'price': '7.930', 'source': 'chart'}, got '<missing>'
+     [0].wire.support: expected 'partial', got 'supported'
+     [0].wire.notes: expected 'a list of 1 items', got 'a list of 0 items'
+FAIL A03: [0].levels[0].price: expected '0.20220', got None
+     [0].takes: expected 'a list of 1 items', got 'a list of 0 items'
+     [0].stop: expected {'kind': 'candle_close', 'price': '0.12699', 'source': 'chart'}, got '<missing>'
+     [0].wire.support: expected 'partial', got 'supported'
+     [0].wire.notes: expected 'a list of 1 items', got 'a list of 0 items'
+FAIL A04: [0].levels: expected 'a list of 2 items', got 'a list of 1 items'
+     [0].stop: expected {'kind': 'candle_close', 'price': None, 'source': 'chart'}, got '<missing>'
+     [0].flags: expected 'a list of 2 items', got 'a list of 1 items'
+     [0].wire.notes: expected 'a list of 3 items', got 'a list of 1 items'
+FAIL A05: [0].levels[0].price: expected '106.80', got None
+     [0].stop: expected {'kind': 'candle_close', 'price': '72.80', 'source': 'chart'}, got '<missing>'
+     [0].wire.notes: expected 'a list of 2 items', got 'a list of 1 items'
+FAIL A06: [0].takes: expected 'a list of 1 items', got 'a list of 0 items'
+     [0].stop: expected {'kind': 'candle_close', 'price': None, 'source': 'chart'}, got '<missing>'
+     [0].flags: expected 'a list of 2 items', got 'a list of 1 items'
+     [0].wire.notes: expected 'a list of 2 items', got 'a list of 1 items'
+     [1].takes: expected 'a list of 1 items', got 'a list of 0 items'
+     [1].stop: expected {'kind': 'candle_close', 'price': None, 'source': 'chart'}, got '<missing>'
+     [1].flags: expected 'a list of 2 items', got 'a list of 1 items'
+     [1].wire.notes: expected 'a list of 2 items', got 'a list of 1 items'
+     [2].takes: expected 'a list of 1 items', got 'a list of 0 items'
+     [2].stop: expected {'kind': 'candle_close', 'price': None, 'source': 'chart'}, got '<missing>'
+     [2].flags: expected 'a list of 2 items', got 'a list of 1 items'
+     [2].wire.support: expected 'partial', got 'supported'
+     [2].wire.notes: expected 'a list of 1 items', got 'a list of 0 items'
+FAIL A07: [0].levels[0].price: expected '588.0', got None
+     [0].takes: expected 'a list of 1 items', got 'a list of 0 items'
+     [0].stop: expected {'kind': 'candle_close', 'price': '721.0', 'source': 'chart'}, got '<missing>'
+     [0].wire.notes: expected 'a list of 2 items', got 'a list of 1 items'
+FAIL A08: [0].levels[0].price: expected '0.13540', got None
+     [0].takes: expected 'a list of 1 items', got 'a list of 0 items'
+     [0].stop: expected {'kind': 'candle_close', 'price': '0.09370', 'source': 'chart'}, got '<missing>'
+     [0].wire.support: expected 'partial', got 'supported'
+     [0].wire.notes: expected 'a list of 1 items', got 'a list of 0 items'
+FAIL A09: [0].levels[0].price: expected '1133.5', got None
+     [0].takes: expected 'a list of 1 items', got 'a list of 0 items'
+     [0].stop: expected {'kind': 'candle_close', 'price': '965.0', 'source': 'chart'}, got '<missing>'
+     [0].wire.support: expected 'partial', got 'supported'
+     [0].wire.notes: expected 'a list of 1 items', got 'a list of 0 items'
+FAIL A10: [0].levels[0].price: expected '81.840', got None
+     [0].takes: expected 'a list of 1 items', got 'a list of 0 items'
+     [0].stop: expected {'kind': 'candle_close', 'price': '67.649', 'source': 'chart'}, got '<missing>'
+     [0].wire.support: expected 'partial', got 'supported'
+     [0].wire.notes: expected 'a list of 1 items', got 'a list of 0 items'
+FAIL B01: [0].levels[0].price: expected '0.005999', got None
+PASS B02
+PASS B03
+FAIL B04: [0].levels[0].price: expected '0.14489', got None
+     [0].wire.support: expected 'partial', got 'supported'
+     [0].wire.notes: expected 'a list of 1 items', got 'a list of 0 items'
+FAIL B05: [1].levels[0].price: expected '0.05640', got None
+     [1].takes[0].price: expected '0.06790', got None
+     [1].takes[1].price: expected '0.07280', got None
+     [1].stop: expected {'kind': 'candle_close', 'price': '0.03980', 'source': 'chart'}, got '<missing>'
+     [1].wire.support: expected 'partial', got 'supported'
+     [1].wire.notes: expected 'a list of 1 items', got 'a list of 0 items'
+PASS B06
+FAIL B07: [0].levels[0].price: expected '2.841', got None
+FAIL B08: [1].levels[0].price: expected '2.592', got None
+     [1].takes: expected 'a list of 1 items', got 'a list of 0 items'
+     [1].stop: expected {'kind': 'candle_close', 'price': '2.202', 'source': 'chart'}, got '<missing>'
+     [1].wire.support: expected 'partial', got 'supported'
+     [1].wire.notes: expected 'a list of 1 items', got 'a list of 0 items'
+FAIL B09: [0].levels: expected 'a list of 2 items', got 'a list of 1 items'
+     [0].wire.notes: expected 'a list of 3 items', got 'a list of 2 items'
+FAIL B10: [0].levels: expected 'a list of 2 items', got 'a list of 0 items'
+     [0].wire.notes: expected 'a list of 2 items', got 'a list of 1 items'
+FAIL B11: [0].levels: expected 'a list of 2 items', got 'a list of 0 items'
+     [0].wire.notes: expected 'a list of 2 items', got 'a list of 1 items'
+FAIL B12: [0].levels[0].price: expected '0.27221', got None
+     [0].takes: expected 'a list of 1 items', got 'a list of 0 items'
+     [0].stop: expected {'kind': 'candle_close', 'price': '0.23930', 'source': 'chart'}, got '<missing>'
+     [0].wire.support: expected 'partial', got 'supported'
+     [0].wire.notes: expected 'a list of 1 items', got 'a list of 0 items'
+FAIL B13: [0].levels[0].price: expected '8.526', got None
+PASS B14
+PASS B15
+PASS E01
+PASS E02
+PASS E03
+PASS E04
+PASS E05
+FAIL E06: [0].takes[0].price: expected '0.19780', got None
+     [1].share: expected {'basis': 'original', 'fraction': '1/2', 'take_index': 1}, got None
+     [1].exit_percent_of_remaining: expected '0.5', got None
+     [1].flags: expected 'a list of 0 items', got 'a list of 1 items'
+     [1].wire.support: expected 'supported', got 'partial'
+     [1].wire.notes: expected 'a list of 0 items', got 'a list of 1 items'
+     [1].after.remaining: expected '0.5', got '1'
+PASS E07
+PASS E08
+PASS E09
+PASS E10
+PASS E11
+FAIL E12: [1].flags: expected 'a list of 2 items', got 'a list of 1 items'
+PASS E13
+PASS E14
+PASS E15
+PASS E16
+FAIL E17: [1].flags: expected 'a list of 2 items', got 'a list of 1 items'
+FAIL E18: [1].flags: expected 'a list of 2 items', got 'a list of 1 items'
+PASS E19
+PASS E20
+PASS E21
+PASS E36
+PASS E22
+PASS E23
+PASS E24
+PASS E25
+PASS E26
+PASS E27
+PASS E28
+PASS E29
+PASS E30
+FAIL E31: [1].levels[0].price: expected '511.40', got None
+     [1].wire.support: expected 'partial', got 'supported'
+     [1].wire.notes: expected 'a list of 1 items', got 'a list of 0 items'
+FAIL E32: [1].flags: expected 'a list of 2 items', got 'a list of 1 items'
+PASS E33
+PASS E34
+PASS E35
+FAIL T01: [0].takes[0].price: expected '36.685', got None
+     [0].takes[0].share_of_original: expected '1/2', got None
+     [0].takes[1].price: expected '39.590', got None
+     [0].takes[1].share_of_original: expected '1/2', got None
+     [0].flags: expected 'a list of 1 items', got 'a list of 2 items'
+     [0].wire.notes: expected 'a list of 1 items', got 'a list of 2 items'
+FAIL T02: [0].takes[0].price: expected '0.02287', got None
+     [0].takes[0].share_of_original: expected '1/2', got None
+     [0].takes[1].price: expected '0.02449', got None
+     [0].takes[1].share_of_original: expected '1/2', got None
+     [0].flags: expected 'a list of 1 items', got 'a list of 2 items'
+     [0].wire.notes: expected 'a list of 1 items', got 'a list of 2 items'
+FAIL T03: [0].takes[0].price: expected '121.49', got None
+     [0].takes[1].price: expected '140.30', got None
+PASS K01
+PASS K02
+PASS K03
+PASS K04
+PASS K05
+PASS K06
+PASS K07
+PASS K08
+PASS K09
+PASS K10
+PASS K11
+FAIL K12: [0].share.fraction: expected '1/2', got '1'
+FAIL E37: [0].levels[0].price: expected '83.37', got None
+PASS X01
+FAIL X02: [0].share.basis: expected 'original', got 'remainder'
+FAIL X03: [0].share.basis: expected 'original', got 'remainder'
+PASS X04
+PASS X05
+PASS X06
+PASS X07
+PASS X08
+PASS X09
+PASS X10
+PASS X11
+PASS X12
+PASS X13
+PASS X14
+PASS X15
+PASS X16
+PASS X17
+PASS X18
+PASS X19
+96 cases: 63 PASS, 33 FAIL (0.3 s, photos off)
+exit 1
