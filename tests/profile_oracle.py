@@ -55,6 +55,8 @@ class CaseResult:
     stop: Stop | None
     size: Decimal | None
     uncertainty: tuple[UncertaintyElement, ...]
+    # The elements the case cites a curator chart reading of a photo for.
+    chart_elements: frozenset[UncertaintyElement]
 
 
 @dataclass(frozen=True, slots=True)
@@ -212,6 +214,23 @@ def _read_result(raw: object, where: str) -> CaseResult:
             _items(marks.get("uncertainty", []), f"{where}.marks.uncertainty")
         )
     )
+    chart_elements: set[UncertaintyElement] = set()
+    for index, raw_authority in enumerate(
+        _items(entry.get("authority", []), f"{where}.authority")
+    ):
+        authority = _obj(raw_authority, f"{where}.authority[{index}]")
+        ref = _optional_text(authority, "ref", f"{where}.authority[{index}]")
+        flag = _optional_text(authority, "flag", f"{where}.authority[{index}]")
+        if ref is None or not ref.startswith("photos/"):
+            continue
+        if flag != "curator chart reading":
+            continue
+        element = _element(
+            _text(authority.get("element"), f"{where}.authority[{index}].element"),
+            where,
+        )
+        if element in ("levels", "stop"):
+            chart_elements.add(element)
     return CaseResult(
         _action_class(action_class, where),
         _optional_text(entry, "deal", where),
@@ -220,6 +239,7 @@ def _read_result(raw: object, where: str) -> CaseResult:
         stop,
         _decimal(_optional_text(entry, "size", where), f"{where}.size"),
         uncertainty,
+        frozenset(chart_elements),
     )
 
 
@@ -384,6 +404,14 @@ def _pair_mismatches(
     return found
 
 
+def _partner_role(action_class: ActionClass, role: LevelRole) -> LevelRole:
+    # A pending change's `entry` is the case's `placed entry`; every other role
+    # pairs with its own.
+    if action_class == "pending change" and role == "entry":
+        return "placed entry"
+    return role
+
+
 def _level_mismatches(fact: Fact, result: CaseResult, label: str) -> list[str]:
     found: list[str] = []
     # Levels: the result's cancelled roles are never compared; within a role the
@@ -394,7 +422,8 @@ def _level_mismatches(fact: Fact, result: CaseResult, label: str) -> list[str]:
     for level in fact.levels:
         position = used.get(level.role, 0)
         used[level.role] = position + 1
-        partners = [other for other in kept if other.role == level.role]
+        partner_role = _partner_role(fact.action_class, level.role)
+        partners = [other for other in kept if other.role == partner_role]
         name = f"{label}, {level.role} level #{position + 1}"
         if position >= len(partners):
             found.append(f"{name}: no level of the case pairs with this one")
@@ -429,6 +458,190 @@ def _stop_mismatches(
     if fact.stop.level is not None and fact.stop.level != result.stop.level:
         found.append(
             f"{label}: stop level {fact.stop.level}, the case has {result.stop.level}"
+        )
+    return found
+
+
+# ---------------------------------------------------------------------------
+# Chart fill check
+# ---------------------------------------------------------------------------
+
+_CHART_ELEMENTS: tuple[UncertaintyElement, ...] = ("levels", "stop")
+_FILLED_ROLES: tuple[LevelRole, ...] = ("entry", "take")
+_SHARED_ATTRIBUTES = (
+    "reference",
+    "source",
+    "message_id",
+    "time",
+    "size",
+    "execution_kind",
+    "timeframe",
+)
+
+
+def _states(fact: Fact, element: UncertaintyElement) -> bool:
+    if element == "levels":
+        return bool(fact.levels)
+    return fact.stop is not None
+
+
+def _lists_gap(fact: Fact, element: UncertaintyElement) -> bool:
+    return any(gap.element == element for gap in fact.gaps)
+
+
+def filled_elements(text_only_fact: Fact, filled_fact: Fact) -> frozenset[UncertaintyElement]:
+    """The chart elements the chart filled in the facts of one message pair.
+
+    An element is filled where the text-only fact lists a gap on it and the filled
+    fact does not, or where the text-only fact neither states it nor lists a gap on
+    it and the filled fact states it.
+    """
+    filled: set[UncertaintyElement] = set()
+    for element in _CHART_ELEMENTS:
+        if _lists_gap(text_only_fact, element):
+            if not _lists_gap(filled_fact, element):
+                filled.add(element)
+        elif not _states(text_only_fact, element) and _states(filled_fact, element):
+            filled.add(element)
+    return frozenset(filled)
+
+
+def _aligned(
+    text_only: tuple[Fact, ...], filled: tuple[Fact, ...]
+) -> list[tuple[Fact, Fact]]:
+    # The pairs of two readings of the same length whose action classes agree; a
+    # pair of different classes takes no part in the comparison or the pairing.
+    return [
+        (before, after)
+        for before, after in zip(text_only, filled, strict=True)
+        if before.action_class == after.action_class
+    ]
+
+
+def _case_pairs(
+    pairs: list[tuple[Fact, Fact]], case: CaseMessage
+) -> list[tuple[str, int | None, Fact, Fact]]:
+    # The k-th filled fact of a class pairs with the k-th case result of that class;
+    # a pair with no partner carries no result index.
+    seen: dict[ActionClass, int] = {}
+    paired: list[tuple[str, int | None, Fact, Fact]] = []
+    for before, after in pairs:
+        position = seen.get(after.action_class, 0)
+        seen[after.action_class] = position + 1
+        indices = [
+            index
+            for index, result in enumerate(case.results)
+            if result.action_class == after.action_class
+        ]
+        label = f"message {case.message_id}, {after.action_class} #{position + 1}"
+        index = indices[position] if position < len(indices) else None
+        paired.append((label, index, before, after))
+    return paired
+
+
+def filled_by_result(
+    text_only: tuple[Fact, ...],
+    filled: tuple[Fact, ...],
+    case: CaseMessage,
+) -> dict[int, frozenset[UncertaintyElement]]:
+    """The elements filled on each case result, by result index.
+
+    A result no pair of facts reaches has no entry.
+    """
+    if len(text_only) != len(filled):
+        return {}
+    return {
+        index: filled_elements(before, after)
+        for _, index, before, after in _case_pairs(_aligned(text_only, filled), case)
+        if index is not None
+    }
+
+
+def fill_mismatches(
+    observation: MessageObservation,
+    text_only: tuple[Fact, ...] | Outcome,
+    filled: tuple[Fact, ...] | Outcome,
+    case: CaseMessage,
+) -> tuple[str, ...]:
+    """One readable line per disagreement between the two readings and the case."""
+    where = f"message {case.message_id}"
+    if observation.message_id != case.message_id:
+        return (
+            f"{where}: the observation is message {observation.message_id}, "
+            "not the case's message",
+        )
+    if isinstance(text_only, Outcome) or isinstance(filled, Outcome):
+        return (f"{where}: a reading is an outcome, not facts",)
+    if len(text_only) != len(filled):
+        return (
+            f"{where}: the text-only reading holds {len(text_only)} facts, "
+            f"the filled reading {len(filled)}",
+        )
+    found: list[str] = []
+    pairs: list[tuple[Fact, Fact]] = []
+    for position, (before, after) in enumerate(zip(text_only, filled, strict=True)):
+        if before.action_class != after.action_class:
+            found.append(
+                f"{where}, fact {position + 1}: the text-only reading is a "
+                f"{before.action_class} and the filled reading a {after.action_class}"
+            )
+            continue
+        pairs.append((before, after))
+        for name in _SHARED_ATTRIBUTES:
+            if getattr(before, name) != getattr(after, name):
+                found.append(
+                    f"{where}, {after.action_class} fact {position + 1}: {name} "
+                    f"{getattr(after, name)!r} differs from the text-only "
+                    f"{getattr(before, name)!r}"
+                )
+    for label, index, before, after in _case_pairs(pairs, case):
+        if index is None:
+            found.append(f"{label}: no result of the case pairs with this fact")
+            continue
+        result = case.results[index]
+        elements = filled_elements(before, after)
+        listed = {gap.element for gap in after.gaps}
+        if "levels" in elements and "levels" not in listed:
+            found.extend(_filled_level_mismatches(after, result, label))
+        if "stop" in elements and "stop" not in listed:
+            found.extend(_filled_stop_mismatches(after, result, label))
+    return tuple(found)
+
+
+def _filled_level_mismatches(fact: Fact, result: CaseResult, label: str) -> list[str]:
+    found: list[str] = []
+    kept = [level for level in result.levels if level.role not in _UNCOMPARED_ROLES]
+    for role in _FILLED_ROLES:
+        partner_role = _partner_role(fact.action_class, role)
+        stated = [level for level in fact.levels if level.role == role]
+        partners = [level for level in kept if level.role == partner_role]
+        if len(stated) < len(partners):
+            found.append(
+                f"{label}: {len(stated)} {role} levels filled, "
+                f"the case has {len(partners)} {partner_role} levels"
+            )
+        for position, level in enumerate(stated):
+            name = f"{label}, {role} level #{position + 1}"
+            if position >= len(partners):
+                found.append(f"{name}: no level of the case pairs with this one")
+            elif level.price is not None and level.price != partners[position].price:
+                found.append(
+                    f"{name}: price {level.price}, the case has {partners[position].price}"
+                )
+    return found
+
+
+def _filled_stop_mismatches(fact: Fact, result: CaseResult, label: str) -> list[str]:
+    if fact.stop is None:
+        return [f"{label}: the stop is filled but the fact states none"]
+    if result.stop is None:
+        return [f"{label}: stop {fact.stop.kind!r}, the case has no stop"]
+    found: list[str] = []
+    if fact.stop.kind != "triggered":
+        found.append(f"{label}: filled stop kind {fact.stop.kind!r}, not 'triggered'")
+    if fact.stop.level != result.stop.level:
+        found.append(
+            f"{label}: filled stop level {fact.stop.level}, the case has {result.stop.level}"
         )
     return found
 

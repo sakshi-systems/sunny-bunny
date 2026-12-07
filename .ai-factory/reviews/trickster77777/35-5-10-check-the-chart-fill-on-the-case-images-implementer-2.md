@@ -1,0 +1,6 @@
+I fixed both minor issues in `tests/test_profile_oracle.py`. The oracle tests (21), pyright and ruff pass. I didn't re-run the slow cases, since the change is confined to this test file.
+
+1. **Wrong ruling citation.** In `test_filled_levels_agree_in_count_and_price_with_the_case`, the O24 comment is now "The comparison passes an omission by design; the fill check's count notices it." It names the oracle's own rule, not an owner ruling.
+2. **No-op setup in the skip test.** In `test_element_still_listed_as_a_gap_is_skipped`, the `replace(...)` that rebuilt an equal fact is gone. The gap assertion now reads the local `text_only` and compares against the module constants `LEVELS_GAP` and `STOP_GAP`. The first check now asserts that an unchanged reading, where both gaps stay listed, gives `()`. The `wrong` case below it is unchanged and still pins the skip.
+
+DEVIATION: the review said the module constants `LEVELS_GAP` and `STOP_GAP` equal the profile's gaps, but they are defined in the oracle test module, not imported from the profile. The file showed that their reason text, "the chart does not settle it", matches what the profile emits. I compared against the constants, as the review suggested.

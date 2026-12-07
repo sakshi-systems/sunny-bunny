@@ -7,6 +7,7 @@ import pytest
 from profile_oracle import (
     CaseMessage,
     TableRow,
+    fill_mismatches,
     mismatches,
     read_cases,
     read_table,
@@ -26,7 +27,9 @@ from analyst.domain.signals import (
     Level,
     Outcome,
     Uncertainty,
+    UncertaintyElement,
 )
+from analyst.profiles.traders_team import TradersTeamProfile
 from analyst.profiles.traders_team.table import compile_wording
 
 SAMPLE = (
@@ -346,3 +349,156 @@ def test_fact_of_another_message_fails(
     obs = sample[8702]
     stray = replace(partial_take(obs), message_id=8703)
     assert mismatches(obs, (stray,), cases[8702])
+
+
+# ---------------------------------------------------------------------------
+# Chart fill check
+# ---------------------------------------------------------------------------
+
+LEVELS_GAP = Uncertainty("levels", "the chart does not settle it")
+STOP_GAP = Uncertainty("stop", "the chart does not settle it")
+
+
+def text_only_fact(obs: MessageObservation) -> Fact:
+    reading = TradersTeamProfile().interpret(obs)
+    assert not isinstance(reading, Outcome)
+    assert len(reading) == 1
+    return reading[0]
+
+
+def pepe_filled(obs: MessageObservation, **kwargs: object) -> Fact:
+    # 8700's deferred entry filled as the case reads it: entry, take and stop.
+    base = replace(
+        text_only_fact(obs),
+        levels=(
+            Level("entry", Decimal("0.006244"), None, None),
+            Level("take", Decimal("0.008815"), None, None),
+        ),
+        stop=FactStop("triggered", Decimal("0.003720")),
+        gaps=(),
+    )
+    return replace(base, **kwargs)
+
+
+def chart_elements(case: CaseMessage) -> tuple[frozenset[UncertaintyElement], ...]:
+    return tuple(result.chart_elements for result in case.results)
+
+
+def test_case_result_reads_the_elements_a_chart_reading_cites(
+    cases: dict[int, CaseMessage],
+) -> None:
+    # The authority entries of a photo with the flag «curator chart reading»,
+    # kept for levels and stop.
+    assert chart_elements(cases[8700]) == (frozenset({"levels", "stop"}),)
+    assert chart_elements(cases[8742]) == (frozenset({"levels"}),)
+    assert chart_elements(cases[8936]) == (
+        frozenset({"levels"}),
+        frozenset({"levels"}),
+        frozenset({"stop"}),
+    )
+    # A result citing no photo cites no chart element.
+    assert set(chart_elements(cases[8702])) == {frozenset()}
+
+
+def test_filled_levels_agree_in_count_and_price_with_the_case(
+    sample: dict[int, MessageObservation], cases: dict[int, CaseMessage]
+) -> None:
+    # O24 — how far the chart arbitrates level counts: a filled levels carries as
+    # many entry and take levels as the case, at the case's prices (O8 — Prices).
+    obs = sample[8700]
+    case = cases[8700]
+    text_only = text_only_fact(obs)
+    assert {gap.element for gap in text_only.gaps} == {"levels", "stop"}
+    filled = pepe_filled(obs)
+    assert fill_mismatches(obs, (text_only,), (filled,), case) == ()
+    assert mismatches(obs, (filled,), case) == ()
+    short = replace(filled, levels=filled.levels[:1])
+    assert fill_mismatches(obs, (text_only,), (short,), case)
+    extra = replace(
+        filled, levels=filled.levels + (Level("entry", Decimal("0.006"), None, None),)
+    )
+    assert fill_mismatches(obs, (text_only,), (extra,), case)
+    wrong_price = replace(
+        filled, levels=(Level("entry", Decimal("0.006"), None, None), filled.levels[1])
+    )
+    assert fill_mismatches(obs, (text_only,), (wrong_price,), case)
+    # The comparison passes an omission by design; the fill check's count notices it.
+    assert mismatches(obs, (short,), case) == ()
+
+
+def test_pending_change_entry_pairs_with_the_placed_entry(
+    sample: dict[int, MessageObservation], cases: dict[int, CaseMessage]
+) -> None:
+    # O8 — Prices: a pending change's entry level is the case's placed entry.
+    obs = sample[8701]
+    case = cases[8701]
+    text_only = text_only_fact(obs)
+    filled = replace(
+        text_only,
+        levels=(
+            Level("entry", Decimal("0.005999"), None, None),
+            Level("take", Decimal("0.008570"), None, None),
+        ),
+        stop=FactStop("triggered", Decimal("0.003475")),
+        gaps=(),
+    )
+    assert mismatches(obs, (filled,), case) == ()
+    assert fill_mismatches(obs, (text_only,), (filled,), case) == ()
+    # The cancelled entry is not counted: a second entry level has no partner.
+    doubled = replace(
+        filled,
+        levels=(Level("entry", Decimal("0.006244"), None, None),) + filled.levels,
+    )
+    assert fill_mismatches(obs, (text_only,), (doubled,), case)
+
+
+def test_filled_stop_is_triggered_at_the_case_level(
+    sample: dict[int, MessageObservation], cases: dict[int, CaseMessage]
+) -> None:
+    # Fill rule: a filled stop is a triggered stop at the case's level.
+    obs = sample[8700]
+    case = cases[8700]
+    text_only = text_only_fact(obs)
+    breakeven = pepe_filled(obs, stop=FactStop("breakeven", Decimal("0.003720")))
+    assert fill_mismatches(obs, (text_only,), (breakeven,), case)
+    moved = pepe_filled(obs, stop=FactStop("triggered", Decimal("0.0037")))
+    assert fill_mismatches(obs, (text_only,), (moved,), case)
+    # A stop that the chart left unstated is not a fill of the stop.
+    unstated = pepe_filled(obs, stop=None)
+    assert fill_mismatches(obs, (text_only,), (unstated,), case)
+
+
+def test_fill_may_differ_from_the_text_only_reading_in_levels_stop_and_gaps_only(
+    sample: dict[int, MessageObservation], cases: dict[int, CaseMessage]
+) -> None:
+    # The two readings hold the same facts, differing only in levels, stop and gaps.
+    obs = sample[8700]
+    case = cases[8700]
+    text_only = text_only_fact(obs)
+    other_class = replace(pepe_filled(obs), action_class="market entry")
+    assert len(fill_mismatches(obs, (text_only,), (other_class,), case)) == 1
+    other_size = pepe_filled(obs, size=Decimal(2))
+    assert fill_mismatches(obs, (text_only,), (other_size,), case)
+    assert len(fill_mismatches(obs, (text_only,), (), case)) == 1
+    assert len(fill_mismatches(obs, (text_only,), (text_only, text_only), case)) == 1
+    outcome = Outcome("not processed", "outside the vocabulary", obs.source, 8700, obs.time)
+    assert len(fill_mismatches(obs, (text_only,), outcome, case)) == 1
+    assert fill_mismatches(sample[8701], (text_only,), (text_only,), case)
+
+
+def test_element_still_listed_as_a_gap_is_skipped(
+    sample: dict[int, MessageObservation], cases: dict[int, CaseMessage]
+) -> None:
+    # An element on which the filled fact lists a gap is skipped.
+    obs = sample[8700]
+    case = cases[8700]
+    text_only = text_only_fact(obs)
+    assert text_only.gaps == (LEVELS_GAP, STOP_GAP)
+    assert fill_mismatches(obs, (text_only,), (text_only,), case) == ()
+    # A wrong level listed under a gap is still skipped.
+    wrong = replace(
+        pepe_filled(obs),
+        levels=(Level("entry", Decimal("1"), None, None),),
+        gaps=(LEVELS_GAP,),
+    )
+    assert fill_mismatches(obs, (text_only,), (wrong,), case) == ()
