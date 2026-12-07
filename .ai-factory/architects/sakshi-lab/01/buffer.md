@@ -20,7 +20,7 @@ All heads in repository `testlab-sakshi`, owner `sakshi-lab`:
 
 No liaison above inside the team; this head drives.
 
-Hand: editor-10 `a0d41c015851b28c3` (spawned 2026-12-07 for the 4.9 rescue measurement). Relieved: editor-9 `a20bba292404a6eec` (snapshot `01/editor/09-phase-4-decomposition.md`); editor-8 `a6b6b317374039d7e` (snapshot `01/editor/08-one-accounting-rule.md`; scripts `ed8/eng3.py`, `rows3.py`, `counts.py`, `t2n.py`); editor-7 `a56cf008cb45cc697` (snapshot `01/editor/07-phase-4-vocabulary.md`; scripts in session scratchpad `ed8/`); earlier snapshots 01–06.
+Hand: none live — editor-10 `a0d41c015851b28c3` relieved 2026-12-07 (snapshot `01/editor/10-carried-tag.md`; scripts `ed10/`). Relieved earlier: editor-9 `a20bba292404a6eec` (snapshot `01/editor/09-phase-4-decomposition.md`); editor-8 `a6b6b317374039d7e` (snapshot `01/editor/08-one-accounting-rule.md`; scripts `ed8/eng3.py`, `rows3.py`, `counts.py`, `t2n.py`); editor-7 `a56cf008cb45cc697` (snapshot `01/editor/07-phase-4-vocabulary.md`; scripts in session scratchpad `ed8/`); earlier snapshots 01–06.
 
 ## Where things stand
 

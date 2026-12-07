@@ -193,11 +193,20 @@ def _analyse(observation: MessageObservation) -> _Reading | None:
         for match in _TAG.finditer(line)
     )
     lines: list[_Line] = []
+    # The tag of the nearest line above that opens with one; a line that opens with no tag
+    # takes it, unless the message is pinned, where it takes the message's tag.
+    carried: TagReference | None = None
     for index, line in enumerate(raw):
         if index == pin_index or _is_lone_tag_line(line):
             continue
         opening = _TAG.match(line.lstrip())
-        tag = _tag_reference(opening) if opening is not None else message_tag
+        if opening is not None:
+            carried = _tag_reference(opening)
+            tag = carried
+        elif pin_index is not None:
+            tag = message_tag
+        else:
+            tag = carried
         cleaned = strip_tags(line)
         spans = _accept(_candidates(cleaned, tag, listed, timeframe is not None, observation))
         lines.append(_Line(cleaned, spans))
