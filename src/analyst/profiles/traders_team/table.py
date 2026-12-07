@@ -16,6 +16,7 @@ from analyst.domain.signals import (
 
 RowRole = Literal["action", "qualifier", "outcome", "remark"]
 RowReference = Literal["tag", "listed tags", "reply", "bulk", "none"]
+EntryColour = Literal["purple", "cyan", "yellow"]
 
 # Emoji and pictographic marks that count as separators: the main emoji planes,
 # dingbats and miscellaneous symbols, arrows, technical and symbol blocks, and
@@ -156,6 +157,10 @@ class Elements:
     gaps: tuple[Uncertainty, ...]
     # A timeframe the wording itself states; an entry without one takes the pin's.
     timeframe: str | None = None
+    # The colour whose chart tags are the entry levels; purple unless the text names one.
+    entry_colour: EntryColour = "purple"
+    # The deal states entry levels only, so the chart's take tags are not read.
+    entry_only: bool = False
 
 
 def with_gap(elements: Elements, gap: Uncertainty) -> Elements:

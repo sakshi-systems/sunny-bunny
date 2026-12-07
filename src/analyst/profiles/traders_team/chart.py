@@ -1,13 +1,17 @@
 """Filling an announcement's chart elements from the chart's price tags.
 
-`fill` gives an entry, market entry or deferred entry fact the entry levels of the
-purple tags, the take levels of the green tags and, when it lists a stop gap, the
-triggered stop of the one red tag. A group of tags settles only when it holds at
-least one tag and every tag in it is confirmed with a price that parses; one doubtful
-tag leaves the whole group unsettled. The levels fill only when both the purple and
-the green group settle, and the stop fills only after them, on the loss side of the
-entry levels. A fact keeps every gap the chart does not settle. A chart that stands on
-more than one price axis holds several charts and settles nothing.
+`fill` gives an entry, market entry, deferred entry or add-on fact its entry levels
+from the tags of the colour the text names, purple when it names none. An entry-class
+fact takes, when it lists a stop gap, the triggered stop of the one red tag; one that
+is not entry-only also takes the take levels of the green tags. An entry-only fact and
+an add-on do not read the green tags; an add-on takes entry levels only and never a
+stop, so it never reads a red tag. A group of tags settles only when it holds at least
+one tag and every tag in it is confirmed with a price that parses; one doubtful tag of
+the colour read leaves the whole group unsettled, while tags of another colour block
+nothing. The levels fill only when every group the fact reads settles, and the stop
+fills only after them, on the loss side of the entry levels. A fact keeps every gap
+the chart does not settle. A chart that stands on more than one price axis holds
+several charts and settles nothing.
 """
 
 from collections.abc import Iterable
@@ -31,17 +35,27 @@ from .table import Elements, without_gap
 def fill(
     elements: Elements, direction: Direction, evidence: ChartEvidence | None
 ) -> Elements:
-    """The elements with the levels and stop the chart settles, the other gaps kept."""
-    if elements.action_class not in ENTRY_CLASSES or evidence is None:
+    """The elements with the levels and stop the chart settles, the other gaps kept.
+
+    The entry group is read from the colour the text names. An entry-only fact and an
+    add-on read no take group, and an add-on is returned before any stop is read.
+    """
+    add_on = elements.action_class == "add-on"
+    if (elements.action_class not in ENTRY_CLASSES and not add_on) or evidence is None:
         return elements
     if not evidence.tags or len({tag.axis for tag in evidence.tags}) > 1:
         return elements
     if not any(gap.element == "levels" for gap in elements.gaps):
         return elements
-    entries = settled_prices(evidence.tags, "purple")
-    takes = settled_prices(evidence.tags, "green")
-    if entries is None or takes is None:
+    entries = settled_prices(evidence.tags, elements.entry_colour)
+    if entries is None:
         return elements
+    takes: tuple[Decimal, ...] = ()
+    if not (elements.entry_only or add_on):
+        green = settled_prices(evidence.tags, "green")
+        if green is None:
+            return elements
+        takes = green
     long = direction == "long"
     entry_prices = sorted(entries, reverse=long)
     take_prices = sorted(takes, reverse=not long)
@@ -55,7 +69,7 @@ def fill(
         ),
         "levels",
     )
-    if not any(gap.element == "stop" for gap in filled.gaps):
+    if add_on or not any(gap.element == "stop" for gap in filled.gaps):
         return filled
     stop = _triggered_stop(evidence.tags, entry_prices, long)
     if stop is None:

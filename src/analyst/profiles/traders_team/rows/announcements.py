@@ -1,4 +1,4 @@
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from decimal import Decimal
 
@@ -9,7 +9,7 @@ from ..gaps import (
     CHART_NOT_SETTLED,
     EXECUTION_KIND_NOT_STATED,
 )
-from ..table import Elements, Row
+from ..table import Elements, EntryColour, Row
 
 
 def _deferred_entry(slots: Mapping[str, str]) -> Elements:
@@ -67,13 +67,21 @@ def _size(elements: Elements, slots: Mapping[str, str]) -> Elements:
 
 
 def _without_take(elements: Elements, slots: Mapping[str, str]) -> Elements:
+    if elements.action_class in ENTRY_CLASSES:
+        return replace(elements, entry_only=True)
     return elements
 
 
-def _by_colour(elements: Elements, slots: Mapping[str, str]) -> Elements:
-    if elements.action_class == "add-on":
-        return replace(elements, execution_kind="limit")
-    return elements
+def _by_colour(colour: EntryColour) -> Callable[[Elements, Mapping[str, str]], Elements]:
+    def effect(elements: Elements, slots: Mapping[str, str]) -> Elements:
+        if elements.action_class not in (*ENTRY_CLASSES, "add-on", "pending change"):
+            return elements
+        elements = replace(elements, entry_colour=colour)
+        if elements.action_class == "add-on":
+            return replace(elements, execution_kind="limit")
+        return elements
+
+    return effect
 
 
 def _deferred_row(wording: str) -> Row:
@@ -128,6 +136,16 @@ ANNOUNCEMENT_ROWS: tuple[Row, ...] = (
         aliases=(("на всю малину", (("N", "1"),)),),
     ),
     Row("без тейка", role="qualifier", reference="none", effect=_without_take),
-    Row("по голубым линиям", role="qualifier", reference="none", effect=_by_colour),
-    Row("по желтым линиям", role="qualifier", reference="none", effect=_by_colour),
+    Row(
+        "по голубым линиям",
+        role="qualifier",
+        reference="none",
+        effect=_by_colour("cyan"),
+    ),
+    Row(
+        "по желтым линиям",
+        role="qualifier",
+        reference="none",
+        effect=_by_colour("yellow"),
+    ),
 )
