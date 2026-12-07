@@ -2,7 +2,7 @@
 
 ## Now
 
-*Interpret deferred entries* has landed ([0021](0021-interpret-deferred-entries.md), **Shared pins**). `rows/announcements.py` holds the deferred rows and the qualifier rows «на ⟨N⟩ СП», «без тейка», «по голубым линиям» and «по желтым линиям». `read` resolves a row with reference `"tag"` and `"reply"` and yields `deferred entry` facts and nothing else: a message with «С текущих», «Хэдж-шорт» or a hedge-short list yields none, no row has reference `"listed tags"`, and no code reads tags that stand alone on their lines.
+*Interpret deferred entries* has landed ([0021](0021-interpret-deferred-entries.md), **Shared pins**). `rows/announcements.py` holds the deferred rows and the qualifier rows «на ⟨N⟩ СП», «без тейка», «по голубым линиям» and «по желтым линиям». `read` resolves a row with reference `"tag"` and `"reply"` and yields `deferred entry` facts and nothing else: a message with «С текущих», «Хэдж-шорт» or a hedge-short list yields none, no row has reference `"listed tags"`, and no code reads the tags of lone tag lines.
 
 [Announcements](../../../docs/workloads/telegram-signals.md#first-channel-text-grammar) in First channel text grammar states the rows, the list row and its list line, and [Interpreted facts](../../../docs/workloads/telegram-signals.md#interpreted-facts) states the gaps, the ticker's form and one fact per deal reference.
 
@@ -15,7 +15,7 @@
 
 «С текущих» in a message with no pin or no deal tag takes no part: the row's reference or its pin is absent.
 
-**Listed tags.** A row with reference `"listed tags"` takes the deal tags that stand alone on their lines or stand in one line separated by «|», in the order the message lists them, and yields one fact per tag. A row with this reference needs at least one such tag.
+**Listed tags.** A row with reference `"listed tags"` takes the deal tags of the message's lone tag lines ([0021](0021-interpret-deferred-entries.md), **Shared pins**, Tag), a line holding one tag or several separated by «|», in the order the message lists them, and yields one fact per tag. A row with this reference needs at least one such tag.
 
 **List rows.** `rows/announcements.py` gains the action row «Открыл хэдж-шорты на ⟨TF⟩-ТФ:», with reference `"listed tags"`, whose own 📌 line is its wording and needs no other pin, and the qualifier row «⟨k⟩) ⟨TICKER⟩ - на ⟨N⟩ СП».
 

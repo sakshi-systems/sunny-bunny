@@ -1,0 +1,69 @@
+Writer: `a20bba292404a6eec`, relieved 2026-12-07.
+
+# Editor hand snapshot — Phase 4 decomposed into tasks, specs and one rescue
+
+What lies in no file. My predecessor's snapshots are `07-phase-4-vocabulary.md` and `08-one-accounting-rule.md` in this folder (the row derivation, the one accounting rule, the engine `eng3.py` and its counts); read `08` first, this one starts where it ends. My coordinator is the builder, head 01 (buffer `01/buffer.md`, read whole, never written; its modifications are the coordinator's). Nothing of mine is committed; the tree holds the uncommitted work listed at the end.
+
+## What the rounds were
+
+1. **REPORT-ONLY**: `roadmap-decompose` as an analysis on Phase 4 of `.ai-factory/roadmaps/trickster77777.md`, no files.
+2. **APPLY-EDIT**: write it. Docs and phase-note edits (A), tasks and specs (B), the `---STOP---` move (C), the pins (D).
+3. Follow-ups, each applied exactly: the gap-aware wording in the phase note; the Listed remarks claim re-scoped and extended; two merges of tasks (13 tasks); tag lowercase, note 05, a docs sentence; the 4.4 rescue (spec, contract line, plan, rollback, rescue report), the `ENTRY_CLASSES` amendment, and the plan's last test sentence.
+
+## The decomposition reasoning (why the tasks are cut as they are)
+
+- **Where the Protocol lives.** `ports/profile.py`, one file per port, re-exported as `X as X` from `ports/__init__.py`, per `.ai-factory/ARCHITECTURE.md`. Profiles live under `src/analyst/profiles/<channel>/`, import only domain, ports and the stdlib, and are imported only by composition. `read` and the accounting predicate are public inside the package and no part of the Protocol; note 05 now says that if a later phase needs them they become a declared port.
+- **The phrase table is data.** A frozen `Row` (wording, compiled pattern, role `action`/`qualifier`/`outcome`/`remark`, reference `tag`/`listed tags`/`reply`/`bulk`/`none`, then `build`, `effect`, `requires_pin`, `aliases`). `read` yields the facts of every matched action row with no veto; `accounted` is the docs' accounting rule and vetoes at `interpret`. The split exists so the export-cited check can run per row at the reading layer, before the accounting: a cited message can hold another unaccounted clause and is then not processed whole (the phase note's checks bullet says so).
+- **No skeleton pass.** The profile is stateless and pure; there is no lifecycle hazard, no async I/O, no buffer. `roadmap-decompose-skeleton` is not needed.
+- **Task order is the spec-before-code order.** 4.1 is the one engine change the profile needs (a pending change that states no stop reports the held stop, three ways, mirroring `_stop_out`; the `"hedging remark"` literal leaves `ReasonCategory`). 4.2 declares the port and the outcome rows. 4.3 builds the oracle and the registry so every family task lands with its check. 4.4 lands the reading machinery together with the first rows because a reader with no row is untestable, and its **Shared pins** are inherited by 4.5 to 4.13. 4.5 to 4.12 are the row families in the order their rows meet the engine. 4.13 is the closing gate: the whole set, the docs-to-code lockstep, the decided-outside families.
+- **The merges, and why each is one task.** The coordinator first merged the old 4.1 and 4.2 (both small and about the held stop and the reason categories), leaving 15. The razor then merged the single hedge-short with the list (old 4.5 and 4.6: the list is the same `entry` row built per tag, so one reason to revert) and the two exit tasks (old 4.12 and 4.13: one action class, `final exit`; base `position` versus `remainder` is per row), leaving 13. Each merged spec keeps every row, test and contact line of both halves.
+- **Numbering in force.** Tasks 4.1 to 4.13; specs `0018` to `0030`; the list with names is in the roadmap and, by file, in `.ai-factory/specs/trickster77777/`. No old name or number survives (grep proof was in the round's report); a successor edits by the names, not by memory.
+
+## Oracle and accounting analysis (what the specs rest on)
+
+- **Gap-aware oracle** (`0019` Checks of the profile, `0020` Comparison): an element the fact states must agree with the case; an element on which the fact lists a gap is skipped. No exemption is written for 8936 and "the elements whose authority cites no chart image" is dropped everywhere. A gap on `action class` needs no skip: the hedge-short case results carry class `entry`, so equality holds. Sizes are compared only where the fact states one and each stated size is asserted by hand. The profile never emits `FactStop` kind `none`.
+- **Pairing** is by action class, the k-th fact of a class with the k-th result of that class; a fact with no partner fails.
+- **The export-cited check** is per row (the docs' `Messages` column, case ids before `export`, export ids after), against literals in `tests/profile_expectations.py` written from the docs table, never read from the code's rows. I verified that every one of the 24 doc rows that cite export ids is covered by a registry addition in the family specs.
+- **Accounting.** An unaccounted clause beats an outcome row in a message that matches an action row: the doc governs. `eng3.py` is looser in two places (a message whose only action match sits in an unaccounted clause can still become an outcome; 8833's 📌 line is read as the row's wording), neither live today, and neither is written into any spec (see `08` for both).
+- **Per-family whole-message lists.** An interim family test may assert a whole message through `interpret` only when the rows landed so far account for every clause of it; the other messages of the family are asserted at the `read` layer, and 4.13 is the gate. I derived which messages each family can assert whole by running `eng3.py` with only the rows landed up to that task (the scratch row lists were built from `rows3.py` cut by section order) and keeping the messages whose verdict was `facts`; the messages that need a later family stay `read`-only. The resulting lists are in each family spec's **Tests**, not here. Rerun that derivation after any row or remark change; the numbers are the engine's, not the doc's.
+- **Remaining pins of the order** (all in `0019` and `0021`; read them there): shared pins live in the port-and-outcomes spec and the reading spec and the others link; one gap-reason constant per reason in `gaps.py`; a ⟨TICKER⟩ slot that a tag already names states nothing; a text-less voice is `no signal`, any other text-less message `outside the vocabulary`; multi-tag reading is tested on 8803, 8712 and 9202; `Decimal` and `Fraction` follow the `0009` pins; a `.` or `,` between digits stays inside the number.
+
+## The Listed remarks claim (docs § First channel text grammar, Repeating wordings with no row)
+
+- The claim now reads: wordings that state no action, repeat in the export (at least two messages) and stand in at least one message that matches an action row. Under it the repeating group has 11 wordings; I added «менее чем за ⟨N⟩ дня» (9195, 9240) and «см. скрин» (8801, 8802, 8981) on the coordinator's orders. I wrote «см. скрин» without brackets: a bracket is a mark that ends a clause, so it is not part of the wording (the row «На остаток поднял тейк повыше (см. скрин)» keeps its brackets only because that row spans the mark).
+- Excluded by the claim: «извиняюсь», «сами решайте», «Отмена» (two export messages each, none action-matching). «готово» and «у финального тейка» fit the letter but stay decided-outside because they state a closure and a place; the coordinator ruled no change.
+- Engine effect, run on `eng3.py` with each addition (rows in scratch `rows3.py`; `rows3_before3.py` is the copy before «менее чем за ⟨N⟩ дня»): the 576 export messages are 408 facts, 163 outside, 3 outcomes, 2 voice; the 520 tagged or pinned 403/115/2 outcomes; the other 56 unchanged. The only messages that moved were 9195 and 9240, outside to facts; «см. скрин» moved none. The 60 case messages are unchanged (52 facts and the same eight non-facts: 8787, 9284 voice; 8806, 8941, 9280 outcomes; 9015, 9118, 9165 outside).
+
+## Docs and note edits that lie outside the specs
+
+- Docs § Interpreted facts: the deal tag is stated in one form, lowercase, because the engine keys a deal by the tag string; the observation keeps the text as written. `0021` Tag pin and its `#BTC_L_9` test follow (`btc_l_9`, ticker `BTC`).
+- Docs § First channel text grammar: one sentence that the table's layout (Wording and Messages columns, the `export` marker) is read by the profile's closing test, so a layout edit is an edit to that test's input.
+- Phase note `04-interpret-the-first-channels-text.md`: the checks bullet states the gap-aware rule by pointing to `0019` (Checks of the profile) and `0020` (Comparison), and the per-row export check with its reason. Note `05-extract-the-first-channels-chart-evidence.md` gained two bullets beside the seam lines: gap reasons are the profile's own constants (the flow never reads a reason text) and `read` and `accounted` stay inside `profiles/traders_team/`.
+- The table cell fixes: «этого лонга» cites 9139 and 9199 (9226 dropped); the «Поставил новую отложку по дневке» row says 8723 carries no pin and so gets no fact.
+
+## The 4.4 rescue (report: `/Users/Shared/sakshi-lab/skills/.ai-factory/rescue-reports/testlab-sakshi/0003-4-4-plan-review-exhausted.md`, dated section `2026-12-07`)
+
+- **Cause**: the spec's Tag pin paraphrased the docs' "ends a message that opens with a pin" as "the last tag when it stands alone", which admits two readings, and left three design points to the planner. Repair: `0021` now pins the docs' reading (the tag of the message's last non-empty line, only when that line is a lone tag line; an earlier one is never searched for), defines a lone tag line once, and adds three Shared pins (merge of same-class rows for one reference: first-mentioned build is the base, qualifiers in message order; the entry classes as one constant; overlap ties: length, earlier start, table order), plus the 8769 sentence (8742 colour reason, 8769 «без тейка» reason). `0022` points its listed-tags reference at the lone-tag-line definition. Contract line 4.4 says "the tag in lowercase".
+- **The amendment** (architect 04 found the engine's own copy): `ENTRY_CLASSES` moves from `src/analyst/domain/channel/engine.py` to `src/analyst/domain/signals/results.py` beside `ActionClass`, is re-exported from `analyst.domain.signals`, and the engine imports it; `0021` has a **Domain move** paragraph and a Contact line (the `tests/test_deal_engine_*.py` tests guard unchanged behavior). The plan's constant task and its Files line carry it. I made no `src/` edit.
+- **Rollback**: the sidecar is `planned:1`, no `implementer` or `escalation` key, every other key kept, written with 2-space indent and no trailing newline (the original had none). The three plan-reviews `14-4-4-…-plan-review-{1,2,3}.md` are deleted; the plan and sidecar are kept.
+- **Judgment calls the coordinator ruled on**: the tests guard is named by the glob `tests/test_deal_engine_*.py`; the plan's closing-text-line test now ends "The reference comes only from the message's last non-empty line, and here that line is text" (the last order); the plan's older "stands alone on its line" wording and the extra Files entries on the constant task stay as written; contract line 4.5's "tags alone on their lines, or in one row separated by «|»" stays and matches the lone-tag-line definition.
+
+## Open, not decided by me
+
+- The two `eng3.py` looseness points (see `08`).
+- The `0020` pairing for a fact with a gap on `action class` relies on the case results carrying class `entry`; if a case ever states a deferred or market entry for a hedge-short, the pairing rule needs a clause.
+- Plan 4.4's own rule text for the pin and tag readers still says "stands alone" in two places beside "lone tag line"; a plan reviewer may flag the mixed terms.
+
+## How to run and where things are (scratch, session-bound; may be cleared)
+
+Scratchpad: `/private/tmp/claude-503/-Users-Shared-sakshi-lab-testlab-sakshi/56dfc2b4-0cc7-4587-9ca9-5b4e5912cce3/scratchpad/`.
+
+- `ed8/`: `eng3.py`, `rows3.py`, `counts.py`, `t2n.py`, `show.py`, `a4x.py` (checks the Listed remarks claim: doc quotes against the R rows, action-matching counts, repeating unaccounted wordings), `chk2.py`/`chk3.py` (clause-exact repeats across the export), `vd.py <out.json>` (dumps every message's verdict). Run each with `python3 -I`, never `-I` with a local import in a helper of its own.
+- `w/`: the spec writer scripts of the first write (`common.py`, `s18_19.py` … `s29_32.py`), on the old numbering. Not rerunnable: they would recreate the removed files. `m/mig.py` is the renumbering script, already applied, also not rerunnable.
+- If the scratch is gone, the export's two HTML pages are the source of `msgs.json` (see `07` and `08`).
+
+## Warnings for my successor
+
+- The buffer's standing entries bind: closed lists, no counts measuring the tree, no position addresses, no "such as", a spec is Now / After / Contact only, state the behavior and stop, a task's "now" is built from the "after" of the tasks above it.
+- Edit with match-count asserts. On macOS `sed -i ''`; a zsh glob that matches nothing aborts a whole `grep` line, so quote or expand the list first. `python3 -I` cannot import a neighbour helper.
+- The tree at relief holds, uncommitted: `docs/workloads/telegram-signals.md`, the roadmap `.ai-factory/roadmaps/trickster77777.md`, the notes `04-…` and `05-…`, specs `0018` to `0030`, the plan `.ai-factory/plans/trickster77777/14-4-4-interpret-deferred-entries.md` and its sidecar, the earlier snapshot `08`, and this one, plus other heads' buffers. A new commit message follows the project's discipline: short noun phrase, no prefix, no body for one concern.

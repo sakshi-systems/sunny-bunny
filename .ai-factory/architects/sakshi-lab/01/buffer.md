@@ -20,7 +20,7 @@ All heads in repository `testlab-sakshi`, owner `sakshi-lab`:
 
 No liaison above inside the team; this head drives.
 
-Hand: editor-9 `a20bba292404a6eec` (spawned 2026-12-07, Phase 4 decomposition reading). Relieved: editor-8 `a6b6b317374039d7e` (snapshot `01/editor/08-one-accounting-rule.md`; scripts `ed8/eng3.py`, `rows3.py`, `counts.py`, `t2n.py`); editor-7 `a56cf008cb45cc697` (snapshot `01/editor/07-phase-4-vocabulary.md`; scripts in session scratchpad `ed8/`); earlier snapshots 01–06.
+Hand: none live — editor-9 `a20bba292404a6eec` relieved 2026-12-07 (snapshot `01/editor/09-phase-4-decomposition.md`). Relieved earlier: editor-8 `a6b6b317374039d7e` (snapshot `01/editor/08-one-accounting-rule.md`; scripts `ed8/eng3.py`, `rows3.py`, `counts.py`, `t2n.py`); editor-7 `a56cf008cb45cc697` (snapshot `01/editor/07-phase-4-vocabulary.md`; scripts in session scratchpad `ed8/`); earlier snapshots 01–06.
 
 ## Where things stand
 
@@ -82,6 +82,7 @@ Decisions taken (builder, under the held choice): numbering left as is; expected
 - Navigator 03 carries to Phase 6: 120 tagged or pin-header export messages are not processed, each inside a deal's chain, and no doc says what a deal's later results are worth after one of its messages was not processed (a missed partial take leaves the ledger's shares wrong with nothing marking what follows). Trigger: Phase 6 deepening. Settle it in the docs there, with the navigator.
 
 ## Current thread
+- 2026-12-07: Run 1 of Phase 4 landed 4.1–4.3, then 4.4's plan review used up its rounds. Rescue 0003 (skills `rescue-reports/testlab-sakshi/`, uncommitted there): spec 0021 now has the docs' tag reading, the lone tag line, the merge, ENTRY_CLASSES moved to the domain (architect 04) and the tie-break. Rolled back to planned:1. Committed "Rescue 4.4" and relaunched.
 - 2026-12-07: Phase 4 decomposed into 13 tasks, 4.1–4.13 (specs 0018–0030), after the razor's two merges and architect 04's lowercase-tag turn, with the note 05 seam and the layout sentence. Committed as "Phase 4 decomposition"; run launched. Next: hold the run to closure through the exchange `closures/trickster77777/4.message.md`.
 
 Phase 2 CLOSED (2026-12-07): 2.1 landed `954bf67` (review PASS, sidecar done, scenario done exit 0). Closure: one deferred entry (cross-page pin notice) dismissed — mine and razor 02's readings agreed independently; recorded via `orchestrator dispose`, answer deposited. Rescue report in skills repo stays uncommitted (not ours).
