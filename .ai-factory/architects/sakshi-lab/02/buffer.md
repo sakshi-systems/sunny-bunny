@@ -58,7 +58,8 @@ The decomposition commit was amended to bca0ec8 (architect 04's ARCHITECTURE cla
 Phase 5 landed at b895995 (5.1–5.10 plus 5.9.1). My independent reading of the deferred entries:
 - 5.2 ×3 → fix at closure. The two qualifier-line tests in test_profile_entries.py are still identical; give them hand-built evidence so that «Без тейка» on its own line shows entry levels only. Otherwise a broken qualifier-line reach fills takes silently.
 - 5.9.1 211aa39b → dismissed. test_stacked_tag_is_allowed_its_neighbour_height already draws the boxes one row apart, end to end. Flip to fix if a re-run against the pre-fix code shows it passing.
-Next: the builder reconciles and closes Phase 5; then Phase 6. Working alone, no explorer raised.
+Phase 5 closed at 9119ae9 (595 tests). 5.2 fixed as I read it. 211aa39b: my condition fired. I inferred the old stack threshold from the entry's numbers instead of running the test, and I was one row off; the builder added the 2-row test, so it is fixed.
+Next: the PR marker for Phases 4–5, then the Phase 6 deepening. Working alone, no explorer raised.
 
 ## Rulings in force
 
@@ -75,6 +76,8 @@ Environment per the brief: orchestrator at `~/.local/bin/orchestrator`, scenario
 <A mistake as the pattern behind it and the reason that pattern holds, never the episode that revealed it.>
 
 **A port lands with its consumer.** The same rule that cuts an unconsumed port cuts an early Protocol whose only users are tests; the value type is the contract until a caller exists.
+
+**A threshold I derive by arithmetic is a guess until a run confirms it.** At the Phase 5 closure I placed a one-row gap "past the old threshold" from an entry's two data points and was wrong; the conditional ("flip if the re-run passes") saved it. When a disposition turns on whether a test fails on old code, say so as a condition or have it run, never assert it.
 
 **A bound must be checked against what falls outside it, not only for convergence.** My case-set bound on the Phase 4 vocabulary was finite but, with bare-word rows and a catch-all remark rule, turned out-of-bound text into silent wrong signals (navigator 03 measured it on the export). Before proposing a bound, check what its fallback does to the input it excludes: the fallback must be the loud or honest outcome, not a misreading.
 

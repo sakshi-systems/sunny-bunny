@@ -68,6 +68,9 @@ Add genuine image OCR and chart extraction in one in-process adapter that return
 - [x] **5.9.1 — Measure a stack on the drawn extent of its boxes** — The finder returns a box about 1 px inside the drawn one, so tags that abut as drawn measure 4 px apart and `stack_allowances` in `adapters/ocr/axis.py` forms no stack at its gap limit of 3; 8720 and 8779 stay unconfirmed. `adapters/ocr/tags.py` declares the inset once as the public `BOX_INSET`; `stack_allowances` grows each found box by it for the gap and the summed heights. Gap limit, tolerance 4 and y stay. Tests: touching drawn boxes form a stack; boxes 6 px apart form none. Spec: `.ai-factory/specs/trickster77777/0042-measure-a-stack-on-the-drawn-extent-of-its-boxes.md` [3m 31s]
 - [x] **5.10 — Check the chart fill on the case images** — The oracle compares only what a fact states, so a fill that is missing or short passes. Extend `tests/profile_oracle.py` with a fill check: levels counted per role and a pending change's `entry` paired with the case's `placed entry`. Add `tests/test_chart_cases.py`, marked `slow` (registered in `pyproject.toml` with `--strict-markers`, selected by default): the real reader and `TradersTeamProfile` over every case image citing a chart reading, every cited element filled except those of 8763, 8768, 8774, 8833 and 8936. Spec: `.ai-factory/specs/trickster77777/0041-check-the-chart-fill-on-the-case-images.md`. [12m 14s]
 
+---PR---
+Phases 1 to 5 go out together because they build the offline signal engine from the saved export: observations read, the deal engine, the first channel's text and its chart evidence, each checked against the case set. Phase 6 then joins them into the local message-to-result path.
+
 ---STOP---
 
 ### Phase 6 — Complete the local message-to-result path
