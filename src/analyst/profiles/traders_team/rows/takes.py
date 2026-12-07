@@ -4,7 +4,7 @@ from fractions import Fraction
 
 from analyst.domain.signals import Level, ShareBase, Uncertainty
 
-from ..gaps import EXECUTION_KIND_NOT_STATED
+from ..gaps import EXECUTION_KIND_NOT_STATED, LEVELS_ON_CHART
 from ..table import Elements, Row, price, without_gap
 
 
@@ -79,6 +79,49 @@ def _at_current_price(elements: Elements, slots: Mapping[str, str]) -> Elements:
     return without_gap(replace(elements, execution_kind="market"), "execution kind")
 
 
+def _take_level_change(
+    levels: tuple[Level, ...], gaps: tuple[Uncertainty, ...]
+) -> Elements:
+    return Elements(
+        action_class="take-level change",
+        execution_kind=None,
+        levels=levels,
+        size=None,
+        stop=None,
+        gaps=gaps,
+    )
+
+
+def _remainder_take_at_price(slots: Mapping[str, str]) -> Elements:
+    level = Level(
+        role="take", price=price(slots), share=Fraction(1), share_base="remainder"
+    )
+    return _take_level_change((level,), ())
+
+
+def _remainder_take_on_chart(slots: Mapping[str, str]) -> Elements:
+    level = Level(role="take", price=None, share=Fraction(1), share_base="remainder")
+    return _take_level_change((level,), (Uncertainty("levels", LEVELS_ON_CHART),))
+
+
+def _divided_take_halves(slots: Mapping[str, str]) -> Elements:
+    # The halves of the take being divided.
+    level = Level(
+        role="take", price=None, share=Fraction(1, 2), share_base="divided take"
+    )
+    return _take_level_change(
+        (level, level), (Uncertainty("levels", LEVELS_ON_CHART),)
+    )
+
+
+def _position_halves(slots: Mapping[str, str]) -> Elements:
+    # The halves of the position.
+    level = Level(role="take", price=None, share=Fraction(1, 2), share_base="position")
+    return _take_level_change(
+        (level, level), (Uncertainty("levels", LEVELS_ON_CHART),)
+    )
+
+
 # The order is the docs table's order, the final tie-break between two wordings.
 TAKE_ROWS: tuple[Row, ...] = (
     Row(
@@ -125,4 +168,46 @@ TAKE_ROWS: tuple[Row, ...] = (
     ),
     Row("по ⟨price⟩", role="qualifier", reference="none", effect=_at_price),
     Row("по текущим", role="qualifier", reference="none", effect=_at_current_price),
+    Row(
+        "На остаток тейк на ⟨price⟩",
+        role="action",
+        reference="tag",
+        build=_remainder_take_at_price,
+    ),
+    Row(
+        "На остаток ставлю тейк - ⟨price⟩",
+        role="action",
+        reference="tag",
+        build=_remainder_take_at_price,
+    ),
+    Row(
+        "На остаток поднял тейк повыше (см. скрин)",
+        role="action",
+        reference="tag",
+        build=_remainder_take_on_chart,
+    ),
+    Row(
+        "Последний ТП поднял повыше (см. скрин)",
+        role="action",
+        reference="tag",
+        build=_remainder_take_on_chart,
+    ),
+    Row(
+        "разделил тейк пополам",
+        role="action",
+        reference="tag",
+        build=_divided_take_halves,
+    ),
+    Row(
+        "это разделил на 2 тейка",
+        role="action",
+        reference="tag",
+        build=_position_halves,
+    ),
+    Row(
+        "выставил 2 равных тейка",
+        role="action",
+        reference="tag",
+        build=_position_halves,
+    ),
 )
