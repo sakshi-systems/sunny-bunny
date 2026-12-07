@@ -1,7 +1,7 @@
 """Reading a message into facts, and accounting for every clause of it.
 
 `read` turns the action rows a message matches into facts, with the qualifiers
-applied and no veto, then fills the chart elements of an announcement fact from the
+applied and no veto, then fills the chart elements of a tag-referenced fact from the
 chart evidence. `accounted` says whether every clause of every line is
 accounted for by a row's wording, a listed remark or symbols alone; the profile
 refuses a message whose clause is left over.

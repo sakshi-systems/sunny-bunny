@@ -1,17 +1,21 @@
-"""Filling an announcement's chart elements from the chart's price tags.
+"""Filling a tag-referenced fact's chart elements from the chart's price tags.
 
-`fill` gives an entry, market entry, deferred entry or add-on fact its entry levels
-from the tags of the colour the text names, purple when it names none. An entry-class
-fact takes, when it lists a stop gap, the triggered stop of the one red tag; one that
-is not entry-only also takes the take levels of the green tags. An entry-only fact and
-an add-on do not read the green tags; an add-on takes entry levels only and never a
-stop, so it never reads a red tag. A group of tags settles only when it holds at least
+`fill` gives an entry, market entry, deferred entry, add-on or pending change fact its
+entry levels from the tags of the colour the text names, purple when it names none. An
+entry-class fact takes, when it lists a stop gap, the triggered stop of the one red tag;
+one that is not entry-only also takes the take levels of the green tags. An entry-only
+fact and an add-on do not read the green tags; an add-on takes entry levels only and
+never a stop, so it never reads a red tag. A pending change reads its entry and take
+groups like an announcement and, once its levels settle, takes the loss-side stop; it
+never lists a stop gap, so a red tag that fails the stop rule leaves the stop unstated.
+A breakeven suppression takes only the one confirmed red tag as its triggered stop,
+with no side test, and lists no gap. A group of tags settles only when it holds at least
 one tag and every tag in it is confirmed with a price that parses; one doubtful tag of
 the colour read leaves the whole group unsettled, while tags of another colour block
 nothing. The levels fill only when every group the fact reads settles, and the stop
-fills only after them, on the loss side of the entry levels. A fact keeps every gap
-the chart does not settle. A chart that stands on more than one price axis holds
-several charts and settles nothing.
+of an entry-class fact or a pending change fills only after them, on the loss side of
+the entry levels. A fact keeps every gap the chart does not settle. A chart that
+stands on more than one price axis holds several charts and settles nothing.
 """
 
 from collections.abc import Iterable
@@ -38,12 +42,21 @@ def fill(
     """The elements with the levels and stop the chart settles, the other gaps kept.
 
     The entry group is read from the colour the text names. An entry-only fact and an
-    add-on read no take group, and an add-on is returned before any stop is read.
+    add-on read no take group, and an add-on is returned before any stop is read. A
+    breakeven suppression is handled before the levels check, since it lists no gap.
     """
-    add_on = elements.action_class == "add-on"
-    if (elements.action_class not in ENTRY_CLASSES and not add_on) or evidence is None:
+    if evidence is None or not evidence.tags:
         return elements
-    if not evidence.tags or len({tag.axis for tag in evidence.tags}) > 1:
+    if len({tag.axis for tag in evidence.tags}) > 1:
+        return elements
+    if elements.action_class == "breakeven suppression":
+        red = settled_prices(evidence.tags, "red")
+        if red is None or len(red) != 1:
+            return elements
+        return replace(elements, stop=FactStop("triggered", red[0]))
+    add_on = elements.action_class == "add-on"
+    pending_change = elements.action_class == "pending change"
+    if elements.action_class not in ENTRY_CLASSES and not (add_on or pending_change):
         return elements
     if not any(gap.element == "levels" for gap in elements.gaps):
         return elements
@@ -69,11 +82,16 @@ def fill(
         ),
         "levels",
     )
-    if add_on or not any(gap.element == "stop" for gap in filled.gaps):
+    if add_on:
+        return filled
+    has_stop_gap = any(gap.element == "stop" for gap in filled.gaps)
+    if not (pending_change or has_stop_gap):
         return filled
     stop = _triggered_stop(evidence.tags, entry_prices, long)
     if stop is None:
         return filled
+    if pending_change:
+        return replace(filled, stop=stop)
     return without_gap(replace(filled, stop=stop), "stop")
 
 
