@@ -79,6 +79,25 @@ def _take(
     )
 
 
+def _exit(
+    base: ShareBase,
+    *,
+    price: Decimal | None = None,
+    kind: ExecutionKind = "not stated",
+) -> ExpectedFact:
+    """A final exit with no size and no stop; the gap goes with kind `not stated`."""
+    return ExpectedFact(
+        action_class="final exit",
+        execution_kind=kind,
+        size=None,
+        levels=(
+            ExpectedLevel(role="exit", price=price, share=Fraction(1), share_base=base),
+        ),
+        stop=None,
+        gaps=("execution kind",) if kind == "not stated" else (),
+    )
+
+
 def _suppression() -> ExpectedFact:
     """A breakeven suppression: the take is made and no stop is stated."""
     return ExpectedFact(
@@ -135,4 +154,18 @@ EXPECTED: dict[str, Expectation] = {
     "Без БУ пока что": Expectation(_suppression()),
     "Без БУ пока": Expectation(_suppression()),
     "Пока что без БУ": Expectation(_suppression()),
+    "закрыл в микро-профит": Expectation(_exit("position")),
+    "этого лонга": Expectation(
+        _exit("remainder"),
+        at=((9199, _take(Fraction(1, 2), "position")),),
+    ),
+    "закрыл остаток": Expectation(_exit("remainder")),
+    "закрыл остаток по текущим": Expectation(_exit("remainder", kind="market")),
+    "закрыл остаток в текущий профит": Expectation(_exit("remainder")),
+    "закрыл в оставшийся профит": Expectation(_exit("remainder")),
+    "закрыл все в остаточный профит": Expectation(_exit("remainder")),
+    "закрыл финальный тейк": Expectation(_exit("remainder")),
+    "закрыл последний тейк": Expectation(_exit("remainder")),
+    "прошил финальный тейк": Expectation(_exit("remainder")),
+    "закрыл его руками": Expectation(_exit("remainder", kind="market")),
 }

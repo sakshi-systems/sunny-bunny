@@ -20,6 +20,7 @@ from analyst.domain.channel import (
 from analyst.domain.signals import ENTRY_CLASSES
 
 from .rows.announcements import ANNOUNCEMENT_ROWS
+from .rows.exits import EXIT_ROWS
 from .rows.pendings import PENDING_ROWS
 from .rows.remarks import REMARK_ROWS
 from .rows.stops import STOP_ROWS
@@ -52,6 +53,7 @@ _ROWS: tuple[Row, ...] = (
     *PENDING_ROWS,
     *TAKE_ROWS,
     *STOP_ROWS,
+    *EXIT_ROWS,
     *REMARK_ROWS,
 )
 
