@@ -399,6 +399,17 @@ class DealEngine:
 
         deal.restate(takes if takes else None, stop)
 
+        if stop is None:
+            stop = deal.stop
+            if stop is not None and stop.kind == "none":
+                own.append(Uncertainty("stop", "the channel gave no stop"))
+            elif (
+                stop is not None
+                and stop.kind == "triggered"
+                and stop.timeframe is None
+            ):
+                own.append(Uncertainty("stop", "no stop timeframe was announced"))
+
         size = fact.size if fact.size is not None else deal.position
         if size is None:
             own.append(Uncertainty("size", "the channel gave no size and the deal holds none"))

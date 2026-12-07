@@ -30,7 +30,8 @@ No liaison above me inside the team; the builder 01 is the liaison outward.
 - removing `hedging remark` from `ReasonCategory` in Phase 4's first task.
 Builder applied the one accounting rule (uncommitted on d542fc2; 60/60 cases, 576 export messages → 403 facts / 168 outside / 3 outcomes / 2 voice). I confirmed it, on one condition: the clause-split exception must also name listed remarks, because several of them span a comma or «т.к.». Cleared commit, push and decompose after that edit.
 Phase 4 decomposition (4.1–4.15, specs 0018–0032, uncommitted) read. I sent two merges, taking it from 15 tasks to 13: 4.5 into 4.6 (one entry/hedge-short family), and 4.12 with 4.13 (both final exits, differing only by base). 4.3 kept. Flagged the risk of open edges in 0021 (4.4, accounting, 10.4k).
-Next: the builder's revised decomposition / commit, then the Phase 4 run. Working alone, no explorer raised.
+Committed and pushed as 475b16c, with 13 tasks (both merges applied, verified). The listed-remark span fix is in the Accounting rule. Architect 04's turn: tags are lowercase in facts. The run was launched with 4.1 planning.
+Next: the builder calls me at Phase 4 closure. Working alone, no explorer raised.
 
 ## Rulings in force
 

@@ -13,6 +13,7 @@ from analyst.domain.signals import (
     Direction,
     Level,
     Result,
+    Stop,
 )
 
 TIME = datetime(2026, 1, 5, 20, 21, 32, tzinfo=timezone(timedelta(hours=6)))
@@ -141,11 +142,70 @@ def test_change_without_stop_or_takes_keeps_ledger() -> None:
     takes_before, stop_before, position_before = list(deal.takes), deal.stop, deal.position
 
     result = step_one(engine, make_fact("pending change", (entry_level("700"),)))
-    assert result.stop is None
+    assert result.stop == Stop("triggered", "1D", Decimal("690")) == deal.stop
+    assert "stop" not in elements(result)
     assert [lv for lv in result.levels if lv.role == "take"] == []
     assert deal.takes == takes_before
     assert deal.stop == stop_before == opened.stop
     assert deal.position == position_before
+
+
+def test_change_restating_a_stop_reports_it() -> None:
+    """Deal meaning (Changes and cancels), O19: a stated stop replaces the held one and the result carries it."""
+    engine = DealEngine()
+    step_one(
+        engine,
+        make_fact(
+            "deferred entry",
+            (entry_level("706.7"),),
+            stop=FactStop("triggered", Decimal("690")),
+        ),
+    )
+    deal = engine.ledger.get(TAG)
+    assert deal is not None
+    assert deal.stop == Stop("triggered", "1D", Decimal("690"))
+
+    result = step_one(
+        engine,
+        make_fact(
+            "pending change",
+            (entry_level("700"),),
+            stop=FactStop("triggered", Decimal("680")),
+        ),
+    )
+    assert result.stop == Stop("triggered", "1D", Decimal("680"))
+    assert deal.stop == result.stop
+    assert "stop" not in elements(result)
+
+
+def test_change_reports_a_held_stop_of_kind_none() -> None:
+    """Deal meaning (Changes and cancels), O20: a deal held without a stop reports kind none with the gap named once."""
+    engine = DealEngine()
+    deferred(engine, "706.7")
+    result = step_one(engine, make_fact("pending change", (entry_level("700"),)))
+    assert result.stop is not None
+    assert result.stop.kind == "none"
+    assert elements(result).count("stop") == 1
+
+
+def test_change_reports_a_held_stop_without_timeframe() -> None:
+    """Deal meaning (Changes and cancels), O26: a held triggered stop with no timeframe names the missing timeframe."""
+    engine = DealEngine()
+    step_one(
+        engine,
+        make_fact(
+            "deferred entry",
+            (entry_level("706.7"),),
+            stop=FactStop("triggered", Decimal("690")),
+            timeframe=None,
+        ),
+    )
+    result = step_one(
+        engine, make_fact("pending change", (entry_level("700"),), timeframe=None)
+    )
+    assert result.stop == Stop("triggered", None, Decimal("690"))
+    reasons = [u.reason for u in result.uncertainty if u.element == "stop"]
+    assert reasons == ["no stop timeframe was announced"]
 
 
 def test_partial_cancel_matches_by_value() -> None:
@@ -217,6 +277,8 @@ def test_change_on_unseen_tag() -> None:
     deal = engine.ledger.get(TAG)
     assert deal is not None
     assert deal.prior_unknown is True
+    assert result.stop is None
+    assert "stop" not in elements(result)
 
 
 def test_cancel_on_unseen_tag_marks_levels_and_stays_open() -> None:

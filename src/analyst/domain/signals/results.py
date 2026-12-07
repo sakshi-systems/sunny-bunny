@@ -35,7 +35,6 @@ ReasonCategory = Literal[
     "voice message",
     "commentary",
     "companion label",
-    "hedging remark",
     "outside the vocabulary",
     "edit",
     "delete",
