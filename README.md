@@ -14,7 +14,7 @@ The first workload develops real Telegram text/image extraction into broker-comp
 
 The repository's `origin` is [mind-systems/testlab](https://github.com/mind-systems/testlab.git).
 
-Install Python 3.12+ and [uv](https://docs.astral.sh/uv/getting-started/installation/). From the repository root, install the package and its development tools:
+Install Python 3.12 to 3.14 and [uv](https://docs.astral.sh/uv/getting-started/installation/). From the repository root, install the package and its development tools:
 
 ```sh
 uv sync

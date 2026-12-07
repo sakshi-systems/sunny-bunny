@@ -54,6 +54,7 @@ The Phase 5 decomposition was pushed as 6096869 (5.1–5.10, specs 0032–0041).
 - 5.3 and 5.4 stay apart: about 15k merged.
 - 5.6 is right as merged.
 I asked that 8763's exception reason be written in 0041. Told the builder to launch.
+The decomposition commit was amended to bca0ec8 (architect 04's ARCHITECTURE clauses, plus buffers) and is on origin. 0041 gives 8763's reason (3 ticks, one misread, too few inliers). The run is launched.
 Next: Phase 5 closure (deferred entries). Working alone, no explorer raised.
 
 ## Rulings in force
