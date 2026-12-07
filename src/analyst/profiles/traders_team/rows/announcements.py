@@ -6,13 +6,10 @@ from analyst.domain.signals import ENTRY_CLASSES, Uncertainty
 
 from ..gaps import (
     ACTION_CLASS_NOT_STATED,
-    COLOUR_LINES_ON_CHART,
-    ENTRY_LEVELS_ON_CHART,
+    CHART_NOT_SETTLED,
     EXECUTION_KIND_NOT_STATED,
-    LEVELS_ON_CHART,
-    STOP_ON_CHART,
 )
-from ..table import Elements, Row, with_gap
+from ..table import Elements, Row
 
 
 def _deferred_entry(slots: Mapping[str, str]) -> Elements:
@@ -23,8 +20,8 @@ def _deferred_entry(slots: Mapping[str, str]) -> Elements:
         size=None,
         stop=None,
         gaps=(
-            Uncertainty("levels", LEVELS_ON_CHART),
-            Uncertainty("stop", STOP_ON_CHART),
+            Uncertainty("levels", CHART_NOT_SETTLED),
+            Uncertainty("stop", CHART_NOT_SETTLED),
         ),
     )
 
@@ -37,8 +34,8 @@ def _market_entry(slots: Mapping[str, str]) -> Elements:
         size=None,
         stop=None,
         gaps=(
-            Uncertainty("levels", LEVELS_ON_CHART),
-            Uncertainty("stop", STOP_ON_CHART),
+            Uncertainty("levels", CHART_NOT_SETTLED),
+            Uncertainty("stop", CHART_NOT_SETTLED),
         ),
     )
 
@@ -53,8 +50,8 @@ def _hedge_short(slots: Mapping[str, str]) -> Elements:
         gaps=(
             Uncertainty("action class", ACTION_CLASS_NOT_STATED),
             Uncertainty("execution kind", EXECUTION_KIND_NOT_STATED),
-            Uncertainty("levels", LEVELS_ON_CHART),
-            Uncertainty("stop", STOP_ON_CHART),
+            Uncertainty("levels", CHART_NOT_SETTLED),
+            Uncertainty("stop", CHART_NOT_SETTLED),
         ),
     )
 
@@ -70,17 +67,10 @@ def _size(elements: Elements, slots: Mapping[str, str]) -> Elements:
 
 
 def _without_take(elements: Elements, slots: Mapping[str, str]) -> Elements:
-    if elements.action_class not in ENTRY_CLASSES:
-        return elements
-    # The colour reason names the same levels more fully, so it stays.
-    if Uncertainty("levels", COLOUR_LINES_ON_CHART) in elements.gaps:
-        return elements
-    return with_gap(elements, Uncertainty("levels", ENTRY_LEVELS_ON_CHART))
+    return elements
 
 
 def _by_colour(elements: Elements, slots: Mapping[str, str]) -> Elements:
-    if elements.action_class in ENTRY_CLASSES:
-        return with_gap(elements, Uncertainty("levels", COLOUR_LINES_ON_CHART))
     if elements.action_class == "add-on":
         return replace(elements, execution_kind="limit")
     return elements

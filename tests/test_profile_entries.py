@@ -16,11 +16,8 @@ from analyst.domain.signals import Outcome, Uncertainty
 from analyst.profiles.traders_team import TradersTeamProfile
 from analyst.profiles.traders_team.gaps import (
     ACTION_CLASS_NOT_STATED,
-    COLOUR_LINES_ON_CHART,
-    ENTRY_LEVELS_ON_CHART,
+    CHART_NOT_SETTLED,
     EXECUTION_KIND_NOT_STATED,
-    LEVELS_ON_CHART,
-    STOP_ON_CHART,
 )
 from analyst.profiles.traders_team.reading import accounted, read, read_tag
 
@@ -28,19 +25,20 @@ SAMPLE = (
     Path(__file__).parents[1] / "reference/telegram-signals/ChatExport_2026-11-02_sample"
 )
 PROFILE = TradersTeamProfile()
+# O8 — Prices: the chart settles the levels and the stop, one reason for both
 DEFERRED_GAPS = (
-    Uncertainty("levels", LEVELS_ON_CHART),
-    Uncertainty("stop", STOP_ON_CHART),
+    Uncertainty("levels", CHART_NOT_SETTLED),
+    Uncertainty("stop", CHART_NOT_SETTLED),
 )
 MARKET_GAPS = (
-    Uncertainty("levels", LEVELS_ON_CHART),
-    Uncertainty("stop", STOP_ON_CHART),
+    Uncertainty("levels", CHART_NOT_SETTLED),
+    Uncertainty("stop", CHART_NOT_SETTLED),
 )
 HEDGE_GAPS = (
     Uncertainty("action class", ACTION_CLASS_NOT_STATED),
     Uncertainty("execution kind", EXECUTION_KIND_NOT_STATED),
-    Uncertainty("levels", LEVELS_ON_CHART),
-    Uncertainty("stop", STOP_ON_CHART),
+    Uncertainty("levels", CHART_NOT_SETTLED),
+    Uncertainty("stop", CHART_NOT_SETTLED),
 )
 HEDGE_LIST = "📌 Открыл хэдж-шорты на 1D-ТФ:\n\n{lines}\n\n{tags}"
 
@@ -111,30 +109,32 @@ def test_deferred_entry_of_the_pinned_announcement(
     assert_matches(obs, result, cases[message_id])
 
 
-def test_colour_reason_stays_where_without_take_meets_it(
+def test_colour_row_with_without_take_keeps_the_chart_reason(
     sample: dict[int, MessageObservation], cases: dict[int, CaseMessage]
 ) -> None:
-    # O18 — the blue zone of 8742: the colour reason wins over «без тейка»
+    # O18 — the blue zone of message 8779: the colour reason and the «без тейка» reason
+    # collapse into the one chart reason
     result = PROFILE.interpret(sample[8742])
     fact = only_fact(result)
     assert fact.size == Decimal(3)
     assert fact.gaps == (
-        Uncertainty("levels", COLOUR_LINES_ON_CHART),
-        Uncertainty("stop", STOP_ON_CHART),
+        Uncertainty("levels", CHART_NOT_SETTLED),
+        Uncertainty("stop", CHART_NOT_SETTLED),
     )
     assert_matches(sample[8742], result, cases[8742])
 
 
-def test_without_take_gives_the_entry_levels_reason(
+def test_without_take_keeps_the_chart_reason(
     sample: dict[int, MessageObservation], cases: dict[int, CaseMessage]
 ) -> None:
     # O3 — БУ and negation scope: «без тейка» with no colour row
+    # O8 — Prices: the chart reason is unchanged by it
     result = PROFILE.interpret(sample[8769])
     fact = only_fact(result)
     assert fact.size == Decimal(2)
     assert fact.gaps == (
-        Uncertainty("levels", ENTRY_LEVELS_ON_CHART),
-        Uncertainty("stop", STOP_ON_CHART),
+        Uncertainty("levels", CHART_NOT_SETTLED),
+        Uncertainty("stop", CHART_NOT_SETTLED),
     )
     assert_matches(sample[8769], result, cases[8769])
 
@@ -203,7 +203,7 @@ def test_all_in_alias_gives_size_one() -> None:
 def test_qualifier_line_acts_on_the_row_before_it() -> None:
     # O3 — БУ and negation scope: «Без тейка» after the row
     fact = only_fact(read(hand_built(pinned("Отложка\n\nБез тейка"))))
-    assert Uncertainty("levels", ENTRY_LEVELS_ON_CHART) in fact.gaps
+    assert fact.gaps == DEFERRED_GAPS
 
 
 def test_qualifier_line_before_any_row_acts_on_nothing() -> None:

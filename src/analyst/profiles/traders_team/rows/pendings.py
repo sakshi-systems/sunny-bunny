@@ -5,7 +5,7 @@ from decimal import Decimal
 from analyst.domain.channel import BulkReference
 from analyst.domain.signals import Uncertainty
 
-from ..gaps import DEAL_NOT_NAMED, LEVELS_ON_CHART
+from ..gaps import CHART_NOT_SETTLED, DEAL_NOT_NAMED
 from ..table import Elements, Row, with_gap
 
 
@@ -17,7 +17,7 @@ def _add_on(slots: Mapping[str, str]) -> Elements:
         levels=(),
         size=None,
         stop=None,
-        gaps=(Uncertainty("levels", LEVELS_ON_CHART),),
+        gaps=(Uncertainty("levels", CHART_NOT_SETTLED),),
     )
 
 
@@ -28,7 +28,7 @@ def _pending_change(slots: Mapping[str, str]) -> Elements:
         levels=(),
         size=None,
         stop=None,
-        gaps=(Uncertainty("levels", LEVELS_ON_CHART),),
+        gaps=(Uncertainty("levels", CHART_NOT_SETTLED),),
     )
 
 

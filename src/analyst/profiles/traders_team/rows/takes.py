@@ -4,7 +4,7 @@ from fractions import Fraction
 
 from analyst.domain.signals import ActionClass, Level, LevelRole, ShareBase, Uncertainty
 
-from ..gaps import EXECUTION_KIND_NOT_STATED, LEVELS_ON_CHART
+from ..gaps import CHART_NOT_SETTLED, EXECUTION_KIND_NOT_STATED
 from ..table import Elements, Row, price, without_gap
 
 
@@ -109,7 +109,7 @@ def _remainder_take_at_price(slots: Mapping[str, str]) -> Elements:
 
 def _remainder_take_on_chart(slots: Mapping[str, str]) -> Elements:
     level = Level(role="take", price=None, share=Fraction(1), share_base="remainder")
-    return _take_level_change((level,), (Uncertainty("levels", LEVELS_ON_CHART),))
+    return _take_level_change((level,), (Uncertainty("levels", CHART_NOT_SETTLED),))
 
 
 def _divided_take_halves(slots: Mapping[str, str]) -> Elements:
@@ -118,7 +118,7 @@ def _divided_take_halves(slots: Mapping[str, str]) -> Elements:
         role="take", price=None, share=Fraction(1, 2), share_base="divided take"
     )
     return _take_level_change(
-        (level, level), (Uncertainty("levels", LEVELS_ON_CHART),)
+        (level, level), (Uncertainty("levels", CHART_NOT_SETTLED),)
     )
 
 
@@ -126,7 +126,7 @@ def _position_halves(slots: Mapping[str, str]) -> Elements:
     # The halves of the position.
     level = Level(role="take", price=None, share=Fraction(1, 2), share_base="position")
     return _take_level_change(
-        (level, level), (Uncertainty("levels", LEVELS_ON_CHART),)
+        (level, level), (Uncertainty("levels", CHART_NOT_SETTLED),)
     )
 
 

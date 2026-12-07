@@ -15,13 +15,14 @@ from analyst.domain.channel import (
 )
 from analyst.domain.signals import Outcome, Uncertainty
 from analyst.profiles.traders_team import TradersTeamProfile
-from analyst.profiles.traders_team.gaps import DEAL_NOT_NAMED, LEVELS_ON_CHART
+from analyst.profiles.traders_team.gaps import CHART_NOT_SETTLED, DEAL_NOT_NAMED
 
 SAMPLE = (
     Path(__file__).parents[1] / "reference/telegram-signals/ChatExport_2026-11-02_sample"
 )
 PROFILE = TradersTeamProfile()
-LEVELS_GAP = (Uncertainty("levels", LEVELS_ON_CHART),)
+# O8 — Prices: one reason for an element the chart does not settle
+LEVELS_GAP = (Uncertainty("levels", CHART_NOT_SETTLED),)
 
 
 @pytest.fixture(scope="module")

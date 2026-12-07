@@ -10,8 +10,8 @@ from analyst.adapters.telegram import SavedExportReader
 from analyst.domain.channel import Content, Fact, MessageObservation
 from analyst.domain.signals import Level, Uncertainty
 from analyst.profiles.traders_team.gaps import (
+    CHART_NOT_SETTLED,
     EXECUTION_KIND_NOT_STATED,
-    LEVELS_ON_CHART,
 )
 from analyst.profiles.traders_team.profile import TradersTeamProfile
 from analyst.profiles.traders_team.reading import read
@@ -21,7 +21,8 @@ SAMPLE = (
     Path(__file__).parents[1] / "reference/telegram-signals/ChatExport_2026-11-02_sample"
 )
 KIND_GAP = (Uncertainty("execution kind", EXECUTION_KIND_NOT_STATED),)
-LEVELS_GAP = (Uncertainty("levels", LEVELS_ON_CHART),)
+# O8 — Prices: one reason for an element the chart does not settle
+LEVELS_GAP = (Uncertainty("levels", CHART_NOT_SETTLED),)
 
 
 @pytest.fixture(scope="module")
