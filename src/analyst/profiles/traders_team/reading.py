@@ -17,7 +17,7 @@ from analyst.domain.channel import (
     ReplyReference,
     TagReference,
 )
-from analyst.domain.signals import ENTRY_CLASSES
+from analyst.domain.signals import ENTRY_CLASSES, ChartEvidence
 
 from .rows.announcements import ANNOUNCEMENT_ROWS
 from .rows.exits import EXIT_ROWS
@@ -241,7 +241,9 @@ def _analyse(observation: MessageObservation) -> _Reading | None:
     return _Reading(timeframe, tuple(lines))
 
 
-def read(observation: MessageObservation) -> tuple[Fact, ...]:
+def read(
+    observation: MessageObservation, evidence: ChartEvidence | None = None
+) -> tuple[Fact, ...]:
     """The facts of every action row the message matches, with no accounting applied."""
     reading = _analyse(observation)
     if reading is None:

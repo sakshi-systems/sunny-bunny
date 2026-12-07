@@ -1,3 +1,7 @@
+from .evidence import ChartEvidence as ChartEvidence
+from .evidence import Colour as Colour
+from .evidence import PriceTag as PriceTag
+from .evidence import parse_price as parse_price
 from .results import ENTRY_CLASSES as ENTRY_CLASSES
 from .results import ActionClass as ActionClass
 from .results import Direction as Direction
