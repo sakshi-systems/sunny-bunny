@@ -7,7 +7,7 @@ negatives are here too: the wording the standard dictionary does not settle must
 """
 
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 import pytest
@@ -661,16 +661,42 @@ def test_a_pending_placed_again_is_an_announcement_and_an_edit_is_the_same_one()
     assert [fact.kind for fact in again] == ["entry_announced"]
     assert not one(again, "entry_announced").pinned  # placed again by its wording, not a 📌: the engine updates the deal
     edited = SourceObservation(
-        source="telegram", message_id=8711, time=_time(), text="📌 DUSK / USDT - 1D\n\nОтложка на 2 СП\n\n#dusk_l_4", edited=True
+        source="telegram",
+        message_id=8711,
+        time=_at(8711) + timedelta(hours=2),
+        text="📌 DUSK / USDT - 1D\n\nОтложка на 2 СП\n\n#dusk_l_4",
+        edited=True,
     )
     revision = profile.interpret(edited, WINDOW)
     announced = one(revision, "entry_announced")
     assert announced.entry.size is not None and announced.entry.size.units == "2"
+    # the edit's facts keep the original time the run first saw the message at, not the edit's (O26)
+    assert announced.source.time == _at(8711)
 
 
-def test_a_deleted_message_is_marked_unprocessed() -> None:
+def test_an_edit_of_a_message_the_run_never_saw_carries_the_time_it_arrived_at() -> None:
+    edited = SourceObservation(
+        source="telegram",
+        message_id=8711,
+        time=_at(8711) + timedelta(hours=2),
+        text="📌 DUSK / USDT - 1D\n\nОтложка на 2 СП\n\n#dusk_l_4",
+        edited=True,
+    )
+
+    announced = one(TelegramTextProfile().interpret(edited, WINDOW), "entry_announced")
+
+    assert announced.source.time == _at(8711) + timedelta(hours=2)
+
+
+def test_a_deleted_message_is_no_signal_naming_its_reason() -> None:
+    """No ruling says a deletion closes a position or retracts a signal: the message is reported, nothing is acted on."""
     deleted = SourceObservation(source="telegram", message_id=8711, time=_time(), deleted=True)
-    assert reasons(TelegramTextProfile().interpret(deleted, WINDOW)) == ["deleted_message"]
+
+    facts = TelegramTextProfile().interpret(deleted, WINDOW)
+
+    assert [fact.kind for fact in facts] == ["no_signal"]
+    assert reasons(facts) == ["message_deleted"]
+    assert facts[0].deal_id is None and facts[0].source.message_id == 8711
 
 
 # -- the fact contract ------------------------------------------------------------------------------------------

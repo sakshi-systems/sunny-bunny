@@ -19,6 +19,9 @@ remainder the ledger disagrees with is applied literally and flagged. A later st
 change at its own message time, never a retro-patch of the entry (O26). A correction replays the
 corrected history, message by message; the corrections already in that history settle their own
 result again on the replay but never rebuild, so any number of corrections can follow each other.
+An edited message (:meth:`DealEngine.amend`) takes the same path: its facts as now read replace
+its earlier facts in the history, the ledger is replayed, and one ``correction`` result names the
+message — never a second entry or exit.
 """
 
 from collections.abc import Sequence
@@ -42,6 +45,7 @@ from analyst.domain.channel.facts import (
     EntrySpec,
     Exit,
     Fact,
+    FactSource,
     Instrument,
     Level,
     NoSignal,
@@ -256,6 +260,63 @@ class DealEngine:
                             flags=order_flags([*result.flags, STATED_REMAINDER_MISMATCH]),
                         )
         return results
+
+    def amend(self, message_id: int, facts: Sequence[Fact]) -> list[Result]:
+        """Applies an edited message: its facts as now read replace the facts its earlier version gave.
+
+        The ledger is replayed over the corrected history, as a correction replays it, so every
+        deal stands as if the message had said this from the start; the results the earlier
+        version yielded went out when it arrived and are not rewritten or retracted (O26: nothing
+        already said is back-dated). One ``correction`` result naming the message (``amends``)
+        goes out for each deal the edited or the earlier facts speak about, in that order, and
+        one without a deal when neither names one — never a second entry, exit or change. A
+        ``Correction`` the edited text reads and the earlier version did not is applied to the
+        history before the replay, as a fresh correction is; a retarget the earlier version
+        already made keeps its effect on the facts it moved, since the words it moved by are
+        gone from the history. A message the engine never applied has nothing to amend and is
+        applied as it stands.
+        """
+        start = self._message_start(message_id)
+        if start is None:
+            return self.apply(facts)
+        end = start
+        while end < len(self._history) and self._history[end].source.message_id == message_id:
+            end += 1
+        earlier = list(self._history[start:end])
+        history = [*self._history[:start], *facts, *self._history[end:]]
+        if not any(isinstance(old, Correction) for old in earlier):
+            for fact in facts:
+                if isinstance(fact, Correction):
+                    rewritten = self._rewritten(fact, history)
+                    if rewritten is not None:
+                        history = rewritten[0]
+        self._rebuild(history)
+        deals: list[str] = []
+        for fact in (*facts, *earlier):
+            if fact.deal_id is not None and fact.deal_id not in deals:
+                deals.append(fact.deal_id)
+        source = (facts or earlier)[0].source
+        if not deals:
+            return [self._amendment(message_id, None, source)]
+        return [self._amendment(message_id, deal_id, source) for deal_id in deals]
+
+    def _message_start(self, message_id: int) -> int | None:
+        """Where the facts of ``message_id`` begin in the history, or ``None`` when it was never applied."""
+        return next((index for index, old in enumerate(self._history) if old.source.message_id == message_id), None)
+
+    def _amendment(self, message_id: int, deal_id: str | None, source: FactSource) -> CorrectionResult:
+        """The ``correction`` result of an edit: it names the amended message and the deal as the replay left it."""
+        state = self._deals.get(deal_id) if deal_id is not None else None
+        return CorrectionResult(
+            deal_id=deal_id,
+            side=state.side if state is not None else None,
+            instrument=state.instrument if state is not None else Instrument(),
+            flags=order_flags(self._identity_flags(state, False)) if state is not None else (),
+            wire=Wire(support="uncarryable", notes=(CORRECTION,)),
+            state_after=state.view() if state is not None else None,
+            source=source,
+            amends=message_id,
+        )
 
     def _apply_fact(self, fact: Fact, observation: _Observation) -> list[Result]:
         match fact:
@@ -1117,33 +1178,20 @@ class DealEngine:
             # the earlier message's facts move to the corrected deal; the ledger is replayed with them.
             # On a replay the history already carries the move: the correction is applied, not re-applied.
             if not self._replaying:
-                history = [
-                    replace(old, deal_id=deal_id)
-                    if old.source.message_id == fact.retargets and old.deal_id == fact.from_deal
-                    else old
-                    for old in self._history
-                ]
-                self._rebuild(history)
+                rewritten = self._rewritten(fact, self._history)
+                assert rewritten is not None  # a retarget always rewrites
+                self._rebuild(rewritten[0])
             retargets, from_deal = fact.retargets, fact.from_deal
         elif fact.amends is not None and fact.stop is not None:
-            amended = next(
-                (
-                    old
-                    for old in self._history
-                    if isinstance(old, StopMoved) and old.source.message_id == fact.amends and old.deal_id == deal_id
-                ),
-                None,
-            )
+            amended = self._stop_change_in(self._history, fact.amends, deal_id)
             if amended is not None:
                 if not self._replaying:
                     # the clarification names the price of that stop change; the ledger is replayed with it
-                    fixed = replace(
-                        amended,
-                        price=fact.stop.price,
-                        level_source=fact.stop.source or amended.level_source,
-                    )
-                    history = [fixed if old is amended else old for old in self._history]
-                    self._rebuild(history)
+                    rewritten = self._rewritten(fact, self._history)
+                    assert rewritten is not None  # the stop change was found above, so it is rewritten
+                    self._rebuild(rewritten[0])
+                    fixed = rewritten[1]
+                    assert fixed is not None
                     stop = StopChangeView(action=fixed.action, price=fixed.price, source=fixed.level_source)
                 else:
                     stop = StopChangeView(action=amended.action, price=amended.price, source=amended.level_source)
@@ -1188,6 +1236,42 @@ class DealEngine:
                 self._apply_observation(list(message))
         finally:
             self._replaying = False
+
+    def _stop_change_in(self, history: Sequence[Fact], message_id: int, deal_id: str) -> StopMoved | None:
+        """The stop change of ``deal_id`` the message ``message_id`` carries, as the history holds it."""
+        return next(
+            (old for old in history if isinstance(old, StopMoved) and old.source.message_id == message_id and old.deal_id == deal_id),
+            None,
+        )
+
+    def _rewritten(self, fact: Correction, history: Sequence[Fact]) -> tuple[list[Fact], StopMoved | None] | None:
+        """The history as a correction rewrites it before a replay, with the stop change it fixed when it fixed one.
+
+        A retarget moves the corrected message's facts from the deal it named to the corrected
+        deal; a stop clarification fixes the price of the stop change it names. ``None`` when the
+        correction rewrites nothing of the history: its target is not there, and it applies as it
+        stands.
+        """
+        deal_id = self._tag(fact)
+        if fact.retargets is not None and fact.from_deal is not None:
+            moved = [
+                replace(old, deal_id=deal_id)
+                if old.source.message_id == fact.retargets and old.deal_id == fact.from_deal
+                else old
+                for old in history
+            ]
+            return moved, None
+        if fact.amends is not None and fact.stop is not None:
+            amended = self._stop_change_in(history, fact.amends, deal_id)
+            if amended is None:
+                return None
+            fixed = replace(
+                amended,
+                price=fact.stop.price,
+                level_source=fact.stop.source or amended.level_source,
+            )
+            return [fixed if old is amended else old for old in history], fixed
+        return None
 
     def _side_of(self, deal_id: str, fact: Fact) -> Side | None:
         state = self._deals.get(deal_id)

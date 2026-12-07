@@ -1,0 +1,319 @@
+"""``run_live`` over a fake transport: the channel's posts as they arrive, through the same profile and engine as an export.
+
+The posts reuse the representative messages' text (8700's 📌, 8702's exit, 8703's reply), so the
+live path is checked on wording the export path is checked on. Nothing here reaches Telegram:
+the fake hands over canned Bot API updates and ``getFile`` bytes, and the chart reader is off
+(``ocr_engine="none"``) unless a test says otherwise.
+"""
+
+from __future__ import annotations
+
+import tempfile
+from pathlib import Path
+from typing import Any
+
+import pytest
+from pydantic import SecretStr
+
+from analyst.adapters.telegram.live import TelegramTransportError
+from analyst.adapters.telegram.live.transport import Update
+from analyst.app import LiveRun, run_live
+from analyst.config import AnalystSettings
+from analyst.domain.signals import (
+    CorrectionResult,
+    EntryResult,
+    ExitResult,
+    NoSignalResult,
+    Result,
+)
+from analyst.ports import SourceUnavailableError
+from tests.engine_support import dicts
+from tests.profile_messages import MESSAGES
+from tests.settings_support import CHANNEL, TOKEN
+from tests.settings_support import (
+    clear_settings_environment as _clear_settings_environment,
+)
+from tests.telegram_updates import (
+    FakeTransport,
+    channel_post,
+    deletion,
+    edited_channel_post,
+    foreign_post,
+    photo_sizes,
+    unix,
+)
+
+T8700 = unix(2026, 1, 5, 20, 21, 32)
+PIN_8700 = MESSAGES[8700].text or ""
+EXIT_8702 = MESSAGES[8702].text or ""
+REPLY_8703 = MESSAGES[8703].text or ""
+ACTIVATED_8701 = "#1000pepe_l_25 - активировал вручную прямо у ТВХ, по 0.006244$"
+"""The channel's own activation wording (8755's), so the pending becomes a position without a chart."""
+
+
+@pytest.fixture(autouse=True)
+def clear_settings_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    _clear_settings_environment(monkeypatch)
+
+
+def settings(*, ocr: str = "none") -> AnalystSettings:
+    """The live settings: ``telegram``, the test channel, the fake token, and the chart reader off unless asked for."""
+    return AnalystSettings(source_mode="telegram", channel_id=CHANNEL, telegram_bot_token=SecretStr(TOKEN), ocr_engine=ocr)  # type: ignore[arg-type]
+
+
+def live(batches: list[list[dict[str, Any] | Update]], *, limit: int | None = None, photos: bool = False, ocr: str = "none", on_exhausted: BaseException | None = None) -> tuple[LiveRun, FakeTransport]:
+    """Composes a live run over a fake holding the canned batches.
+
+    The limit defaults to the number of canned updates, so the read ends with them; with an
+    ``on_exhausted`` exception the exhaustion ends the run instead, so no limit is set.
+    """
+    if limit is None and on_exhausted is None:
+        limit = sum(len(batch) for batch in batches)
+    transport = FakeTransport(batches, on_exhausted=on_exhausted)
+    return run_live(settings(ocr=ocr), transport=transport, photos=photos, limit=limit), transport
+
+
+def follow(run: LiveRun) -> list[list[Result]]:
+    return list(run.results())
+
+
+def kinds(per_post: list[list[Result]]) -> list[str]:
+    return [result.kind for results in per_post for result in results]
+
+
+def live_photo_dirs() -> set[Path]:
+    """The run-scoped photo directories that exist under the temp directory."""
+    return set(Path(tempfile.gettempdir()).glob("analyst-live-*"))
+
+
+# -- composition -----------------------------------------------------------------------------------------
+
+
+def test_run_live_needs_the_telegram_source_mode() -> None:
+    with pytest.raises(SourceUnavailableError, match="needs source_mode 'telegram'"):
+        run_live(AnalystSettings(), transport=FakeTransport([]))
+
+
+def test_run_live_composes_the_live_source_the_profile_and_the_engine_over_the_transport() -> None:
+    run, _ = live([[channel_post(1, 8700, PIN_8700, date=T8700, photo=photo_sizes())]])
+
+    per_post = follow(run)
+
+    assert kinds(per_post) == ["entry"]
+    entry = next(iter(per_post[0]))
+    assert isinstance(entry, EntryResult) and entry.deal_id == "1000pepe_l_25"
+    assert entry.source.message_id == 8700 and entry.source.time is not None
+    assert "U-LEVEL-ON-CHART" in entry.flags  # no chart reading: the levels stay on the chart, unread with their flag
+    assert [deal.deal_id for deal in run.snapshot().announced] == ["1000pepe_l_25"]
+
+
+def test_a_live_run_is_iterated_once() -> None:
+    run, _ = live([[channel_post(1, 8700, PIN_8700, date=T8700)]])
+    follow(run)
+
+    with pytest.raises(RuntimeError, match="iterated once"):
+        list(run.results())
+
+
+def test_a_post_of_another_chat_yields_nothing_but_counts_toward_the_limit() -> None:
+    run, transport = live([[foreign_post(1, 1, "#btc_l_22 - закрыл", date=T8700), channel_post(2, 8700, PIN_8700, date=T8700)]])
+
+    per_post = follow(run)
+
+    assert kinds(per_post) == ["entry"]
+    assert transport.calls == [(0, 30)]  # the limit of two updates was reached by the second update of the first batch
+
+
+def test_a_voice_message_is_no_signal_and_a_textless_post_is_no_signal() -> None:
+    run, _ = live([[channel_post(1, 8787, None, date=T8700, voice=True), channel_post(2, 8801, None, date=T8700)]])
+
+    per_post = follow(run)
+
+    reasons = [(result.kind, result.reason) for results in per_post for result in results if isinstance(result, NoSignalResult)]
+    assert reasons == [("no_signal", "voice_message"), ("no_signal", "no_text")]
+
+
+# -- edits: an amendment, never a second signal -----------------------------------------------------------
+
+
+def test_an_edited_announcement_amends_the_deal_and_never_enters_twice() -> None:
+    """8700 posted, then edited to «Отложка на 2 СП»: one entry went out for the first version; the edit is one correction, and the ledger holds the edited size."""
+    edited_pin = PIN_8700.replace("Отложка", "Отложка на 2 СП")
+    run, _ = live(
+        [
+            [channel_post(1, 8700, PIN_8700, date=T8700)],
+            [edited_channel_post(2, 8700, edited_pin, date=T8700, edit_date=T8700 + 600)],
+        ]
+    )
+
+    per_post = follow(run)
+
+    assert kinds(per_post) == ["entry", "correction"]
+    correction = next(iter(per_post[1]))
+    assert isinstance(correction, CorrectionResult)
+    assert correction.amends == 8700 and correction.deal_id == "1000pepe_l_25"
+    assert correction.retargets is None and correction.stop is None
+    # the result's source keeps the message's original time, not the edit's (O26)
+    assert correction.source.message_id == 8700
+    assert correction.source.time is not None and int(correction.source.time.timestamp()) == T8700
+    assert correction.state_after is not None and correction.state_after.accumulated_size == "2"
+    announced = run.snapshot().announced
+    assert [deal.deal_id for deal in announced] == ["1000pepe_l_25"] and announced[0].accumulated_size == "2"
+
+
+def test_an_edited_exit_is_one_correction_and_never_exits_twice() -> None:
+    """An exit edited from two thirds to a half: the earlier exit went out once, the edit is one correction, the remainder is the half."""
+    run, _ = live(
+        [
+            [channel_post(1, 8700, PIN_8700, date=T8700)],
+            [channel_post(2, 8701, ACTIVATED_8701, date=T8700 + 60)],
+            [channel_post(3, 8702, "#1000pepe_l_25 - закрыл 2/3 позы", date=T8700 + 120)],
+            [edited_channel_post(4, 8702, "#1000pepe_l_25 - закрыл 1/2 позы", date=T8700 + 120, edit_date=T8700 + 300)],
+        ]
+    )
+
+    per_post = follow(run)
+
+    assert kinds(per_post) == ["entry", "entry", "exit", "correction"]
+    correction = next(iter(per_post[3]))
+    assert isinstance(correction, CorrectionResult) and correction.amends == 8702
+    assert correction.state_after is not None and correction.state_after.remaining == "0.5"
+    assert [deal.remaining for deal in run.snapshot().open] == ["0.5"]
+
+
+def test_an_edit_of_a_message_from_before_the_run_is_applied_as_it_stands() -> None:
+    """A restarted process sees only the edit of a 📌 posted earlier: nothing to amend, the edited text announces the deal."""
+    run, _ = live([[edited_channel_post(1, 8700, PIN_8700, date=T8700 - 3600, edit_date=T8700)]])
+
+    per_post = follow(run)
+
+    assert kinds(per_post) == ["entry"]
+    entry = next(iter(per_post[0]))
+    assert isinstance(entry, EntryResult)
+    assert entry.source.time is not None and int(entry.source.time.timestamp()) == T8700  # the only time known: the edit's
+
+
+def test_an_edited_message_the_engine_applied_as_a_no_signal_is_a_correction_without_a_deal() -> None:
+    run, _ = live([[channel_post(1, 8801, "good luck everyone", date=T8700)], [edited_channel_post(2, 8801, "good luck, hold tight", date=T8700, edit_date=T8700 + 5)]])
+
+    per_post = follow(run)
+
+    assert kinds(per_post) == ["no_signal", "correction"]
+    correction = next(iter(per_post[1]))
+    assert isinstance(correction, CorrectionResult) and correction.deal_id is None and correction.amends == 8801
+
+
+# -- replies, restarts, deletes ---------------------------------------------------------------------------
+
+
+def test_a_reply_to_a_post_the_run_received_resolves_against_the_growing_window() -> None:
+    """8702 then 8703 as the export holds them: the reply finds its target because the run saw it, and the stop is amended to 86230."""
+    run, _ = live([[channel_post(1, 8702, EXIT_8702, date=T8700), channel_post(2, 8703, REPLY_8703, date=T8700 + 60, reply_to=8702)]])
+
+    per_post = follow(run)
+
+    # as over the export: 8702 is an exit, a take change and a stop change; its reply is the correction that prices the stop
+    assert [kinds([post]) for post in per_post] == [["exit", "take_change", "stop_change"], ["correction"]]
+    correction = next(iter(per_post[1]))
+    assert isinstance(correction, CorrectionResult) and correction.amends == 8702
+    assert correction.stop is not None and correction.stop.price == "86230"
+    # btc_l_22 was never announced in this process: the restart finds the deal as never announced (U-NEVER-ANNOUNCED)
+    exit_result = per_post[0][0]
+    assert isinstance(exit_result, ExitResult) and "U-NEVER-ANNOUNCED" in exit_result.flags
+
+
+def test_a_reply_to_a_message_from_before_the_run_is_unresolved_not_guessed() -> None:
+    """A restart in the middle: the reply's target was never received, so the profile marks it unresolved instead of amending anything."""
+    run, _ = live([[channel_post(1, 8703, REPLY_8703, date=T8700, reply_to=8702)]])
+
+    per_post = follow(run)
+
+    assert kinds(per_post) == ["unprocessed"]
+    unresolved = per_post[0][0]
+    assert getattr(unresolved, "reason", None) == "target_not_in_window"
+    assert unresolved.source.message_id == 8703
+
+
+def test_a_deleted_message_is_a_no_signal_naming_it_and_leaves_the_ledger_as_it_was() -> None:
+    """A relay reports 8702 deleted: no exit, no retraction — the result says why, and carries the message id."""
+    run, _ = live([[channel_post(1, 8700, PIN_8700, date=T8700)], [channel_post(2, 8701, ACTIVATED_8701, date=T8700 + 60), deletion(3, 8701, date=T8700 + 90)]])
+
+    per_post = follow(run)
+
+    assert kinds(per_post) == ["entry", "entry", "no_signal"]
+    deleted = next(iter(per_post[2]))
+    assert isinstance(deleted, NoSignalResult)
+    assert deleted.reason == "message_deleted" and deleted.deal_id is None
+    assert deleted.source.message_id == 8701
+    assert [deal.deal_id for deal in run.snapshot().open] == ["1000pepe_l_25"]
+
+
+# -- photos -------------------------------------------------------------------------------------------------
+
+
+def test_a_photo_is_read_by_the_chart_reader_when_one_is_configured() -> None:
+    """With the chart reader on, the downloaded photo goes through it; garbage bytes read as an unread chart, said so."""
+    run, transport = live([[channel_post(1, 8700, PIN_8700, date=T8700, photo=photo_sizes("p", "u"))]], photos=True, ocr="rapidocr")
+
+    per_post = follow(run)
+
+    assert transport.files_requested == ["p"]
+    entry = next(iter(per_post[0]))
+    assert isinstance(entry, EntryResult)
+    assert "U-LEVEL-ON-CHART" in entry.flags and "U-CHART-UNREAD" in entry.flags
+
+
+def test_the_run_removes_its_photo_directory_after_the_last_result() -> None:
+    before = live_photo_dirs()
+    run, _ = live([[channel_post(1, 8700, PIN_8700, date=T8700, photo=photo_sizes())]])
+    (created,) = live_photo_dirs() - before
+
+    per_post = follow(run)
+
+    entry = per_post[0][0]
+    assert isinstance(entry, EntryResult) and entry.source.photo == "8700_AQADdXcxG3Y8gQ.jpg"  # the name under the run's directory, carried on the result's source
+    assert not created.exists()
+    assert live_photo_dirs() == before
+
+
+# -- failures and interrupts -------------------------------------------------------------------------------
+
+
+def test_a_transport_failure_ends_the_run_with_its_error_and_still_removes_the_photo_directory() -> None:
+    before = live_photo_dirs()
+    run, _ = live([[channel_post(1, 8700, PIN_8700, date=T8700, photo=photo_sizes())]], on_exhausted=TelegramTransportError("getUpdates: HTTP 401: Unauthorized"))
+    (created,) = live_photo_dirs() - before
+    collected: list[list[Result]] = []
+
+    with pytest.raises(TelegramTransportError, match="getUpdates: HTTP 401: Unauthorized"):
+        for results in run.results():
+            collected.append(results)
+
+    assert kinds(collected) == ["entry"]  # the first post's results went out before the failing poll
+    assert not created.exists()
+    assert live_photo_dirs() == before
+
+
+def test_an_interrupt_propagates_and_the_photo_directory_is_removed() -> None:
+    before = live_photo_dirs()
+    run, _ = live([[channel_post(1, 8700, PIN_8700, date=T8700, photo=photo_sizes())]], on_exhausted=KeyboardInterrupt())
+    (created,) = live_photo_dirs() - before
+    collected: list[list[Result]] = []
+
+    with pytest.raises(KeyboardInterrupt):
+        for results in run.results():
+            collected.append(results)
+
+    assert kinds(collected) == ["entry"]  # the interrupt is raised on the next poll, after the first post's results
+    assert not created.exists()
+    assert live_photo_dirs() == before
+
+
+def test_the_results_are_the_shared_result_form() -> None:
+    run, _ = live([[channel_post(1, 8700, PIN_8700, date=T8700)]])
+
+    per_post = follow(run)
+
+    first = dicts([result for results in per_post for result in results])[0]
+    assert first["deal"] == "1000pepe_l_25" and first["kind"] == "entry"
+    assert first["source"]["message_id"] == 8700  # type: ignore[index]

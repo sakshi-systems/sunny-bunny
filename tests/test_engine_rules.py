@@ -34,7 +34,7 @@ from analyst.domain.channel import (
 )
 from analyst.domain.channel.engine import remainder_agrees
 from analyst.domain.format import format_decimal, format_fraction, parse_fraction
-from analyst.domain.signals import NoSignalResult, Result, Wire
+from analyst.domain.signals import CorrectionResult, NoSignalResult, Result, Wire
 from analyst.domain.vocabulary import CHART_UNREAD, FLAGS, RESULT_KINDS, WIRE_NOTES
 from analyst.ports import DealEngineProtocol
 from tests.case_expectations import EXPECTED
@@ -957,6 +957,125 @@ def test_the_exports_amendment_then_retargeting_replays_in_order() -> None:
     closed_deal = cast(dict[str, object], results[0]["after"])
     assert closed_deal["status"] == "closed"
     assert closed_deal["stop"] == {"kind": "breakeven", "price": "86230", "source": "text"}
+
+
+# -- edits, applied as amendments -------------------------------------------------------------------------
+
+
+def test_an_edited_announcement_replaces_its_facts_and_reports_one_correction_never_a_second_entry() -> None:
+    """A 📌 edited to another size: the deal stands as if it had said so, later facts apply on it, and one correction names the message."""
+    engine = DealEngine()
+    first = engine.apply([announced("ed_l_1", 1, ticker="ED", tf="1D", size="1", pinned=True)])
+    engine.apply([exit_("ed_l_1", 2, share="1/3")])
+
+    amendment = engine.amend(1, [announced("ed_l_1", 1, ticker="ED", tf="1D", size="3", pinned=True)])
+
+    assert [result.kind for result in first] == ["entry"]
+    assert [result.kind for result in amendment] == ["correction"]
+    correction = cast(CorrectionResult, amendment[0])
+    assert correction.amends == 1 and correction.deal_id == "ed_l_1"
+    assert correction.retargets is None and correction.stop is None
+    assert correction.wire == Wire(support="uncarryable", notes=("W-CORRECTION",))
+    assert correction.source.message_id == 1
+    assert correction.state_after is not None
+    # the exit's third was taken from the edited size: the ledger was replayed over the corrected history
+    assert correction.state_after.accumulated_size == "3" and correction.state_after.remaining == "0.6667"
+    assert correction.state_after.status == "open"
+    assert open_remaining(engine, "ed_l_1") == "0.6667"
+    # the deal was announced once: a second announcement under a live tag is no second deal
+    assert [deal.deal_id for deal in engine.snapshot().open] == ["ed_l_1"]
+
+
+def test_an_edited_exit_never_exits_twice() -> None:
+    """An exit edited from two thirds to a half: one correction, and the remainder is the half the edit left."""
+    engine = DealEngine()
+    engine.apply([announced("ed_l_2", 1, ticker="ED", tf="1D", kind="market", pinned=True)])
+    exit_result = engine.apply([exit_("ed_l_2", 2, share="2/3")])
+    assert [result.kind for result in exit_result] == ["exit"]
+
+    amendment = engine.amend(2, [exit_("ed_l_2", 2, share="1/2")])
+
+    assert [result.kind for result in amendment] == ["correction"]
+    correction = cast(CorrectionResult, amendment[0])
+    assert correction.amends == 2
+    assert correction.state_after is not None and correction.state_after.remaining == "0.5"
+    assert open_remaining(engine, "ed_l_2") == "0.5"
+
+
+def test_an_edit_that_turns_a_signal_into_commentary_withdraws_it_from_the_ledger() -> None:
+    """A 📌 edited into prose: the replay creates no deal, a later exit finds it never announced, and the correction names the deal it spoke about."""
+    engine = DealEngine()
+    engine.apply([announced("ed_l_3", 1, ticker="ED", tf="1D", pinned=True)])
+
+    amendment = engine.amend(1, [no_signal(None, 1, "commentary")])
+
+    assert [result.kind for result in amendment] == ["correction"]
+    correction = cast(CorrectionResult, amendment[0])
+    assert correction.deal_id == "ed_l_3" and correction.state_after is None
+    assert engine.snapshot().announced == () and engine.snapshot().open == ()
+    later = engine.apply([exit_("ed_l_3", 2, share="1")])
+    assert "U-NEVER-ANNOUNCED" in later[0].flags
+
+
+def test_an_edit_of_a_message_the_engine_never_applied_is_applied_as_it_stands() -> None:
+    """An edit arriving for a message from before the run: nothing to amend, so its facts are applied as a first sighting."""
+    engine = DealEngine()
+
+    results = engine.amend(7, [announced("ed_l_4", 7, ticker="ED", tf="1D", pinned=True)])
+
+    assert [result.kind for result in results] == ["entry"]
+    assert [deal.deal_id for deal in engine.snapshot().announced] == ["ed_l_4"]
+
+
+def test_an_edit_that_reads_a_correction_applies_it_before_the_replay() -> None:
+    """A message edited into «это #X, а не #Y»: the retarget moves the earlier message's facts as a fresh correction would."""
+    engine = DealEngine()
+    engine.apply([announced("er_l_1", 1, ticker="ER", tf="1D", pinned=True)])
+    engine.apply([no_signal(None, 2, "commentary")])
+
+    amendment = engine.amend(2, [correction("er_l_2", 2, retargets=1, from_deal="er_l_1")])
+
+    assert [result.kind for result in amendment] == ["correction"]
+    assert [(cast(CorrectionResult, result).deal_id, cast(CorrectionResult, result).amends) for result in amendment] == [("er_l_2", 2)]
+    assert engine.snapshot().announced[0].deal_id == "er_l_2" and len(engine.snapshot().announced) == 1
+
+
+def test_an_edit_of_a_multi_deal_message_reports_one_correction_per_deal() -> None:
+    """A hedge-short announcement edited: each deal it speaks about gets its correction, the edited deals first."""
+    engine = DealEngine()
+    engine.apply(
+        [
+            announced("mu_s_1", 1, ticker="MU1", tf="1D", kind="market", pinned=True),
+            announced("mu_s_2", 1, ticker="MU2", tf="1D", kind="market", pinned=True),
+        ]
+    )
+
+    amendment = engine.amend(
+        1,
+        [
+            announced("mu_s_1", 1, ticker="MU1", tf="1D", kind="market", size="2", pinned=True),
+            announced("mu_s_3", 1, ticker="MU3", tf="1D", kind="market", pinned=True),
+        ],
+    )
+
+    assert [(cast(CorrectionResult, result).deal_id, cast(CorrectionResult, result).amends) for result in amendment] == [
+        ("mu_s_1", 1),
+        ("mu_s_3", 1),
+        ("mu_s_2", 1),
+    ]
+    assert [deal.deal_id for deal in engine.snapshot().open] == ["mu_s_1", "mu_s_3"]
+
+
+def test_an_amendment_of_a_never_announced_deal_keeps_its_identity_flag() -> None:
+    """Identity flags ride the amendment's correction as they ride every result on the deal."""
+    engine = DealEngine()
+    engine.apply([exit_("na_l_9", 1, share="1/2")])
+
+    amendment = engine.amend(1, [exit_("na_l_9", 1, share="1/3")])
+
+    assert "U-NEVER-ANNOUNCED" in amendment[0].flags
+    state = cast(CorrectionResult, amendment[0]).state_after
+    assert state is not None and state.remaining == "0.6667"
 
 
 # -- takes ---------------------------------------------------------------------------------------------

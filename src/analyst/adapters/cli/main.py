@@ -12,8 +12,15 @@ printed results is in the state the export left it. ``--photos`` reads chart pho
 configured OCR engine. ``--summary`` appends the ledger summary; ``--quiet`` prints no results.
 The command prints; it decides nothing about the results.
 
+``analyst live`` receives the channel's posts over the Bot API (:func:`analyst.app.run_live`:
+``ANALYST_SOURCE_MODE=telegram`` with the bot token and channel id) and prints each post's
+results as it arrives, through the same output adapter: one JSON object per line, flushed, or
+one JSON array at exit with ``--json``. ``--limit N`` stops after N updates were processed;
+``--summary`` prints the ledger summary on exit; ``--quiet`` prints no results; Ctrl-C ends the
+run cleanly, summary included. The ledger lives for the process only.
+
 A wrong command line, or an environment the settings reject, is a usage error (exit 2); an
-unreadable source exits 1.
+unreadable source, or a transport that failed after its retries, exits 1.
 """
 
 import argparse
@@ -29,12 +36,13 @@ from pydantic import ValidationError
 
 from analyst.adapters.output import (
     format_summary,
+    result_to_json,
     summarize,
     write_json_array,
     write_json_lines,
 )
 from analyst.app.composition import select_source
-from analyst.app.flow import run_export
+from analyst.app.flow import run_export, run_live
 from analyst.config import AnalystSettings
 from analyst.domain.channel.observations import SourceObservation
 from analyst.domain.signals.results import Result
@@ -81,6 +89,16 @@ class RunOptions:
     quiet: bool
 
 
+@dataclass(frozen=True, slots=True)
+class LiveOptions:
+    """The validated ``live`` command line."""
+
+    limit: int | None
+    as_array: bool
+    summary: bool
+    quiet: bool
+
+
 def observation_to_json(observation: SourceObservation) -> dict[str, object]:
     """The observation as a JSON-ready mapping; ``time`` keeps its original offset."""
     return {
@@ -120,6 +138,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"analyst: error: invalid settings: {describe_validation_error(exc)}", file=sys.stderr)
         return EXIT_USAGE
     try:
+        if isinstance(options, LiveOptions):
+            return _live(settings, options)
         if isinstance(options, RunOptions):
             return _run(settings, options)
         source = select_source(settings, export_dir=options.export_dir)
@@ -131,7 +151,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    parser = _Parser(prog="analyst", description="Read a saved Telegram export into structured observations and results.")
+    parser = _Parser(prog="analyst", description="Read a saved Telegram export, or the live channel, into structured observations and results.")
     commands = parser.add_subparsers(dest="command", metavar="COMMAND", required=True)
     observations = commands.add_parser(
         "observations",
@@ -184,10 +204,29 @@ def _build_parser() -> argparse.ArgumentParser:
     run.add_argument("--json", action="store_true", help="print one JSON array instead of JSON lines")
     run.add_argument("--summary", action="store_true", help="print the ledger summary after the results (plain text)")
     run.add_argument("--quiet", action="store_true", help="print no results; the run still applies every message")
+
+    live = commands.add_parser(
+        "live",
+        help="receive the channel's posts live over the Bot API and print the results as they arrive",
+        description=(
+            "Receive the channel's posts live over the Telegram Bot API (ANALYST_SOURCE_MODE=telegram with "
+            "ANALYST_TELEGRAM_BOT_TOKEN and ANALYST_CHANNEL_ID), run them through the same channel profile and deal "
+            "engine as a saved export, and print the results as they arrive: one JSON object per line, or one JSON "
+            "array at exit with --json. Ctrl-C ends the run cleanly. The ledger lives for this process only."
+        ),
+    )
+    live.add_argument("--limit", type=int, metavar="N", help="stop after N updates were processed (posts of other chats included)")
+    live.add_argument("--json", action="store_true", help="print the results as one JSON array at exit instead of lines as they arrive")
+    live.add_argument("--summary", action="store_true", help="print the ledger summary on exit, after the results (plain text)")
+    live.add_argument("--quiet", action="store_true", help="print no results; the run still applies every message")
     return parser
 
 
-def _options_from(namespace: argparse.Namespace) -> ObservationOptions | RunOptions:
+def _options_from(namespace: argparse.Namespace) -> ObservationOptions | RunOptions | LiveOptions:
+    if namespace.command == "live":
+        if namespace.limit is not None and namespace.limit < 1:
+            raise UsageError("--limit must be at least 1")
+        return LiveOptions(limit=namespace.limit, as_array=namespace.json, summary=namespace.summary, quiet=namespace.quiet)
     if namespace.command == "run":
         options = RunOptions(
             export_dir=namespace.export_dir,
@@ -264,3 +303,42 @@ def _counted(per_observation: Iterator[list[Result]], counted: list[Result] | No
         if counted is not None:
             counted.extend(results)
         yield from results
+
+
+# -- analyst live --------------------------------------------------------------------------------------
+
+
+def _live(settings: AnalystSettings, options: LiveOptions) -> int:
+    """``analyst live``: the composed live path, each post's results printed by the output adapter as it arrives.
+
+    Lines are flushed as they are written so a pipe sees them at once; an array or a summary is
+    written at exit, also after an interrupt. A transport that failed after its retries is exit 1;
+    the environment not being the live one is a usage error.
+    """
+    try:
+        run = run_live(settings, limit=options.limit)
+    except SourceUnavailableError as exc:
+        print(f"analyst: error: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+    if not options.quiet:
+        channel = settings.channel_id if settings.channel_id is not None else "?"
+        print(f"analyst: live: polling the Bot API for channel {channel}; Ctrl-C to stop", file=sys.stderr)
+    counted: list[Result] | None = [] if options.summary or options.as_array else None
+    try:
+        for results in run.results():
+            for result in results:
+                if counted is not None:
+                    counted.append(result)
+                if not options.quiet and not options.as_array:
+                    sys.stdout.write(result_to_json(result) + "\n")
+                    sys.stdout.flush()
+    except KeyboardInterrupt:
+        pass  # the run ends as asked: what arrived was printed, and the summary follows
+    except SourceReadError as exc:
+        print(f"analyst: error: {exc}", file=sys.stderr)
+        return EXIT_UNREADABLE_SOURCE
+    if counted is not None and not options.quiet and options.as_array:
+        write_json_array(counted, sys.stdout)
+    if options.summary and counted is not None:
+        sys.stdout.write(format_summary(summarize(run.snapshot(), counted)) + "\n")
+    return EXIT_OK

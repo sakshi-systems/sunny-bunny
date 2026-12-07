@@ -8,7 +8,6 @@ which the correction at 8703 proves: it reports the remainder the exit at 8702 l
 the axis crop in for the fixture's first photo, as the composition tests do.
 """
 
-import os
 import shutil
 from collections.abc import Iterator
 from pathlib import Path
@@ -19,6 +18,10 @@ from analyst.app import run_export
 from analyst.config import AnalystSettings
 from analyst.domain.signals import EntryResult, Result
 from analyst.ports import SourceReadError, SourceUnavailableError
+from tests.settings_support import (
+    clear_settings_environment as _clear_settings_environment,
+)
+from tests.settings_support import live_environment
 
 FIXTURE_EXPORT = Path(__file__).parent / "fixtures" / "telegram_export"
 AXIS_CROPS = Path(__file__).parent / "fixtures" / "chart_axis"
@@ -46,9 +49,7 @@ KINDS = [
 
 @pytest.fixture(autouse=True)
 def clear_settings_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in tuple(os.environ):
-        if name.upper() in {"ANALYST_SOURCE_MODE", "ANALYST_CHANNEL_ID", "ANALYST_OCR_ENGINE", "ANALYST_OCR_MODEL_PATH"}:
-            monkeypatch.delenv(name)
+    _clear_settings_environment(monkeypatch)
 
 
 def flatten(per_observation: Iterator[list[Result]]) -> list[Result]:
@@ -130,11 +131,11 @@ def test_an_unreadable_export_fails_at_the_first_observation(tmp_path: Path) -> 
         flatten(run.results())
 
 
-def test_the_unavailable_telegram_source_fails_when_the_run_is_built(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("ANALYST_SOURCE_MODE", "telegram")
-    monkeypatch.setenv("ANALYST_CHANNEL_ID", "-100123")
+def test_the_telegram_source_mode_reads_no_saved_export(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``run_export`` is the saved-export path: with the live settings in the environment it refuses, before polling anything."""
+    live_environment(monkeypatch)
 
-    with pytest.raises(SourceUnavailableError, match="source_mode 'telegram' is not available yet"):
+    with pytest.raises(SourceUnavailableError, match="reads no saved export"):
         run_export(AnalystSettings(), FIXTURE_EXPORT)
 
 

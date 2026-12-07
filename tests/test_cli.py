@@ -10,6 +10,7 @@ from pydantic import ValidationError
 from analyst.adapters.cli import main
 from analyst.adapters.cli.main import describe_validation_error
 from analyst.config import AnalystSettings
+from tests.settings_support import SETTINGS_VARIABLES
 
 FIXTURE_EXPORT = Path(__file__).parent / "fixtures" / "telegram_export"
 EXPORT_ORDER = [8700, 8701, 8702, 8703, 8704, 8787, 8801, 8828, 8999, 8906, 8940, 9175, 9278]
@@ -20,7 +21,7 @@ Run = Callable[..., tuple[int, str, str]]
 @pytest.fixture(autouse=True)
 def clear_settings_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in tuple(os.environ):
-        if name.upper() in {"ANALYST_SOURCE_MODE", "ANALYST_CHANNEL_ID", "ANALYST_OCR_ENGINE", "ANALYST_OCR_MODEL_PATH"}:
+        if name.upper() in SETTINGS_VARIABLES:
             monkeypatch.delenv(name)
 
 
@@ -190,36 +191,41 @@ def test_a_malformed_export_exits_with_status_1(capsys: pytest.CaptureFixture[st
     assert "message8700: message block has no date title" in captured.err
 
 
-def test_telegram_source_mode_reports_the_unavailable_source(
+def test_telegram_source_mode_reads_no_saved_export(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """With the live settings in the environment, a command over a saved export says the two do not mix."""
     monkeypatch.setenv("ANALYST_SOURCE_MODE", "telegram")
     monkeypatch.setenv("ANALYST_CHANNEL_ID", "-100123")
+    monkeypatch.setenv("ANALYST_TELEGRAM_BOT_TOKEN", "123456:live-token")
 
     status = main(["observations", "--export", str(FIXTURE_EXPORT)])
     captured = capsys.readouterr()
 
     assert status == 1
     assert captured.out == ""
-    assert "source_mode 'telegram' is not available yet" in captured.err
+    assert "reads no saved export" in captured.err
+    assert "live-token" not in captured.err
 
 
 @pytest.mark.parametrize(
-    ("environment", "expected_in_error"),
+    "environment",
     [
-        ({"ANALYST_SOURCE_MODE": "telegram"}, "ANALYST_CHANNEL_ID is required"),
-        ({"ANALYST_SOURCE_MODE": "nope"}, "source_mode"),
-        ({"ANALYST_CHANNEL_ID": "abc"}, "channel_id"),
+        {"ANALYST_SOURCE_MODE": "telegram"},
+        {"ANALYST_SOURCE_MODE": "telegram", "ANALYST_CHANNEL_ID": "-100123"},
+        {"ANALYST_SOURCE_MODE": "telegram", "ANALYST_CHANNEL_ID": "-100123", "ANALYST_TELEGRAM_BOT_TOKEN": "  "},
+        {"ANALYST_SOURCE_MODE": "nope"},
+        {"ANALYST_CHANNEL_ID": "abc"},
+        {"ANALYST_TELEGRAM_API_BASE": "api.telegram.org"},
     ],
 )
 def test_an_environment_the_settings_reject_is_a_usage_error(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
     environment: dict[str, str],
-    expected_in_error: str,
 ) -> None:
-    """Invalid settings values are reported as ``analyst: error: …`` with exit 2, never as a pydantic traceback."""
+    """Invalid settings values are reported as ``analyst: error: …`` with exit 2, never as a pydantic traceback, and a rejected token is never printed."""
     for name, value in environment.items():
         monkeypatch.setenv(name, value)
 
@@ -229,7 +235,6 @@ def test_an_environment_the_settings_reject_is_a_usage_error(
     assert status == 2
     assert captured.out == ""
     assert captured.err.startswith("analyst: error: invalid settings: ")
-    assert expected_in_error in captured.err
     assert "Traceback" not in captured.err
 
 

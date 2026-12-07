@@ -11,7 +11,7 @@ class SourceReadError(RuntimeError):
 
 
 class SourceUnavailableError(RuntimeError):
-    """The selected source mode has no adapter yet."""
+    """The selected source mode has no adapter for what was asked: none is built, or it does not serve this path."""
 
 
 @runtime_checkable

@@ -42,10 +42,12 @@ class TelegramTextProfile:
 
         Every 📌 announcement reaches the engine as ``entry_announced``, marked ``pinned``: the
         engine alone decides whether it is a new deal, a new life under a reused tag or an
-        immediate re-post. An edited message is read again as it stands; a deleted one is marked
-        unprocessed, since no ruling says what a deletion means. ``chart`` is the reading of the
-        observation's photo when the composition made one; it prices what the text leaves to
-        the chart and never overrides a price the text states (O24).
+        immediate re-post. An edited message is read again as it stands, its facts carrying the
+        message's original time; what the edit means for the deals is the engine's
+        (:meth:`~analyst.domain.channel.DealEngine.amend`). A deleted one is no signal: no
+        ruling says what a deletion means, and the result says so in its reason. ``chart`` is
+        the reading of the observation's photo when the composition made one; it prices what the
+        text leaves to the chart and never overrides a price the text states (O24).
         """
         reader = Reader(observation, context, self._recall, chart)
         facts = list(reader.read())
@@ -66,6 +68,9 @@ class TelegramTextProfile:
 
     def _remember(self, observation: SourceObservation) -> None:
         text = observation.text or ""
+        if not observation.edited and not observation.deleted:
+            # the time the message was first seen at: an edit of it keeps this time on its facts
+            self._recall.message_times[observation.message_id] = observation.time
         tags = tuple(tag.deal_id for tag in tags_in(text))
         if tags:
             self._recall.message_tags[observation.message_id] = tags

@@ -35,6 +35,7 @@ re-post) is left to the engine: every announcement reaches it as ``entry_announc
 import re
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
+from datetime import datetime
 from fractions import Fraction
 from typing import Literal, TypeVar
 
@@ -127,14 +128,17 @@ class Recall:
     reply that names neither (``БУ на 86230 имеется ввиду``, a hedge short ``по BNB``) can be
     attributed to what it replies to. ``zones`` maps a tag to the colour and number its text
     last named for its levels (``(cyan, True)`` for «по голубым линиям»), so a later
-    «поменял отложку» that names none reads the same lines. Whether a 📌 is a re-post is not
-    recalled here: every announcement reaches the engine, which alone decides identity.
+    «поменял отложку» that names none reads the same lines. ``message_times`` is the time each
+    message was first observed at, so an edit's facts carry the original time. Whether a 📌 is
+    a re-post is not recalled here: every announcement reaches the engine, which alone decides
+    identity.
     """
 
     instruments: dict[str, Instrument] = field(default_factory=dict[str, Instrument])
     message_tags: dict[int, tuple[str, ...]] = field(default_factory=dict[int, tuple[str, ...]])
     message_instruments: dict[int, Instrument] = field(default_factory=dict[int, Instrument])
     zones: dict[str, tuple[Zone, bool]] = field(default_factory=dict[str, tuple[Zone, bool]])
+    message_times: dict[int, datetime] = field(default_factory=dict[int, datetime])
 
 
 @dataclass(frozen=True, slots=True)
@@ -229,9 +233,11 @@ class Reader:
         self._recall = recall
         self._chart = chart
         self._text = observation.text or ""
+        # an edit's facts keep the message's original time when the run saw it, never the edit's (O26: the result is not back-dated, and it is not re-dated either)
+        time = self._recall.message_times.get(observation.message_id, observation.time) if observation.edited else observation.time
         self._source = FactSource(
             message_id=observation.message_id,
-            time=observation.time,
+            time=time,
             reply_to=observation.reply_to,
             photo=observation.photo,
         )
@@ -245,7 +251,8 @@ class Reader:
     def read(self) -> list[Fact]:
         """The observation's facts, in the message's own order."""
         if self._observation.deleted:
-            return [self._unprocessed(None, "deleted_message")]
+            # no governing model says a deletion closes a position or retracts a signal: the message is reported, not acted on
+            return [self._no_signal(None, "message_deleted")]
         if self._observation.media == "voice":
             return [self._no_signal(None, "voice_message")]
         if not self._text.strip():
@@ -1375,7 +1382,7 @@ class Reader:
 
     def _date_of(self, day: str, month: str) -> str:
         """``4 мая`` as the message's own year sees it (O26: the fill happened before the message)."""
-        return f"{self._observation.time.year:04d}-{v.MONTHS[month.lower()]:02d}-{int(day):02d}"
+        return f"{self._source.time.year:04d}-{v.MONTHS[month.lower()]:02d}-{int(day):02d}"
 
     @staticmethod
     def _fraction_of(words: str) -> str:

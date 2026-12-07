@@ -1,13 +1,15 @@
-import os
 from pathlib import Path
 
 import pytest
+from pydantic import SecretStr
 
 from analyst.adapters.telegram import ExportObservationSource
+from analyst.adapters.telegram.live import TelegramLiveSource
 from analyst.adapters.telegram.profile import TelegramTextProfile
 from analyst.app import (
     chart_reading,
     select_chart_reader,
+    select_live_source,
     select_profile,
     select_source,
 )
@@ -22,15 +24,18 @@ from analyst.ports import (
 )
 from tests.engine_support import at, dicts
 from tests.profile_messages import MESSAGES
+from tests.settings_support import CHANNEL, TOKEN
+from tests.settings_support import (
+    clear_settings_environment as _clear_settings_environment,
+)
+from tests.telegram_updates import FakeTransport
 
 FIXTURE_EXPORT = Path(__file__).parent / "fixtures" / "telegram_export"
 
 
 @pytest.fixture(autouse=True)
 def clear_settings_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in tuple(os.environ):
-        if name.upper() in {"ANALYST_SOURCE_MODE", "ANALYST_CHANNEL_ID", "ANALYST_OCR_ENGINE", "ANALYST_OCR_MODEL_PATH"}:
-            monkeypatch.delenv(name)
+    _clear_settings_environment(monkeypatch)
 
 
 def test_export_mode_selects_the_saved_export_reader() -> None:
@@ -41,11 +46,46 @@ def test_export_mode_selects_the_saved_export_reader() -> None:
     assert source.export_dir == FIXTURE_EXPORT
 
 
-def test_telegram_mode_is_rejected_until_the_live_adapter_exists(tmp_path: Path) -> None:
-    settings = AnalystSettings(source_mode="telegram", channel_id=-100123)
+def test_telegram_mode_selects_the_live_source_over_the_given_transport() -> None:
+    """``telegram`` mode composes the live source over the transport it is handed, with the configured channel and limit."""
+    settings = AnalystSettings(source_mode="telegram", channel_id=CHANNEL, telegram_bot_token=SecretStr(TOKEN))
 
-    with pytest.raises(SourceUnavailableError, match="source_mode 'telegram' is not available yet"):
-        select_source(settings, export_dir=tmp_path)
+    source = select_source(settings, transport=FakeTransport([]), limit=5)
+
+    assert isinstance(source, TelegramLiveSource)
+    assert isinstance(source, SourceObservationProtocol)
+    assert source.channel_id == CHANNEL
+    assert source.offset == 0
+    source.close()
+
+
+def test_telegram_mode_builds_the_bot_api_client_from_the_settings() -> None:
+    """Without a transport the live source polls the Bot API client the settings name; nothing is called until observed."""
+    settings = AnalystSettings(
+        source_mode="telegram",
+        channel_id=CHANNEL,
+        telegram_bot_token=SecretStr(TOKEN),
+        telegram_api_base="http://127.0.0.1:9",
+    )
+
+    source = select_source(settings)
+
+    assert isinstance(source, TelegramLiveSource)
+    assert source.channel_id == CHANNEL
+    assert TOKEN not in repr(source)
+    source.close()
+
+
+def test_telegram_mode_reads_no_saved_export(tmp_path: Path) -> None:
+    settings = AnalystSettings(source_mode="telegram", channel_id=CHANNEL, telegram_bot_token=SecretStr(TOKEN))
+
+    with pytest.raises(SourceUnavailableError, match="reads no saved export"):
+        select_source(settings, export_dir=tmp_path, transport=FakeTransport([]))
+
+
+def test_the_live_source_needs_the_telegram_mode() -> None:
+    with pytest.raises(SourceUnavailableError, match="needs source_mode 'telegram'"):
+        select_live_source(AnalystSettings(), transport=FakeTransport([]))
 
 
 def test_export_mode_requires_the_export_directory() -> None:
