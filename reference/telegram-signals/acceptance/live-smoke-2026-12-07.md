@@ -105,6 +105,25 @@ results: 1
 The live path is exercised against Telegram itself for the first time: authentication, long polling, the channel
 filter, a channel post that carries a forward origin, photo download, chart reading, the text profile, the engine
 and the output adapter all worked on a post the product had never seen; nothing was printed that carries the
-token. Not exercised: the order-based comparison with the export's own posts (the owner has not copied 8700–8703
-into the test channel) — `live_vs_export.py --as-sequence 8700-8703` is ready for it, self-tested on simulated
-input (ids remapped, `amends` remapped: PASS; one price altered: FAIL; one post missing: FAIL).
+token. The chart reading was checked against the picture itself (`getFile` by the post's largest photo size, 800 × 556):
+magenta 38.30 is the entry, green 46.10 the take, red 30.30 the stop, and the red current-price label with its
+candle countdown (40.18 / 15:42:57) was rightly not taken for a level. Not exercised: the order-based comparison
+with the export's own posts — the owner has not yet copied 8700–8703 into the test channel.
+
+## 4. The comparison that remains, and how it was prepared
+
+The posts the owner copies into the test channel carry that channel's own ids (O28: he posts the scenario there;
+the bot is an administrator), so the checker maps them to the export's messages by arrival order
+(`--as-sequence 8700-8703`, added in the same commit as this record) and remaps `amends`. Its loader now reads
+the array alone, so `--summary` may stay on the command. Verified on simulated input built from the export path's
+own with-photos results for 8700–8703, re-keyed to ids 10–13 with today's times and a trailing summary: all four
+cases (A01, B01, E02 by the remapped `amends`) PASS and 6 results compare equal field by field; one exit price
+altered → `FAIL E01 … expected '97000', got '97100'`; one post dropped → the count check fails (4 posts named, 3 live).
+The clarification 8703 («БУ на 86230 имеется ввиду») names no tag: it is read as a correction of the stop change
+in the message it replies to, so the owner's copy of 8703 must be posted as a reply to his copy of 8702 — a plain
+forward, which drops reply links, would read it as `unprocessed(target_not_in_window)`. 8701's reply to 8700 is
+not needed (its `entry_resend` carries no `retargets`; the tag is in its text and the price on its chart).
+
+After the run above the processed update (167212953) was confirmed with `getUpdates?offset=167212954`, and the
+queue read empty: the owner's four posts will arrive in a clean queue, and `--from-backlog --limit 4` yields exactly
+them.

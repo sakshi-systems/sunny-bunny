@@ -1,9 +1,9 @@
 # Acceptance record — the Telegram signal engine on `paperclip/build`
 
 - **Date:** 2026-12-07 · **Acceptor:** Sauron (task setter) · **Implementer:** Angmar · **Reviewer:** Khamul
-- **Head accepted:** `318b120` (product head `1249bf2`; `318b120` adds only this lab tooling) · base `main` at `9669a6d`
+- **Head accepted:** `e777f81` (the build's reviewed head `1249bf2`, the lab tooling `318b120`/`24f1cef`, and MUS-16's follow-up fixes `e777f81`) · base `main` at `9669a6d`
 - **Scope:** the product roadmap `.ai-factory/roadmaps/trickster77777.md`, phases 1–7 built and reviewed; phase 8 is this record.
-- **Evidence in this directory:** `check-318b120-photos.txt` (composed path, charts read) and `check-318b120-text-only.txt` (text only), the outputs of `reference/telegram-signals/expectations/check.py`; `live-smoke-2026-12-07.md`, the live receipt against the owner's test channel.
+- **Evidence in this directory:** `check-318b120-photos.txt` and `check-318b120-text-only.txt` (composed path at the reviewed head, charts read and text only), `check-e777f81-photos.txt` (the same at the final head), the outputs of `reference/telegram-signals/expectations/check.py`; `live-smoke-2026-12-07.md`, the live receipt against the owner's test channel.
 
 ## What is built
 
@@ -21,13 +21,15 @@
 
 `src/` is 7.9k lines, `tests/` 15.6k lines. No dependency beyond the baseline except the chart reader's stack — `rapidocr-onnxruntime` with `numpy`, `onnxruntime`, `pillow` (and, transitively, `opencv-python`, `pyclipper`, `shapely`); no Telegram or HTTP library — the Bot API client uses `urllib`.
 
-## Gates, run by the acceptor at `318b120`
+## Gates, run by the acceptor
 
-`uv lock --check` agrees · `uv run pyright` 0 errors · `uv run ruff check .` clean · `uv run pytest` **931 passed, 0 xfailed, 0 failed** (the reviewer ran the same suite with every socket refused: none was attempted).
+At the reviewed head `318b120`: `uv lock --check` agrees · pyright 0 errors · ruff clean · pytest **931 passed, 0 xfailed, 0 failed** (the reviewer ran the same suite with every socket refused: none was attempted).
+
+At the final head `e777f81` (after MUS-16): the same, pytest **940 passed, 0 xfailed, 0 failed**.
 
 ## The composed path against the cases
 
-- With charts read: **96 of 96 cases pass** (`check-318b120-photos.txt`).
+- With charts read: **96 of 96 cases pass** at `318b120` and again at `e777f81` (`check-e777f81-photos.txt`, 781 results).
 - Text only: 63 of 96 pass; the 33 failures are chart-sourced fields only — prices, level counts, chart flags, and the wire marks that follow from a chart's stop (`check-318b120-text-only.txt`) — as the contract expects: the chart reader is part of the product.
 
 Over the export the run yields 781 results in 201 s with charts read (`check-318b120-photos.txt`, first line). Result kinds across the cases: 97 exits, 28 cancels, 20 entries, 20 stop changes, 16 no-signals, 9 take changes, 4 position reports, 4 unprocessed, 3 resends, 2 add-ons, 2 corrections.
@@ -59,7 +61,7 @@ Three milestones, each reviewed by Khamul against the contracts and the cases, e
 - **Charts.** 452 of 466 screenshots carry readable level labels (1304 labels, none doubted); 14 have none; 4 are hand-numbered composites that price no deal by design. Chart-sourced prices are honest `null` with a flag where the text does not settle which line is meant (E12, E17, E18 carry `U-CHART-AMBIGUOUS`).
 - **Live receipt.** Long polling never delivers deletions; an edit is an amendment and the already-printed result is not retracted; the deal context lives for the process only (a restart finds earlier deals as never announced); a fresh start confirms the Bot API backlog so nothing old is emitted as new.
 - **Vocabulary.** Wording outside the standard dictionary stays unprocessed by the owner's rule (O4) — «зацепило», «откупаю всё это обратно» — even where a human would read a fill.
-- **Follow-ups the reviewer left to the implementer's discretion, none a defect:** a re-delivered *edit* yields a second identical `correction` line (ruled: dedupe by message id, edit time and text — MUS-16); `errors(include_input=False)` for the settings record; the port's docstrings still say "Bot API"; a duplicate's photo is downloaded before the skip.
+- **Follow-ups from the final review, closed in MUS-16 (`e777f81`):** a re-delivered *edit* is now deduplicated by message id, edit time and text (ruled R1; a same-second edit with different text still goes through); `errors(include_input=False)` on the settings record; the transport port's docstrings are source-neutral; a duplicate, an edit or a forward costs no `getFile`. Verified by the acceptor (diff read against the ruling, gates and harness above); a light independent review of that one behaviour change is MUS-17 and does not gate this record.
 
 ## Outside this task
 
