@@ -10,6 +10,112 @@
   ],
   "messages": [
     {
+      "id": 8717,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "deferred entry",
+            "deal": "zec_l_10",
+            "levels": [
+              {
+                "role": "entry",
+                "price": "268.11",
+                "share": "1",
+                "share_base": "size"
+              },
+              {
+                "role": "take",
+                "price": "383.05",
+                "share": "1",
+                "share_base": "position"
+              }
+            ],
+            "execution_kind": "limit",
+            "stop": {
+              "kind": "triggered",
+              "timeframe": "1D",
+              "level": "155.00"
+            },
+            "size": "1",
+            "marks": {
+              "uncertainty": [],
+              "wire_support": [
+                "limit orders",
+                "candle-close stop"
+              ]
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 8717 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "owner ruling",
+                "ref": "### O22 — cancel of a pending that never activated (2026-11-30, Q15)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O22 — cancel of a pending that never activated (2026-11-30, Q15)"
+              },
+              {
+                "element": "execution kind",
+                "kind": "owner ruling",
+                "ref": "### O17 — entry resends and execution_type (2026-11-30, point 5)"
+              },
+              {
+                "element": "size",
+                "kind": "owner ruling",
+                "ref": "### O18 — the blue zone of message 8779 (2026-11-30, point 6)"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "photos/photo_5770@19-01-2026_16-02-02.jpg",
+                "flag": "curator chart reading",
+                "basis": "entry, take and stop prices read from the purple, green and red lines"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "photos/photo_5770@19-01-2026_16-02-02.jpg",
+                "flag": "curator chart reading",
+                "basis": "entry, take and stop prices read from the purple, green and red lines"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O8 — Prices"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "message 8717 of the saved export"
+              },
+              {
+                "element": "stop",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Stops)"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Takes)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": 8790,
       "expected": {
         "outcome": "signal",
@@ -168,6 +274,12 @@
                 "kind": "team decision",
                 "ref": "docs/workloads/telegram-signals.md § Result contract (Marks)",
                 "basis": "commentary: the closing remarks after the dash"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "message 8717 of the saved export",
+                "basis": "the pending the cancel lifts on zec_l_10 is the one 8717 places, so the deal holds a known pending and the cancel's levels are settled"
               }
             ]
           },

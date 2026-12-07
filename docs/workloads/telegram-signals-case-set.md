@@ -15,7 +15,7 @@ A case is a deal slice: an ordered run of messages of the [saved export](../../r
 
 A case's fields are of two kinds. The compared fields are what a run's output is checked against:
 
-- the outcome of each message and, for an outcome without a signal, its reason category;
+- the outcome of each message and, for an outcome without a signal, its reason category and, for a not-processed outcome, the deals the engine resolved for its message, in the case's `deals` list, an absent list meaning none;
 - per result, the action class, the deal, the levels (role, price, share and share base), the execution kind, the stop (kind, timeframe and level) and the size;
 - the marks: the elements of an uncertainty and the causes of wire support, each named by the [Result contract](telegram-signals.md#result-contract);
 - the unchecked marker.
@@ -27,6 +27,10 @@ The closed values of action classes, level roles, stop kinds, share bases and ex
 A case holds no fact-level input. The engine's regression checks build their own facts from the [Interpreted facts](telegram-signals.md#interpreted-facts) contract, so the oracle stays independent of the format the engine uses inside.
 
 A reading the owner accepted for checking later on live deals or a backtest is marked unchecked in its case.
+
+## Applying the set
+
+The set is applied in two modes, each through the product's own path from observation to printed result. In the first, each case's own messages go through a fresh engine in the case's order, and every printed result is compared with the case's compared fields; the message list is what makes this mode self-contained, since it carries every earlier message the deal's context needs: the message that makes the deal known and every not-processed message that leaves a hole in its chain ([Deal meaning](telegram-signals.md#deal-meaning), A hole in a deal's chain), whose later results carry its uncertainty. In the second, the whole saved export goes through one engine in original order, and the results of the case messages are compared in the same way; this mode shows what the export's own context does to a case message, and it reads every chart of the export. A case message the product does not meet in a mode is declared with the rule that leaves it so, and a case changes only on its own ground, as a visible reference change ([Experiments](../experiments.md#reference-inputs-and-expectations)), never to match a run's output.
 
 ## Selection
 

@@ -46,7 +46,8 @@
               "wire_support": [
                 "limit orders",
                 "single price slot",
-                "size override"
+                "size override",
+                "deal without a stop"
               ]
             },
             "authority": [
@@ -97,6 +98,12 @@
                 "kind": "team decision",
                 "ref": "docs/workloads/telegram-signals.md § Result contract (Marks)",
                 "basis": "the red line 715.10 lies above both added levels, so it cannot be their stop, and the message gives no stop"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Stops)",
+                "basis": "the add-on's stop is none, the channel's «no stop in channel» (§ Result contract, Closed values), and a deal the channel gives no stop passes through with the wire mark deal without a stop"
               }
             ]
           }

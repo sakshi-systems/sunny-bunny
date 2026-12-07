@@ -16,7 +16,11 @@
             "deal": "wlfi_l_1",
             "execution_kind": "limit",
             "marks": {
-              "uncertainty": [],
+              "uncertainty": [
+                {
+                  "element": "levels"
+                }
+              ],
               "wire_support": [
                 "limit orders"
               ]
@@ -41,6 +45,12 @@
                 "element": "wire support",
                 "kind": "team decision",
                 "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              },
+              {
+                "element": "levels",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Tags with no open deal)",
+                "basis": "wlfi_l_1 appears in no other message of the saved export, so the cancel meets a deal with no known pending, and the levels of such a cancel are uncertain"
               }
             ]
           }

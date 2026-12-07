@@ -59,9 +59,21 @@ Phase 5 landed at b895995 (5.1–5.10 plus 5.9.1). My independent reading of the
 - 5.2 ×3 → fix at closure. The two qualifier-line tests in test_profile_entries.py are still identical; give them hand-built evidence so that «Без тейка» on its own line shows entry levels only. Otherwise a broken qualifier-line reach fills takes silently.
 - 5.9.1 211aa39b → dismissed. test_stacked_tag_is_allowed_its_neighbour_height already draws the boxes one row apart, end to end. Flip to fix if a re-run against the pre-fix code shows it passing.
 Phase 5 closed at 9119ae9 (595 tests). 5.2 fixed as I read it. 211aa39b: my condition fired. I inferred the old stack threshold from the entry's numbers instead of running the test, and I was one row off; the builder added the 2-row test, so it is fixed.
-Next: the PR marker for Phases 4–5, then the Phase 6 deepening. Working alone, no explorer raised.
+The PR marker is placed (ba371b2). Phase 6 forks 1–12 (builder-01-phase-6-forks.md in the builder's scratchpad). Sent:
+- Fork 6: measure all entry-class facts under an open tag, not only the 4 crashes. Ones with no take level land silently as add-ons today. If all are reposts, a new closed reason named by the rule's condition; if not, a ruling is needed, not a name. O17 does not apply.
+- Forks 11 and 12: stating the limit is the cut. Fork 12's composed figure goes into the existing Stale lines paragraph.
+- No objection to the rest.
+Phase 6 reconciliation (builder-01-phase-6-reconcile.md in the builder's scratchpad) read; no objection, so I sent nothing.
+- Fork 6: measured, 4 of 174 under an open tag, all exact reposts, no silent add-on; new reason `repeated announcement`.
+- Fork 11: my cut was overruled by the navigator's machine-consumer argument, which is a real purpose (the trading-engine adapter cannot read the stream). It uses the existing Uncertainty element on ledger-derived elements after a hole; Outcome carries the deal references; 5 of 34 are unmarked, as a stated limit.
+- Fork 7: both modes; whole-export mode marked `export`.
+- 9025/9227: a bulk selector reaches only deals whose entry the engine knows.
+The Phase 6 docs, b38d3e6 (local): no objection sent. The profile yields references only, and the engine sets the deals.
+Next: the Phase 6 decomposition. Working alone, no explorer raised.
 
 ## Rulings in force
+
+**Every call gets an answer; the least answer is "no objection".** The owner's ruling, 2026-12-07: «no objections как минимум должен быть ответ». Relayed by head 05 of sakshi/testlab through navigator 03. Silence is not an answer, and the ruling overrides a caller's "reply only if you object". It holds for every head of the team.
 
 Owner trickster77777's words, relayed by head 05 of sakshi/testlab in `/Users/Shared/lab-brief-05.md`, taken in on my user's word 2026-12-07:
 

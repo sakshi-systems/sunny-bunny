@@ -2,10 +2,147 @@
   "case": "dusk_l_7",
   "origin": "seed",
   "action_classes": [
+    "market entry",
+    "not processed",
     "stop-out",
-    "redundant close, retrospective statement as commentary"
+    "redundant close, retrospective statement as commentary",
+    "explicit uncertainty: levels"
   ],
   "messages": [
+    {
+      "id": 9033,
+      "expected": {
+        "outcome": "signal",
+        "results": [
+          {
+            "action_class": "market entry",
+            "deal": "dusk_l_7",
+            "levels": [
+              {
+                "role": "entry",
+                "price": "0.13070",
+                "share": "1",
+                "share_base": "size"
+              },
+              {
+                "role": "take",
+                "price": "0.16378",
+                "share": "1",
+                "share_base": "position"
+              }
+            ],
+            "execution_kind": "market",
+            "stop": {
+              "kind": "triggered",
+              "timeframe": "4H",
+              "level": "0.09771"
+            },
+            "size": "1",
+            "marks": {
+              "uncertainty": [],
+              "wire_support": [
+                "candle-close stop"
+              ]
+            },
+            "authority": [
+              {
+                "element": "deal",
+                "kind": "source observation",
+                "ref": "message 9033 of the saved export"
+              },
+              {
+                "element": "action class",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § First channel text grammar"
+              },
+              {
+                "element": "execution kind",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § First channel text grammar"
+              },
+              {
+                "element": "size",
+                "kind": "owner ruling",
+                "ref": "### O18 — the blue zone of message 8779 (2026-11-30, point 6)"
+              },
+              {
+                "element": "levels",
+                "kind": "source observation",
+                "ref": "photos/photo_6021@01-05-2026_22-51-47.jpg",
+                "flag": "curator chart reading",
+                "basis": "entry, take and stop prices read from the purple, green and red lines; the purple line sits at the current price"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "photos/photo_6021@01-05-2026_22-51-47.jpg",
+                "flag": "curator chart reading",
+                "basis": "entry, take and stop prices read from the purple, green and red lines; the purple line sits at the current price"
+              },
+              {
+                "element": "levels",
+                "kind": "owner ruling",
+                "ref": "### O8 — Prices"
+              },
+              {
+                "element": "stop",
+                "kind": "source observation",
+                "ref": "message 9033 of the saved export"
+              },
+              {
+                "element": "stop",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Stops)"
+              },
+              {
+                "element": "share",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (Takes)"
+              },
+              {
+                "element": "wire support",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Contract readiness"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 9077,
+      "expected": {
+        "outcome": "not processed",
+        "reason_category": "outside the vocabulary",
+        "deals": [
+          "dusk_l_7"
+        ],
+        "authority": [
+          {
+            "element": "reason category",
+            "kind": "owner ruling",
+            "ref": "### O4 — Vocabulary absent from the sample"
+          },
+          {
+            "element": "reason category",
+            "kind": "owner ruling",
+            "ref": "### O7 — Bulk exits"
+          },
+          {
+            "element": "reason category",
+            "kind": "team decision",
+            "ref": "docs/workloads/telegram-signals.md § First channel text grammar (Reading the table, Accounting)",
+            "basis": "«на руках осталась 1/3 позы» is neither a row's wording nor a listed remark, so «закрыл еще треть» beside it is not processed whole"
+          },
+          {
+            "element": "deals",
+            "kind": "team decision",
+            "ref": "docs/workloads/telegram-signals.md § Interpreted facts (A message the profile does not process)",
+            "basis": "the message names #dusk_l_7, a deal the engine knows from an earlier message of this case"
+          }
+        ]
+      }
+    },
     {
       "id": 9090,
       "expected": {
@@ -25,7 +162,11 @@
               "kind": "breakeven"
             },
             "marks": {
-              "uncertainty": [],
+              "uncertainty": [
+                {
+                  "element": "levels"
+                }
+              ],
               "wire_support": []
             },
             "authority": [
@@ -59,6 +200,12 @@
                 "kind": "owner ruling",
                 "ref": "### O16 — redundant closes (2026-11-30, point 4)",
                 "basis": "retrospective statement of an already complete closure: commentary: a retrospective remark that most of the deal closed at a profit"
+              },
+              {
+                "element": "levels",
+                "kind": "team decision",
+                "ref": "docs/workloads/telegram-signals.md § Deal meaning (A hole in a deal's chain)",
+                "basis": "message 9077 of this deal was not processed, so the share of the remainder rests on a ledger that lacks what it said"
               }
             ]
           }
