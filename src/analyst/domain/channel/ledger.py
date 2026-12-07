@@ -105,6 +105,11 @@ class DealState:
     auto_bu_withheld: bool = False
     take_taken: bool = False
     pending_fill: PendingFill | None = None
+    announced_by: int | None = None
+    """The message whose announcement began this life."""
+
+    last_message: int | None = None
+    """The last message that acted on the deal: what tells an immediate re-post from a 📌 that follows activity."""
 
     def take_at(self, index: int) -> TakeState | None:
         """The take with this 1-based index, cancelled or not, when the ledger knows it."""

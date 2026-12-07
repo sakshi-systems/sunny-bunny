@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from analyst.adapters.ocr.axis import LabelBox, RGBImage, locate_labels
+from analyst.adapters.ocr.axis import LabelBox, RGBImage, locate_axis
 from analyst.adapters.ocr.engine import OcrEngine, RapidOcrEngine
 from analyst.adapters.ocr.text import countdown_in, parse_price, same_price
 from analyst.domain.signals.chart import ROLE_OF_COLOR, ChartLevel, ChartReading
@@ -50,15 +50,19 @@ class BybitChartReader:
         text that names one colour never hides another's boxes from the profile. A file that is
         missing or not an image is ``image_unreadable``; a chart with no level label (a light
         theme chart with only a current-price box, a screenshot of something else) is
-        ``no_level_labels``.
+        ``no_level_labels``; a composite of several charts, each with its own axis, is
+        ``multi_panel`` and none of its panels is read: a photo that serves several deals prices
+        none of them rather than one panel's numbers for every deal.
         """
         try:
             image = load_image(image_path)
         except OSError:
             return ChartReading(unread_reason="image_unreadable")
-        labels = locate_labels(image)
-        self.last_labels = tuple(labels)
-        levels = [label for label in labels if label.kind == "level"]
+        axis = locate_axis(image)
+        self.last_labels = axis.labels
+        if axis.panels > 1:
+            return ChartReading(unread_reason="multi_panel")
+        levels = [label for label in axis.labels if label.kind == "level"]
         if not levels:
             return ChartReading(unread_reason="no_level_labels")
         crops = [label.crop(image) for label in levels]

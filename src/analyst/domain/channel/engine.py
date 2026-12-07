@@ -2,13 +2,16 @@
 
 The engine is source-independent. It never sees message text and treats a ``deal_id`` as an
 opaque string; what the channel's words and chart lines mean was settled by the profile before
-the fact was built. What the engine owns is the deal's life: one tag is one deal life, activity
-under a closed deal's tag routes to the single live deal of the same ticker and side (O14), a
-pending is a blueprint rather than a position (O22), add-ons accumulate into the deal's size
-(O14), takes close equal shares of the original position unless a share is stated (O13, O13a),
-the stop moves to breakeven after the first take unless withheld (O3, O15), exits carry both the
-source share and the broker's percentage of the free remainder, and bulk facts resolve their
-targets from the ledger's latest state (O7, O23).
+the fact was built. What the engine owns is the deal's life: one tag is one deal life, every
+announcement reaches it and it alone decides what a 📌 is (a new deal, a new life under a
+closed or withdrawn tag, or an immediate re-post of a live one), activity under a closed deal's
+tag routes to the single live deal of the same ticker and side (O14), a pending is a blueprint
+rather than a position (O22), add-ons accumulate into the deal's size (O14), takes close equal
+shares of the original position unless a share is stated (O13, O13a) and are indexed in
+first-hit order, the stop moves to breakeven after the first take unless withheld (O3, O15),
+exits carry both the source share and the broker's percentage of the free remainder, a take
+named by no index is the one live take, and bulk facts resolve their targets from the ledger's
+latest state (O7, O23).
 
 The engine never invents. A share it cannot settle is ``null`` with a flag, a ratio above one is
 emitted as is, a close on a deal the ledger holds closed goes out annotated (O16), and a stated
@@ -176,7 +179,7 @@ class _Observation:
             if isinstance(fact, Exit):
                 if fact.final:
                     return True
-                _, fraction = _resolve_share(fact, state, state.remaining, [])
+                _, fraction, _ = _resolve_share(fact, state, state.remaining, [])
                 if fraction is not None and fraction >= state.remaining:
                     return True
         return False
@@ -358,6 +361,7 @@ class DealEngine:
             self._deals[deal_id] = state
         state.side = fact.side or state.side
         state.instrument = state.instrument.learned(fact.instrument)
+        state.last_message = fact.source.message_id
         return state
 
     @staticmethod
@@ -385,10 +389,30 @@ class DealEngine:
         kind = "market" if market else fact.entry.kind
         deal_id = self._tag(fact)
         state = self._deals.get(deal_id)
-        tag_reused = state is not None and state.status == "closed"
+        pinned = fact.pinned and not market
+        if (
+            state is not None
+            and pinned
+            and state.status in LIVE
+            and state.announced_by != fact.source.message_id
+            and state.last_message == state.announced_by
+        ):
+            # a 📌 re-posted while its deal is live and nothing has acted on the tag since its
+            # announcement: an immediate re-post, not a second deal and not a re-reading of the same post
+            return NoSignalResult(
+                deal_id=state.deal_id,
+                side=state.side,
+                instrument=state.instrument,
+                flags=order_flags(self._identity_flags(state, False)),
+                wire=_ledger_only(),
+                state_after=state.view(),
+                source=fact.source,
+                reason="duplicate_announcement",
+            )
+        tag_reused = state is not None and (state.status == "closed" or (pinned and state.status == "withdrawn"))
         if state is None or tag_reused:
-            # a new deal, or a new life under a tag whose deal closed: the earlier life is over,
-            # and whatever deal the tag was routed to before no longer speaks for it
+            # a new deal, or a 📌 under a tag whose deal closed or was withdrawn: the earlier life
+            # is over, and whatever deal the tag was routed to before no longer speaks for it
             state = DealState(
                 deal_id=deal_id,
                 side=fact.side,
@@ -403,7 +427,7 @@ class DealEngine:
             state.side = fact.side or state.side
             state.instrument = state.instrument.learned(fact.instrument)
             if state.status == "withdrawn":
-                # the withdrawn pending is placed again, or replaced by a market entry: nothing of it filled
+                # a pending placed again by its wording, or replaced by a market entry: nothing of it filled
                 state.accumulated_size = _size_of(fact.entry)
                 state.remaining = ONE
                 state.withdrawn_once = False
@@ -428,6 +452,9 @@ class DealEngine:
             state.fill_inferred = False
         elif state.status != "open":
             state.status = "announced"
+        if pinned:
+            state.announced_by = fact.source.message_id
+        state.last_message = fact.source.message_id
         execution: Execution | None = None if kind is None else "market" if kind == "market" else "limit"
         size = fact.entry.size.units if fact.entry.size is not None else format_decimal(state.accumulated_size)
         return self._entry_result(
@@ -572,7 +599,8 @@ class DealEngine:
                     state.accumulated_size = size
             if fact.takes is not None:
                 state.takes = _takes(fact.takes)
-            if fact.stop is not None:
+            if fact.stop is not None and state.stop is None:
+                # a red level on the deal's chart is its stop while the ledger holds none; it never overrides one
                 state.stop = _stop(fact.stop)
         levels = tuple(LevelView.of(level) for level in (fact.levels or state.open_levels)) or (
             LevelView(price=None, source="chart"),
@@ -618,7 +646,8 @@ class DealEngine:
                 state.takes = _takes(fact.takes)
             if fact.take_deferred:
                 state.takes = []
-            if fact.stop is not None:
+            if fact.stop is not None and state.stop is None:
+                # a red level on the add-on's chart is the deal's stop while the ledger holds none; it never overrides one
                 state.stop = _stop(fact.stop)
         levels = tuple(LevelView.of(level) for level in fact.levels)
         if any(level.on_chart for level in levels):
@@ -703,7 +732,10 @@ class DealEngine:
             if residual:
                 flags.append(CLOSE_WITH_RESIDUAL)
             was_open = state.status == "open"
-            basis, fraction = _resolve_share(fact, state, before, flags)
+            if fact.remainder_before is not None and not remainder_agrees(before, parse_fraction(fact.remainder_before)):
+                # «закрыл оставшиеся 20%» on a ledger holding another remainder: closed as the remainder, flagged
+                flags.append(STATED_REMAINDER_MISMATCH)
+            basis, fraction, take_index = _resolve_share(fact, state, before, flags)
             if confirmed and (fraction is None or fraction < before):
                 # the message says the deal closed: the exit is the whole remainder, whatever its stated share
                 basis, fraction = "remainder", before
@@ -724,7 +756,7 @@ class DealEngine:
                 ShareView(
                     basis=basis,
                     fraction=format_fraction(fraction),
-                    take_index=fact.take_index,
+                    take_index=take_index,
                 )
                 if fraction is not None
                 else None
@@ -760,8 +792,8 @@ class DealEngine:
                 state.status = "closed"
                 for take in state.takes:
                     take.filled = True
-            if fact.take_index is not None:
-                take = state.take_at(fact.take_index)
+            if take_index is not None:
+                take = state.take_at(take_index)
                 if take is not None:
                     take.filled = True
             if fact.trigger != "stop" and not state.take_taken:
@@ -901,37 +933,35 @@ class DealEngine:
         ]
         live = state.live_takes()
         notes: list[WireNote] = [TAKE_CHANGE]
-        if live:
-            # one existing take becomes parts of that take's size (O13a)
-            split = live[-1]
+        # the chart prices the parts only when it shows exactly that many greens (O24); else they stay unread
+        priced = (
+            fact.takes
+            if fact.takes is not None and len(fact.takes) == fact.parts
+            else tuple(TakeLevel(price=None, source="chart") for _ in range(fact.parts))
+        )
+        if len(live) > 1:
+            # several live takes and no wording that picks one (O13a): nothing is split, the share stays unknown, the candidates are named
+            flags.append(SHARE_UNKNOWN)
+            notes.append(SHARE_UNKNOWN_NOTE)
+            parts = list(live)
+        elif live:
+            # one existing take becomes parts of that take's size (O13a), in the order the price reaches them
+            split = live[0]
             base = split.share if split.share is not None else state.remaining
             parts = [
-                TakeState(
-                    index=0,
-                    price=None,
-                    share=base / fact.parts,
-                    source="chart",
-                    on=split.on,
-                )
-                for _ in range(fact.parts)
+                TakeState(index=0, price=level.price, share=base / fact.parts, source=level.source, on=split.on) for level in priced
             ]
             state.takes = [take for take in state.takes if take is not split] + parts
+            for index, take in enumerate(state.takes, start=1):
+                take.index = index
         else:
             # no live take names a size to split: the parts' shares are unknown, never invented
             flags.append(SHARE_UNKNOWN)
             notes.append(SHARE_UNKNOWN_NOTE)
-            parts = [
-                TakeState(
-                    index=0,
-                    price=None,
-                    share=None,
-                    source="chart",
-                )
-                for _ in range(fact.parts)
-            ]
+            parts = [TakeState(index=0, price=level.price, share=None, source=level.source) for level in priced]
             state.takes = list(parts)
-        for index, take in enumerate(state.takes, start=1):
-            take.index = index
+            for index, take in enumerate(state.takes, start=1):
+                take.index = index
         return TakeChangeResult(
             deal_id=state.deal_id,
             side=state.side,
@@ -1341,23 +1371,41 @@ def _is_close(fact: Fact) -> bool:
 
 def _resolve_share(
     fact: Exit, state: DealState, before: Fraction, flags: list[Flag]
-) -> tuple[ShareBasis, Fraction | None]:
-    """The exit's basis and its fraction of the accumulated position; ``None`` when the share is unknown."""
+) -> tuple[ShareBasis, Fraction | None, int | None]:
+    """The exit's basis, its fraction of the accumulated position and the take it names; ``None`` when the share is unknown."""
     if fact.take_index is not None:
         take = state.take_at(fact.take_index)
-        fraction = take.share if take is not None else None
-        if fraction is None:
-            flags.append(SHARE_UNKNOWN)
-        return "original", fraction
+        return "original", _take_share(fact, take, flags), fact.take_index
+    if fact.share is None and fact.trigger == "take" and fact.execution == "limit":
+        # «ударил в тейк» names a take by no index: the one live take is it; with several live, the share stays unknown
+        live = state.live_takes()
+        if len(live) == 1:
+            return "original", _take_share(fact, live[0], flags), live[0].index
+        flags.append(SHARE_UNKNOWN)
+        return "original", None, None
     share = fact.share
     if share is None:
         flags.append(SHARE_UNKNOWN)
-        return "original", None
+        return "original", None, None
     if share.basis == "original":
-        return "original", share.value
+        return "original", share.value, None
     portion = share.value
     basis: ShareBasis = "half_of_remainder" if portion == HALF else "remainder"
-    return basis, before * portion
+    return basis, before * portion, None
+
+
+def _take_share(fact: Exit, take: TakeState | None, flags: list[Flag]) -> Fraction | None:
+    """The share a named take closes: the ledger's, else the one the wording states beside the index (O9).
+
+    «единственный тейк» is the deal's only take and closes the whole position; the wording
+    stands in for a chart the ledger never read.
+    """
+    fraction = take.share if take is not None else None
+    if fraction is None and fact.share is not None and fact.share.basis == "original":
+        fraction = fact.share.value
+    if fraction is None:
+        flags.append(SHARE_UNKNOWN)
+    return fraction
 
 
 def _redundant_share(fact: Exit, state: DealState) -> ShareView | None:

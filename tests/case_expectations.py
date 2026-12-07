@@ -1,13 +1,13 @@
 """The representative cases' expected results, copied verbatim from the reference expectations.
 
-Each value is the JSON of one case's ``results`` as the reference records them (at ``b28ec96``,
-96 cases), kept as text so the copy stays byte-faithful; the case tests load it and compare the
-engine's ``to_dict()`` output field by field (unspecified fields are not compared, no field is
-exempt). The reference directory itself is never read from the tests. The facts beside them live
-in :mod:`tests.case_facts`.
+Each value is the JSON of one case's ``results`` as the reference records them, kept as text so the copy
+stays byte-faithful; the case tests load it and compare the engine's ``to_dict()`` output field by field
+(unspecified fields are not compared, no field is exempt). The reference directory itself is never read
+from the tests. The facts beside them live in :mod:`tests.case_facts`. Both copies are rewritten from
+``reference/telegram-signals/expectations/cases.json`` by ``scripts/regenerate_case_fixtures.py``.
 
-The cases the export-built ledger disagrees with (B14, B15, K12) are copied as the reference
-states them, so the case test fails on them rather than on a reading of our own.
+The cases are copied as the reference states them, so a case the export-built ledger disagrees with
+fails on it rather than on a reading of our own.
 """
 
 EXPECTED: dict[str, str] = {
@@ -64,21 +64,21 @@ EXPECTED: dict[str, str] = {
     "execution": "market",
     "levels": [
       {
-        "price": null,
+        "price": "12.160",
         "source": "chart"
       }
     ],
     "size": "1",
     "takes": [
       {
-        "price": null,
+        "price": "16.380",
         "share_of_original": "1",
         "source": "chart"
       }
     ],
     "stop": {
       "kind": "candle_close",
-      "price": null,
+      "price": "7.930",
       "source": "chart"
     },
     "flags": [
@@ -107,12 +107,24 @@ EXPECTED: dict[str, str] = {
     "execution": "market",
     "levels": [
       {
-        "price": null,
+        "price": "0.20220",
         "source": "chart"
       }
     ],
     "size": "1",
     "risk_mark": false,
+    "takes": [
+      {
+        "price": "0.27730",
+        "share_of_original": "1",
+        "source": "chart"
+      }
+    ],
+    "stop": {
+      "kind": "candle_close",
+      "price": "0.12699",
+      "source": "chart"
+    },
     "flags": [
       "U-LEVEL-ON-CHART"
     ],
@@ -139,12 +151,12 @@ EXPECTED: dict[str, str] = {
     "execution": "limit",
     "levels": [
       {
-        "price": "71560.0",
+        "price": "84090.0",
         "source": "chart",
         "share_of_size": "3/2"
       },
       {
-        "price": "84090.0",
+        "price": "71560.0",
         "source": "chart",
         "share_of_size": "3/2"
       }
@@ -157,7 +169,8 @@ EXPECTED: dict[str, str] = {
       "source": "chart"
     },
     "flags": [
-      "U-LEVEL-ON-CHART"
+      "U-LEVEL-ON-CHART",
+      "U-CHART-UNREAD"
     ],
     "wire": {
       "support": "partial",
@@ -184,7 +197,7 @@ EXPECTED: dict[str, str] = {
     "execution": "limit",
     "levels": [
       {
-        "price": null,
+        "price": "106.80",
         "source": "chart"
       }
     ],
@@ -192,7 +205,7 @@ EXPECTED: dict[str, str] = {
     "takes": [],
     "stop": {
       "kind": "candle_close",
-      "price": null,
+      "price": "72.80",
       "source": "chart"
     },
     "flags": [
@@ -219,7 +232,7 @@ EXPECTED: dict[str, str] = {
     "side": "short",
     "ticker": "BTC",
     "timeframe": "1D",
-    "execution": null,
+    "execution": "market",
     "levels": [
       {
         "price": null,
@@ -227,18 +240,31 @@ EXPECTED: dict[str, str] = {
       }
     ],
     "size": "3",
+    "takes": [
+      {
+        "price": null,
+        "share_of_original": "1",
+        "source": "chart"
+      }
+    ],
+    "stop": {
+      "kind": "candle_close",
+      "price": null,
+      "source": "chart"
+    },
     "flags": [
-      "U-LEVEL-ON-CHART"
+      "U-LEVEL-ON-CHART",
+      "U-CHART-UNREAD"
     ],
     "wire": {
       "support": "partial",
       "notes": [
-        "W-EXEC-TYPE-UNSETTLED",
-        "W-SIZE-SOURCE-RELATIVE"
+        "W-SIZE-SOURCE-RELATIVE",
+        "W-CANDLE-CLOSE-STOP"
       ]
     },
     "after": {
-      "status": "announced",
+      "status": "open",
       "remaining": "1",
       "accumulated_size": "3"
     }
@@ -249,7 +275,7 @@ EXPECTED: dict[str, str] = {
     "side": "short",
     "ticker": "ETH",
     "timeframe": "1D",
-    "execution": null,
+    "execution": "market",
     "levels": [
       {
         "price": null,
@@ -257,18 +283,31 @@ EXPECTED: dict[str, str] = {
       }
     ],
     "size": "3",
+    "takes": [
+      {
+        "price": null,
+        "share_of_original": "1",
+        "source": "chart"
+      }
+    ],
+    "stop": {
+      "kind": "candle_close",
+      "price": null,
+      "source": "chart"
+    },
     "flags": [
-      "U-LEVEL-ON-CHART"
+      "U-LEVEL-ON-CHART",
+      "U-CHART-UNREAD"
     ],
     "wire": {
       "support": "partial",
       "notes": [
-        "W-EXEC-TYPE-UNSETTLED",
-        "W-SIZE-SOURCE-RELATIVE"
+        "W-SIZE-SOURCE-RELATIVE",
+        "W-CANDLE-CLOSE-STOP"
       ]
     },
     "after": {
-      "status": "announced",
+      "status": "open",
       "remaining": "1",
       "accumulated_size": "3"
     }
@@ -279,7 +318,7 @@ EXPECTED: dict[str, str] = {
     "side": "short",
     "ticker": "XRP",
     "timeframe": "1D",
-    "execution": null,
+    "execution": "market",
     "levels": [
       {
         "price": null,
@@ -287,17 +326,30 @@ EXPECTED: dict[str, str] = {
       }
     ],
     "size": "1",
+    "takes": [
+      {
+        "price": null,
+        "share_of_original": "1",
+        "source": "chart"
+      }
+    ],
+    "stop": {
+      "kind": "candle_close",
+      "price": null,
+      "source": "chart"
+    },
     "flags": [
-      "U-LEVEL-ON-CHART"
+      "U-LEVEL-ON-CHART",
+      "U-CHART-UNREAD"
     ],
     "wire": {
       "support": "partial",
       "notes": [
-        "W-EXEC-TYPE-UNSETTLED"
+        "W-CANDLE-CLOSE-STOP"
       ]
     },
     "after": {
-      "status": "announced",
+      "status": "open",
       "remaining": "1",
       "accumulated_size": "1"
     }
@@ -310,26 +362,38 @@ EXPECTED: dict[str, str] = {
     "side": "short",
     "ticker": "BNB",
     "timeframe": "1D",
-    "execution": null,
+    "execution": "market",
     "levels": [
       {
-        "price": null,
+        "price": "588.0",
         "source": "chart"
       }
     ],
     "size": "1.5",
+    "takes": [
+      {
+        "price": "457.0",
+        "share_of_original": "1",
+        "source": "chart"
+      }
+    ],
+    "stop": {
+      "kind": "candle_close",
+      "price": "721.0",
+      "source": "chart"
+    },
     "flags": [
       "U-LEVEL-ON-CHART"
     ],
     "wire": {
       "support": "partial",
       "notes": [
-        "W-EXEC-TYPE-UNSETTLED",
-        "W-SIZE-SOURCE-RELATIVE"
+        "W-SIZE-SOURCE-RELATIVE",
+        "W-CANDLE-CLOSE-STOP"
       ]
     },
     "after": {
-      "status": "announced",
+      "status": "open",
       "remaining": "1",
       "accumulated_size": "1.5"
     }
@@ -345,12 +409,24 @@ EXPECTED: dict[str, str] = {
     "execution": "market",
     "levels": [
       {
-        "price": null,
+        "price": "0.13540",
         "source": "chart"
       }
     ],
     "size": "1",
     "risk_mark": true,
+    "takes": [
+      {
+        "price": "0.17690",
+        "share_of_original": "1",
+        "source": "chart"
+      }
+    ],
+    "stop": {
+      "kind": "candle_close",
+      "price": "0.09370",
+      "source": "chart"
+    },
     "flags": [
       "U-LEVEL-ON-CHART"
     ],
@@ -377,12 +453,24 @@ EXPECTED: dict[str, str] = {
     "execution": "market",
     "levels": [
       {
-        "price": null,
+        "price": "1133.5",
         "source": "chart"
       }
     ],
     "size": "1",
     "asset_class": "stock",
+    "takes": [
+      {
+        "price": "1301.9",
+        "share_of_original": "1",
+        "source": "chart"
+      }
+    ],
+    "stop": {
+      "kind": "candle_close",
+      "price": "965.0",
+      "source": "chart"
+    },
     "flags": [
       "U-LEVEL-ON-CHART"
     ],
@@ -409,12 +497,24 @@ EXPECTED: dict[str, str] = {
     "execution": "limit",
     "levels": [
       {
-        "price": null,
+        "price": "81.840",
         "source": "chart"
       }
     ],
     "size": "1",
     "asset_class": "commodity",
+    "takes": [
+      {
+        "price": "96.079",
+        "share_of_original": "1",
+        "source": "chart"
+      }
+    ],
+    "stop": {
+      "kind": "candle_close",
+      "price": "67.649",
+      "source": "chart"
+    },
     "flags": [
       "U-LEVEL-ON-CHART"
     ],
@@ -438,7 +538,7 @@ EXPECTED: dict[str, str] = {
     "side": "long",
     "levels": [
       {
-        "price": null,
+        "price": "0.005999",
         "source": "chart"
       }
     ],
@@ -508,7 +608,7 @@ EXPECTED: dict[str, str] = {
     "execution": "limit",
     "levels": [
       {
-        "price": null,
+        "price": "0.14489",
         "source": "chart"
       }
     ],
@@ -553,26 +653,26 @@ EXPECTED: dict[str, str] = {
     "execution": "market",
     "levels": [
       {
-        "price": null,
+        "price": "0.05640",
         "source": "chart"
       }
     ],
     "size": "1",
     "takes": [
       {
-        "price": null,
+        "price": "0.06790",
         "share_of_original": "1/2",
         "source": "chart"
       },
       {
-        "price": null,
+        "price": "0.07280",
         "share_of_original": "1/2",
         "source": "chart"
       }
     ],
     "stop": {
       "kind": "candle_close",
-      "price": null,
+      "price": "0.03980",
       "source": "chart"
     },
     "flags": [
@@ -627,7 +727,7 @@ EXPECTED: dict[str, str] = {
     "timeframe": "4H",
     "levels": [
       {
-        "price": null,
+        "price": "2.841",
         "source": "chart"
       }
     ],
@@ -672,11 +772,23 @@ EXPECTED: dict[str, str] = {
     "execution": "market",
     "levels": [
       {
-        "price": null,
+        "price": "2.592",
         "source": "chart"
       }
     ],
     "size": "1",
+    "takes": [
+      {
+        "price": "2.977",
+        "share_of_original": "1",
+        "source": "chart"
+      }
+    ],
+    "stop": {
+      "kind": "candle_close",
+      "price": "2.202",
+      "source": "chart"
+    },
     "flags": [
       "U-LEVEL-ON-CHART"
     ],
@@ -699,10 +811,17 @@ EXPECTED: dict[str, str] = {
     "deal": "eth_l_19",
     "side": "long",
     "ticker": "ETH",
+    "zones": "cyan",
     "levels": [
       {
-        "price": null,
-        "source": "chart"
+        "price": "2385.00",
+        "source": "chart",
+        "share_of_size": "3/2"
+      },
+      {
+        "price": "1771.00",
+        "source": "chart",
+        "share_of_size": "3/2"
       }
     ],
     "size": "3",
@@ -715,7 +834,8 @@ EXPECTED: dict[str, str] = {
       "support": "partial",
       "notes": [
         "W-CANCEL",
-        "W-SIZE-SOURCE-RELATIVE"
+        "W-SIZE-SOURCE-RELATIVE",
+        "W-MULTI-LEVEL"
       ]
     },
     "after": {
@@ -734,12 +854,12 @@ EXPECTED: dict[str, str] = {
     "zones": "yellow",
     "levels": [
       {
-        "price": "81770.0",
+        "price": "64330.0",
         "source": "chart",
         "share_of_size": "3/2"
       },
       {
-        "price": "69240.0",
+        "price": "50890.0",
         "source": "chart",
         "share_of_size": "3/2"
       }
@@ -855,7 +975,7 @@ EXPECTED: dict[str, str] = {
     "activation": "reported",
     "levels": [
       {
-        "price": null,
+        "price": "8.526",
         "source": "chart"
       }
     ],
@@ -911,6 +1031,42 @@ EXPECTED: dict[str, str] = {
   }
 ]""",
     "B14": """[
+  {
+    "kind": "entry_cancel",
+    "deal": "1000pepe_l_25",
+    "side": "long",
+    "bulk": true,
+    "cancelled_levels": [
+      null
+    ],
+    "wire": {
+      "support": "uncarryable",
+      "notes": [
+        "W-CANCEL"
+      ]
+    },
+    "after": {
+      "status": "withdrawn"
+    }
+  },
+  {
+    "kind": "entry_cancel",
+    "deal": "xmr_l_3",
+    "side": "long",
+    "bulk": true,
+    "cancelled_levels": [
+      null
+    ],
+    "wire": {
+      "support": "uncarryable",
+      "notes": [
+        "W-CANCEL"
+      ]
+    },
+    "after": {
+      "status": "withdrawn"
+    }
+  },
   {
     "kind": "entry_cancel",
     "deal": "sol_l_24",
@@ -985,6 +1141,24 @@ EXPECTED: dict[str, str] = {
   },
   {
     "kind": "entry_cancel",
+    "deal": "dusk_l_6",
+    "side": "long",
+    "bulk": true,
+    "cancelled_levels": [
+      null
+    ],
+    "wire": {
+      "support": "uncarryable",
+      "notes": [
+        "W-CANCEL"
+      ]
+    },
+    "after": {
+      "status": "withdrawn"
+    }
+  },
+  {
+    "kind": "entry_cancel",
     "deal": "ont_l_3",
     "side": "long",
     "bulk": true,
@@ -1003,7 +1177,43 @@ EXPECTED: dict[str, str] = {
   },
   {
     "kind": "entry_cancel",
+    "deal": "theta_l_5",
+    "side": "long",
+    "bulk": true,
+    "cancelled_levels": [
+      null
+    ],
+    "wire": {
+      "support": "uncarryable",
+      "notes": [
+        "W-CANCEL"
+      ]
+    },
+    "after": {
+      "status": "withdrawn"
+    }
+  },
+  {
+    "kind": "entry_cancel",
     "deal": "comp_l_3",
+    "side": "long",
+    "bulk": true,
+    "cancelled_levels": [
+      null
+    ],
+    "wire": {
+      "support": "uncarryable",
+      "notes": [
+        "W-CANCEL"
+      ]
+    },
+    "after": {
+      "status": "withdrawn"
+    }
+  },
+  {
+    "kind": "entry_cancel",
+    "deal": "arb_l_8",
     "side": "long",
     "bulk": true,
     "cancelled_levels": [
@@ -1040,42 +1250,6 @@ EXPECTED: dict[str, str] = {
   {
     "kind": "entry_cancel",
     "deal": "trb_l_4",
-    "side": "long",
-    "bulk": true,
-    "cancelled_levels": [
-      null
-    ],
-    "wire": {
-      "support": "uncarryable",
-      "notes": [
-        "W-CANCEL"
-      ]
-    },
-    "after": {
-      "status": "withdrawn"
-    }
-  },
-  {
-    "kind": "entry_cancel",
-    "deal": "xmr_l_3",
-    "side": "long",
-    "bulk": true,
-    "cancelled_levels": [
-      null
-    ],
-    "wire": {
-      "support": "uncarryable",
-      "notes": [
-        "W-CANCEL"
-      ]
-    },
-    "after": {
-      "status": "withdrawn"
-    }
-  },
-  {
-    "kind": "entry_cancel",
-    "deal": "theta_l_5",
     "side": "long",
     "bulk": true,
     "cancelled_levels": [
@@ -1132,6 +1306,24 @@ EXPECTED: dict[str, str] = {
   {
     "kind": "entry_cancel",
     "deal": "xaut_l_2",
+    "side": "long",
+    "bulk": true,
+    "cancelled_levels": [
+      null
+    ],
+    "wire": {
+      "support": "uncarryable",
+      "notes": [
+        "W-CANCEL"
+      ]
+    },
+    "after": {
+      "status": "withdrawn"
+    }
+  },
+  {
+    "kind": "entry_cancel",
+    "deal": "uko_l_1",
     "side": "long",
     "bulk": true,
     "cancelled_levels": [
@@ -1674,7 +1866,8 @@ EXPECTED: dict[str, str] = {
       }
     ],
     "flags": [
-      "U-LEVEL-ON-CHART"
+      "U-LEVEL-ON-CHART",
+      "U-CHART-AMBIGUOUS"
     ],
     "wire": {
       "support": "partial",
@@ -1892,7 +2085,8 @@ EXPECTED: dict[str, str] = {
       }
     ],
     "flags": [
-      "U-LEVEL-ON-CHART"
+      "U-LEVEL-ON-CHART",
+      "U-CHART-AMBIGUOUS"
     ],
     "wire": {
       "support": "partial",
@@ -1946,7 +2140,8 @@ EXPECTED: dict[str, str] = {
       }
     ],
     "flags": [
-      "U-LEVEL-ON-CHART"
+      "U-LEVEL-ON-CHART",
+      "U-CHART-AMBIGUOUS"
     ],
     "wire": {
       "support": "partial",
@@ -2033,9 +2228,8 @@ EXPECTED: dict[str, str] = {
       "fraction": "17/100"
     },
     "exit_percent_of_remaining": "0.255",
-    "price": "3.89",
-    "execution": "limit",
-    "trigger": "take",
+    "execution": "market",
+    "trigger": "manual",
     "finality": "partial",
     "flags": [],
     "wire": {
@@ -2280,7 +2474,7 @@ EXPECTED: dict[str, str] = {
     "deal": "xcu_l_1",
     "side": "long",
     "share": {
-      "basis": "remainder",
+      "basis": "original",
       "fraction": "1",
       "take_index": 1
     },
@@ -2375,7 +2569,7 @@ EXPECTED: dict[str, str] = {
     "execution": "limit",
     "levels": [
       {
-        "price": null,
+        "price": "511.40",
         "source": "chart"
       }
     ],
@@ -2489,7 +2683,7 @@ EXPECTED: dict[str, str] = {
     "side": "long",
     "share": {
       "basis": "remainder",
-      "fraction": "1",
+      "fraction": "1/2",
       "take_index": 2
     },
     "exit_percent_of_remaining": "1",
@@ -2541,12 +2735,12 @@ EXPECTED: dict[str, str] = {
     "change": "split",
     "takes": [
       {
-        "price": null,
+        "price": "36.685",
         "share_of_original": "1/2",
         "source": "chart"
       },
       {
-        "price": null,
+        "price": "39.590",
         "share_of_original": "1/2",
         "source": "chart"
       }
@@ -2572,12 +2766,12 @@ EXPECTED: dict[str, str] = {
     "change": "split",
     "takes": [
       {
-        "price": null,
+        "price": "0.02287",
         "share_of_original": "1/2",
         "source": "chart"
       },
       {
-        "price": null,
+        "price": "0.02449",
         "share_of_original": "1/2",
         "source": "chart"
       }
@@ -2603,12 +2797,12 @@ EXPECTED: dict[str, str] = {
     "change": "set",
     "takes": [
       {
-        "price": null,
+        "price": "121.49",
         "share_of_original": "1/2",
         "source": "chart"
       },
       {
-        "price": null,
+        "price": "140.30",
         "share_of_original": "1/2",
         "source": "chart"
       }
@@ -2914,7 +3108,8 @@ EXPECTED: dict[str, str] = {
     "bulk": true,
     "targets": [],
     "flags": [
-      "U-BULK-NO-TARGETS"
+      "U-BULK-NO-TARGETS",
+      "U-BULK-SCOPE-IMPLIED"
     ],
     "wire": {
       "support": "uncarryable",
@@ -3000,6 +3195,11 @@ EXPECTED: dict[str, str] = {
     "flags": [
       "U-BULK-SCOPE-IMPLIED"
     ]
+  },
+  {
+    "kind": "no_signal",
+    "deal": null,
+    "reason": "commentary"
   }
 ]""",
     "K09": """[
@@ -3033,7 +3233,7 @@ EXPECTED: dict[str, str] = {
     "side": "long",
     "share": {
       "basis": "remainder",
-      "fraction": "1"
+      "fraction": "1/2"
     },
     "exit_percent_of_remaining": "1",
     "execution": "market",
@@ -3191,7 +3391,7 @@ EXPECTED: dict[str, str] = {
     "side": "long",
     "share": {
       "basis": "remainder",
-      "fraction": "1"
+      "fraction": "2/3"
     },
     "exit_percent_of_remaining": "1",
     "execution": "market",
@@ -3588,11 +3788,128 @@ EXPECTED: dict[str, str] = {
     "K12": """[
   {
     "kind": "exit",
+    "deal": "hype_l_8",
+    "side": "long",
+    "share": {
+      "basis": "remainder",
+      "fraction": "1/2"
+    },
+    "exit_percent_of_remaining": "1",
+    "execution": "market",
+    "trigger": "manual",
+    "finality": "final",
+    "flags": [
+      "U-ACTIVATION-INFERRED"
+    ],
+    "wire": {
+      "support": "supported",
+      "notes": []
+    },
+    "after": {
+      "status": "closed",
+      "remaining": "0"
+    }
+  },
+  {
+    "kind": "exit",
+    "deal": "xaut_l_2",
+    "side": "long",
+    "share": {
+      "basis": "remainder",
+      "fraction": "2/3"
+    },
+    "exit_percent_of_remaining": "1",
+    "execution": "market",
+    "trigger": "manual",
+    "finality": "final",
+    "flags": [
+      "U-ACTIVATION-INFERRED",
+      "U-WITHDRAWN-REFILLED"
+    ],
+    "wire": {
+      "support": "supported",
+      "notes": []
+    },
+    "after": {
+      "status": "closed",
+      "remaining": "0"
+    }
+  },
+  {
+    "kind": "exit",
+    "deal": "sber_l_10",
+    "side": "long",
+    "share": {
+      "basis": "remainder",
+      "fraction": "2/3"
+    },
+    "exit_percent_of_remaining": "1",
+    "execution": "market",
+    "trigger": "manual",
+    "finality": "final",
+    "flags": [
+      "U-NEVER-ANNOUNCED"
+    ],
+    "wire": {
+      "support": "supported",
+      "notes": []
+    },
+    "after": {
+      "status": "closed",
+      "remaining": "0"
+    }
+  },
+  {
+    "kind": "exit",
+    "deal": "ondo_l_10",
+    "side": "long",
+    "share": {
+      "basis": "remainder",
+      "fraction": "149/300"
+    },
+    "exit_percent_of_remaining": "1",
+    "execution": "market",
+    "trigger": "manual",
+    "finality": "final",
+    "flags": [],
+    "wire": {
+      "support": "supported",
+      "notes": []
+    },
+    "after": {
+      "status": "closed",
+      "remaining": "0"
+    }
+  },
+  {
+    "kind": "exit",
+    "deal": "xag_l_3",
+    "side": "long",
+    "share": {
+      "basis": "remainder",
+      "fraction": "2/3"
+    },
+    "exit_percent_of_remaining": "1",
+    "execution": "market",
+    "trigger": "manual",
+    "finality": "final",
+    "flags": [],
+    "wire": {
+      "support": "supported",
+      "notes": []
+    },
+    "after": {
+      "status": "closed",
+      "remaining": "0"
+    }
+  },
+  {
+    "kind": "exit",
     "deal": "bch_l_11",
     "side": "long",
     "share": {
       "basis": "remainder",
-      "fraction": "1"
+      "fraction": "1/4"
     },
     "exit_percent_of_remaining": "1",
     "execution": "market",
@@ -3632,11 +3949,33 @@ EXPECTED: dict[str, str] = {
   },
   {
     "kind": "exit",
+    "deal": "ldo_l_6",
+    "side": "long",
+    "share": {
+      "basis": "remainder",
+      "fraction": "1/3"
+    },
+    "exit_percent_of_remaining": "1",
+    "execution": "market",
+    "trigger": "manual",
+    "finality": "final",
+    "flags": [],
+    "wire": {
+      "support": "supported",
+      "notes": []
+    },
+    "after": {
+      "status": "closed",
+      "remaining": "0"
+    }
+  },
+  {
+    "kind": "exit",
     "deal": "1inch_l_4",
     "side": "long",
     "share": {
       "basis": "remainder",
-      "fraction": "1"
+      "fraction": "2/3"
     },
     "exit_percent_of_remaining": "1",
     "execution": "market",
@@ -3658,7 +3997,7 @@ EXPECTED: dict[str, str] = {
     "side": "long",
     "share": {
       "basis": "remainder",
-      "fraction": "1"
+      "fraction": "2/3"
     },
     "exit_percent_of_remaining": "1",
     "execution": "market",
@@ -3677,6 +4016,94 @@ EXPECTED: dict[str, str] = {
   {
     "kind": "exit",
     "deal": "vet_l_6",
+    "side": "long",
+    "share": {
+      "basis": "remainder",
+      "fraction": "1/2"
+    },
+    "exit_percent_of_remaining": "1",
+    "execution": "market",
+    "trigger": "manual",
+    "finality": "final",
+    "flags": [],
+    "wire": {
+      "support": "supported",
+      "notes": []
+    },
+    "after": {
+      "status": "closed",
+      "remaining": "0"
+    }
+  },
+  {
+    "kind": "exit",
+    "deal": "op_l_6",
+    "side": "long",
+    "share": {
+      "basis": "remainder",
+      "fraction": "2/3"
+    },
+    "exit_percent_of_remaining": "1",
+    "execution": "market",
+    "trigger": "manual",
+    "finality": "final",
+    "flags": [],
+    "wire": {
+      "support": "supported",
+      "notes": []
+    },
+    "after": {
+      "status": "closed",
+      "remaining": "0"
+    }
+  },
+  {
+    "kind": "exit",
+    "deal": "rsr_l_10",
+    "side": "long",
+    "share": {
+      "basis": "remainder",
+      "fraction": "2/3"
+    },
+    "exit_percent_of_remaining": "1",
+    "execution": "market",
+    "trigger": "manual",
+    "finality": "final",
+    "flags": [],
+    "wire": {
+      "support": "supported",
+      "notes": []
+    },
+    "after": {
+      "status": "closed",
+      "remaining": "0"
+    }
+  },
+  {
+    "kind": "exit",
+    "deal": "cfx_l_3",
+    "side": "long",
+    "share": {
+      "basis": "remainder",
+      "fraction": "1"
+    },
+    "exit_percent_of_remaining": "1",
+    "execution": "market",
+    "trigger": "manual",
+    "finality": "final",
+    "flags": [],
+    "wire": {
+      "support": "supported",
+      "notes": []
+    },
+    "after": {
+      "status": "closed",
+      "remaining": "0"
+    }
+  },
+  {
+    "kind": "exit",
+    "deal": "inj_l_9",
     "side": "long",
     "share": {
       "basis": "remainder",
@@ -3742,7 +4169,7 @@ EXPECTED: dict[str, str] = {
   },
   {
     "kind": "exit",
-    "deal": "inj_l_9",
+    "deal": "hbar_l_12",
     "side": "long",
     "share": {
       "basis": "remainder",
@@ -3753,53 +4180,6 @@ EXPECTED: dict[str, str] = {
     "trigger": "manual",
     "finality": "final",
     "flags": [],
-    "wire": {
-      "support": "supported",
-      "notes": []
-    },
-    "after": {
-      "status": "closed",
-      "remaining": "0"
-    }
-  },
-  {
-    "kind": "exit",
-    "deal": "xag_l_3",
-    "side": "long",
-    "share": {
-      "basis": "remainder",
-      "fraction": "2/3"
-    },
-    "exit_percent_of_remaining": "1",
-    "execution": "market",
-    "trigger": "manual",
-    "finality": "final",
-    "flags": [],
-    "wire": {
-      "support": "supported",
-      "notes": []
-    },
-    "after": {
-      "status": "closed",
-      "remaining": "0"
-    }
-  },
-  {
-    "kind": "exit",
-    "deal": "xaut_l_2",
-    "side": "long",
-    "share": {
-      "basis": "remainder",
-      "fraction": "2/3"
-    },
-    "exit_percent_of_remaining": "1",
-    "execution": "market",
-    "trigger": "manual",
-    "finality": "final",
-    "flags": [
-      "U-ACTIVATION-INFERRED",
-      "U-WITHDRAWN-REFILLED"
-    ],
     "wire": {
       "support": "supported",
       "notes": []
@@ -3821,21 +4201,18 @@ EXPECTED: dict[str, str] = {
     "activation": "reported",
     "levels": [
       {
-        "price": null,
+        "price": "83.37",
         "source": "chart"
       }
     ],
     "size": "1",
     "asset_class": "commodity",
     "flags": [
-      "U-WITHDRAWN-REFILLED",
       "U-LEVEL-ON-CHART"
     ],
     "wire": {
-      "support": "partial",
-      "notes": [
-        "W-CANDLE-CLOSE-STOP"
-      ]
+      "support": "supported",
+      "notes": []
     },
     "after": {
       "status": "open",

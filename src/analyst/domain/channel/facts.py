@@ -251,7 +251,14 @@ def _take_levels(
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class EntryAnnounced(Fact):
-    """A new deal: a market or deferred entry with its size, takes and stop."""
+    """A new deal: a market or deferred entry with its size, takes and stop.
+
+    ``pinned`` marks a 📌 post, the channel's deal message. Every announcement reaches the
+    engine, which alone decides what it is: a 📌 under a closed or withdrawn tag starts a new
+    life, a 📌 re-posted while its deal is live and nothing happened under the tag is a
+    duplicate, and any other announcement (a pending placed again by its wording, a listing)
+    updates the deal it names.
+    """
 
     kind: FactKind = "entry_announced"
     entry: EntrySpec = EntrySpec()
@@ -261,6 +268,7 @@ class EntryAnnounced(Fact):
     take_deferred: bool = False
     stop: StopSpec | None = None
     risk_mark: bool = False
+    pinned: bool = False
 
     def take_levels(self) -> tuple[TakeLevel, ...]:
         """The announced take levels; empty when the take is deferred or the announcement has none."""
@@ -352,10 +360,16 @@ class Exit(Fact):
     """A partial or final exit.
 
     ``share`` is the fraction of the original position or of the remainder the wording names;
-    ``take_index`` names a take by its 1-based index, whose share the ledger may or may not know.
-    ``execution`` and ``trigger`` are the profile's reading (``limit`` at a take price, ``market``
-    by hand, ``stop`` when the stop fired); ``final`` states the message's own finality and
-    ``stated_remainder`` the remainder the message claims is left, which the ledger checks.
+    ``take_index`` names a take by its 1-based index, whose share the ledger may or may not know
+    — ``None`` with ``trigger`` ``take`` when the wording names a take by no index («ударил в
+    тейк»), which the ledger resolves to its one live take or leaves unknown. A share stated
+    beside an index («единственный тейк» is the whole position) is what the wording says that
+    take closes, used when the ledger does not know it. ``execution`` and ``trigger`` are the
+    profile's reading (``limit`` at a take price, ``market`` by hand, ``stop`` when the stop
+    fired); ``final`` states the message's own finality; ``stated_remainder`` is the remainder
+    the message claims is left after the exit, and ``remainder_before`` the remainder its
+    wording says the exit closes («оставшиеся 20%»: a fifth of the position) — the ledger
+    checks both against its own, before and after the exit.
     """
 
     kind: FactKind = "exit"
@@ -366,6 +380,7 @@ class Exit(Fact):
     trigger: Trigger | None = None
     final: bool = False
     stated_remainder: str | None = None
+    remainder_before: str | None = None
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -375,6 +390,8 @@ class Exit(Fact):
             parse_decimal(self.price)
         if self.stated_remainder is not None:
             parse_fraction(self.stated_remainder)
+        if self.remainder_before is not None:
+            parse_fraction(self.remainder_before)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -408,10 +425,15 @@ class AutoBuWithheld(Fact):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TakeSplit(Fact):
-    """One existing take turned into ``parts`` equal parts of that take's size (O13a)."""
+    """One existing take turned into ``parts`` equal parts of that take's size (O13a).
+
+    ``takes`` carries the parts' prices when the split message's chart shows exactly ``parts``
+    green labels (O24); ``None`` leaves them to the ledger, which knows none.
+    """
 
     kind: FactKind = "take_split"
     parts: int = 2
+    takes: tuple[TakeLevel, ...] | None = None
 
     def __post_init__(self) -> None:
         super().__post_init__()

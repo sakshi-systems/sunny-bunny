@@ -1,9 +1,10 @@
 """The representative cases' expected facts, copied verbatim from the reference expectations.
 
-Each value is the JSON of one case's ``facts`` as the reference records them (at ``b28ec96``, 96 cases),
-kept as text so the copy stays byte-faithful; the profile tests load it and compare the profile's facts
-field by field on the fields each case lists. The reference directory itself is never read from the
-tests. The messages beside them live in :mod:`tests.profile_messages`.
+Each value is the JSON of one case's ``facts`` as the reference records them, kept as text so the copy
+stays byte-faithful; the profile tests load it and compare the profile's facts field by field on the
+fields each case lists. The reference directory itself is never read from the tests. The messages
+beside them live in :mod:`tests.profile_messages`. This copy is rewritten from
+``reference/telegram-signals/expectations/cases.json`` by ``scripts/regenerate_case_fixtures.py``.
 """
 
 FACTS: dict[str, str] = {
@@ -78,6 +79,7 @@ FACTS: dict[str, str] = {
   "side": "short",
   "ticker": "BTC",
   "timeframe": "1D",
+  "entry_kind": "market",
   "size": "3"
  },
  {
@@ -86,6 +88,7 @@ FACTS: dict[str, str] = {
   "side": "short",
   "ticker": "ETH",
   "timeframe": "1D",
+  "entry_kind": "market",
   "size": "3"
  },
  {
@@ -94,6 +97,7 @@ FACTS: dict[str, str] = {
   "side": "short",
   "ticker": "XRP",
   "timeframe": "1D",
+  "entry_kind": "market",
   "size": "1"
  }
 ]""",
@@ -104,6 +108,7 @@ FACTS: dict[str, str] = {
   "side": "short",
   "ticker": "BNB",
   "timeframe": "1D",
+  "entry_kind": "market",
   "size": "1.5"
  }
 ]""",
@@ -214,7 +219,7 @@ FACTS: dict[str, str] = {
  {
   "kind": "entry_changed",
   "deal": "eth_l_19",
-  "zones": "addon",
+  "zones": "cyan",
   "size": "3",
   "size_basis": "added"
  }
@@ -834,6 +839,11 @@ FACTS: dict[str, str] = {
   "kind": "no_signal",
   "deal": null,
   "reason": "bulk_scope_unresolved"
+ },
+ {
+  "kind": "no_signal",
+  "deal": null,
+  "reason": "commentary"
  }
 ]""",
     'K09': """[

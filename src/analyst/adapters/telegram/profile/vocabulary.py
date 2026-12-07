@@ -36,6 +36,8 @@ TAG_LINE = re.compile(r"^(?:\s*(?:/|\||,|и)\s*|#\w+\s*)+$")
 DEFERRED = re.compile(r"\bотложк\w*\b|\bпоставил новую отложку\b", re.IGNORECASE)
 MARKET = re.compile(r"\bс текущих\b", re.IGNORECASE)
 HEDGE = re.compile(r"\bхэдж-шорт\w*\b", re.IGNORECASE)
+HEDGE_OPENED = re.compile(r"\bоткрыл\w*\s+(?:(?:ещ[её]|один|нов\w*|повторн\w*)\s+){0,3}хэдж-шорт\w*\b", re.IGNORECASE)
+"""«Открыл хэдж-шорт»: a short opened at market, which the export closes as a position; a bare «Хэдж-шорт» leaves the kind to the chart."""
 SIZE = re.compile(r"\bна\s+(\d+(?:[.,]\d+)?)\s*СП\b", re.IGNORECASE)
 ZONES = re.compile(r"\bпо\s+(голуб|син|жёлт|желт|фиолетов)\w*\s+лини\w+", re.IGNORECASE)
 ZONE_PLURAL = re.compile(r"\bлиниям\b", re.IGNORECASE)
@@ -71,8 +73,8 @@ HYPOTHETICAL_CHANGE = re.compile(r"\bпоменяю отложку\b", re.IGNORE
 
 # -- exits ------------------------------------------------------------------------------------------------------
 
-EXIT_VERB = re.compile(r"\b(?:закрыл|закрыла|закрыло|закрылся|закрыт|зафиксировал|прошил|закрываю|вышел|вышли|выхожу|ударил|зацепил)\b", re.IGNORECASE)
-TAKE_VERB = re.compile(r"\b(?:закрыл|закрылся|закрыт|зафиксировал|прошил|зацепил|ударил)\b", re.IGNORECASE)
+EXIT_VERB = re.compile(r"\b(?:закрыл|закрыла|закрыло|закрылся|закрылась|закрылось|закрыт|зафиксировал|прошил|закрываю|вышел|вышли|выхожу|ударил|зацепил)\b", re.IGNORECASE)
+TAKE_VERB = re.compile(r"\b(?:закрыл|закрылся|закрылась|закрылось|закрыт|зафиксировал|прошил|зацепил|ударил)\b", re.IGNORECASE)
 NEAR_ZERO = re.compile(
     r"\b(?:около нол\w+|около нуля|в ноль|микро-профит\w*|микро-убыток\w*|мини-профит\w*|мини-убыток\w*"
     r"|небольшой минус|небольшой убыток|остаточн\w+ профит|оставш\w+ профит|текущ\w+ профит|в убытком?)\b"
@@ -83,7 +85,8 @@ PRICE_APPROXIMATE = re.compile(r"\(~\s*(\d+(?:\.\d+)?)\s*\$\s*\)")
 TAKE_LAST = re.compile(r"\b(?:последн\w+|финальн\w+)\s+(?:тейк\w*|ТП)\b", re.IGNORECASE)
 TAKE_INDEX = re.compile(r"\b(перв\w+|втор\w+|трет\w+|единственн\w+)\s+(?:тейк\w*|ТП)\b", re.IGNORECASE)
 TAKE_BARE = re.compile(r"\b(?:тейк\w*|ТП)\b", re.IGNORECASE)
-TAKE_RIGHT_AFTER = re.compile(r"^\s*,?\s*(?:ещ[её]\s+)?(?:тейк\w*|ТП)\b", re.IGNORECASE)
+TAKE_RIGHT_AFTER = re.compile(r"^\s*,?\s*(?:же\s+)?(?:ещ[её]\s+)?(?:прямо\s+)?(?:в\s+)?(?:тейк\w*|ТП)\b", re.IGNORECASE)
+"""The take right after the verb: «закрыл тейк», «ударил в тейк» (the take is named by no index)."""
 TAKE_CANCELLED = re.compile(r"\b(перв\w+|втор\w+|трет\w+)\s+(?:тейк\w*|ТП)\s+закрыл вручную\b", re.IGNORECASE)
 SHARE_AFTER = re.compile(
     r"^\s*,?\s*(?:ещ[её]\s+)?(?:же\s+)?"

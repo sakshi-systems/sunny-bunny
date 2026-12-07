@@ -13,14 +13,17 @@ from typing import cast
 import pytest
 
 from analyst.adapters.ocr import BybitChartReader
+from analyst.adapters.ocr.engine import ScriptedEngine
 from analyst.adapters.telegram.profile import TelegramTextProfile
 from analyst.domain.channel import (
     DealEngine,
     EntryAnnounced,
     EntryChanged,
+    EntryReplacedWithMarket,
     Fact,
     SizeAdded,
     TakeLevelsSet,
+    TakeSplit,
 )
 from analyst.domain.channel.observations import SourceObservation
 from analyst.domain.signals import EntryResult, Result
@@ -159,13 +162,38 @@ def test_a_doubted_label_is_a_none_price_with_the_doubt_flag() -> None:
 
 
 def test_an_unread_chart_leaves_every_level_none_and_unread() -> None:
+    """A reading that could read nothing (a multi-panel composite, no level label): one unread level, one unread take, an unread stop."""
     fact = one(facts_of(8700, ChartReading(unread_reason="no_level_labels")), EntryAnnounced)
 
     assert isinstance(fact, EntryAnnounced)
     assert [(level.price, level.source) for level in fact.entry.levels] == [(None, "chart")]
-    assert fact.takes is None and fact.takes_count is None  # the take's count is the chart's to give: unknown, not one
+    assert [(take.price, take.source) for take in fact.take_levels()] == [(None, "chart")]  # the chart has a take; nothing says where
     assert fact.stop is not None and fact.stop.price is None
     assert flags_of(fact) == {"U-LEVEL-ON-CHART", "U-CHART-UNREAD"}
+
+
+def test_a_multi_panel_composite_prices_none_of_the_deals_it_serves() -> None:
+    """A06: one photo for three hedge shorts is unread as a whole, and every level of every deal stays None with U-CHART-UNREAD."""
+    facts = facts_of(8833, ChartReading(unread_reason="multi_panel"))
+    announced = [fact for fact in facts if isinstance(fact, EntryAnnounced)]
+
+    assert [fact.deal_id for fact in announced] == ["btc_s_6", "eth_s_5", "xrp_s_2"]
+    for fact in announced:
+        assert fact.entry.kind == "market" and fact.pinned
+        assert [(level.price, level.source) for level in fact.entry.levels] == [(None, "chart")]
+        assert [take.price for take in fact.take_levels()] == [None]
+        assert fact.stop is not None and fact.stop.price is None
+        assert flags_of(fact) == {"U-LEVEL-ON-CHART", "U-CHART-UNREAD"}
+    assert_subset(cast(Json, json.loads(EXPECTED["A06"])), dicts(DealEngine().apply(facts)))
+
+
+def test_the_real_reader_reports_the_composite_of_8833_as_multi_panel() -> None:
+    """photo_5850 is three hand-numbered panels: the locator sees three axes and the reader reads none of them."""
+    engine = ScriptedEngine()
+    chart = BybitChartReader(engine=engine).read(FIXTURES / "photo_5850_composite.jpg", ChartHint())
+
+    assert chart == ChartReading(unread_reason="multi_panel")
+    assert engine.calls == []
 
 
 def test_without_a_reading_the_fact_is_what_the_text_alone_reads() -> None:
@@ -198,7 +226,7 @@ def test_a_text_count_is_priced_when_the_chart_has_exactly_that_many_takes() -> 
     fact = one(facts_of(8793, chart), TakeLevelsSet)
 
     assert isinstance(fact, TakeLevelsSet)
-    assert [(take.price, take.source) for take in fact.levels()] == [("0.21390", "chart"), ("0.19780", "chart")]
+    assert [(take.price, take.source) for take in fact.levels()] == [("0.19780", "chart"), ("0.21390", "chart")]  # a long's takes, lowest first
     assert fact.takes_count is None
 
 
@@ -279,6 +307,107 @@ def test_a_change_on_a_deal_with_no_known_colour_reads_the_magenta_entries() -> 
     assert isinstance(fact, EntryChanged)
     assert [(level.price, level.source) for level in fact.levels] == [("0.006000", "chart")]
     assert fact.zones is None
+
+
+# -- first-hit order ------------------------------------------------------------------------------------------------------
+
+def test_levels_and_takes_come_in_first_hit_order_for_the_side() -> None:
+    """A long's entries from the highest and its takes from the lowest, a short's the reverse: «первый тейк» is the first take the price reaches."""
+    chart = reading(("green", "0.21390", False), ("green", "0.19780", False), ("magenta", "0.16770", False), ("magenta", "0.15000", False))
+
+    long = one(facts_of(8720, chart), EntryAnnounced)
+    short = one(facts_of(8835, chart), EntryAnnounced)
+
+    assert isinstance(long, EntryAnnounced) and isinstance(short, EntryAnnounced)
+    assert [level.price for level in long.entry.levels] == ["0.16770", "0.15000"]
+    assert [take.price for take in long.take_levels()] == ["0.19780", "0.21390"]
+    assert [level.price for level in short.entry.levels] == ["0.15000", "0.16770"]
+    assert [take.price for take in short.take_levels()] == ["0.21390", "0.19780"]
+
+
+def test_zone_levels_and_split_parts_follow_the_same_order() -> None:
+    """A04's cyan pair and B10's yellow pair highest first for the long; T01's split halves lowest first."""
+    zones = reading(("cyan", "84090.0", False), ("cyan", "71560.0", False))
+    a04 = one(facts_of(8742, zones), EntryAnnounced)
+    assert isinstance(a04, EntryAnnounced) and [level.price for level in a04.entry.levels] == ["84090.0", "71560.0"]
+
+    yellow = reading(("yellow", "64330.0", False), ("yellow", "50890.0", False))
+    b10 = one(facts_of(8804, yellow), SizeAdded)
+    assert isinstance(b10, SizeAdded) and [level.price for level in b10.levels] == ["64330.0", "50890.0"]
+
+    split = one(facts_of(8757, reading(("green", "39.590", False), ("green", "36.685", False), ("magenta", "32.730", False))), TakeSplit)
+    assert isinstance(split, TakeSplit) and split.takes is not None
+    assert [take.price for take in split.takes] == ["36.685", "39.590"]
+
+
+# -- replaced pendings, add-ons and splits read the chart like an announcement --------------------------------------------
+
+
+def test_a_replaced_pending_takes_the_charts_takes_and_stop_like_an_announcement() -> None:
+    """B05/B08: «убрал отложку … и вошел по текущим» enters at market under the new chart's parameters — its takes and stop too."""
+    chart = reading(("green", "0.07280", False), ("green", "0.06790", False), ("magenta", "0.05640", False), ("red", "0.03980", False))
+    replaced = one(facts_of(8752, chart), EntryReplacedWithMarket)
+
+    assert isinstance(replaced, EntryReplacedWithMarket)
+    assert replaced.takes is not None and [(take.price, take.source) for take in replaced.takes] == [("0.06790", "chart"), ("0.07280", "chart")]
+    assert replaced.stop is not None and (replaced.stop.action, replaced.stop.price, replaced.stop.source) == ("set_candle_close", "0.03980", "chart")
+    assert flags_of(replaced) == {"U-LEVEL-ON-CHART"}
+
+    b08 = one(facts_of(8908, reading(("green", "2.977", False), ("magenta", "2.592", False), ("red", "2.202", False))), EntryReplacedWithMarket)
+    assert isinstance(b08, EntryReplacedWithMarket)
+    assert b08.takes is not None and [take.price for take in b08.takes] == ["2.977"]
+    assert b08.stop is not None and b08.stop.price == "2.202"
+    # what the engine makes of them is what the cases hold for the entry's takes and stop
+    b05_entry = dicts(DealEngine().apply(facts_of(8752, chart)))[1]
+    assert_subset(cast(Json, json.loads(EXPECTED["B05"])[1]["takes"]), b05_entry["takes"])
+    assert_subset(cast(Json, json.loads(EXPECTED["B05"])[1]["stop"]), b05_entry["stop"])
+    b08_entry = dicts(DealEngine().apply(facts_of(8908, reading(("green", "2.977", False), ("magenta", "2.592", False), ("red", "2.202", False)))))[1]
+    assert_subset(cast(Json, json.loads(EXPECTED["B08"])[1]["takes"]), b08_entry["takes"])
+    assert_subset(cast(Json, json.loads(EXPECTED["B08"])[1]["stop"]), b08_entry["stop"])
+    assert b08_entry["wire"] == {"support": "partial", "notes": ["W-CANDLE-CLOSE-STOP"]}
+
+
+def test_an_add_on_that_names_no_colour_means_the_cyan_zones() -> None:
+    """B09: «поменял параметры добора» names no colour and reads the cyan labels; without a reading one unread level, still cyan."""
+    changed = one(facts_of(8774, reading(("cyan", "2385.00", False), ("cyan", "1771.00", False))), EntryChanged)
+
+    assert isinstance(changed, EntryChanged)
+    assert changed.zones == "cyan" and changed.size == "3" and changed.size_basis == "added"
+    assert [(level.price, level.source) for level in changed.levels] == [("2385.00", "chart"), ("1771.00", "chart")]
+    assert changed.stop is None and flags_of(changed) == {"U-LEVEL-ON-CHART"}
+
+    unread = one(facts_of(8774, None), EntryChanged)
+    assert isinstance(unread, EntryChanged) and unread.zones == "cyan"
+    assert [(level.price, level.source) for level in unread.levels] == [(None, "chart")]
+
+
+def test_an_add_ons_chart_carries_the_deals_red_stop_and_nothing_else() -> None:
+    """E32: the add-on's red label is the never-announced deal's stop, priced from the chart; no red level, no stop; two, none."""
+    chart = reading(("magenta", "950.80", False), ("red", "715.10", False), ("cyan", "706.70", False), ("cyan", "510.80", False))
+    added = one(facts_of(8779, chart), SizeAdded)
+
+    assert isinstance(added, SizeAdded)
+    assert added.stop is not None and (added.stop.action, added.stop.price, added.stop.source) == ("set_candle_close", "715.10", "chart")
+
+    without_red = one(facts_of(8774, reading(("cyan", "2385.00", False))), EntryChanged)
+    assert isinstance(without_red, EntryChanged) and without_red.stop is None
+    two_reds = one(facts_of(8779, reading(("red", "715.10", False), ("red", "600.00", False))), SizeAdded)
+    assert isinstance(two_reds, SizeAdded) and two_reds.stop is None
+
+
+def test_a_split_is_priced_only_when_the_charts_greens_are_exactly_its_parts() -> None:
+    """T01: «разделил тейк пополам» with two greens prices the halves; with three greens the count is the text's and the parts stay unread."""
+    two = one(facts_of(8757, reading(("green", "39.590", False), ("green", "36.685", False), ("magenta", "32.730", False))), TakeSplit)
+    assert isinstance(two, TakeSplit) and two.parts == 2
+    assert two.takes is not None and [(take.price, take.source) for take in two.takes] == [("36.685", "chart"), ("39.590", "chart")]
+    assert flags_of(two) == {"U-LEVEL-ON-CHART"}
+
+    three = one(facts_of(8757, reading(("green", "39.590", False), ("green", "36.685", False), ("green", "30.000", False))), TakeSplit)
+    assert isinstance(three, TakeSplit) and three.takes is None
+    assert flags_of(three) == {"U-LEVEL-ON-CHART", "U-CHART-AMBIGUOUS"}
+
+    without = one(facts_of(8757, None), TakeSplit)
+    assert isinstance(without, TakeSplit) and without.takes is None and flags_of(without) == {"U-LEVEL-ON-CHART"}
 
 
 # -- the hint -------------------------------------------------------------------------------------------------------------

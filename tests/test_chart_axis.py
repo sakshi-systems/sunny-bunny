@@ -6,7 +6,12 @@ The images are plain rectangles drawn by :mod:`tests.chart_support`; no OCR engi
 import numpy as np
 import pytest
 
-from analyst.adapters.ocr.axis import classify_color, locate_labels, text_lines
+from analyst.adapters.ocr.axis import (
+    classify_color,
+    locate_axis,
+    locate_labels,
+    text_lines,
+)
 from tests.chart_support import (
     CYAN,
     DARK,
@@ -139,3 +144,38 @@ def test_a_chart_without_coloured_labels_has_none() -> None:
     image[20:280:40, 330:370] = GREY
 
     assert locate_labels(image) == []
+
+
+def test_a_composite_of_two_charts_is_found_by_its_two_axes_and_reads_no_labels() -> None:
+    """Two panels side by side, each with its own axis: two label columns and two current prices make the image multi-panel, and no panel is read."""
+    image = chart(
+        800,
+        300,
+        [
+            Label(MAGENTA, 290, 40, 90, 28),
+            Label(GREEN, 290, 120, 90, 28),
+            Label(SALMON, 290, 200, 100, 50, lines=2),
+            Label(MAGENTA, 690, 60, 90, 28),
+            Label(GREEN, 690, 160, 90, 28),
+            Label(SALMON, 690, 240, 100, 50, lines=2),
+        ],
+        axis_from=680,
+    )
+
+    located = locate_axis(image)
+
+    assert located.panels == 2
+    assert located.labels == ()
+    assert locate_labels(image) == []
+
+
+def test_a_lone_coloured_box_away_from_the_axis_is_not_a_second_panel() -> None:
+    """A drawing's tag or a volume bar elsewhere is one box, not an axis: the chart stays single-panel and reads as before."""
+    image = chart(400, 300, [Label(MAGENTA, 290, 40, 90, 28), Label(GREEN, 290, 120, 90, 28), Label(SALMON, 290, 200, 100, 50, lines=2)], axis_from=280)
+    image[150:178, 40:130] = RED
+    image[154:174, 50:120:12] = (245, 245, 245)
+
+    located = locate_axis(image)
+
+    assert located.panels == 1
+    assert [(label.color, label.kind) for label in located.labels] == [("magenta", "level"), ("green", "level"), ("red", "current_price")]

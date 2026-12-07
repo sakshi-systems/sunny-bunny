@@ -52,16 +52,20 @@ outcome are its manual execution; a re-placed pending is read from the announcem
 
 VARIANCES: dict[tuple[str, int, str], tuple[object, object]] = {
     ("B05", 1, "kind"): ("entry_announced", "entry_replaced_with_market"),
-    ("B09", 0, "zones"): ("addon", MISSING),
     ("A01", 0, "takes"): (["0.008815"], MISSING),
     ("A01", 0, "stop"): ("0.003720", MISSING),
     ("B12", 0, "takes"): (["0.30450"], MISSING),
     ("B12", 0, "stop"): ("0.23930", MISSING),
+    ("X02", 1, "take_index"): (1, MISSING),
+    ("X03", 1, "take_index"): (1, MISSING),
+    ("X16", 0, "kind"): ("duplicate_announcement", "entry_announced"),
 }
 """Where the profile's fact differs from the case's, with both values: B05 by the task's ruling (both
 «вошел по текущим» wordings are the replaced-with-market kind, which the engine reads like a market
-announcement); B09 because ``addon`` is outside the Zone vocabulary; A01 and B12 because those prices
-live on the chart and the text profile leaves them to the image extraction phase."""
+announcement); A01 and B12 because those prices live on the chart and the text profile leaves them to
+the image extraction phase; X02 and X03 because «закрыл тейк» names its take by no index — the engine
+resolves the deal's one live take, and the result carries its index; X16 because every 📌 reaches the
+engine as an announcement and the engine alone judges the re-post a duplicate."""
 
 
 def observation_of(message_id: int) -> SourceObservation:
@@ -312,8 +316,10 @@ def test_every_case_is_driven() -> None:
 
 
 def test_every_fact_kind_is_produced_by_some_case() -> None:
+    """Every fact kind of the contract but one is produced over the cases; ``duplicate_announcement`` is the engine's verdict on a re-posted 📌, which the profile hands over as an announcement."""
     kinds = {fact.kind for case_id in FACTS for fact in case_facts(case_id)}
-    assert kinds == FACT_KINDS
+    assert kinds <= FACT_KINDS
+    assert FACT_KINDS - kinds == {"duplicate_announcement"}
 
 
 def test_the_profile_emits_only_vocabulary_flags_and_these_ones() -> None:

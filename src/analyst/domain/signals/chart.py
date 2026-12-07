@@ -62,7 +62,8 @@ class ChartReading:
 
     ``levels`` are in chart order (top to bottom). ``chart_doubt_count`` is the number of
     levels the reader doubts (O20); ``unread_reason`` says why nothing could be read when the
-    reading is empty (``"image_unreadable"``, ``"no_level_labels"``) and is ``None`` otherwise.
+    reading is empty — ``"image_unreadable"``, ``"no_level_labels"``, ``"multi_panel"`` (a
+    composite of several charts, none of them the image's one axis) — and is ``None`` otherwise.
     """
 
     levels: tuple[ChartLevel, ...] = ()

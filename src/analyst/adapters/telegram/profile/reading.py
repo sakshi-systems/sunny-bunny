@@ -17,20 +17,26 @@ Levels, takes and stops the text does not price are ``None`` with source ``chart
 the observation's :class:`ChartReading`, those levels come from it: entries from the magenta
 labels (or the colour the text names), takes from the green, the stop from the red one that is
 not the current price, and a label the reader doubted stays ``None`` with ``U-CHART-DOUBT``.
-The plural rule is the profile's (O18): «по голубым линиям» makes every cyan label a level,
-a singular wording with several candidates picks none and carries them all with
-``U-CHART-AMBIGUOUS``. Take, stop and other *counts* are never taken from the chart (O24): a
-text that names a count keeps it, and the chart supplies prices only when its candidates match
-that count. A price the text states is never overridden (O24). Deal meaning (whether a pending
-is a position, which deal a reused tag routes to, what a bulk fact's targets are) is left to the
-engine.
+The reading's chart order is top to bottom; the profile lists levels in first-hit order for the
+deal's side (a long's entries from the highest and its takes from the lowest, a short's the
+reverse), so that «первый тейк» is the first take the price reaches. A reading that says the
+chart could not be read — a multi-panel composite serving several deals, no level label at all
+— leaves every level ``None`` with ``U-CHART-UNREAD``, one unread take and an unread stop: the
+chart has them, and nothing says what they are. The plural rule is the profile's (O18): «по
+голубым линиям» makes every cyan label a level, a singular wording with several candidates picks
+none and carries them all with ``U-CHART-AMBIGUOUS``; a ``добор`` that names no colour means the
+cyan zones. Take, stop and other *counts* are never taken from the chart (O24): a text that
+names a count keeps it, and the chart supplies prices only when its candidates match that
+count. A price the text states is never overridden (O24). Deal meaning (whether a pending is a
+position, which deal a reused tag routes to, what a bulk fact's targets are, whether a 📌 is a
+re-post) is left to the engine: every announcement reaches it as ``entry_announced``.
 """
 
 import re
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
-from typing import Literal
+from typing import Literal, TypeVar
 
 from analyst.adapters.telegram.profile import vocabulary as v
 from analyst.adapters.telegram.profile.tags import (
@@ -116,16 +122,15 @@ def zone_in(text: str) -> Zone | None:
 class Recall:
     """What the profile remembers of the run: never a deal's state, only what messages said.
 
-    ``announced`` maps a tag to the message that first announced it, so a repeated 📌 post is
-    a duplicate; ``instruments`` maps a tag to the instrument its announcement settled;
+    ``instruments`` maps a tag to the instrument its announcement settled;
     ``message_tags`` and ``message_instruments`` recall a message's own tags and header, so a
     reply that names neither (``БУ на 86230 имеется ввиду``, a hedge short ``по BNB``) can be
     attributed to what it replies to. ``zones`` maps a tag to the colour and number its text
     last named for its levels (``(cyan, True)`` for «по голубым линиям»), so a later
-    «поменял отложку» that names none reads the same lines.
+    «поменял отложку» that names none reads the same lines. Whether a 📌 is a re-post is not
+    recalled here: every announcement reaches the engine, which alone decides identity.
     """
 
-    announced: dict[str, int] = field(default_factory=dict[str, int])
     instruments: dict[str, Instrument] = field(default_factory=dict[str, Instrument])
     message_tags: dict[int, tuple[str, ...]] = field(default_factory=dict[int, tuple[str, ...]])
     message_instruments: dict[int, Instrument] = field(default_factory=dict[int, Instrument])
@@ -188,6 +193,8 @@ _GROUP: dict[type[Fact], int] = {
 _RANK: dict[type[Fact], int] = {TakeLevelCancelled: 0, Exit: 1, StopHit: 1}
 
 _CHART = Level(price=None, source="chart")
+_UNREAD_TAKE = TakeLevel(price=None, source="chart")
+_T = TypeVar("_T")
 _APPROXIMATE: Flag = "U-PRICE-APPROXIMATE"
 _SENTENCE_END = re.compile(r"\n|(?<=[^0-9\s])\.(?=\s|$)|;")
 _LEADING_TAG = re.compile(r"#([A-Za-z0-9]+_[ls]_\d+)")
@@ -196,6 +203,8 @@ _TAG_IN = re.compile(r"#([A-Za-z0-9]+_[ls]_\d+)")
 _TAKE_ORDINAL = {"перв": 1, "втор": 2, "трет": 3, "единственн": 1}
 _HALF_OF_REMAINDER = re.compile(r"половин[уы]\s+(?:остатка|оставш)", re.IGNORECASE)
 _REMAINDER_PREFIX = re.compile(r"(?:оставш\w+|вторую|последн\w+)\s+", re.IGNORECASE)
+_REMAINING_PERCENT = re.compile(r"оставш\w+\s+(\d+)\s*%", re.IGNORECASE)
+"""«оставшиеся 20%»: the remainder, which the wording says is a fifth of the position."""
 _WHOLE_REMAINDER = re.compile(r"(?:остаток|остатка|остатки|остатков|весь|всю|все|всё)$", re.IGNORECASE)
 _BULK_CANCEL_WORDS = re.compile(r"\b(?:снял|убрал)\b")
 _PENDING_WORDS = re.compile(r"отложк|лимитк")
@@ -448,6 +457,11 @@ class Reader:
 
     # -- chart evidence ------------------------------------------------------------------------------
 
+    @property
+    def _unread(self) -> bool:
+        """A reading ran and could read nothing of the chart: a multi-panel composite, no level label at all."""
+        return self._chart is not None and self._chart.unread_reason is not None
+
     def _chart_levels(self, *colors: ChartColor) -> tuple[ChartLevel, ...]:
         """The reading's levels of these colours, in the order the chart draws them (top to bottom); none without a reading."""
         if self._chart is None:
@@ -472,6 +486,17 @@ class Reader:
         return TakeLevel(price=chart_level.price, source="chart")
 
     @staticmethod
+    def _first_hit(deal: Tag, levels: tuple[_T, ...], *, role: Literal["entry", "take"]) -> tuple[_T, ...]:
+        """Levels in first-hit order for the deal's side.
+
+        The chart draws a higher price above a lower one, so its order is the descending one. A
+        long's price falls to its highest entry first and rises to its lowest take first; a
+        short's does the reverse. The list order is the contract's, and a take's index follows it.
+        """
+        ascending = (deal.side == "long") == (role == "take")
+        return tuple(reversed(levels)) if ascending else levels
+
+    @staticmethod
     def _zone_reading(text: str) -> tuple[Zone | None, bool]:
         """The zone word and its number: («по голубым линиям» → cyan, plural), («по жёлтой линии» → yellow, singular)."""
         return zone_word(text)
@@ -483,14 +508,19 @@ class Reader:
             return zone, plural
         return self._recall.zones.get(deal.deal_id, (None, False))
 
-    def _entry_levels(self, zone: Zone | None, plural: bool) -> tuple[tuple[Level, ...], tuple[Flag, ...]]:
+    @staticmethod
+    def _addon_zone(zone: Zone | None, plural: bool) -> tuple[Zone, bool]:
+        """The colour an add-on reads: the one its text names, else the cyan zones, which a ``добор`` means by default."""
+        return (zone, plural) if zone is not None else ("cyan", True)
+
+    def _entry_levels(self, deal: Tag, zone: Zone | None, plural: bool) -> tuple[tuple[Level, ...], tuple[Flag, ...]]:
         """The entry levels of a pending or market entry from the chart, and their uncertainty flags.
 
         Without a reading, one unread level as ever. With one: a wording naming a colour reads
         that colour's labels (O18) — plural takes them all, singular with several candidates
         takes none and carries every candidate unresolved with ``U-CHART-AMBIGUOUS``; a wording
         naming no colour reads the magenta entries, each one a level since several entries are a
-        deal's own.
+        deal's own. The levels come in first-hit order for the deal's side.
         """
         if self._chart is None:
             return (_CHART,), ()
@@ -498,43 +528,45 @@ class Reader:
             found = self._chart_levels("magenta")
             if not found:
                 return (_CHART,), (CHART_UNREAD,)
-            return tuple(self._level(level) for level in found), self._chart_flags(found)
-        return self._levels_of_zone(zone, plural, default=(_CHART,))
+            return tuple(self._level(level) for level in self._first_hit(deal, found, role="entry")), self._chart_flags(found)
+        return self._levels_of_zone(deal, zone, plural, default=(_CHART,))
 
-    def _addon_levels(self, zone: Zone | None, plural: bool) -> tuple[tuple[Level, ...], tuple[Flag, ...]]:
+    def _addon_levels(self, deal: Tag, zone: Zone | None, plural: bool) -> tuple[tuple[Level, ...], tuple[Flag, ...]]:
         """The levels an add-on reads (O18): every label of the named colour in the plural; one, or none picked, in the singular."""
         if self._chart is None:
             return (), ()
         if zone is None:
             return (), (CHART_UNREAD,)
-        return self._levels_of_zone(zone, plural, default=())
+        return self._levels_of_zone(deal, zone, plural, default=())
 
-    def _levels_of_zone(self, zone: Zone, plural: bool, *, default: tuple[Level, ...]) -> tuple[tuple[Level, ...], tuple[Flag, ...]]:
+    def _levels_of_zone(self, deal: Tag, zone: Zone, plural: bool, *, default: tuple[Level, ...]) -> tuple[tuple[Level, ...], tuple[Flag, ...]]:
         """The levels of a named colour under the plural rule, or ``default`` when the chart shows none of it."""
         found = self._chart_levels(_COLOR_OF_ZONE[zone])
         if not found:
             return default, (CHART_UNREAD,)
         if plural or len(found) == 1:
-            return tuple(self._level(level) for level in found), self._chart_flags(found)
+            return tuple(self._level(level) for level in self._first_hit(deal, found, role="entry")), self._chart_flags(found)
         return (
-            tuple(self._level(level, source="unresolved") for level in found),
+            tuple(self._level(level, source="unresolved") for level in self._first_hit(deal, found, role="entry")),
             (CHART_AMBIGUOUS, *self._chart_flags(found)),
         )
 
-    def _announced_takes(self) -> tuple[tuple[TakeLevel, ...] | None, tuple[Flag, ...]]:
-        """The takes an announcement's chart shows; without a reading or without a green label, ``None`` (unread only with a reading)."""
+    def _announced_takes(self, deal: Tag) -> tuple[tuple[TakeLevel, ...] | None, tuple[Flag, ...]]:
+        """The takes an announcement's chart shows, in first-hit order; without a reading ``None``; one unread take when the chart could not be read; without a green label ``None`` (unread only with a reading)."""
         if self._chart is None:
             return None, ()
+        if self._unread:
+            return (_UNREAD_TAKE,), (CHART_UNREAD,)
         found = self._chart_levels("green")
         if not found:
             return None, (CHART_UNREAD,)
-        return tuple(self._take(level) for level in found), self._chart_flags(found)
+        return tuple(self._take(level) for level in self._first_hit(deal, found, role="take")), self._chart_flags(found)
 
-    def _takes_by_count(self, count: int) -> tuple[tuple[TakeLevel, ...] | None, tuple[Flag, ...]]:
-        """The takes for a text that names their count (O24): the chart prices them only when its green labels are exactly that many."""
+    def _takes_by_count(self, deal: Tag, count: int) -> tuple[tuple[TakeLevel, ...] | None, tuple[Flag, ...]]:
+        """The takes for a text that names their count (O24): the chart prices them, in first-hit order, only when its green labels are exactly that many."""
         found = self._chart_levels("green")
         if len(found) == count:
-            return tuple(self._take(level) for level in found), self._chart_flags(found)
+            return tuple(self._take(level) for level in self._first_hit(deal, found, role="take")), self._chart_flags(found)
         return None, (CHART_UNREAD,) if not found else (CHART_AMBIGUOUS,)
 
     def _one_take(self) -> tuple[TakeLevel, tuple[Flag, ...]]:
@@ -543,7 +575,7 @@ class Reader:
         only = next(iter(found), None)
         if len(found) == 1 and only is not None:
             return self._take(only), self._chart_flags(found)
-        return TakeLevel(price=None, source="chart"), (CHART_UNREAD,) if not found else (CHART_AMBIGUOUS,)
+        return _UNREAD_TAKE, (CHART_UNREAD,) if not found else (CHART_AMBIGUOUS,)
 
     def _announced_stop(self) -> tuple[StopSpec, tuple[Flag, ...]]:
         """The stop an announcement's chart shows: the red candle-close level, priced only when exactly one red label is read."""
@@ -554,6 +586,17 @@ class Reader:
         if len(found) > 1:
             return StopSpec(action="set_candle_close", price=None, source="chart"), (CHART_AMBIGUOUS,)
         return StopSpec(action="set_candle_close", price=only.price, source="chart"), self._chart_flags(found)
+
+    def _chart_stop(self) -> tuple[StopSpec | None, tuple[Flag, ...]]:
+        """The stop a deal's chart shows on a message that is not its announcement: the one red level that is not the current price.
+
+        Nothing to say when the chart shows no red level or several: the deal's stop stays what
+        the ledger holds, and the engine sets this one only while it holds none.
+        """
+        found = self._chart_levels("red")
+        if self._chart is None or len(found) != 1:
+            return None, ()
+        return StopSpec(action="set_candle_close", price=found[0].price, source="chart"), self._chart_flags(found)
 
     # -- tag-less messages --------------------------------------------------------------------------
 
@@ -752,7 +795,8 @@ class Reader:
         entry_kind: EntryKind | None = kind
         if entry_kind is None and v.DEFERRED.search(text) is not None:
             entry_kind = "deferred"
-        elif entry_kind is None and v.MARKET.search(text) is not None:
+        elif entry_kind is None and (v.MARKET.search(text) is not None or v.HEDGE_OPENED.search(self._text) is not None):
+            # «С текущих» enters at market; so does «Открыл хэдж-шорт», a short the export closes as a position
             entry_kind = "market"
         settled = Instrument(
             ticker=instrument.ticker or deal.ticker.upper(),
@@ -762,9 +806,9 @@ class Reader:
             asset_class=instrument.asset_class,
         )
         zone, plural = self._zone_reading(text)
-        levels, level_flags = self._entry_levels(zone, plural)
+        levels, level_flags = self._entry_levels(deal, zone, plural)
         deferred = v.TAKE_DEFERRED.search(text) is not None
-        takes, take_flags = (None, ()) if deferred else self._announced_takes()
+        takes, take_flags = (None, ()) if deferred else self._announced_takes(deal)
         stop, stop_flags = (None, ()) if self._chart is None else self._announced_stop()
         pending.add(
             position,
@@ -787,10 +831,10 @@ class Reader:
                 take_deferred=deferred,
                 stop=stop,
                 risk_mark=v.RISK_MARK.search(self._text) is not None,
+                pinned=self._text.lstrip().startswith("📌"),
             ),
         )
         self._recall.instruments[deal.deal_id] = settled
-        self._recall.announced.setdefault(deal.deal_id, self._observation.message_id)
         if zone is not None:
             self._recall.zones[deal.deal_id] = (zone, plural)
 
@@ -932,11 +976,19 @@ class Reader:
             equal = v.EQUAL_TAKES.search(text)
             takes_count = int(equal.group(1)) if equal is not None else None
             zone, plural = self._zone_for(deal, hit.group(0))
-            levels, level_flags = self._entry_levels(zone, plural)
-            # the count is the text's (O24); the chart prices those takes only when its green labels match it
-            takes, take_flags = (
-                (None, ()) if self._chart is None or takes_count is None else self._takes_by_count(takes_count)
-            )
+            levels, level_flags = self._entry_levels(deal, zone, plural)
+            # the market entry takes the chart's takes and stop as an announcement does: the takes by the
+            # count the text names, priced only when the green labels match it (O24), else every green one
+            stop: StopSpec | None = None
+            stop_flags: tuple[Flag, ...] = ()
+            if self._chart is None:
+                takes, take_flags = None, ()
+            elif takes_count is not None:
+                takes, take_flags = self._takes_by_count(deal, takes_count)
+                stop, stop_flags = self._announced_stop()
+            else:
+                takes, take_flags = self._announced_takes(deal)
+                stop, stop_flags = self._announced_stop()
             pending.add(
                 hit.end - 1,
                 EntryReplacedWithMarket(
@@ -945,12 +997,12 @@ class Reader:
                     source=self._source,
                     side=deal.side,
                     instrument=self._with_timeframe(instrument, self._read_timeframe(hit.group(0), instrument.timeframe)),
-                    flags=(LEVEL_ON_CHART, *level_flags, *take_flags),
+                    flags=(LEVEL_ON_CHART, *level_flags, *take_flags, *stop_flags),
                     entry=EntrySpec(kind="market", levels=levels, size=self._read_size(text), zones=zone),
                     takes=takes,
                     takes_count=takes_count if takes is None else None,
                     take_source="chart" if takes is None and takes_count is not None else None,
-                    stop=None,
+                    stop=stop,
                 ),
             )
             self._consume_sentence(hit, offset, block_end)
@@ -963,9 +1015,11 @@ class Reader:
         addon = self._first(v.ADDON_CHANGED, text, offset)
         if addon is not None:
             size = v.ADDON_SIZE.search(text)
-            zone, plural = self._zone_for(deal, text)
+            # a добор that names no colour means the cyan zones
+            zone, plural = self._addon_zone(*self._zone_for(deal, text))
+            stop, stop_flags = self._chart_stop()
             # without a reading the add-on keeps its one unread level, as a change does
-            levels, level_flags = ((_CHART,), ()) if self._chart is None else self._addon_levels(zone, plural)
+            levels, level_flags = ((_CHART,), ()) if self._chart is None else self._addon_levels(deal, zone, plural)
             pending.add(
                 addon.start,
                 EntryChanged(
@@ -974,18 +1028,20 @@ class Reader:
                     source=self._source,
                     side=deal.side,
                     instrument=instrument,
-                    flags=(LEVEL_ON_CHART, *level_flags),
+                    flags=(LEVEL_ON_CHART, *level_flags, *stop_flags),
                     levels=levels,
                     size=size.group(1) if size is not None else None,
                     size_basis="added",
                     zones=zone,
+                    stop=stop,
                 ),
             )
             self._consume_sentence(addon, offset, block_end)
             return
         for hit in self._hits(v.CHANGED, text, offset):
             zone, plural = self._zone_for(deal, hit.group(0))
-            levels, level_flags = self._entry_levels(zone, plural)
+            levels, level_flags = self._entry_levels(deal, zone, plural)
+            stop, stop_flags = self._chart_stop()
             pending.add(
                 hit.start,
                 EntryChanged(
@@ -994,9 +1050,10 @@ class Reader:
                     source=self._source,
                     side=deal.side,
                     instrument=self._with_timeframe(instrument, self._read_timeframe(text, instrument.timeframe)),
-                    flags=(LEVEL_ON_CHART, *level_flags),
+                    flags=(LEVEL_ON_CHART, *level_flags, *stop_flags),
                     levels=levels,
                     zones=zone,
+                    stop=stop,
                 ),
             )
             self._consume_sentence(hit, offset, block_end)
@@ -1033,12 +1090,14 @@ class Reader:
             size_hit = v.SIZE.search(text)
             size = hit.group(1) or (size_hit.group(1) if size_hit is not None else "1")
             zone_hit = v.ZONES.search(text)
-            zone, plural = self._zone_reading(text)
+            # the colour the text names, else the one the deal's add-ons last read, else the cyan zones a добор means
+            zone, plural = self._addon_zone(*self._zone_for(deal, text))
             if self._chart is None:
                 # the chart arbitrates the count of a plural zone family (O18, O24); the text leaves the count to it
                 levels, level_flags = ((), ()) if plural or zone_hit is None else ((_CHART,), ())
             else:
-                levels, level_flags = ((), ()) if zone_hit is None else self._addon_levels(zone, plural)
+                levels, level_flags = self._addon_levels(deal, zone, plural)
+            stop, stop_flags = self._chart_stop()
             deferred = v.TAKE_DEFERRED.search(text)
             pending.add(
                 hit.start,
@@ -1048,17 +1107,17 @@ class Reader:
                     source=self._source,
                     side=deal.side,
                     instrument=instrument,
-                    flags=(LEVEL_ON_CHART, *level_flags),
+                    flags=(LEVEL_ON_CHART, *level_flags, *stop_flags),
                     size=size.replace(",", "."),
                     zones=zone,
                     levels=levels,
                     takes=None,
                     take_deferred=deferred is not None,
+                    stop=stop,
                 ),
             )
-            if zone is not None:
-                self._recall.zones[deal.deal_id] = (zone, plural)
             if zone_hit is not None:
+                self._recall.zones[deal.deal_id] = (zone, plural)
                 self._consume(zone_hit.start(), zone_hit.end())
             if deferred is not None:
                 # the chart arbitrates the count of a plural zone family (O18, O24); the text leaves the count to it
@@ -1076,12 +1135,26 @@ class Reader:
             self._consume_sentence(hit, offset, block_end)
         for hit in self._hits(v.TAKE_SPLIT, text, offset):
             parts = int(hit.group(1)) if hit.group(1) else 2
-            pending.add(hit.start, TakeSplit(kind="take_split", deal_id=deal.deal_id, source=self._source, side=deal.side, instrument=instrument, parts=parts))
+            # the count is the text's (O24); the chart prices the parts only when its green labels are exactly that many
+            takes, extra = (None, ()) if self._chart is None else self._takes_by_count(deal, parts)
+            pending.add(
+                hit.start,
+                TakeSplit(
+                    kind="take_split",
+                    deal_id=deal.deal_id,
+                    source=self._source,
+                    side=deal.side,
+                    instrument=instrument,
+                    flags=(LEVEL_ON_CHART, *extra),
+                    parts=parts,
+                    takes=takes,
+                ),
+            )
             self._consume_sentence(hit, offset, block_end)
         for hit in self._hits(v.EQUAL_TAKES_SET, text, offset):
             count = int(hit.group(1))
             # the count is the text's (O24); the chart prices those takes only when its green labels match it
-            takes, extra = ((None, ()) if self._chart is None else self._takes_by_count(count))
+            takes, extra = ((None, ()) if self._chart is None else self._takes_by_count(deal, count))
             pending.add(
                 hit.start,
                 TakeLevelsSet(
@@ -1120,7 +1193,7 @@ class Reader:
                     if self._chart is None:
                         takes_count = int(count.group(1))
                     else:
-                        takes, extra = self._takes_by_count(int(count.group(1)))
+                        takes, extra = self._takes_by_count(deal, int(count.group(1)))
                         takes_count = int(count.group(1)) if takes is None else None
                 elif self._chart is None:
                     takes = (TakeLevel(price=None, source="chart"),)
@@ -1216,17 +1289,21 @@ class Reader:
         price, approximate = self._read_price(sentence)
         flags: tuple[Flag, ...] = (_APPROXIMATE,) if approximate else ()
         whole = Share(basis="remainder", fraction="1")
+        share, final, remainder_before = self._read_share(after, before)
         if v.NEAR_ZERO.search(sentence) is not None:
-            return Exit(kind="exit", deal_id=deal.deal_id, source=self._source, side=deal.side, instrument=instrument, flags=flags, share=whole, price=price, execution="market", trigger="manual")
+            # the trader left near breakeven: the whole remainder, whatever share the words name beside it
+            return Exit(kind="exit", deal_id=deal.deal_id, source=self._source, side=deal.side, instrument=instrument, flags=flags, share=whole, price=price, execution="market", trigger="manual", remainder_before=remainder_before)
         if v.TAKE_LAST.search(sentence) is not None:
             return Exit(kind="exit", deal_id=deal.deal_id, source=self._source, side=deal.side, instrument=instrument, flags=flags, share=whole, price=price, execution="manual" if manual else "limit", trigger="manual" if manual else "take")
         index_hit = v.TAKE_INDEX.search(sentence)
         if index_hit is not None:
             index = self._take_ordinal(index_hit.group(1))
-            return Exit(kind="exit", deal_id=deal.deal_id, source=self._source, side=deal.side, instrument=instrument, flags=flags, take_index=index, price=price, execution="manual" if manual else "limit", trigger="manual" if manual else "take")
+            # «единственный тейк» is the deal's only take and closes the whole position, whatever the ledger's chart held
+            only = Share(basis="original", fraction="1") if index_hit.group(1).lower().startswith("единственн") else None
+            return Exit(kind="exit", deal_id=deal.deal_id, source=self._source, side=deal.side, instrument=instrument, flags=flags, share=only, take_index=index, price=price, execution="manual" if manual else "limit", trigger="manual" if manual else "take")
         if v.TAKE_RIGHT_AFTER.match(after) is not None and v.TAKE_VERB.fullmatch(verb.group(0)) is not None:
-            return Exit(kind="exit", deal_id=deal.deal_id, source=self._source, side=deal.side, instrument=instrument, flags=flags, take_index=1, price=price, execution="manual" if manual else "limit", trigger="manual" if manual else "take")
-        share, final = self._read_share(after, before)
+            # «закрыл тейк» / «ударил в тейк»: a take the wording names by no index; the ledger resolves its one live take
+            return Exit(kind="exit", deal_id=deal.deal_id, source=self._source, side=deal.side, instrument=instrument, flags=flags, price=price, execution="manual" if manual else "limit", trigger="manual" if manual else "take")
         if share is None and price is None:
             # «закрыл» / «вышел» naming neither a share nor a level: the trader left the whole remainder (O21)
             share = whole
@@ -1236,25 +1313,30 @@ class Reader:
         else:
             execution = "limit"
             trigger = "take"
-        return Exit(kind="exit", deal_id=deal.deal_id, source=self._source, side=deal.side, instrument=instrument, flags=flags, share=share, price=price, execution=execution, trigger=trigger, final=final)
+        return Exit(kind="exit", deal_id=deal.deal_id, source=self._source, side=deal.side, instrument=instrument, flags=flags, share=share, price=price, execution=execution, trigger=trigger, final=final, remainder_before=remainder_before)
 
     @staticmethod
-    def _read_share(after: str, before: str) -> tuple[Share | None, bool]:
-        """The exit's share: of the original position, or of the remainder the wording names (O2, O14)."""
+    def _read_share(after: str, before: str) -> tuple[Share | None, bool, str | None]:
+        """The exit's share: of the original position, or of the remainder the wording names (O2, O14).
+
+        The third value is the remainder the wording says the exit closes («оставшиеся 20%» is
+        a fifth of the position), for the ledger to check against its own before the exit.
+        """
         match = v.SHARE_AFTER.match(after)
         if match is None:
             if v.SHARE_BEFORE.search(before) is not None:
-                return Share(basis="remainder", fraction="1"), False
-            return None, False
+                return Share(basis="remainder", fraction="1"), False, None
+            return None, False, None
         words = match.group("share")
         if _HALF_OF_REMAINDER.match(words) is not None:
-            return Share(basis="remainder", fraction="1/2"), False
+            return Share(basis="remainder", fraction="1/2"), False, None
         if _REMAINDER_PREFIX.match(words) is not None:
-            return Share(basis="remainder", fraction="1"), words.lower().startswith("последн")
+            percent = _REMAINING_PERCENT.match(words)
+            return Share(basis="remainder", fraction="1"), words.lower().startswith("последн"), f"{percent.group(1)}/100" if percent is not None else None
         if _WHOLE_REMAINDER.fullmatch(words) is not None:
-            return Share(basis="remainder", fraction="1"), False
+            return Share(basis="remainder", fraction="1"), False, None
         fraction = _fraction_text(words)
-        return (Share(basis="original", fraction=fraction), False) if fraction is not None else (None, False)
+        return (Share(basis="original", fraction=fraction), False, None) if fraction is not None else (None, False, None)
 
     def _closings(self, deal: Tag, text: str, offset: int, block_end: int, instrument: Instrument, pending: _Pending) -> None:
         """``Сделка закрыта`` after the exit that closes the deal; retrospective praise is not a close (O16)."""

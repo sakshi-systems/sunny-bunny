@@ -35,7 +35,7 @@ from analyst.domain.channel import (
 from analyst.domain.channel.engine import remainder_agrees
 from analyst.domain.format import format_decimal, format_fraction, parse_fraction
 from analyst.domain.signals import NoSignalResult, Result, Wire
-from analyst.domain.vocabulary import FLAGS, RESULT_KINDS, WIRE_NOTES
+from analyst.domain.vocabulary import CHART_UNREAD, FLAGS, RESULT_KINDS, WIRE_NOTES
 from analyst.ports import DealEngineProtocol
 from tests.case_expectations import EXPECTED
 from tests.case_facts import A04, BTC_L_23_LIVE, CASES, E01, E03, Case, opened, pending
@@ -46,6 +46,7 @@ from tests.engine_support import (
     bulk_cancel,
     bulk_exit,
     cancelled,
+    changed,
     chart_stop,
     close_confirmed,
     correction,
@@ -242,6 +243,64 @@ WITHDRAWN_TALLY: tuple[Message, ...] = (
     opened("w_l_3", 4),
     exit_("w_l_3", 5, share="1", basis="remainder"),
 )
+PIN_REPOSTED: tuple[Message, ...] = (
+    announced("pr_l_1", 1, ticker="PR", pinned=True),
+    announced("pr_l_1", 2, ticker="PR", pinned=True),
+)
+PIN_AFTER_ACTIVITY: tuple[Message, ...] = (
+    announced("pa_l_1", 1, ticker="PA", pinned=True),
+    changed("pa_l_1", 2, levels=[None]),
+    announced("pa_l_1", 3, ticker="PA", size="2", pinned=True),
+)
+PIN_UNDER_A_WITHDRAWN_TAG: tuple[Message, ...] = (
+    pending("pw_l_1", 1),
+    cancelled("pw_l_1", 2),
+    announced("pw_l_1", 3, ticker="PW", size="2", pinned=True),
+)
+TAKE_HIT_ONE_LIVE_TAKE: tuple[Message, ...] = (
+    opened("th_l_1", 1, takes=["10"]),
+    exit_("th_l_1", 2, execution="limit", trigger="take"),
+)
+TAKE_HIT_TWO_LIVE_TAKES: tuple[Message, ...] = (
+    opened("th2_l_1", 1, takes=["10", "11"]),
+    exit_("th2_l_1", 2, execution="limit", trigger="take"),
+)
+ONLY_TAKE_BY_WORDING: tuple[Message, ...] = (
+    pending("ot_l_1", 1),
+    (activated("ot_l_1", 2), exit_("ot_l_1", 2, take_index=1, share="1", execution="limit", trigger="take")),
+)
+SPLIT_TWO_LIVE_TAKES: tuple[Message, ...] = (
+    opened("sw2_l_1", 1, takes=["10", "11"]),
+    take_split("sw2_l_1", 2),
+)
+SPLIT_PRICED: tuple[Message, ...] = (
+    opened("sp2_l_1", 1, takes=[None]),
+    take_split("sp2_l_1", 2, takes=["36.685", "39.590"]),
+)
+ADD_ON_CHART_STOP: tuple[Message, ...] = (
+    opened("as_l_1", 1),
+    size_added("as_l_1", 2, size="1", levels=[None], stop=chart_stop("50")),
+)
+ADD_ON_CHART_STOP_OVER_ONE: tuple[Message, ...] = (
+    opened("as2_l_1", 1, stop=chart_stop("40")),
+    size_added("as2_l_1", 2, size="1", levels=[None], stop=chart_stop("50")),
+)
+REMAINING_PERCENT_AGREEING: tuple[Message, ...] = (
+    opened("rp_l_1", 1),
+    exit_("rp_l_1", 2, share="4/5"),
+    exit_("rp_l_1", 3, share="1", basis="remainder", remainder_before="20/100"),
+)
+REMAINING_PERCENT_DISAGREEING: tuple[Message, ...] = (
+    opened("rp2_l_1", 1),
+    exit_("rp2_l_1", 2, share="1/2"),
+    exit_("rp2_l_1", 3, share="1", basis="remainder", remainder_before="20/100"),
+)
+
+KIND_UNSETTLED: tuple[Message, ...] = (announced("hg_s_1", 1, ticker="HG", tf="1D", kind=None, pinned=True),)
+HEDGE_SHORT_BY_WORDING: tuple[Message, ...] = (
+    announced("hg_s_2", 1, ticker="HG2", tf="1D", kind="market", size="3", flags=[CHART_UNREAD]),
+)
+
 
 SCENARIOS: dict[str, tuple[Message, ...]] = {
     "two thirds then 80 percent": TWO_THIRDS_THEN_80,
@@ -275,7 +334,36 @@ SCENARIOS: dict[str, tuple[Message, ...]] = {
     "split in thirds": SPLIT_IN_THIRDS,
     "never announced": NEVER_ANNOUNCED,
     "withdrawn tally": WITHDRAWN_TALLY,
+    "pin reposted": PIN_REPOSTED,
+    "pin after activity": PIN_AFTER_ACTIVITY,
+    "pin under a withdrawn tag": PIN_UNDER_A_WITHDRAWN_TAG,
+    "take hit with one live take": TAKE_HIT_ONE_LIVE_TAKE,
+    "take hit with two live takes": TAKE_HIT_TWO_LIVE_TAKES,
+    "only take by wording": ONLY_TAKE_BY_WORDING,
+    "split with two live takes": SPLIT_TWO_LIVE_TAKES,
+    "split priced by the chart": SPLIT_PRICED,
+    "add-on chart stop": ADD_ON_CHART_STOP,
+    "add-on chart stop over one": ADD_ON_CHART_STOP_OVER_ONE,
+    "remaining percent agreeing": REMAINING_PERCENT_AGREEING,
+    "remaining percent disagreeing": REMAINING_PERCENT_DISAGREEING,
+    "entry kind unsettled": KIND_UNSETTLED,
+    "hedge short by wording": HEDGE_SHORT_BY_WORDING,
 }
+
+def test_an_entry_whose_text_and_chart_leave_the_kind_open_stays_a_pending_until_the_chart_or_a_fill_settles_it() -> None:
+    """«Хэдж-шорт» with neither «Отложка» nor «Открыл» and an unread chart: a pending with its execution unsettled (T5)."""
+    entry = d(run(KIND_UNSETTLED)[1][0])
+    assert entry["execution"] is None and entry["wire"]["notes"] == ["W-EXEC-TYPE-UNSETTLED"]
+    assert entry["after"]["status"] == "announced"
+
+
+def test_a_hedge_short_opened_by_wording_is_a_market_entry_whatever_its_chart_shows() -> None:
+    """«Открыл хэдж-шорт» opens the position at market; an unread chart adds its flag and prices nothing (T5)."""
+    entry = d(run(HEDGE_SHORT_BY_WORDING)[1][0])
+    assert entry["execution"] == "market" and entry["size"] == "3"
+    assert entry["levels"] == [{"price": None, "source": "chart"}]
+    assert entry["flags"] == ["U-LEVEL-ON-CHART", "U-CHART-UNREAD"]
+    assert entry["after"]["status"] == "open"
 
 
 def all_results() -> list[Result]:
@@ -664,6 +752,62 @@ def test_a_cancel_of_an_unknown_pending_marks_the_deal_never_announced_and_withd
     assert engine.snapshot().withdrawn == 1
 
 
+# -- a 📌 is the engine's to judge ---------------------------------------------------------------------------
+
+
+def test_a_pin_reposted_on_a_live_deal_with_no_activity_is_a_duplicate() -> None:
+    """A 📌 re-posted while its deal is live and nothing has acted on the tag since: no signal, the deal as it was."""
+    engine, results = run(PIN_REPOSTED)
+    first, second = dicts(results)
+
+    assert first["kind"] == "entry"
+    assert (second["kind"], second["reason"]) == ("no_signal", "duplicate_announcement")
+    assert second["flags"] == [] and second["wire"] == {"support": "uncarryable", "notes": ["W-LEDGER-ONLY"]}
+    assert second["after"]["status"] == "announced"
+    assert len(engine.snapshot().announced) == 1
+
+
+def test_an_edited_pin_read_again_is_the_same_announcement() -> None:
+    """The same message read again (an edit) is the same announcement updated, never a duplicate of itself."""
+    engine = DealEngine()
+    engine.apply(facts_of(announced("ed_l_1", 1, ticker="ED", pinned=True)))
+
+    revision = dicts(engine.apply(facts_of(announced("ed_l_1", 1, ticker="ED", size="2", pinned=True))))[0]
+
+    assert revision["kind"] == "entry" and revision["size"] == "2"
+    assert len(engine.snapshot().announced) == 1
+
+
+def test_a_pin_that_follows_activity_under_the_tag_updates_the_deal() -> None:
+    """A 📌 after a change under the tag is no immediate re-post: it is the deal's announcement, refreshed."""
+    engine, results = run(PIN_AFTER_ACTIVITY)
+    entry, change, again = dicts(results)
+
+    assert (entry["kind"], change["kind"], again["kind"]) == ("entry", "entry_resend", "entry")
+    assert again["size"] == "2" and again["flags"] == ["U-LEVEL-ON-CHART"]
+    assert len(engine.snapshot().announced) == 1
+
+
+def test_a_pin_under_a_withdrawn_tag_starts_a_new_life() -> None:
+    """A 📌 under a tag whose pending was withdrawn begins a new life under it, marked as the tag's reuse."""
+    engine, results = run(PIN_UNDER_A_WITHDRAWN_TAG)
+    last = d(results[-1])
+
+    assert last["kind"] == "entry"
+    assert last["flags"] == ["U-TAG-REUSE", "U-LEVEL-ON-CHART"]
+    assert last["after"]["status"] == "announced" and last["after"]["accumulated_size"] == "2"
+    assert engine.snapshot().withdrawn == 0
+
+
+def test_a_pending_placed_again_by_its_wording_is_not_a_new_life() -> None:
+    """«вернул отложку» (B04) re-places the withdrawn pending in place: no U-TAG-REUSE, since no 📌 was posted."""
+    _, results = run((pending("pl_l_1", 1), cancelled("pl_l_1", 2), announced("pl_l_1", 3, ticker="PL", levels=[None])))
+    last = d(results[-1])
+
+    assert last["kind"] == "entry" and last["flags"] == ["U-LEVEL-ON-CHART"]
+    assert last["after"]["status"] == "announced"
+
+
 # -- bulk ----------------------------------------------------------------------------------------------
 
 
@@ -847,6 +991,92 @@ def test_a_cancelled_take_keeps_its_share_for_the_exit_that_follows() -> None:
         "take_index": 1,
     }
     assert exit_result["after"]["takes"] == [{"price": "11", "share_of_original": "1/2", "source": "chart"}]
+
+
+def test_a_take_index_follows_the_first_hit_order_the_profile_lists() -> None:
+    """8776: the long's takes listed lowest first, so «первый тейк» cancels the 0.19780 level and 0.21390 stays (O9)."""
+    engine = DealEngine()
+    engine.apply(facts_of(opened("fh_l_1", 1, takes=["0.19780", "0.21390"])))
+
+    cancel = dicts(engine.apply([take_cancelled("fh_l_1", 2, index=1)]))[0]
+
+    assert cancel["takes"] == [{"index": 1, "price": "0.19780"}]
+    assert [take["price"] for take in cancel["after"]["takes"]] == ["0.21390"]
+
+
+def test_a_take_named_by_no_index_is_the_one_live_take() -> None:
+    """«ударил в тейк»: with one live take the exit is that take at its level; with two live the share stays unknown and nothing is touched."""
+    engine, results = run(TAKE_HIT_ONE_LIVE_TAKE)
+    last = d(results[-1])
+
+    assert last["share"] == {"basis": "original", "fraction": "1", "take_index": 1}
+    assert (last["execution"], last["trigger"], last["finality"]) == ("limit", "take", "final")
+    assert last["flags"] == [] and last["after"]["takes"] == []
+    assert engine.snapshot().closed[0].deal_id == "th_l_1"
+
+    engine, results = run(TAKE_HIT_TWO_LIVE_TAKES)
+    last = d(results[-1])
+
+    assert last["share"] is None and last["exit_percent_of_remaining"] is None
+    assert last["flags"] == ["U-SHARE-UNKNOWN"]
+    assert [take["price"] for take in last["after"]["takes"]] == ["10", "11"]
+    assert open_remaining(engine, "th2_l_1") == "1"
+
+
+def test_an_only_take_closes_the_whole_position_by_the_wording() -> None:
+    """E29: the ledger never read the deal's chart; «единственный тейк» says the take is the whole position, and no share is unknown."""
+    engine, results = run(ONLY_TAKE_BY_WORDING)
+    last = d(results[-1])
+
+    assert last["share"] == {"basis": "original", "fraction": "1", "take_index": 1}
+    assert last["finality"] == "final" and "U-SHARE-UNKNOWN" not in last["flags"]
+    assert last["flags"] == ["U-ACTIVATION-INFERRED"]
+    assert engine.snapshot().closed[0].deal_id == "ot_l_1"
+
+
+def test_a_split_with_several_live_takes_splits_nothing() -> None:
+    """Two live takes and no wording that picks one (O13a): nothing is split, U-SHARE-UNKNOWN, the candidates named and kept."""
+    engine, results = run(SPLIT_TWO_LIVE_TAKES)
+    last = d(results[-1])
+
+    assert last["change"] == "split"
+    assert [(take["price"], take["share_of_original"]) for take in last["takes"]] == [("10", "1/2"), ("11", "1/2")]
+    assert last["flags"] == ["U-SHARE-UNKNOWN", "U-LEVEL-ON-CHART"]
+    assert last["wire"] == {"support": "partial", "notes": ["W-TAKE-CHANGE", "W-SHARE-UNKNOWN"]}
+    assert [(take["price"], take["share_of_original"]) for take in last["after"]["takes"]] == [("10", "1/2"), ("11", "1/2")]
+    assert open_remaining(engine, "sw2_l_1") == "1"
+
+
+def test_a_split_priced_by_the_charts_greens_carries_the_prices() -> None:
+    """T01: the split message's chart shows exactly two greens: the halves are priced in first-hit order and the ledger keeps them."""
+    _, results = run(SPLIT_PRICED)
+    last = d(results[-1])
+
+    assert [(take["price"], take["share_of_original"]) for take in last["takes"]] == [("36.685", "1/2"), ("39.590", "1/2")]
+    assert [take["price"] for take in last["after"]["takes"]] == ["36.685", "39.590"]
+    assert last["flags"] == ["U-LEVEL-ON-CHART"]
+
+
+def test_an_add_ons_chart_stop_fills_an_absent_stop_and_never_overrides_one() -> None:
+    """E32: a red level on the add-on's chart is the deal's stop while the ledger holds none, and never replaces one it holds."""
+    _, results = run(ADD_ON_CHART_STOP)
+    assert d(results[-1])["after"]["stop"] == {"kind": "candle_close", "price": "50", "source": "chart"}
+
+    _, results = run(ADD_ON_CHART_STOP_OVER_ONE)
+    assert d(results[-1])["after"]["stop"] == {"kind": "candle_close", "price": "40", "source": "chart"}
+
+
+def test_a_stated_remaining_percent_is_checked_before_the_exit() -> None:
+    """«закрыл оставшиеся 20%»: the ledger's remainder before the exit is compared with the stated fifth of the position."""
+    _, results = run(REMAINING_PERCENT_AGREEING)
+    last = d(results[-1])
+    assert last["share"] == {"basis": "remainder", "fraction": "1/5"} and last["flags"] == []  # the remainder, a fifth of the position
+    assert last["after"]["status"] == "closed"
+
+    _, results = run(REMAINING_PERCENT_DISAGREEING)
+    last = d(results[-1])
+    assert last["flags"] == ["U-STATED-REMAINING-MISMATCH"]
+    assert last["after"]["status"] == "closed"
 
 
 # -- snapshot ------------------------------------------------------------------------------------------

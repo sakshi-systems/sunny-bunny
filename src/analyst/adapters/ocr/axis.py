@@ -15,6 +15,12 @@ alignment test that finds the axis column among the boxes. Image size varies fre
 corpus (phone screenshots from 326 to 1280 pixels wide), so every threshold is relative to the
 image or to the component itself. Nothing here depends on an OCR engine; the box crops are
 what the engine reads.
+
+One photo may carry several charts side by side, each with its own price axis (a hand-numbered
+composite). Such an image has several label columns, several current-price boxes or several
+candle timers — a single chart has one of each — and is reported as multi-panel rather than read
+from whichever column the alignment test would pick: one panel's numbers must never stand for
+every deal of the message.
 """
 
 from dataclasses import dataclass
@@ -25,7 +31,7 @@ from numpy.typing import NDArray
 
 from analyst.domain.signals.chart import ChartColor
 
-__all__ = ["LabelBox", "LabelKind", "classify_color", "locate_labels", "text_lines"]
+__all__ = ["AxisLocation", "LabelBox", "LabelKind", "classify_color", "locate_axis", "locate_labels", "text_lines"]
 
 RGBImage = NDArray[np.uint8]
 BoolImage = NDArray[np.bool_]
@@ -42,6 +48,8 @@ _AXIS_ZONE = 0.6
 """The rightmost part of the image an axis label may start in: the chart area ends before it."""
 _ALIGN = 6
 """How far a label box's left or right edge may sit from the axis column's, in pixels."""
+_COLUMN_TOLERANCE = 0.005
+"""How far apart two boxes' edges may sit, as a share of the image's width, and still share a column."""
 _ERODE = 3
 
 
@@ -78,6 +86,18 @@ class LabelBox:
             margin = max(2, self.height // 6)
         h, w = image.shape[:2]
         return image[max(0, y0 - margin) : min(h, y1 + margin), max(0, x0 - margin) : min(w, x1 + margin)]
+
+
+@dataclass(frozen=True, slots=True)
+class AxisLocation:
+    """Where the price axis of one chart is: its label boxes, and how many charts the image shows.
+
+    ``labels`` is empty when the image is a multi-panel composite (``panels`` above one): its
+    panels each have an axis of their own, and none of them is *the* axis of the image.
+    """
+
+    labels: tuple[LabelBox, ...]
+    panels: int = 1
 
 
 def _hsv(image: RGBImage) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
@@ -265,8 +285,50 @@ def _candidates(image: RGBImage) -> list[LabelBox]:
     return found
 
 
-def locate_labels(image: RGBImage) -> list[LabelBox]:
-    """The coloured boxes on the image's right-hand price axis, top to bottom.
+def _columns(boxes: list[LabelBox], width: int) -> list[list[LabelBox]]:
+    """The boxes grouped by alignment: two boxes share a column when their left or right edges agree.
+
+    Bybit starts every label of one axis at the column's left edge, except a box that reaches
+    out leftward for a long price, which ends at the column's right edge instead; so the boxes
+    of one axis form one group under either relation, and the axes of two panels — set apart by
+    a panel's width — form two.
+    """
+    tolerance = max(_ALIGN, _COLUMN_TOLERANCE * width)
+    parent = list(range(len(boxes)))
+
+    def find(index: int) -> int:
+        while parent[index] != index:
+            parent[index] = parent[parent[index]]
+            index = parent[index]
+        return index
+
+    for i, a in enumerate(boxes):
+        for j in range(i + 1, len(boxes)):
+            b = boxes[j]
+            if abs(a.box[0] - b.box[0]) <= tolerance or abs(a.box[2] - b.box[2]) <= tolerance:
+                root_i, root_j = find(i), find(j)
+                if root_i != root_j:
+                    parent[root_j] = root_i
+    groups: dict[int, list[LabelBox]] = {}
+    for index, box in enumerate(boxes):
+        groups.setdefault(find(index), []).append(box)
+    return list(groups.values())
+
+
+def _panels(bearing: list[LabelBox], columns: list[list[LabelBox]]) -> int:
+    """How many charts the image shows: a single chart has one axis, one current price and one candle timer.
+
+    An axis column is a group of at least two text-bearing boxes with a level colour among them;
+    a lone coloured box elsewhere (a drawing's tag, a volume bar, a legend swatch) is not one.
+    """
+    axes = [column for column in columns if len(column) >= 2 and any(box.color is not None for box in column)]
+    current_prices = [box for box in bearing if box.color == "red" and box.lines >= 2]
+    timers = [box for box in bearing if box.color is None and box.lines >= 2]
+    return max(len(axes), len(current_prices), len(timers), 1)
+
+
+def locate_axis(image: RGBImage) -> AxisLocation:
+    """The price axis of the image: its label boxes, top to bottom, or none when several charts share the image.
 
     The axis is found by alignment, not by position: its label boxes share their left edge
     (Bybit sizes each box to its text from the column's start) or, for a box that reaches out
@@ -274,13 +336,18 @@ def locate_labels(image: RGBImage) -> list[LabelBox]:
     right part of the image, where the axis lies; every text-bearing box aligned with them is a
     label, and a chart without any — or with only a drawing's tag elsewhere — has none. Level
     boxes carry their colour; a red box with two text lines is the current price, a light-green
-    box with two lines the candle timer, and neither is a level.
+    box with two lines the candle timer, and neither is a level. Several label columns, current
+    prices or timers mean a composite of several charts, and no panel's labels are returned.
     """
     width = image.shape[1]
     bearing = [box for box in _candidates(image) if box.lines >= 1]
+    columns = _columns(bearing, width)
+    panels = _panels(bearing, columns)
+    if panels > 1:
+        return AxisLocation(labels=(), panels=panels)
     reference = [box for box in bearing if box.box[2] >= _AXIS_ZONE * width]
     if not reference:
-        return []
+        return AxisLocation(labels=(), panels=panels)
     left = float(np.median(sorted(box.box[0] for box in reference)))
     right = float(np.median(sorted(box.box[2] for box in reference)))
     found: list[LabelBox] = []
@@ -295,4 +362,9 @@ def locate_labels(image: RGBImage) -> list[LabelBox]:
         kind: LabelKind = "current_price" if box.color == "red" and box.lines >= 2 else "level"
         found.append(LabelBox(box.box, box.color, box.lines, kind))
     found.sort(key=lambda item: (item.box[1], item.box[0]))
-    return found
+    return AxisLocation(labels=tuple(found), panels=panels)
+
+
+def locate_labels(image: RGBImage) -> list[LabelBox]:
+    """The coloured boxes on the image's price axis, top to bottom; none for a multi-panel composite."""
+    return list(locate_axis(image).labels)

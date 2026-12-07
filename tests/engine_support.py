@@ -142,6 +142,7 @@ def announced(
     stop: Any = _NO_STOP,
     risk_mark: bool = False,
     flags: Iterable[Flag] = (),
+    pinned: bool = False,
     when: str | None = None,
 ) -> EntryAnnounced:
     return EntryAnnounced(
@@ -162,6 +163,7 @@ def announced(
         take_deferred=take_deferred,
         stop=_stop_arg(stop),
         risk_mark=risk_mark,
+        pinned=pinned,
     )
 
 
@@ -281,6 +283,7 @@ def exit_(
     trigger: Trigger | None = None,
     final: bool = False,
     stated_remainder: str | None = None,
+    remainder_before: str | None = None,
     flags: Iterable[Flag] = (),
     when: str | None = None,
 ) -> Exit:
@@ -296,6 +299,7 @@ def exit_(
         trigger=trigger,
         final=final,
         stated_remainder=stated_remainder,
+        remainder_before=remainder_before,
     )
 
 
@@ -326,8 +330,21 @@ def withheld(deal: str, message_id: int, *, when: str | None = None) -> AutoBuWi
     return AutoBuWithheld(deal_id=deal, source=at(message_id, when), side=side_of(deal))
 
 
-def take_split(deal: str, message_id: int, *, parts: int = 2, when: str | None = None) -> TakeSplit:
-    return TakeSplit(deal_id=deal, source=at(message_id, when), side=side_of(deal), parts=parts)
+def take_split(
+    deal: str,
+    message_id: int,
+    *,
+    parts: int = 2,
+    takes: Sequence[str | None] | None = None,
+    when: str | None = None,
+) -> TakeSplit:
+    return TakeSplit(
+        deal_id=deal,
+        source=at(message_id, when),
+        side=side_of(deal),
+        parts=parts,
+        takes=_take_levels(takes, "chart"),
+    )
 
 
 def takes_set(
@@ -339,12 +356,14 @@ def takes_set(
     source: LevelSource = "chart",
     on: Literal["remainder"] | None = None,
     change: TakeChange | None = None,
+    flags: Iterable[Flag] = (),
     when: str | None = None,
 ) -> TakeLevelsSet:
     return TakeLevelsSet(
         deal_id=deal,
         source=at(message_id, when),
         side=side_of(deal),
+        flags=tuple(flags),
         takes=_take_levels(prices, source),
         takes_count=count,
         level_source=source if prices is None else None,

@@ -15,7 +15,14 @@ import pytest
 from analyst.adapters.telegram.profile import TelegramTextProfile
 from analyst.app import select_profile
 from analyst.config import AnalystSettings
-from analyst.domain.channel import DealEngine, Fact, FactSource, NoSignal, Unprocessed
+from analyst.domain.channel import (
+    DealEngine,
+    EntryAnnounced,
+    Fact,
+    FactSource,
+    NoSignal,
+    Unprocessed,
+)
 from analyst.domain.channel.observations import SourceObservation
 from analyst.domain.signals import Result
 from analyst.domain.vocabulary import FLAGS
@@ -120,9 +127,12 @@ def test_deferred_and_market_announcements_with_a_default_size() -> None:
     assert deferred.takes is None and deferred.takes_count is None and deferred.stop is None and not deferred.take_deferred
 
 
-def test_a_hedge_short_leaves_the_entry_kind_to_the_chart() -> None:
+def test_a_hedge_short_leaves_the_entry_kind_to_the_chart_unless_it_was_opened() -> None:
     hedge = one(read("📌 HYPE / USDT - 1D\n\nХэдж-шорт\n\n#hype_s_1"), "entry_announced")
     assert hedge.entry.kind is None and hedge.side == "short" and hedge.instrument.timeframe == "1D"
+
+    opened = one(read("📌 Открыл еще один хэдж-шорт по BNB на 1.5 СП\n\n#bnb_s_6"), "entry_announced")
+    assert opened.entry.kind == "market" and opened.entry.size is not None and opened.entry.size.units == "1.5"
 
 
 @pytest.mark.parametrize(("body", "units", "basis"), [("Отложка, на 2 СП", "2", "explicit"), ("Отложка на 2 СП", "2", "explicit"), ("С текущих. На 3 СП", "3", "explicit"), ("Отложка на 1.5 СП", "1.5", "explicit"), ("Отложка", "1", "default")])
@@ -150,7 +160,8 @@ def test_one_message_may_announce_several_deals() -> None:
         ("xrp_s_2", "XRP", "1"),
     ]
     assert {fact.side for fact in announced} == {"short"}
-    assert {fact.entry.kind for fact in announced} == {None}
+    assert {fact.entry.kind for fact in announced} == {"market"}  # «Открыл хэдж-шорты» opens positions (T5)
+    assert {fact.pinned for fact in announced} == {True}  # every 📌 reaches the engine, which alone judges a re-post
 
 
 # -- pending operations -----------------------------------------------------------------------------------------
@@ -223,6 +234,16 @@ def test_an_add_on_by_a_single_line_carries_one_chart_level() -> None:
     assert [(level.price, level.source) for level in added.levels] == [(None, "chart")]
 
 
+def test_an_add_on_that_names_no_colour_means_the_cyan_zones() -> None:
+    """T6: a добор with no colour word reads the cyan zones; without a reading their count is the chart's to give."""
+    changed = one(read("#eth_l_19 - поменял параметры добора и увеличил объем добора до 3 СП"), "entry_changed")
+    assert changed.zones == "cyan" and [(level.price, level.source) for level in changed.levels] == [(None, "chart")]
+    assert changed.stop is None and "U-CHART-UNREAD" not in changed.flags
+
+    added = one(read("#eth_l_19 - добавлюсь еще на 2 СП"), "size_added")
+    assert added.zones == "cyan" and added.levels == () and "U-LEVEL-ON-CHART" in added.flags
+
+
 # -- exits ------------------------------------------------------------------------------------------------------
 
 
@@ -252,6 +273,15 @@ def test_exit_shares_of_the_position_or_of_the_remainder(text: str, basis: str, 
     assert exit_.final is final and exit_.price is None and exit_.execution == "market" and exit_.trigger == "manual"
 
 
+def test_a_remaining_percent_is_the_remainder_with_its_percent_stated_for_the_ledger() -> None:
+    """T10(c): «закрыл оставшиеся 20%» closes the remainder, and the 20% is what the wording says was left, for the ledger to check."""
+    exit_ = one(read("#fil_l_3 - закрыл оставшиеся 20% в текущий профит"), "exit")
+    assert exit_.share is not None and (exit_.share.basis, exit_.share.fraction) == ("remainder", "1")
+    assert exit_.remainder_before == "20/100"
+    assert one(read("#rose_l_7 - закрыл остаток"), "exit").remainder_before is None
+    assert one(read("#inj_l_8 - закрыл последнюю треть по текущим"), "exit").remainder_before is None
+
+
 def test_a_price_in_the_text_makes_the_exit_a_limit_at_that_price() -> None:
     exit_ = one(read("#rose_l_7 - закрыл 2/3 позы по 0.0197"), "exit")
     assert (exit_.price, exit_.execution, exit_.trigger) == ("0.0197", "limit", "take")
@@ -272,11 +302,42 @@ def test_take_indices_and_the_manual_wording() -> None:
     bare = one(read("#dusk_l_4 - откупился и быстро закрыл тейк"), "exit")
     last = one(read("#xag_l_1 - серебро закрыло последний тейк"), "exit")
     hit = one(read("#ar_l_7 - прошил финальный тейк"), "exit")
-    for exit_, index in ((first, 1), (second, 2), (bare, 1)):
+    for exit_, index in ((first, 1), (second, 2)):
         assert exit_.take_index == index and (exit_.execution, exit_.trigger) == ("limit", "take")
+    # «закрыл тейк» names a take by no index: the ledger resolves the deal's one live take, or leaves the share unknown
+    assert bare.take_index is None and bare.share is None and (bare.execution, bare.trigger) == ("limit", "take")
     for exit_ in (last, hit):
         assert exit_.take_index is None and exit_.share is not None and exit_.share.basis == "remainder"
         assert (exit_.execution, exit_.trigger) == ("limit", "take")
+
+
+def test_a_take_hit_is_a_take_exit_not_a_manual_close() -> None:
+    """S1: «ударил в тейк» (8885) is the take taken at its level; «ударил в финальный тейк» (9051) the last one; never a close by hand."""
+    hit = one(read("#comp_l_2 - откупился и прямо идеально ударил в тейк\n\nГотово ✔️"), "exit")
+    assert hit.take_index is None and hit.share is None and hit.price is None
+    assert (hit.execution, hit.trigger) == ("limit", "take")
+    assert one(read("#comp_l_2 - откупился и прямо идеально ударил в тейк\n\nГотово ✔️"), "close_confirmed")
+
+    final = one(read("#icp_l_3 - откупился и ударил в финальный тейк"), "exit")
+    assert final.share is not None and final.share.basis == "remainder" and (final.execution, final.trigger) == ("limit", "take")
+
+    # the verb alone is still not an exit: «зацепило» / «ударил» without a take word are not in the dictionary
+    assert reasons(read("#xag_l_2 - зацепило )")) == ["not_in_standard_dictionary"]
+    assert kinds(read("#x_l_1 - ударил по рыночке")) == [("no_signal", "x_l_1")]
+
+
+def test_the_only_take_closes_the_whole_position_by_its_wording() -> None:
+    """E29: «единственный тейк» is the deal's one take and the whole position; the wording states the share the ledger may not know."""
+    only = one(read("#xcu_l_1 - да, и про медь совсем забыл. Вчера закрылся единственный тейк"), "exit")
+    assert only.take_index == 1 and only.share is not None and (only.share.basis, only.share.fraction) == ("original", "1")
+    assert (only.execution, only.trigger) == ("limit", "take")
+
+
+def test_a_position_that_closes_herself_is_an_exit_too() -> None:
+    """T10(d): «закрылась» / «закрылось» are exit verbs, as «закрылся» is."""
+    for text in ("#a_l_1 - сделка закрылась в плюс", "#b_l_1 - все закрылось", "#c_l_1 - тейк закрылся сам"):
+        exit_ = one(read(text), "exit")
+        assert exit_.share is not None and exit_.share.basis == "remainder"
 
 
 def test_one_exit_per_deal_per_message_even_when_the_prose_retells_it() -> None:
@@ -577,19 +638,28 @@ def test_an_empty_window_marks_every_reply_target_outside() -> None:
 # -- duplicates and revisions -----------------------------------------------------------------------------------
 
 
-def test_a_repeated_announcement_is_a_duplicate_not_a_second_deal() -> None:
+def test_a_repeated_pin_reaches_the_engine_and_is_judged_an_immediate_repost() -> None:
+    """S2: the profile hands every 📌 to the engine as an announcement; the engine alone tells the re-post of a live deal from a new deal."""
     profile = TelegramTextProfile()
     first = profile.interpret(_observation(8865, "📌 TON / USDT - 4H\n\nОтложка\n\n#ton_l_9"), WINDOW)
     second = profile.interpret(_observation(8866, "📌 TON / USDT - 4H\n\nОтложка\n\n#ton_l_9"), WINDOW)
     assert [fact.kind for fact in first] == ["entry_announced"]
-    assert [(fact.kind, fact.deal_id) for fact in second] == [("duplicate_announcement", "ton_l_9")]
+    assert [(fact.kind, fact.deal_id) for fact in second] == [("entry_announced", "ton_l_9")]
+    assert all(isinstance(fact, EntryAnnounced) and fact.pinned for fact in (*first, *second))
+
+    engine = DealEngine()
+    assert [result.kind for result in engine.apply(list(first))] == ["entry"]
+    repost = engine.apply(list(second))
+    assert [(result.kind, getattr(result, "reason", None)) for result in repost] == [("no_signal", "duplicate_announcement")]
+    assert len(engine.snapshot().announced) == 1
 
 
-def test_a_pending_placed_again_is_not_a_duplicate_and_an_edit_is_not_one_either() -> None:
+def test_a_pending_placed_again_is_an_announcement_and_an_edit_is_the_same_one() -> None:
     profile = TelegramTextProfile()
     profile.interpret(_observation(8711, "📌 DUSK / USDT - 1D\n\nОтложка\n\n#dusk_l_4"), WINDOW)
     again = profile.interpret(_observation(8732, "#dusk_l_4 - вернул отложку с новыми параметрами"), WINDOW)
     assert [fact.kind for fact in again] == ["entry_announced"]
+    assert not one(again, "entry_announced").pinned  # placed again by its wording, not a 📌: the engine updates the deal
     edited = SourceObservation(
         source="telegram", message_id=8711, time=_time(), text="📌 DUSK / USDT - 1D\n\nОтложка на 2 СП\n\n#dusk_l_4", edited=True
     )
