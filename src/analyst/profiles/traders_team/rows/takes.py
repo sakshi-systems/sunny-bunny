@@ -109,7 +109,11 @@ def _remainder_take_at_price(slots: Mapping[str, str]) -> Elements:
 
 def _remainder_take_on_chart(slots: Mapping[str, str]) -> Elements:
     level = Level(role="take", price=None, share=Fraction(1), share_base="remainder")
-    return _take_level_change((level,), (Uncertainty("levels", CHART_NOT_SETTLED),))
+    # The wording names the deal's last take: the chart's farthest green tag.
+    return replace(
+        _take_level_change((level,), (Uncertainty("levels", CHART_NOT_SETTLED),)),
+        last_take=True,
+    )
 
 
 def _divided_take_halves(slots: Mapping[str, str]) -> Elements:

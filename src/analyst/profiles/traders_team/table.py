@@ -161,6 +161,9 @@ class Elements:
     entry_colour: EntryColour = "purple"
     # The deal states entry levels only, so the chart's take tags are not read.
     entry_only: bool = False
+    # The wording names the deal's last take, so the farthest green tag is read whatever
+    # their number.
+    last_take: bool = False
 
 
 def with_gap(elements: Elements, gap: Uncertainty) -> Elements:

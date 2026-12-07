@@ -14,8 +14,13 @@ one tag and every tag in it is confirmed with a price that parses; one doubtful 
 the colour read leaves the whole group unsettled, while tags of another colour block
 nothing. The levels fill only when every group the fact reads settles, and the stop
 of an entry-class fact or a pending change fills only after them, on the loss side of
-the entry levels. A fact keeps every gap the chart does not settle. A chart that
-stands on more than one price axis holds several charts and settles nothing.
+the entry levels. A fact keeps every gap the chart does not settle. A take-level
+change that lists a gap on its levels takes the green tags as its own take prices and
+reads no other colour: its green tags go in order from the entry outward onto its levels
+when their number equals the number of its levels exactly, or, when the wording names
+the last take, the farthest green tag goes onto its one level whatever the number of
+tags; either way its shares and bases stay. A chart that stands on more than one price
+axis holds several charts and settles nothing.
 """
 
 from collections.abc import Iterable
@@ -43,7 +48,10 @@ def fill(
 
     The entry group is read from the colour the text names. An entry-only fact and an
     add-on read no take group, and an add-on is returned before any stop is read. A
-    breakeven suppression is handled before the levels check, since it lists no gap.
+    breakeven suppression is handled before the levels check, since it lists no gap. A
+    take-level change takes its green tags onto its own levels in order from the entry
+    outward when their number matches its levels, or the farthest one when the row names
+    the last take, keeping its shares and bases and reading no other colour.
     """
     if evidence is None or not evidence.tags:
         return elements
@@ -54,6 +62,8 @@ def fill(
         if red is None or len(red) != 1:
             return elements
         return replace(elements, stop=FactStop("triggered", red[0]))
+    if elements.action_class == "take-level change":
+        return _take_change_levels(elements, direction, evidence)
     add_on = elements.action_class == "add-on"
     pending_change = elements.action_class == "pending change"
     if elements.action_class not in ENTRY_CLASSES and not (add_on or pending_change):
@@ -93,6 +103,34 @@ def fill(
     if pending_change:
         return replace(filled, stop=stop)
     return without_gap(replace(filled, stop=stop), "stop")
+
+
+def _take_change_levels(
+    elements: Elements, direction: Direction, evidence: ChartEvidence
+) -> Elements:
+    """The take-level change with its levels priced from the green tags, or unchanged.
+
+    The change fills only when it lists a gap on its levels and the green group is
+    settled. A last-take row sets the farthest tag on its one level; any other row needs
+    as many tags as levels and takes them in order from the entry outward.
+    """
+    if not any(gap.element == "levels" for gap in elements.gaps):
+        return elements
+    green = settled_prices(evidence.tags, "green")
+    if green is None:
+        return elements
+    ordered = sorted(green, reverse=direction != "long")
+    if elements.last_take:
+        prices = ordered[-1:]
+    else:
+        prices = ordered
+    if len(prices) != len(elements.levels):
+        return elements
+    levels = tuple(
+        replace(level, price=price)
+        for level, price in zip(elements.levels, prices, strict=True)
+    )
+    return without_gap(replace(elements, levels=levels), "levels")
 
 
 def settled_prices(
