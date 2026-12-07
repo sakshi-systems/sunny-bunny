@@ -4,7 +4,7 @@
 
 The workload is the Analyst's Telegram signal-producer face: captured message text and images pass through genuine OCR/extraction and product logic to an intelligible broker-shaped signal/result or no signal. The result covers the channel's entries, changes, cancellations, stops and takes by starting from current broker signal forms and extending fields or variants where needed. Input includes edits and deletes, whose meaning [Edits and deletes](#edits-and-deletes) governs; [Contract readiness](#contract-readiness) governs the unresolved wire contact. [Observations](#observations) states what saved and live input carries.
 
-This slice inherits the relevant frozen Python stack and ports-and-adapters conventions from the Analyst's [project context](../../../../tradeoxy/tradeoxy_analyst/CLAUDE.md#stack) and [architecture](../../../../tradeoxy/tradeoxy_analyst/.ai-factory/ARCHITECTURE.md). The lab controller's stack is independent. The first channel's [chart grammar](#first-channel-chart-grammar) is defined below; an OCR provider and extraction prompt/model are not selected, and the canonical corpus is the saved export named under [Corpus preparation](#corpus-preparation).
+This slice inherits the relevant frozen Python stack and ports-and-adapters conventions from the Analyst's [project context](../../../../tradeoxy/tradeoxy_analyst/CLAUDE.md#stack) and [architecture](../../../../tradeoxy/tradeoxy_analyst/.ai-factory/ARCHITECTURE.md). The lab controller's stack is independent. The first channel's [chart grammar](#first-channel-chart-grammar) is defined below. The provider is selected: RapidOCR reads the chart's price tags in the product's own process, offline, with its recognition models bundled in the library. The owner's constraint that OCR runs fully in Python inside the service (N1 of [owner-answers](../../reference/telegram-signals/owner-answers.md)) is read as an in-process library with a bundled model, native code under Python included. No extraction prompt or model takes part: the profile's grammar reads the text. The canonical corpus is the saved export named under [Corpus preparation](#corpus-preparation).
 
 The broker governs signal behavior and core owns the current wire definition. A thin local CLI reads the saved export through the engine and prints structured results for inspection and end-to-end checks. Live Telegram receipt uses the same engine and output boundary. The future Analyst transport is broker-hosted internal service-key gRPC `SignalIngressService.PushSignals`; core defines that proto and is not a live relay. Forming and validating local output needs no running core or broker and does not require every result to fit today's proto. Broker gRPC transport, live platform rollout, provisioning, backtest initiation and trading-history analysis remain separate work. A future Core window pull can reconstruct results from source observations; this slice builds no reader API or Core clock.
 
@@ -20,7 +20,7 @@ An observation is one thing the source delivered, kept as the source gave it and
 
 **Text.** Text is plain: line breaks are kept, entities are decoded and formatting is dropped. Link and hashtag text stays as written, so a deal tag is text. A message without text has no text, not empty text.
 
-**Media.** Media is of one of the kinds photo, voice message, video, file and poll. A photo is the path of the full image relative to the export root, never its thumbnail, and two messages can share one path. A kind whose payload the export does not include states that it is absent. A poll keeps its question and its answers. The reader does not open media files.
+**Media.** Media is of one of the kinds photo, voice message, video, file and poll. A photo is the path of the full image relative to the export root, never its thumbnail, and two messages can share one path. A kind whose payload the export does not include states that it is absent. A poll keeps its question and its answers. The reader does not open media files. A photo's reference is opaque to the flow and to the profile: neither opens, joins nor interprets it, and the flow passes it through unread. The image adapter resolves it against a root that composition supplies, the export root for the saved export; a live photo's reference is whatever live receipt supplies, resolved by the adapter against the root composition supplies for that source.
 
 **Relationships.** A reply keeps its target message id as given, whichever link form the export uses and including a target outside the export.
 
@@ -44,7 +44,7 @@ The level roles a fact carries follow its action: an entry class carries entry a
 
 A take-level change states the deal's live takes after the change, each with the share the message states, and the engine replaces the deal's takes with them; a take level that states no share takes the equal split of the takes ([Deal meaning](#deal-meaning), Takes).
 
-A fact built from the text alone leaves to the image these elements, and no others, and states each the message does not settle as an explicit gap with its reason: the prices of its entry levels and take levels, and their number where the message points at coloured lines (O18); the level of the stop an entry announces; and the execution kind of a close that a fill drawn on the chart settles (8936). A gap is never filled with a stand-in: a level exists in a fact only where the message states its price or its share, and a stop the text does not state stays unstated.
+A fact built from the text alone leaves to the chart these elements, and no others, and states each the message does not settle as an explicit gap: the prices of its entry levels and take levels, and their number where the message points at coloured lines (O18); the level of the stop an entry announces; and the execution kind of a close that a fill drawn on the chart settles (8936). A pending change and a breakeven suppression state no stop, and take one from the chart where the stop rule of the [chart grammar](#first-channel-chart-grammar) is met. The profile fills a gap from the chart evidence of the message's photo, by that grammar. Every gap of levels or of a stop carries one reason, that the chart does not settle it, whether the cause is no evidence, a failed read, a tag the axis does not confirm, a count that does not match or an image of several charts. A level exists in a fact only where the message states its price or its share or the chart supplies it, and a stop only where the message states it or the chart supplies it by the stop rule; a gap is never filled with a stand-in.
 
 A fact states a ticker in one form, uppercase, the form the pin headers and the bulk lists write; the ticker a deal tag carries is read case-insensitively and stated in that form, so the engine compares one spelling. A fact states a deal tag in one form too, lowercase, because the engine keys a deal by the tag string; the observation keeps the text as written, and only the fact's reference is normalized.
 
@@ -160,8 +160,8 @@ The channel's published dictionary is not in the saved export, so the profile's 
 | «⟨k⟩) ⟨TICKER⟩ - на ⟨N⟩ СП» | qualifier: a list line of the row above; the ticker names the tag whose entry takes the size ⟨N⟩ СП | 8833 |
 | «на ⟨N⟩ СП» | qualifier: size ⟨N⟩ СП on an entry, an add-on or a pending change | 8742, 8769, 8779, 8804 |
 | «без тейка» | qualifier: the entry carries no take levels, so its levels gap covers the entry levels only | 8742, 8769, 8779 |
-| «по голубым линиям» | qualifier: the entry levels are the chart's lines of that colour, their number included (O18), as a levels gap; on an add-on, execution kind `limit` (O17) | 8742, 8779 |
-| «по желтым линиям» | as «по голубым линиям» | 8804 |
+| «по голубым линиям» | qualifier: the entry levels are the chart's cyan tags, their number included (O18), as a levels gap; the colour the text names replaces purple; on an add-on, execution kind `limit` (O17) | 8742, 8779 |
+| «по желтым линиям» | as «по голубым линиям» with the yellow tags | 8804 |
 
 **Add-ons and pendings** (reference: tag unless the row says otherwise).
 
@@ -169,7 +169,7 @@ The channel's published dictionary is not in the saved export, so the profile's 
 |---------|------|----------|
 | «добавлюсь еще» | `add-on`; gap: levels | 8779 |
 | «доберу ⟨TICKER⟩ еще» | `add-on`; gap: levels | 8804 |
-| «поменял отложку» | `pending change`; execution kind `limit`; gap: levels; no stop stated | 8701, 8768 |
+| «поменял отложку» | `pending change`; execution kind `limit`; gap: levels; no stop stated, and the chart's red tag supplies one by the stop rule of the chart grammar | 8701, 8768 |
 | «снова поменял отложку» | as «поменял отложку»; «снова» says only that the change repeats | export 8974, 8975, 9123 |
 | «поменял параметры добора и увеличил объем добора до ⟨N⟩ СП» | as «поменял отложку» with the size ⟨N⟩ СП | 8774 |
 | «снял отложку» | `pending cancel`; execution kind `limit`; no levels | 8716 |
@@ -199,10 +199,10 @@ The channel's published dictionary is not in the saved export, so the profile's 
 | «по текущим» | qualifier: execution kind `market` on a `partial take` or a `final exit` in its line (team decision: «по текущим» names the current price, as in «закрыл остаток по текущим») | export 9010, 9233 |
 | «На остаток тейк на ⟨price⟩» | `take-level change`; one take level at ⟨price⟩ with the share 1 on base `remainder` | 8702 |
 | «На остаток ставлю тейк - ⟨price⟩» | as «На остаток тейк на ⟨price⟩» | 8936 |
-| «На остаток поднял тейк повыше (см. скрин)» | `take-level change`; one take level with the share 1 on base `remainder`; gap: levels | 9111 |
+| «На остаток поднял тейк повыше (см. скрин)» | `take-level change`; one take level with the share 1 on base `remainder`; gap: levels, filled with the farthest green tag from the entry | 9111 |
 | «Последний ТП поднял повыше (см. скрин)» | as «На остаток поднял тейк повыше (см. скрин)» | 8948 |
-| «разделил тейк пополам» | `take-level change`; two take levels, each 1/2 on base `divided take`; gap: levels | 8757, 8792 |
-| «это разделил на 2 тейка» | `take-level change`; two take levels, each 1/2 on base `position`; gap: levels | 8763 |
+| «разделил тейк пополам» | `take-level change`; two take levels, each 1/2 on base `divided take`; gap: levels, filled by the count rule of the chart grammar | 8757, 8792 |
+| «это разделил на 2 тейка» | `take-level change`; two take levels, each 1/2 on base `position`; gap: levels, filled by the count rule of the chart grammar | 8763 |
 | «выставил 2 равных тейка» | as «это разделил на 2 тейка» | 8793 |
 
 **Stops** (reference: tag unless the row says otherwise).
@@ -212,7 +212,7 @@ The channel's published dictionary is not in the saved export, so the profile's 
 | «Стоп в БУ» | `stop move to breakeven`; stop kind `breakeven`, no level | 8702, 8776, 9111 |
 | «Стоп в БУ, на ⟨price⟩» | as «Стоп в БУ» with the level ⟨price⟩ | 8936 |
 | «БУ на ⟨price⟩ имеется ввиду» | reference: reply; `stop set`; stop kind `breakeven` at ⟨price⟩ | 8703 |
-| «Без БУ» | `breakeven suppression`; no stop stated | 9227 |
+| «Без БУ» | `breakeven suppression`; no stop stated, and the chart's red tag supplies one by the stop rule of the chart grammar | 9227 |
 | «Без БУ пока что» | as «Без БУ»; «пока что» adds nothing (the form of the owner's «Стоп в БУ пока что НЕ», O3) | export 9005, 9032, 9035 |
 | «Без БУ пока» | as «Без БУ пока что» | 9087; export 9113, 9161 |
 | «Пока что без БУ» | as «Без БУ пока что» | export 8991, 8997, 8998 |
@@ -279,6 +279,24 @@ In this channel's profile, purple chart lines mark entry points. They may indica
 Green chart lines mark take-profit levels; [Deal meaning](#deal-meaning) states what each closes, by default and under an explicit share. The profile and output preserve those source shares when expressing them under the broker's [percentage-of-free-remaining convention](../../../../tradeoxy/tradeoxy_broker/docs/architecture/order-execution-model.md#signal-contract); equal shares of the original position are not repeated equal percentages of the remaining volume. This interpretation does not imply support from the current wire.
 
 Red marks a stop; [Deal meaning](#deal-meaning) states the stop kinds and when each acts. Color identifies a candidate level, not its price or complete execution rule: OCR and chart interpretation must read the actual level and retain uncertainty when the image or message does not settle it.
+
+**Chart evidence.** The image adapter reads a message's photo into evidence: each filled price tag found on a price axis, with its measured colour, its text, its position and whether the axis confirms it, and a status that is either read, which can find no tag, or read failed. The flow supplies the evidence to the profile beside the observation, and the profile fills the facts' gaps from it. The evidence names no fact and no deal. No evidence means none was obtained, which includes a message with no photo; the profile treats no evidence and a failed read alike, every chart element of the message unsettled.
+
+**Colour classes.** A price tag is a filled box carrying a number on the right price axis. The profile maps a tag's measured colour to a class by its saturation and value, because hue alone separates neither red from the salmon of the current-price tag nor the take green from the muted green of the current-price tag. The level classes are purple, take green, red, cyan and yellow, whose fills are saturated and bright. The two current-price classes, salmon and muted green, are paler, carry a timer line and are no level. A tag whose colour maps to no class is ignored.
+
+**Class and role.** A purple tag is an entry level, a green tag a take level and a red tag a stop. Cyan and yellow tags are entry levels only where the text names the colour, «по голубым линиям» or «по желтым линиям»; the colour the text names then replaces purple for that message's entry levels, and its purple tags are not read. A text that names no colour reads purple.
+
+**Confirming a tag.** A tag becomes a price only when its axis confirms it. The adapter fits the axis's tick labels as a line from price to position and marks a tag confirmed when the price that line gives at the tag's position agrees with the tag's text within 4 px; a tag whose box abuts a neighbour is displaced by the chart, so its tolerance gains the heights of its neighbours. An axis with no usable fit confirms nothing. A tag the fit does not confirm is doubtful and never becomes a price, and a class that holds a doubtful tag leaves the elements it would fill unsettled, since the doubtful tag could be one of its levels. The check guards the leading digits of a price and cannot see a misread last digit: measured on every single-digit substitution in the confirmed tags of the saved export, a wrong last digit passes in about seven cases of eight, the digit before it in about two of five, the third from the right in about one of thirteen, and a wrong digit further left in fewer than one of a hundred.
+
+**Levels from the chart.** The profile fills a gap of levels from the confirmed tags of the class its row reads. A row that states no number of levels, an announcement, an add-on or a pending change, takes every confirmed tag of its class as a level; a row that states the number, a take-level change, fills only when the class holds exactly that number of tags (the count rule). Where the class holds none, or the count does not match, the gap stays. The count rule keeps a take-level change from stating part of a deal's live takes: a deal whose live takes outnumber the row's levels stays a gap. Takes are ordered from the entry outward: a long's take levels ascend and a short's descend, the nearest to the entry first. Entry levels from the chart are ordered from the current price outward: a long's descend and a short's ascend.
+
+**The last take.** The rows «Последний ТП поднял повыше» and «На остаток поднял тейк повыше» take the farthest green tag from the entry, whatever the number of green tags: the wording names the last take, which is the farthest, and a take the channel has moved can stay drawn (8948 keeps a crossed 0.4385 beside the live 0.4834).
+
+**The stop.** The stop of an entry, of a pending change and of a breakeven suppression, and of no other fact, comes from the chart's red tag. The red tag fills it as a triggered stop at its price when it is the one red tag the chart holds, is confirmed and lies on the loss side of the fact's own entry levels: below them for a long, above them for a short. A breakeven suppression carries no entry level and takes the one red tag with no side test (9227). For an entry and a pending change, whose entry levels come from the same chart, the stop stays unsettled while their levels do. A red tag that fails leaves the stop as it is: a gap on an entry, and no stop stated on a pending change or a breakeven suppression; a pending change then reports the stop its deal holds ([Deal meaning](#deal-meaning), Changes and cancels).
+
+**Several charts.** An image with more than one price axis holds several charts, and the profile cannot tell which chart belongs to which fact; every chart element of the message's facts stays a gap (8833, one panel per hedge-short).
+
+**Stale lines.** A line the chart still draws can belong to an earlier deal, and a stale tag of a class that meets the rules above fills like a live one; only the deal's state tells them apart, and the profile holds none. The size of the limit is measured on the saved export: over its 172 announcements with a photo, the deferred entries, market entries and hedge-shorts, and their 513 confirmed purple, green and red tags, 6 tags (0.9%) repeat the colour and the price of a tag from an earlier image of another deal, and by eye none of the 6 is stale. The measure sees only a repeat of a tag the export shows, so a stale line from a deal older than the export escapes it.
 
 ## Edits and deletes
 

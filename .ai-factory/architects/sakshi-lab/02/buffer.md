@@ -32,7 +32,20 @@ Builder applied the one accounting rule (uncommitted on d542fc2; 60/60 cases, 57
 Phase 4 decomposition (4.1–4.15, specs 0018–0032, uncommitted) read. I sent two merges, taking it from 15 tasks to 13: 4.5 into 4.6 (one entry/hedge-short family), and 4.12 with 4.13 (both final exits, differing only by base). 4.3 kept. Flagged the risk of open edges in 0021 (4.4, accounting, 10.4k).
 Committed and pushed as 475b16c, with 13 tasks (both merges applied, verified). The listed-remark span fix is in the Accounting rule. Architect 04's turn: tags are lowercase in facts. The run was launched with 4.1 planning.
 Phase 4 landed at 1c77fda (449 tests; 4.4 and 4.9 rescued for reference-resolution gaps, e03b2be and bb766b4). I read the deferred entries as the independent reader: 6 entries, 4 distinct, all dismissed with reasons (separator is part of the wording; the 0021 pins are spent; `read` is internal and `accounted` vetoes; a missing alias trailing fails loudly).
-Next: the builder reconciles and closes Phase 4; then Phase 5. Working alone, no explorer raised.
+Phase 4 closed (776a3ee). Phase 5 forks F1–F6 (builder letter in its scratchpad, builder-01-phase-5-forks.md; findings in the builder's editor/11-phase-5-deepening.md). Sent:
+- measure first: an OCR spike on the 26 chart-cited images for accuracy, seconds per image and determinism;
+- F1 kept, with requires-python capped below 3.15;
+- F2 cuts: SignalExtractionProtocol cut, the new port's Protocol deferred to Phase 6 with its consumer, "no photo" status cut;
+- F3 kept;
+- F4: if the spike shows determinism and speed, the recordings, replay fake and drift test are cut, and the real adapter runs under the oracle;
+- F5: one failure gap reason; stop list widened closed, by two classes; farthest-green grounded in «последний»; the stale single tag named as a known silent limit;
+- scope: one phase.
+The spike is in (68/69 exact, the miss is the 9111 case being wrong; deterministic; 1.45 s per image). The builder's reconciled decisions (builder-01-phase-5-decisions.md in its scratchpad) take all my cuts and add:
+- a tick-fit confirmation;
+- a loss-side rule for the red stop;
+- a count rule for purple and green.
+I read them and have no objection, so I sent nothing; the builder asked for objections only.
+Next: the Phase 5 docs step (fresh hand), then the decomposition. Working alone, no explorer raised.
 
 ## Rulings in force
 
@@ -47,6 +60,8 @@ Environment per the brief: orchestrator at `~/.local/bin/orchestrator`, scenario
 ## Method
 
 <A mistake as the pattern behind it and the reason that pattern holds, never the episode that revealed it.>
+
+**A port lands with its consumer.** The same rule that cuts an unconsumed port cuts an early Protocol whose only users are tests; the value type is the contract until a caller exists.
 
 **A bound must be checked against what falls outside it, not only for convergence.** My case-set bound on the Phase 4 vocabulary was finite but, with bare-word rows and a catch-all remark rule, turned out-of-bound text into silent wrong signals (navigator 03 measured it on the export). Before proposing a bound, check what its fallback does to the input it excludes: the fallback must be the loud or honest outcome, not a misreading.
 

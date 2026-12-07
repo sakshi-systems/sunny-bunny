@@ -63,7 +63,7 @@
             "levels": [
               {
                 "role": "take",
-                "price": "0.6077",
+                "price": "0.5644",
                 "share": "1",
                 "share_base": "remainder"
               }
@@ -93,7 +93,7 @@
                 "kind": "source observation",
                 "ref": "photos/photo_6086@13-05-2026_16-23-37.jpg",
                 "flag": "curator chart reading",
-                "basis": "the single green line 0.6077"
+                "basis": "the single green tag reads 0.5644 by eye and by OCR, two independent reads, and the axis tick fit puts it at 0.5641 (8 ticks, rms 0.32 px)"
               },
               {
                 "element": "share",

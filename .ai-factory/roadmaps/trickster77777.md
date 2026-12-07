@@ -56,7 +56,7 @@ Implement the first profile's tags, text and accepted abbreviations so text obse
 
 ### Phase 5 — Extract the first channel's chart evidence
 
-Add genuine image OCR and chart extraction behind provider ports, feeding the same first-channel profile and interpreted-fact contract as text. Apply the accepted [chart grammar](../../docs/workloads/telegram-signals.md#first-channel-chart-grammar) for purple entries, green takes and red stops, and the cyan and yellow entry zones, while preserving uncertainty when a level or rule is not settled. Image evidence does not create a second lifecycle. Phase note: [Extract the first channel's chart evidence](.ai-factory/specs/trickster77777/05-extract-the-first-channels-chart-evidence.md)
+Add genuine image OCR and chart extraction in one in-process adapter that returns chart evidence, feeding the same first-channel profile and interpreted-fact contract as text. Apply the accepted [chart grammar](../../docs/workloads/telegram-signals.md#first-channel-chart-grammar) for purple entries, green takes and red stops, and the cyan and yellow entry zones, while preserving uncertainty when a level or rule is not settled. Image evidence does not create a second lifecycle. Phase note: [Extract the first channel's chart evidence](.ai-factory/specs/trickster77777/05-extract-the-first-channels-chart-evidence.md)
 
 ### Phase 6 — Complete the local message-to-result path
 

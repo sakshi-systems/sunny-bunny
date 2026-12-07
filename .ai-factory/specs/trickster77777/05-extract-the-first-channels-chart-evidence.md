@@ -6,22 +6,35 @@ Phase 4's profile and fact contract, which carry the unresolved image evidence; 
 
 ## Problem today
 
-- No extraction code exists, and no OCR dependency is in `pyproject.toml`. The docs leave the provider open: "Product boundary" says an OCR provider and an extraction prompt/model are not selected.
-- The ports are `ImageTextProtocol` and `SignalExtractionProtocol` ([ARCHITECTURE](../../ARCHITECTURE.md) "What varies"); the composition root selects their implementations. `adapters/ocr/` and `adapters/llm/` are separate modules in the template.
-- The owner's constraint on OCR (below) covers OCR. Whether an extraction model may sit behind `SignalExtractionProtocol` is not answered; the team decides and records it in the docs.
-- Charts in the export hold noise a reader must expect: hand-drawn arrows and boxes (messages 8779 and 8776), a current-price tag in the same green as a take, cancelled levels left drawn (`### O24`, Hermes's measurement of 8776), timer text leaking in as candidate levels. In 8779 the cyan tags are two, the purple one is 950.80 and the red one 715.10.
+- No extraction code exists, no OCR dependency is in `pyproject.toml`, and no chart evidence type exists in `domain/signals/`. `TradersTeamProfile.interpret` takes the observation alone, so no gap the text leaves can be filled.
+- The provider needs a Python range the project does not declare: `requires-python = ">=3.12,<3.15"` and `.python-version` 3.12. Both are the first task's code change.
+- Charts in the export hold noise a reader must expect: hand-drawn arrows and boxes (messages 8779 and 8776), a current-price tag with a timer, cancelled levels left drawn (`### O24`, Hermes's measurement of 8776), stale lines of earlier deals. In 8779 the cyan tags are two, the purple one is 950.80 and the red one 715.10.
+- The profile oracle (`tests/profile_oracle.py`) compares a level's price only where the fact states one and skips an element on which the fact lists a gap, so it cannot check a chart fill.
+
+## Settled in the docs step
+
+Each point has its one home in the docs; this note points there.
+
+- The provider, an in-process library with a bundled model, and the reading of `### N1`: [Product boundary](../../../docs/workloads/telegram-signals.md#product-boundary).
+- The photo reference is opaque to the flow and the profile, and the image adapter resolves it against a root composition supplies: [Observations](../../../docs/workloads/telegram-signals.md#observations) (Media).
+- Which elements the chart supplies, that levels come from the message or its chart, and the one gap reason: [Interpreted facts](../../../docs/workloads/telegram-signals.md#interpreted-facts).
+- What the evidence holds and how absence is spelled; colour classes mapped on saturation and value; class and role, with the colour the text names; the tick-fit confirmation, its tolerance and its last-digit limit; the count rule; takes ordered from the entry outward; the farthest green for the last take; the loss-side stop rule; several charts; the stale-line limit with its measured size: [First channel chart grammar](../../../docs/workloads/telegram-signals.md#first-channel-chart-grammar).
+- A take-level change fills by the count rule, so the engine's split of unstated shares never meets a partial restatement of a deal's takes.
+- The port is `ChartEvidenceProtocol` ([ARCHITECTURE](../../ARCHITECTURE.md) "What varies"). This phase lands the evidence types in `domain/signals/`, which cannot know `Fact`, and the concrete adapter in `adapters/ocr/`; the Protocol is declared in Phase 6 with the flow that consumes it ([06](06-complete-the-local-message-to-result-path.md)).
+- Case 9111's take is the image's, a reference correction under [Experiments](../../../docs/experiments.md#reference-inputs-and-expectations).
 
 ## Contracts the phase rests on
 
 - Image evidence feeds the same profile and the same fact contract as text; it creates no second lifecycle.
-- A level the chart does not settle stays explicit uncertainty; color identifies a candidate, not a price or an execution rule ([Telegram signals](../../../docs/workloads/telegram-signals.md) "First channel chart grammar").
-- Per `### O18` the screenshot outranks the message for the number of lines when the text says «по голубым линиям»; per `### O24` the text outweighs the picture when it says which levels are cancelled.
-- This phase's docs step settles in [Observations](../../../docs/workloads/telegram-signals.md#observations) who holds the export root a `Photo` path is relative to, and what a live photo's reference is, before an image provider adapter learns the export layout.
-- The docs step settles where extraction evidence becomes a fact; `signals` cannot import `channel`, so nothing extraction puts in `signals` can know `Fact`.
-- Phase 5's docs step settles how chart evidence reaches the profile. The architecture head leans to the flow obtaining the evidence through the extraction ports and handing it to a pure profile, which changes `interpret`'s signature. Phase 4 builds no parameter for it.
-- Gap reasons are the profile's own constants, so the merge of chart evidence into a fact happens inside the profile: the flow obtains the evidence through the extraction ports and hands it to the profile, which fills its own gaps, and the flow never reads a gap's reason text.
+- The profile receives the evidence beside the observation and fills its own gaps from it; the flow never reads a gap's reason text. `interpret` takes the evidence as a second parameter that defaults to none, so a call with the observation alone stays valid.
 - `read` and the accounting predicate are called only inside `profiles/traders_team/` and by its tests; if a later phase needs them, they become a declared port.
-- A `take-level change` fact states the deal's live takes after the change, and the engine replaces the whole set with it ([0011](0011-resolve-takes-and-take-levels.md)). A text-only fact carries no take prices, so the profile cannot name the take a message changes, and neither option below can be exercised before chart prices exist. The engine splits the unstated shares over all of the fact's levels, stated ones included: with two takes at 1/2 of the position each, a fact that divides one into halves of the divided take and leaves the other unstated gives the other 1/3 of the position. This is silent wrong output, and a single moved take (`### O8`) behaves the same way. No case exercises it. Two options: (A) the profile names the take the message changes, for example by its chart price, so that the engine replaces only that one; (B) the engine keeps the held share and base of a take whose price the fact restates, which is a code change and a docs line. The razor's lean is B: a level whose price matches a held take keeps that take's share and base. The docs step of this phase chooses.
+
+## Tests
+
+Two layers, and no recordings, replay fake or drift test: the spike showed the provider's output byte-identical across runs, so determinism needs no recorded output, and the case set stays the oracle.
+
+- Profile fill tests on hand-built evidence, each rule of the chart grammar.
+- The real adapter and the profile over every case image that cites a chart reading, under the oracle's fill check, marked slow. The fill check compares the elements the profile filled and skips an element it leaves a gap, so a gap the grammar's rules leave is not a failure ([First channel chart grammar](../../../docs/workloads/telegram-signals.md#first-channel-chart-grammar), Confirming a tag and Levels from the chart).
 
 ## Owner's words that are the reason
 

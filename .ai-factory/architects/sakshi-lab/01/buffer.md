@@ -20,7 +20,7 @@ All heads in repository `testlab-sakshi`, owner `sakshi-lab`:
 
 No liaison above inside the team; this head drives.
 
-Hand: none live — editor-10 `a0d41c015851b28c3` relieved 2026-12-07 (snapshot `01/editor/10-carried-tag.md`; scripts `ed10/`). Relieved earlier: editor-9 `a20bba292404a6eec` (snapshot `01/editor/09-phase-4-decomposition.md`); editor-8 `a6b6b317374039d7e` (snapshot `01/editor/08-one-accounting-rule.md`; scripts `ed8/eng3.py`, `rows3.py`, `counts.py`, `t2n.py`); editor-7 `a56cf008cb45cc697` (snapshot `01/editor/07-phase-4-vocabulary.md`; scripts in session scratchpad `ed8/`); earlier snapshots 01–06.
+Hand: none live — editor-13 `af34314f6648f9ac1` relieved 2026-12-07 (snapshot `01/editor/13-phase-5-docs.md`; scripts `ed13/`). Relieved earlier: editor-12 `ae2440cbbea07b521` (snapshot `01/editor/12-ocr-spike.md`; scripts in scratchpad `ocr/`). Relieved: editor-11 `a37f3f808536956fb` (snapshot `01/editor/11-phase-5-deepening.md`); editor-10 `a0d41c015851b28c3` (snapshot `01/editor/10-carried-tag.md`); editor-9 `a20bba292404a6eec` (snapshot `01/editor/09-phase-4-decomposition.md`); editor-8 `a6b6b317374039d7e` (snapshot `01/editor/08-one-accounting-rule.md`); editor-7 `a56cf008cb45cc697` (snapshot `01/editor/07-phase-4-vocabulary.md`); earlier snapshots 01–06.
 
 ## Where things stand
 
@@ -83,7 +83,11 @@ Decisions taken (builder, under the held choice): numbering left as is; expected
 
 - Navigator 03 carries to Phase 6: 120 tagged or pin-header export messages are not processed, each inside a deal's chain, and no doc says what a deal's later results are worth after one of its messages was not processed (a missed partial take leaves the ledger's shares wrong with nothing marking what follows). Trigger: Phase 6 deepening. Settle it in the docs there, with the navigator.
 
+- Navigator 03 carries a second point to Phase 6: only the place that holds deal state can tell a stale chart level from a live one; the stateless profile cannot. Trigger: Phase 6 deepening, beside the not-processed-chain carry above.
+
 ## Current thread
+- 2026-12-07: Phase 5 docs step done: decisions letter `builder-01-phase-5-decisions.md` with the architect's What-varies condition and the navigator's stale count (6/172). Case 9111 corrected to 0.5644. Committed as "Phase 5 deepening and docs". Next: decomposition.
+- 2026-12-07: Phase 5 deepening read (snapshot 11). My forks letter F1–F6 went to 02, 03 and 04 at scratchpad `builder-01-phase-5-forks.md`. An OCR accuracy spike runs in parallel. Waiting for the three readings before the docs step.
 - 2026-12-07: Phase 4 landed 4.1–4.13 (1c77fda, 449 tests). Closure: the razor and I independently dismissed all six deferred entries (four distinct issues), disposed through `orchestrator dispose`. Committed as "Phase 4 closure". Next: Phase 5 deepening.
 - 2026-12-07: Run 2 landed 4.4–4.8 (01bc87c…9a94a91). 4.9 escalated: a row on a tagless line has no reference. Rescue 0004 decided the carried tag (option B: the nearest tag-opening line above) as new task 4.8.1, with 4.9 at full reset. editor-10 is measuring B. Lesson: the vocabulary bound was measured on a scratch engine whose reference rule no doc stated. When a measurement's engine decides something, write that rule into the docs.
 - 2026-12-07: Run 1 of Phase 4 landed 4.1–4.3, then 4.4's plan review used up its rounds. Rescue 0003 (skills `rescue-reports/testlab-sakshi/`, uncommitted there): spec 0021 now has the docs' tag reading, the lone tag line, the merge, ENTRY_CLASSES moved to the domain (architect 04) and the tie-break. Rolled back to planned:1. Committed "Rescue 4.4" and relaunched.

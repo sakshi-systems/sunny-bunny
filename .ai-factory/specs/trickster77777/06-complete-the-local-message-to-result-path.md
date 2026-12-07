@@ -21,6 +21,13 @@ Nothing is composed. [ARCHITECTURE](../../ARCHITECTURE.md) ("Composition root") 
 - One engine instance serves one source: the ledger is keyed by tag and the record by message id, so composition builds one `DealEngine` per source.
 - The flow and the output adapter take only what `DealEngine.step` returns, and read no `DealEngine.ledger`.
 - Cases 8768 and 8774 are both pending changes stating no stop, yet 8768 expects the stop `none` with a stop uncertainty and 8774 expects no stop. A stop-less change reports the stop its deal holds, which gives both cases their expected results ([Deal meaning](../../../docs/workloads/telegram-signals.md#deal-meaning), Changes and cancels); the engine change lands in Phase 4.
+- This phase declares `ChartEvidenceProtocol` in `ports/` with the flow that consumes it: one method that takes the observation's `Photo` and returns the domain's chart evidence type, with nothing provider-shaped in it ([ARCHITECTURE](../../ARCHITECTURE.md) "What varies"). Phase 5 lands the evidence types in `domain/signals/` and the concrete adapter in `adapters/ocr/`.
+- The flow obtains the chart evidence eagerly, once for every observation that carries a photo, and hands it to the profile beside the observation; an observation with no photo gets no evidence. The flow passes the photo's reference through unread ([Observations](../../../docs/workloads/telegram-signals.md#observations), Media).
+
+## Carried to this phase
+
+- After a message of a deal's chain is not processed, the docs say nothing of what the deal's later results are worth: a missed partial take leaves the ledger's shares wrong with nothing marking what follows. This phase's deepening settles it in the docs beside [Deal meaning](../../../docs/workloads/telegram-signals.md#deal-meaning).
+- Only the deal's state can tell a stale chart level from a live one, and the stateless profile cannot; the [chart grammar](../../../docs/workloads/telegram-signals.md#first-channel-chart-grammar) (Stale lines) states the limit and its measured size. This phase's deepening settles where the deal's state tells them apart, beside the point above.
 
 ## Owner's words that are the reason
 
