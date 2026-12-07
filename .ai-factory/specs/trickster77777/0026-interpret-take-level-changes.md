@@ -4,6 +4,8 @@
 
 *Interpret partial takes* has landed ([0025](0025-interpret-partial-takes.md)) on top of [0021](0021-interpret-deferred-entries.md) (**Shared pins**). `rows/takes.py` holds the partial-take rows and the qualifiers «по ⟨price⟩» and «по текущим». A take-placement wording yields no fact. The engine's `_move_takes` replaces the deal's takes with the fact's take levels and gives a level that states no share the equal split.
 
+In 8702, 8936, 8948 and 9111 the take-placement wording stands on a line that opens with no tag, and it takes the carried tag of [0021](0021-interpret-deferred-entries.md) (**Shared pins**, Tag), which [0031](0031-carry-a-lines-tag-to-the-tagless-lines-below-it.md) lands in the reader.
+
 [Takes](../../../docs/workloads/telegram-signals.md#first-channel-text-grammar) in First channel text grammar states the rows, [Interpreted facts](../../../docs/workloads/telegram-signals.md#interpreted-facts) that a take-level change states the live takes after the change, and [Takes](../../../docs/workloads/telegram-signals.md#deal-meaning) in Deal meaning the take that the screenshot prices.
 
 ## After
@@ -20,7 +22,7 @@
 - 8757 and 8792 yield through `interpret` a `take-level change` of two levels of 1/2 on `divided take`, and 8763 and 8793 two levels of 1/2 on `position`, each with the gap on `levels`;
 - 8948 yields a `partial take` of share 1/2 on `remainder` and then a `take-level change` of one level, in the message's order;
 - 8702 and 8936 read a `take-level change` with price 103890 and 77690, and 9111 one with no price and the gap, share 1 on `remainder`;
-- a hand-built «(см. скрин)» wording is matched with its bracket and its point.
+- a hand-built «(см. скрин)» wording, on a line below a line that opens with a deal tag, is matched with its bracket and its point.
 
 **Rulings.**
 

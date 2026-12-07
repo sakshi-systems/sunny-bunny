@@ -4,6 +4,8 @@
 
 *Interpret take-level changes* has landed ([0026](0026-interpret-take-level-changes.md)) on top of [0021](0021-interpret-deferred-entries.md) (**Shared pins**). `rows/stops.py` does not exist, and a stop wording yields no fact. `compile_wording` reads a wording's words as written. The engine handles `stop set`, `stop move to breakeven`, `breakeven suppression` and `stop-out` ([0012](0012-move-and-hold-the-stop.md), [0013](0013-close-deals.md)), and a `ReplyReference` resolves through the message record.
 
+In 8702, 8776, 8936, 9087, 9111 and 9227 the stop wording stands on a line that opens with no tag, and it takes the carried tag of [0021](0021-interpret-deferred-entries.md) (**Shared pins**, Tag), which [0031](0031-carry-a-lines-tag-to-the-tagless-lines-below-it.md) lands in the reader.
+
 [Stops](../../../docs/workloads/telegram-signals.md#first-channel-text-grammar) in First channel text grammar states the rows and the aliases, and [Stops](../../../docs/workloads/telegram-signals.md#deal-meaning) in Deal meaning the stop kinds and the stop that a stop-out reports.
 
 ## After
