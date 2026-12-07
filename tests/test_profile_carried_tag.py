@@ -47,10 +47,9 @@ def test_third_of_the_position_below_a_tagged_line_takes_its_tag(
     sample: dict[int, MessageObservation],
 ) -> None:
     # O2 — Shares: «1/3 позы» is a third of the position, for the tag the line above opens with
-    facts = read(sample[9113])
+    facts = [fact for fact in read(sample[9113]) if fact.action_class == "partial take"]
     assert len(facts) == 1
     fact = facts[0]
-    assert fact.action_class == "partial take"
     assert isinstance(fact.reference, TagReference)
     assert fact.reference.tag == "xag_l_3"
     assert len(fact.levels) == 1

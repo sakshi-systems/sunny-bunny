@@ -79,6 +79,18 @@ def _take(
     )
 
 
+def _suppression() -> ExpectedFact:
+    """A breakeven suppression: the take is made and no stop is stated."""
+    return ExpectedFact(
+        action_class="breakeven suppression",
+        execution_kind=None,
+        size=None,
+        levels=(),
+        stop=None,
+        gaps=(),
+    )
+
+
 EXPECTED: dict[str, Expectation] = {
     "Поставил новую отложку по дневке": Expectation(
         ExpectedFact(
@@ -120,4 +132,7 @@ EXPECTED: dict[str, Expectation] = {
         _take(Fraction(1, 3), "position", kind="market"),
         at=((9233, _take(Fraction(1, 2), "remainder", kind="market")),),
     ),
+    "Без БУ пока что": Expectation(_suppression()),
+    "Без БУ пока": Expectation(_suppression()),
+    "Пока что без БУ": Expectation(_suppression()),
 }

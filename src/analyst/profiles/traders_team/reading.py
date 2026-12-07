@@ -22,6 +22,7 @@ from analyst.domain.signals import ENTRY_CLASSES
 from .rows.announcements import ANNOUNCEMENT_ROWS
 from .rows.pendings import PENDING_ROWS
 from .rows.remarks import REMARK_ROWS
+from .rows.stops import STOP_ROWS
 from .rows.takes import TAKE_ROWS
 from .table import Elements, Row, compile_wording
 
@@ -50,6 +51,7 @@ _ROWS: tuple[Row, ...] = (
     *ANNOUNCEMENT_ROWS,
     *PENDING_ROWS,
     *TAKE_ROWS,
+    *STOP_ROWS,
     *REMARK_ROWS,
 )
 

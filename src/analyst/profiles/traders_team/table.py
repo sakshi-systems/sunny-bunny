@@ -52,18 +52,30 @@ def price(slots: Mapping[str, str]) -> Decimal:
 
 _SLOT_TOKEN = re.compile(r"⟨[^⟩]*⟩")
 _YO_LETTERS = frozenset("еёЕЁ")
+# A whole word of a wording and the pattern that reads it: the owner's terms
+# «СЛ» and «ГП» stand for «стоп» and «БУ».
+_WORD_ALIASES: dict[str, str] = {
+    "стоп": "(?:стоп|СЛ)",
+    "бу": "(?:БУ|ГП)",
+}
 
 
 def compile_wording(wording: str) -> re.Pattern[str]:
     """Compile a docs wording into a whole-word, case-blind pattern.
 
     A run of separators matches one or more separators, a slot is a named
-    group holding only its value, and «е» and «ё» are equal.
+    group holding only its value, «е» and «ё» are equal, and a whole word
+    «стоп» or «БУ» also reads as its owner's term.
     """
     parts: list[str] = []
     position = 0
     length = len(wording)
     while position < length:
+        alias_end = _word_alias_end(wording, position)
+        if alias_end is not None:
+            parts.append(_WORD_ALIASES[wording[position:alias_end].lower()])
+            position = alias_end
+            continue
         slot = _SLOT_TOKEN.match(wording, position)
         if slot is not None:
             name = slot.group()[1:-1]
@@ -81,6 +93,23 @@ def compile_wording(wording: str) -> re.Pattern[str]:
         parts.append("[её]" if char in _YO_LETTERS else re.escape(char))
         position += 1
     return re.compile(r"(?<!\w)" + "".join(parts) + r"(?!\w)", re.IGNORECASE)
+
+
+def _word_alias_end(wording: str, position: int) -> int | None:
+    """The end of the aliased whole word starting at the position, if one does."""
+    if position > 0 and _is_word_char(wording[position - 1]):
+        return None
+    for word in _WORD_ALIASES:
+        end = position + len(word)
+        if wording[position:end].lower() == word and (
+            end == len(wording) or not _is_word_char(wording[end])
+        ):
+            return end
+    return None
+
+
+def _is_word_char(char: str) -> bool:
+    return char.isalnum() or char == "_"
 
 
 def _is_separator(wording: str, position: int) -> bool:
