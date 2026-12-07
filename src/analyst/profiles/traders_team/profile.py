@@ -3,6 +3,7 @@ from typing import Literal
 from analyst.domain.channel import AbsentMedia, Fact, MessageObservation
 from analyst.domain.signals import Outcome, ReasonCategory
 
+from .reading import accounted, read
 from .rows.outcomes import OUTCOME_ROWS
 
 
@@ -13,6 +14,11 @@ class TradersTeamProfile:
             media = observation.content.media
             if isinstance(media, AbsentMedia) and media.kind == "voice message":
                 return _outcome(observation, "no signal", "voice message")
+            return _outcome(observation, "not processed", "outside the vocabulary")
+        facts = read(observation)
+        if facts:
+            if accounted(observation):
+                return facts
             return _outcome(observation, "not processed", "outside the vocabulary")
         lines = text.splitlines()
         for row in OUTCOME_ROWS:

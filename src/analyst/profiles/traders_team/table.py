@@ -1,8 +1,17 @@
 import re
-from dataclasses import dataclass, field
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field, replace
+from decimal import Decimal
 from typing import Literal
 
-from analyst.domain.signals import ReasonCategory
+from analyst.domain.channel import FactStop
+from analyst.domain.signals import (
+    ActionClass,
+    ExecutionKind,
+    Level,
+    ReasonCategory,
+    Uncertainty,
+)
 
 RowRole = Literal["action", "qualifier", "outcome", "remark"]
 RowReference = Literal["tag", "listed tags", "reply", "bulk", "none"]
@@ -83,12 +92,46 @@ def _between_digits(wording: str, position: int) -> bool:
 
 
 @dataclass(frozen=True, slots=True)
+class Elements:
+    """The elements of a fact that a wording states, before the reader adds the rest."""
+
+    action_class: ActionClass
+    execution_kind: ExecutionKind | None
+    levels: tuple[Level, ...]
+    size: Decimal | None
+    stop: FactStop | None
+    gaps: tuple[Uncertainty, ...]
+
+
+def with_gap(elements: Elements, gap: Uncertainty) -> Elements:
+    """Give the gap's element this reason, replacing the gap already on it."""
+    if any(existing.element == gap.element for existing in elements.gaps):
+        gaps = tuple(
+            gap if existing.element == gap.element else existing
+            for existing in elements.gaps
+        )
+    else:
+        gaps = (*elements.gaps, gap)
+    return replace(elements, gaps=gaps)
+
+
+@dataclass(frozen=True, slots=True)
 class Row:
     wording: str
     pattern: re.Pattern[str] = field(init=False, repr=False, compare=False)
     role: RowRole
     reference: RowReference
     reason: ReasonCategory | None = None
+    # An action row's build turns the slot values of a match into its elements.
+    build: Callable[[Mapping[str, str]], Elements] | None = None
+    # A qualifier row's effect changes the elements of the row it reaches.
+    effect: Callable[[Elements, Mapping[str, str]], Elements] | None = None
+    requires_pin: bool = False
+    # Pairs of an alias wording and the slot values the alias states.
+    aliases: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = ()
+    alias_patterns: tuple[re.Pattern[str], ...] = field(
+        init=False, repr=False, compare=False
+    )
 
     def __post_init__(self) -> None:
         if (self.role == "outcome") != (self.reason is not None):
@@ -96,4 +139,23 @@ class Row:
                 f"Row {self.wording!r}: a reason is required on an outcome row "
                 "and only there"
             )
+        if self.role == "action" and (self.build is None or self.effect is not None):
+            raise ValueError(
+                f"Row {self.wording!r}: an action row needs a build and no effect"
+            )
+        if self.role == "qualifier" and (self.effect is None or self.build is not None):
+            raise ValueError(
+                f"Row {self.wording!r}: a qualifier row needs an effect and no build"
+            )
+        if self.role in ("outcome", "remark") and (
+            self.build is not None or self.effect is not None
+        ):
+            raise ValueError(
+                f"Row {self.wording!r}: a {self.role} row has neither build nor effect"
+            )
         object.__setattr__(self, "pattern", compile_wording(self.wording))
+        object.__setattr__(
+            self,
+            "alias_patterns",
+            tuple(compile_wording(alias) for alias, _ in self.aliases),
+        )

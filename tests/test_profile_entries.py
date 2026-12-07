@@ -1,0 +1,264 @@
+from datetime import datetime, timezone
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+from profile_oracle import CaseMessage, assert_matches, read_cases
+
+from analyst.adapters.telegram import SavedExportReader
+from analyst.domain.channel import (
+    Content,
+    Fact,
+    MessageObservation,
+    TagReference,
+)
+from analyst.domain.signals import Outcome, Uncertainty
+from analyst.profiles.traders_team import TradersTeamProfile
+from analyst.profiles.traders_team.gaps import (
+    COLOUR_LINES_ON_CHART,
+    ENTRY_LEVELS_ON_CHART,
+    LEVELS_ON_CHART,
+    STOP_ON_CHART,
+)
+from analyst.profiles.traders_team.reading import accounted, read, read_tag
+
+SAMPLE = (
+    Path(__file__).parents[1] / "reference/telegram-signals/ChatExport_2026-11-02_sample"
+)
+PROFILE = TradersTeamProfile()
+DEFERRED_GAPS = (
+    Uncertainty("levels", LEVELS_ON_CHART),
+    Uncertainty("stop", STOP_ON_CHART),
+)
+
+
+@pytest.fixture(scope="module")
+def sample() -> dict[int, MessageObservation]:
+    return {item.message_id: item for item in SavedExportReader(SAMPLE).observations()}
+
+
+@pytest.fixture(scope="module")
+def cases() -> dict[int, CaseMessage]:
+    return read_cases()
+
+
+def hand_built(text: str | None) -> MessageObservation:
+    return MessageObservation(
+        source="channel",
+        message_id=1,
+        time=datetime(2026, 1, 5, 12, 0, tzinfo=timezone.utc),
+        content=Content(text, None),
+        reply_to=None,
+    )
+
+
+def only_fact(result: tuple[Fact, ...] | Outcome) -> Fact:
+    assert not isinstance(result, Outcome)
+    assert len(result) == 1
+    return result[0]
+
+
+def pinned(body: str, tag: str = "#vet_l_5", pin: str = "📌 VET / USDT - 4H") -> str:
+    return f"{pin}\n\n{body}\n\n{tag}"
+
+
+@pytest.mark.parametrize(
+    ("message_id", "tag", "ticker", "timeframe"),
+    [
+        (8700, "1000pepe_l_25", "1000PEPE", "1D"),
+        (8719, "xrp_l_16", "XRP", "1D"),
+        (8748, "rose_l_8", "ROSE", "1D"),
+        (8749, "hype_l_8", "HYPE", "4H"),
+        (8790, "trx_l_9", "TRX", "1D"),
+    ],
+)
+def test_deferred_entry_of_the_pinned_announcement(
+    sample: dict[int, MessageObservation],
+    cases: dict[int, CaseMessage],
+    message_id: int,
+    tag: str,
+    ticker: str,
+    timeframe: str,
+) -> None:
+    # O22 — «Отложка» is a deferred entry; O5 — the listed remark of 8790 is ignored
+    obs = sample[message_id]
+    result = PROFILE.interpret(obs)
+    fact = only_fact(result)
+    assert fact.reference == TagReference(tag, ticker, "long")
+    assert fact.action_class == "deferred entry"
+    assert fact.execution_kind == "limit"
+    assert fact.timeframe == timeframe
+    assert (fact.levels, fact.size, fact.stop) == ((), None, None)
+    assert fact.gaps == DEFERRED_GAPS
+    assert (fact.source, fact.message_id, fact.time) == (
+        obs.source,
+        obs.message_id,
+        obs.time,
+    )
+    assert_matches(obs, result, cases[message_id])
+
+
+def test_colour_reason_stays_where_without_take_meets_it(
+    sample: dict[int, MessageObservation], cases: dict[int, CaseMessage]
+) -> None:
+    # O18 — the blue zone of 8742: the colour reason wins over «без тейка»
+    result = PROFILE.interpret(sample[8742])
+    fact = only_fact(result)
+    assert fact.size == Decimal(3)
+    assert fact.gaps == (
+        Uncertainty("levels", COLOUR_LINES_ON_CHART),
+        Uncertainty("stop", STOP_ON_CHART),
+    )
+    assert_matches(sample[8742], result, cases[8742])
+
+
+def test_without_take_gives_the_entry_levels_reason(
+    sample: dict[int, MessageObservation], cases: dict[int, CaseMessage]
+) -> None:
+    # O3 — БУ and negation scope: «без тейка» with no colour row
+    result = PROFILE.interpret(sample[8769])
+    fact = only_fact(result)
+    assert fact.size == Decimal(2)
+    assert fact.gaps == (
+        Uncertainty("levels", ENTRY_LEVELS_ON_CHART),
+        Uncertainty("stop", STOP_ON_CHART),
+    )
+    assert_matches(sample[8769], result, cases[8769])
+
+
+def test_row_with_the_timeframe_wording_yields_its_fact(
+    sample: dict[int, MessageObservation],
+) -> None:
+    # «по дневке» adds nothing to the fact
+    fact = only_fact(PROFILE.interpret(sample[8767]))
+    assert fact.reference == TagReference("vvv_l_2", "VVV", "long")
+    assert fact.gaps == DEFERRED_GAPS
+    assert (fact.size, fact.timeframe) == (None, "1D")
+
+
+def test_announcement_without_a_pin_yields_no_fact(
+    sample: dict[int, MessageObservation],
+) -> None:
+    # O4 — Vocabulary absent from the sample
+    assert read(sample[8723]) == ()
+    outcome = PROFILE.interpret(sample[8723])
+    assert isinstance(outcome, Outcome)
+    assert (outcome.kind, outcome.reason) == ("not processed", "outside the vocabulary")
+
+
+def test_message_of_listed_tags_and_no_row_yields_no_fact(
+    sample: dict[int, MessageObservation],
+) -> None:
+    # O4 — Vocabulary absent from the sample
+    assert read(sample[8712]) == ()
+    outcome = PROFILE.interpret(sample[8712])
+    assert isinstance(outcome, Outcome)
+    assert outcome.reason == "outside the vocabulary"
+
+
+@pytest.mark.parametrize(
+    "pin", ["📌 BTC USDT - 1D", "📌 BTC / USDT 1D", "📌 Платина (XPT) - 1D"]
+)
+def test_pin_of_another_wording_yields_no_fact(pin: str) -> None:
+    # A pin of any other wording is no pin
+    assert read(hand_built(f"{pin}\n\nОтложка\n\n#btc_l_1")) == ()
+
+
+@pytest.mark.parametrize("opening", ["⚠️ BTC / USDT - 1D", "• BTC / USDT - 1D"])
+def test_only_the_literal_pin_mark_opens_a_pin(opening: str) -> None:
+    assert read(hand_built(f"{opening}\n\nОтложка\n\n#btc_l_1")) == ()
+
+
+def test_doubled_pin_mark_is_no_pin() -> None:
+    assert read(hand_built("📌📌 BTC / USDT - 1D\n\nОтложка\n\n#btc_l_1")) == ()
+
+
+def test_commodity_pin_gives_its_timeframe() -> None:
+    fact = only_fact(
+        read(hand_built(pinned("Отложка", "#xag_s_3", "📌 Серебро (XAG) - 4H")))
+    )
+    assert fact.timeframe == "4H"
+    assert fact.reference == TagReference("xag_s_3", "XAG", "short")
+
+
+def test_all_in_alias_gives_size_one() -> None:
+    # O12 — «на всю малину»
+    fact = only_fact(read(hand_built(pinned("Отложка на всю малину"))))
+    assert fact.size == Decimal(1)
+
+
+def test_qualifier_line_acts_on_the_row_before_it() -> None:
+    # O3 — БУ and negation scope: «Без тейка» after the row
+    fact = only_fact(read(hand_built(pinned("Отложка\n\nБез тейка"))))
+    assert Uncertainty("levels", ENTRY_LEVELS_ON_CHART) in fact.gaps
+
+
+def test_qualifier_line_before_any_row_acts_on_nothing() -> None:
+    fact = only_fact(read(hand_built(pinned("Без тейка\n\nОтложка"))))
+    assert fact.gaps == DEFERRED_GAPS
+
+
+def test_extra_clause_vetoes_the_message_through_interpret() -> None:
+    # O4 — Vocabulary absent from the sample
+    obs = hand_built(pinned("Отложка. Посмотрим что будет дальше"))
+    assert len(read(obs)) == 1
+    assert accounted(obs) is False
+    outcome = PROFILE.interpret(obs)
+    assert isinstance(outcome, Outcome)
+    assert (outcome.kind, outcome.reason) == ("not processed", "outside the vocabulary")
+
+
+def test_outcome_wording_beside_a_row_is_outside_the_vocabulary() -> None:
+    # O5 — Hedge semantics: the outcome row takes no part in the accounting
+    outcome = PROFILE.interpret(hand_built(pinned("Отложка, можно было и подождать")))
+    assert isinstance(outcome, Outcome)
+    assert outcome.reason == "outside the vocabulary"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "🔥 BTC ETH 100 1000PEPE #btc_l_9 —",
+        "Так BTC может и до 100.5 падать",
+        "Перечислять здесь досконально не буду, т.к. большого влияния на портфель нет",
+    ],
+)
+def test_symbols_and_listed_remarks_are_accounted(line: str) -> None:
+    # O5 — Hedge semantics: a listed remark is ignored inside an action message
+    obs = hand_built(pinned(f"Отложка\n\n{line}"))
+    assert accounted(obs) is True
+    assert only_fact(PROFILE.interpret(obs)).action_class == "deferred entry"
+
+
+def test_read_tag_drops_a_trailing_mark() -> None:
+    reference = read_tag("#vet_l_5,")
+    assert reference is not None
+    assert reference.tag == "vet_l_5"
+
+
+def test_read_tag_normalizes_case() -> None:
+    assert read_tag("#BTC_L_9") == TagReference("btc_l_9", "BTC", "long")
+
+
+def test_read_tag_ignores_a_hashtag_that_is_no_tag() -> None:
+    assert read_tag("#info") is None
+
+
+def test_lone_tag_line_with_a_trailing_mark_is_the_reference() -> None:
+    fact = only_fact(read(hand_built("📌 VET / USDT - 4H\n\nОтложка\n\n#vet_l_5,")))
+    assert fact.reference == TagReference("vet_l_5", "VET", "long")
+
+
+def test_reference_comes_only_from_the_last_non_empty_line() -> None:
+    obs = hand_built("📌 VET / USDT - 4H\n\nОтложка\n\n#vet_l_5\n\nЖду реакции рынка")
+    assert read(obs) == ()
+
+
+def test_fact_carries_the_observation_identity() -> None:
+    obs = hand_built(pinned("Отложка"))
+    fact = only_fact(read(obs))
+    assert (fact.source, fact.message_id, fact.time) == (
+        obs.source,
+        obs.message_id,
+        obs.time,
+    )

@@ -1,3 +1,4 @@
+from .results import ENTRY_CLASSES as ENTRY_CLASSES
 from .results import ActionClass as ActionClass
 from .results import Direction as Direction
 from .results import ExecutionKind as ExecutionKind

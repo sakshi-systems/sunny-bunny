@@ -4,6 +4,7 @@ from decimal import Decimal
 from fractions import Fraction
 
 from analyst.domain.signals import (
+    ENTRY_CLASSES,
     ExecutionKind,
     Level,
     Outcome,
@@ -15,7 +16,6 @@ from analyst.domain.signals import (
 from .deals import Deal, DealLedger
 from .facts import BulkReference, Fact, FactStop, ReplyReference, TagReference
 
-ENTRY_CLASSES = ("entry", "market entry", "deferred entry")
 PENDING_CLASSES = ("pending change", "pending cancel")
 TAKE_CLASSES = ("partial take", "take-level change")
 STOP_CLASSES = ("stop set", "stop move to breakeven", "breakeven suppression")

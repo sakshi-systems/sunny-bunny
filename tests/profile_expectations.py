@@ -49,4 +49,16 @@ class Expectation:
     no_fact_at: tuple[int, ...] = ()
 
 
-EXPECTED: dict[str, Expectation] = {}
+EXPECTED: dict[str, Expectation] = {
+    "Поставил новую отложку по дневке": Expectation(
+        ExpectedFact(
+            action_class="deferred entry",
+            execution_kind="limit",
+            size=None,
+            levels=(),
+            stop=None,
+            gaps=("levels", "stop"),
+        ),
+        no_fact_at=(8723,),
+    ),
+}

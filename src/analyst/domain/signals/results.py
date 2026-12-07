@@ -20,6 +20,7 @@ ActionClass = Literal[
     "final exit",
     "bulk exit",
 ]
+ENTRY_CLASSES = ("entry", "market entry", "deferred entry")
 LevelRole = Literal[
     "entry",
     "take",

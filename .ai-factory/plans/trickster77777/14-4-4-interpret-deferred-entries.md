@@ -1,16 +1,12 @@
 # Plan: 4.4 — Interpret deferred entries
 
 ## Context
-Right now `TradersTeamProfile.interpret` returns only an `Outcome`, and no message produces a fact. This task adds the profile's reading layer: `read` returns the facts of every action row that matches, and `accounted` vetoes them when a clause is left unaccounted. It also adds the first action rows, the four deferred-entry announcements with their qualifiers, and the listed remarks. A pinned announcement then becomes a `deferred entry` `Fact` that the engine can consume.
+Right now `TradersTeamProfile.interpret` returns only an `Outcome`, and no message produces a fact. This task adds the profile's reading layer: `read` returns the facts of every action row that matches, and `accounted` vetoes them when a clause is left unaccounted. It also adds the first action rows, the four deferred-entry announcements with their qualifiers, and the listed remarks. A pinned announcement then becomes a `deferred entry` `Fact` that the engine can consume, with the tag in lowercase and the ticker in uppercase.
 
 What governs this:
-- The task spec `.ai-factory/specs/trickster77777/0021-interpret-deferred-entries.md`, in particular its **Shared pins**, which the later Phase 4 tasks also rely on.
+- The task spec `.ai-factory/specs/trickster77777/0021-interpret-deferred-entries.md`. Its **Shared pins** are also relied on by the later Phase 4 tasks. Its **Tag** pin gives the lowercase tag, and its **Tests** give 8742 `COLOUR_LINES_ON_CHART` and 8769 `ENTRY_LEVELS_ON_CHART`.
 - The 4.2 task spec 0019 (**Shared pins**).
 - `docs/workloads/telegram-signals.md` § "First channel text grammar" (Reading the table, Accounting, Announcements, Repeating wordings with no row, Aliases) and § "Interpreted facts".
-
-Where sources disagree:
-- **Tag case.** The roadmap contract line says "the tag as written". The task spec (**Tag**) and docs § Interpreted facts say the fact's tag is lowercase. This plan follows the spec and docs.
-- **8769.** The spec groups 8769 with "the `levels` gap of the colour rows". 8769's actual text is «Отложка на 2 СП, без тейка» and has no colour row, so by the docs its reason is `ENTRY_LEVELS_ON_CHART`. The tests assert that ground truth.
 
 Assumptions where the spec is silent:
 - Qualifier rows take reference `"none"`.
@@ -41,15 +37,19 @@ Assumptions where the spec is silent:
 
 - [ ] **`Elements`, `ENTRY_CLASSES` and the extended `Row`** (depends on Gap reason constants)
   Files: `src/analyst/profiles/traders_team/table.py`, `src/analyst/domain/signals/results.py`, `src/analyst/domain/signals/__init__.py`, `src/analyst/domain/channel/engine.py`
-  - Add `Elements`, a frozen, slotted dataclass with these fields:
+  - Add `Elements` to `table.py`, a frozen, slotted dataclass with these fields:
     - `action_class: ActionClass`
     - `execution_kind: ExecutionKind | None`
     - `levels: tuple[Level, ...]`
     - `size: Decimal | None`
     - `stop: FactStop | None`
     - `gaps: tuple[Uncertainty, ...]`
-  - `ENTRY_CLASSES = ("entry", "market entry", "deferred entry")` moves from `src/analyst/domain/channel/engine.py` to `src/analyst/domain/signals/results.py`, beside `ActionClass`, and `src/analyst/domain/signals/__init__.py` re-exports it as `ENTRY_CLASSES as ENTRY_CLASSES`. The engine imports it from `analyst.domain.signals` and drops its own definition, its behavior unchanged. The qualifier effects and `read`'s timeframe rule import it from `analyst.domain.signals`, and no profile module writes the classes out again.
-  - Add a helper, `with_gap(elements, gap: Uncertainty) -> Elements`. It replaces any existing gap on the same element, or appends the gap if there is none.
+  - Move `ENTRY_CLASSES` out of the engine:
+    - Move the definition from `src/analyst/domain/channel/engine.py` to `src/analyst/domain/signals/results.py`, beside `ActionClass`, keeping its value and type exactly.
+    - Re-export it from `src/analyst/domain/signals/__init__.py` as `ENTRY_CLASSES as ENTRY_CLASSES`.
+    - The engine imports it from `analyst.domain.signals` and drops its own definition. Its behavior is unchanged.
+    - The qualifier effects and `read`'s timeframe rule import it from `analyst.domain.signals`. No profile module writes the classes out again.
+  - Add a helper to `table.py`, `with_gap(elements, gap: Uncertainty) -> Elements`. It replaces any existing gap on the same element, or appends the gap if there is none.
   - Extend `Row` with new fields that all have defaults, so the existing `Row(...)` calls in `rows/outcomes.py` and `tests/test_profile_outcomes.py` keep working:
     - `build: Callable[[Mapping[str, str]], Elements] | None = None`
     - `effect: Callable[[Elements, Mapping[str, str]], Elements] | None = None`
@@ -59,7 +59,7 @@ Assumptions where the spec is silent:
   - Order of checks in `__post_init__`:
     1. The existing reason check runs **first**, unchanged, so that `tests/test_profile_outcomes.py::test_non_outcome_row_rejects_a_reason` still gets a `ValueError` whose message mentions "reason".
     2. Then the new checks: an action row needs `build` and no `effect`; a qualifier row needs `effect` and no `build`; outcome and remark rows have neither. Each check raises `ValueError` naming the row's wording.
-  - Imports are limited to `analyst.domain.channel`, `analyst.domain.signals` and the stdlib, per ARCHITECTURE § Dependency Rules.
+  - The profile modules import only `analyst.domain.channel`, `analyst.domain.signals` and the stdlib, per ARCHITECTURE § Dependency Rules.
 
 ### Rows
 
@@ -76,7 +76,7 @@ Assumptions where the spec is silent:
     - role `"action"`, reference `"tag"`, `requires_pin=True`;
     - one shared `build`: `deferred entry`, kind `limit`, `levels=()`, `size=None`, `stop=None`, gaps `levels` (`LEVELS_ON_CHART`) and `stop` (`STOP_ON_CHART`);
     - «по дневке» adds nothing.
-  - Qualifier rows (role `"qualifier"`, reference `"none"`). Each tests the class against `ENTRY_CLASSES`:
+  - Qualifier rows (role `"qualifier"`, reference `"none"`):
     - «на ⟨N⟩ СП»: sets `size=Decimal(N)` on `ENTRY_CLASSES`, `add-on` and `pending change`. Its alias is `("на всю малину", (("N", "1"),))` (O12).
     - «без тейка»: on `ENTRY_CLASSES`, sets the `levels` gap to `ENTRY_LEVELS_ON_CHART`, unless the current `levels` gap is already `COLOUR_LINES_ON_CHART`.
     - «по голубым линиям» and «по желтым линиям»: on `ENTRY_CLASSES`, set the `levels` gap to `COLOUR_LINES_ON_CHART`; on `add-on`, set the execution kind to `limit` (O17).
@@ -88,7 +88,9 @@ Assumptions where the spec is silent:
 - [ ] **Pin and tag readers** (depends on Announcement and qualifier rows)
   Files: `src/analyst/profiles/traders_team/reading.py`
   - Pin:
-    - A pin is a whole line (stripped `fullmatch`) of «📌 ⟨TICKER⟩ / USDT - ⟨TF⟩», «📌 Серебро (XAG) - ⟨TF⟩» or «📌 Золото (XAUT) - ⟨TF⟩». Build the patterns with `compile_wording`.
+    - The wordings are «📌 ⟨TICKER⟩ / USDT - ⟨TF⟩», «📌 Серебро (XAG) - ⟨TF⟩» and «📌 Золото (XAUT) - ⟨TF⟩».
+    - `compile_wording` treats `📌` as an ordinary separator, so it cannot be relied on for the marker. A stripped line is a pin only when it starts with the literal `📌` and the text after that single `📌` (stripped) `fullmatch`es one of the three wordings with the leading `📌 ` removed: «⟨TICKER⟩ / USDT - ⟨TF⟩», «Серебро (XAG) - ⟨TF⟩» and «Золото (XAUT) - ⟨TF⟩», each compiled with `compile_wording`.
+    - So `⚠️ BTC / USDT - 1D`, `• BTC / USDT - 1D` and `📌📌 BTC / USDT - 1D` are no pin.
     - The message has a pin when its first non-empty line is one.
     - The timeframe is the `TF` group as written. The pin's ticker is never read.
   - Tag regex: `_TAG = #(?P<ticker>[0-9A-Za-z]+)_(?P<side>[lLsS])_(?P<serial>\d+)(?![0-9A-Za-z_])`.
@@ -100,7 +102,7 @@ Assumptions where the spec is silent:
   - A tag **stands alone on its line** when `strip_tags(line)` contains no letter or digit.
   - Resolve a `"tag"` row's reference this way:
     1. If the row's own line opens with a tag (with or without « - » after it), that tag.
-    2. Otherwise, if the message opens with a pin, the reference is the tag of the message's last non-empty line, and only when that line is a lone tag line (`strip_tags(line)` holds no letter or digit). An earlier lone tag is never searched for.
+    2. Otherwise, if the message opens with a pin, the reference is the tag of the message's last non-empty line. It counts only when that line is a lone tag line. An earlier lone tag is never searched for.
     3. Otherwise the reference is absent.
   - `"reply"` is present when `reply_to` is set; `"bulk"` and `"none"` are always present.
 
@@ -187,6 +189,7 @@ Assumptions where the spec is silent:
     - 8723 (no pin): `read` gives `()`, and `interpret` gives `not processed` / `outside the vocabulary`.
     - Pins:
       - a hand-built pin of another wording yields no fact;
+      - a hand-built `⚠️ BTC / USDT - 1D` line in place of the pin, above «Отложка» and a lone tag, yields no fact (only the literal `📌` opens a pin);
       - a hand-built «📌 Серебро (XAG) - 4H» gives timeframe `4H`.
     - Qualifiers:
       - a hand-built «Отложка на всю малину» gives size `Decimal(1)` (O12);
@@ -209,4 +212,4 @@ Assumptions where the spec is silent:
 
 - [ ] **Run the gates** (depends on all above)
   - Run `uv run pyright`, `uv run ruff check .` and `uv run pytest` until all pass.
-  - The existing `tests/test_profile_outcomes.py` and `tests/test_profile_oracle.py` must stay green.
+  - The existing `tests/test_profile_outcomes.py`, `tests/test_profile_oracle.py` and `tests/test_deal_engine_*.py` must stay green. The engine tests cover the `ENTRY_CLASSES` move.
