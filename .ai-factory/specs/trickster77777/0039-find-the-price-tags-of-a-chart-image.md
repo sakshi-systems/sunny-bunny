@@ -13,15 +13,19 @@
 - **Package.** `src/analyst/adapters/ocr/` holds `__init__.py` and `tags.py` here, and `axis.py` and `reader.py` in [0040](0040-confirm-tags-on-the-price-axis-and-read-a-photo.md). It holds functions and concrete classes and declares no Protocol: the port is declared with the flow that consumes it. The adapter imports `analyst.domain` and third-party libraries, and nothing in `domain/`, `ports/` or `profiles/` imports it.
 - **Image.** An image is an RGB array, `NDArray[np.uint8]` of height by width by 3.
 - **Engine.** `new_engine() -> RapidOCR` in `tags.py` returns `RapidOCR(params={"Global.log_level": "error"})` with the library's default detection and recognition. A reader builds it once and passes it on; it is read-only at inference, and its output is identical across runs, so no output is recorded for a test.
-- **Typing.** `RapidOCR.__call__` returns a union of which some members have no `txts`, and under strict pyright that is the one error class the adapter meets: its calls to `cv2`, `numpy` and Pillow pass. The engine's output is narrowed once, with a `cast` to `RapidOCROutput` of `rapidocr.utils.output`, and no `# type: ignore` and no relaxation of the pyright settings is used.
-- **Drawn images.** The tests of the adapter draw their images with Pillow: a background of (19, 23, 34), boxes of 70 by 21 pixels, and the font `ImageFont.load_default(size=16)`.
+- **Typing.** The adapter and its tests pass strict pyright, with no `# type: ignore` and no relaxation of the pyright settings:
+  - A `cv2` return value, and any slice of it, stays inferred as `MatLike` and is never annotated `NDArray`.
+  - Before any Python arithmetic or comparison on a `cv2` result, it is converted with `np.asarray(x, dtype=...)`, or a numpy function such as `np.hypot` takes it directly.
+  - Only arrays that numpy operations build are annotated `NDArray[...]`.
+  - `RapidOCR.__call__` returns a union of which some members have no `txts`; its output is narrowed once, with the one `cast` the adapter holds, to `RapidOCROutput` of `rapidocr.utils.output`.
+- **Drawn images.** The tests of the adapter draw their images with Pillow: a background of (19, 23, 34), boxes of 70 by 21 pixels drawn with `ImageDraw.rectangle([x, top, x + 69, top + 20])`, whose end coordinate is inclusive, and the font `ImageFont.load_default(size=16)`.
 - **Provenance.** The shape numbers below are priors in pixels; none names a colour or a channel. The spike over the saved export set them by sampling the right-axis strips of the case images and checked them on all 1778 tags of the export's 466 chart images, which the colour pass labelled itself. The gradient threshold 200 was chosen after thresholds 40 and 120 and an unblurred image failed on the JPEG's chroma noise, and the sizes are bound to the export's screenshot scale, 425 to 1280 pixels wide; no other channel's charts were tried.
 
 **Box.** `Box(left: int, top: int, width: int, height: int, colour: Colour)`, a frozen, slotted dataclass in `tags.py`.
 
 **Finding boxes.** `find_boxes(image: NDArray[np.uint8]) -> tuple[Box, ...]` finds the flat filled boxes by shape alone, in the order of `(top, left)`, and the module holds no colour list.
 
-1. The image is median-blurred with a 5 pixel kernel.
+1. The image is median-blurred with a 5 pixel kernel. The blurred image only decides which pixels are flat; the fill colour and the text share are read from the original image.
 2. For each channel the Sobel gradient of size 3 in x and in y is taken in `float32`, its magnitude is `sqrt(gx² + gy²)`, and a pixel is flat where the maximum of the three magnitudes is under 200.
 3. The 4-connected components of the flat pixels are the first candidates. A component is kept for the next step when its width is at least 20, its height at least 7, its width at most 0.2 of the image width and its height at most 0.4 of the image height.
 4. Each kept component's mask has its holes filled through its external contours, is opened with a 3 by 3 rectangle, and its 4-connected components are the boxes to judge, each with its bounding rectangle.
@@ -43,11 +47,11 @@
 
 A box whose text does not parse is kept with its text, and the reader marks it unconfirmed. A box of two lines, the price and a timer, reads its first line.
 
-**Tests.** `tests/test_ocr_tags.py`, on images drawn as the pins state, each citing the ruling it pins. The cases:
+**Tests.** `tests/test_ocr_tags.py`, on images drawn as the pins state. Each test's comment opens `# N1 — the OCR provider:` and names the behaviour it pins. The canvas is 640 by 400 and every box stands in one column at `x` = 500. A found box's centre is within 1 pixel of the drawn box's centre, and its colour and text are exact. The cases:
 
 - a purple box (242, 2, 251) with white «0.5644», a lime box (13, 252, 4) with black «117.70», a red box (251, 18, 3) with white «82.60» and a muted-green box (105, 168, 79) with white «0.02200», drawn apart: `find_boxes` returns each with its drawn colour exactly and `read_tag_text` its drawn text;
 - a lime box with black «0.02345» directly over a muted-green box with white «0.02200», with no gap between them: both are found, each with its colour and its text;
-- an image with no box returns `()`, and a box in the background colour is not found.
+- an image with no box returns `()`, and a box in the background colour merges with the background and is not found.
 
 **Rulings.**
 

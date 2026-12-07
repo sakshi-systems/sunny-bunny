@@ -16,6 +16,8 @@
 
 The order of work is: find the boxes, group them into columns, read each column's tick strip, decide which columns are price axes and drop the boxes of the others, read the texts of the axis columns' boxes, fit each axis, confirm each tag. The evidence holds a `PriceTag(colour, text, y, axis, confirmed)` per box of an axis column, ordered by `(axis, y)`: `colour` is the box's colour, `text` the text `read_tag_text` gives, `y` the box's top plus half its height as a `float`, `axis` the index among the axis columns counted from the left, and `confirmed` the rule below.
 
+**Typing.** `axis.py`, `reader.py` and their tests follow the Typing pin of [0039](0039-find-the-price-tags-of-a-chart-image.md) (**Shared pins**).
+
 **Columns.** `axis.py` groups the boxes into columns. The boxes are taken in order of their left edge; a box joins the first column whose first member's left edge is within 8 pixels of the box's and whose first member's right edge is within 40 pixels of the box's right edge, and otherwise starts a column. A column's `x0` is the least left edge and its `x1` the greatest right edge of its members, and the columns keep the order in which they were started, which is left to right.
 
 **The price axis.** For each column the tick strip is the image from `x0 - 6` to `x1 + 4`, clipped to the image, over the full height.
