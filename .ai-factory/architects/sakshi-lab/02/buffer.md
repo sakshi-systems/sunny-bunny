@@ -55,7 +55,10 @@ The Phase 5 decomposition was pushed as 6096869 (5.1–5.10, specs 0032–0041).
 - 5.6 is right as merged.
 I asked that 8763's exception reason be written in 0041. Told the builder to launch.
 The decomposition commit was amended to bca0ec8 (architect 04's ARCHITECTURE clauses, plus buffers) and is on origin. 0041 gives 8763's reason (3 ticks, one misread, too few inliers). The run is launched.
-Next: Phase 5 closure (deferred entries). Working alone, no explorer raised.
+Phase 5 landed at b895995 (5.1–5.10 plus 5.9.1). My independent reading of the deferred entries:
+- 5.2 ×3 → fix at closure. The two qualifier-line tests in test_profile_entries.py are still identical; give them hand-built evidence so that «Без тейка» on its own line shows entry levels only. Otherwise a broken qualifier-line reach fills takes silently.
+- 5.9.1 211aa39b → dismissed. test_stacked_tag_is_allowed_its_neighbour_height already draws the boxes one row apart, end to end. Flip to fix if a re-run against the pre-fix code shows it passing.
+Next: the builder reconciles and closes Phase 5; then Phase 6. Working alone, no explorer raised.
 
 ## Rulings in force
 

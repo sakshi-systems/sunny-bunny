@@ -262,6 +262,22 @@ def test_touching_boxes_form_a_stack_on_their_drawn_extent() -> None:
     assert list(stack_allowances(found).values()) == [HEIGHT, HEIGHT]
 
 
+def test_boxes_drawn_two_rows_apart_form_a_stack_on_their_drawn_extent() -> None:
+    # N1 — the OCR provider: two boxes drawn 2 rows apart form a stack although the
+    # finder returns them 4 pixels apart, and each is allowed the drawn height of
+    # the other
+    boxes: list[Drawn] = [
+        (100, LIME, price_text(150.00), BLACK),
+        (123, MUTED_GREEN, price_text(140.00), WHITE),
+    ]
+    image = np.asarray(
+        draw_canvas([DrawnColumn(AXIS_LEFT, [], boxes)]), dtype=np.uint8
+    )
+    found = find_boxes(image)
+    assert len(found) == 2
+    assert list(stack_allowances(found).values()) == [HEIGHT, HEIGHT]
+
+
 def test_boxes_six_pixels_apart_form_no_stack() -> None:
     # N1 — the OCR provider: two boxes drawn 6 pixels apart form no stack, and
     # each is allowed nothing

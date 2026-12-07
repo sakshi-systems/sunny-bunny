@@ -4,15 +4,17 @@ from pathlib import Path
 
 import pytest
 from profile_oracle import CaseMessage, assert_matches, read_cases
+from test_profile_chart_colours import GREEN, PURPLE, RED, chart, entry, tag
 
 from analyst.adapters.telegram import SavedExportReader
 from analyst.domain.channel import (
     Content,
     Fact,
+    FactStop,
     MessageObservation,
     TagReference,
 )
-from analyst.domain.signals import Outcome, Uncertainty
+from analyst.domain.signals import Level, Outcome, Uncertainty
 from analyst.profiles.traders_team import TradersTeamProfile
 from analyst.profiles.traders_team.gaps import (
     ACTION_CLASS_NOT_STATED,
@@ -200,15 +202,26 @@ def test_all_in_alias_gives_size_one() -> None:
     assert fact.size == Decimal(1)
 
 
+QUALIFIER_CHART = chart(
+    tag(PURPLE, "0.006244"),
+    tag(GREEN, "0.008815"),
+    tag(RED, "0.003720"),
+)
+
+
 def test_qualifier_line_acts_on_the_row_before_it() -> None:
     # O3 — БУ and negation scope: «Без тейка» after the row
-    fact = only_fact(read(hand_built(pinned("Отложка\n\nБез тейка"))))
-    assert fact.gaps == DEFERRED_GAPS
+    observation = hand_built(pinned("Отложка\n\nБез тейка"))
+    fact = only_fact(PROFILE.interpret(observation, QUALIFIER_CHART))
+    assert fact.levels == (entry("0.006244"),)
+    assert fact.stop == FactStop("triggered", Decimal("0.003720"))
+    assert fact.gaps == ()
 
 
 def test_qualifier_line_before_any_row_acts_on_nothing() -> None:
-    fact = only_fact(read(hand_built(pinned("Без тейка\n\nОтложка"))))
-    assert fact.gaps == DEFERRED_GAPS
+    observation = hand_built(pinned("Без тейка\n\nОтложка"))
+    fact = only_fact(PROFILE.interpret(observation, QUALIFIER_CHART))
+    assert Level("take", Decimal("0.008815"), None, None) in fact.levels
 
 
 def test_extra_clause_vetoes_the_message_through_interpret() -> None:
