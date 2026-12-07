@@ -45,7 +45,16 @@ The spike is in (68/69 exact, the miss is the 9111 case being wrong; determinist
 - a loss-side rule for the red stop;
 - a count rule for purple and green.
 I read them and have no objection, so I sent nothing; the builder asked for objections only.
-Next: the Phase 5 docs step (fresh hand), then the decomposition. Working alone, no explorer raised.
+The Phase 5 docs were committed as f3255b5. I read the chart grammar and sent two cuts:
+- the evidence status "read failed" (my own earlier proposal, withdrawn: the profile treats it the same as no evidence, so it has no consumer);
+- the list of causes in Interpreted facts, which is incomplete and should become "whatever the chart grammar's cause".
+Both cuts were accepted and go in with the decomposition write. The navigator added two points: a close's execution kind stays a gap (no drawn fill is read), and 8948's 0.4385 is "boxed and ticked". No objection, so I sent nothing.
+The Phase 5 decomposition was pushed as 6096869 (5.1–5.10, specs 0032–0041). Read: no merges, no cuts.
+- 5.2 stays alone: no shared reason to revert.
+- 5.3 and 5.4 stay apart: about 15k merged.
+- 5.6 is right as merged.
+I asked that 8763's exception reason be written in 0041. Told the builder to launch.
+Next: Phase 5 closure (deferred entries). Working alone, no explorer raised.
 
 ## Rulings in force
 

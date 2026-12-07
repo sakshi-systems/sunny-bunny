@@ -10,7 +10,7 @@ Testlab builds the signal engine of a Telegram channel from text, images, edits,
 |------|--------------------------------|------------------------|
 | Source intake | `SourceObservationProtocol` | Live Telegram receipt and the saved-export reader are input adapters of this slice. Both supply the same observation shape; the composition root selects one. |
 | Channel interpretation | `ChannelProfileProtocol` | The first profile interprets this channel's tags, language and charts. A later channel supplies its own profile, selected by configured channel identity. |
-| Chart evidence | `ChartEvidenceProtocol`: one method that takes the domain's `Photo` and returns the domain's chart evidence type, with nothing provider-shaped in it | The image adapter reads a photo's price tags with an in-process OCR library and its bundled model, and resolves the photo's reference against a root that composition supplies. The composition root selects the implementation. |
+| Chart evidence | `ChartEvidenceProtocol`: one method that takes the domain's `Photo` and returns the domain's chart evidence type, or none for a photo that cannot be read, with nothing provider-shaped in it | The image adapter reads a photo's price tags with an in-process OCR library and its bundled model, and resolves the photo's reference against a root that composition supplies. The composition root selects the implementation. |
 
 These are intended variation axes, not claims of built implementations. A new channel changes its profile and, if its source format differs, its intake adapter. The common deal engine contains no channel-name or provider-name branches.
 
@@ -60,7 +60,7 @@ Testlab's reference examples, planning inputs and evaluation evidence stay outsi
 ## Dependency Rules
 
 - The domain depends only on domain value types and its own `Protocol` contracts. The application flow depends on those contracts and the domain.
-- Profiles and adapters depend on the core contracts they implement. A profile imports the domain (observations, facts, the outcome and its closed values), `ports` and the standard library, and nothing else: no adapter, no `config`, no `app`, no third-party package and no other profile. Nothing in `domain/`, `ports/` or `adapters/` imports a profile; only composition does, selecting it by the configured channel identity. The single output adapter consumes the shared result form across profiles. Only composition knows concrete implementations and environment settings.
+- Profiles and adapters depend on the core contracts they implement. A profile imports the domain (observations, facts, the outcome and its closed values, the chart evidence), `ports` and the standard library, and nothing else: no adapter, no `config`, no `app`, no third-party package and no other profile. Nothing in `domain/`, `ports/` or `adapters/` imports a profile; only composition does, selecting it by the configured channel identity. The single output adapter consumes the shared result form across profiles. Only composition knows concrete implementations and environment settings.
 - Vendor SDKs, Telegram HTML, broker/core wire models and Testlab reference data stay outside the domain. Importing them into deal logic would make a source or platform change alter the shared behavior.
 
 ## Layer/Module Communication
