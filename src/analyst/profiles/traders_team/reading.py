@@ -9,7 +9,6 @@ refuses a message whose clause is left over.
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Literal
 
 from analyst.domain.channel import (
     BulkReference,
@@ -93,7 +92,8 @@ class _Span:
     row: Row
     slots: Mapping[str, str]
     order: int
-    reference: Reference | None
+    # Empty for a row whose reference is "none" or "bulk": it names no deal reference of its own.
+    references: tuple[Reference, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,46 +108,49 @@ class _Reading:
     lines: tuple[_Line, ...]
 
 
-def _reference_of(
-    row: Row, tag: TagReference | None, observation: MessageObservation
-) -> Reference | Literal[True] | None:
-    """What a row's reference resolves to in one line: a value, absent, or no value needed."""
+def _references_of(
+    row: Row,
+    tag: TagReference | None,
+    listed: tuple[TagReference, ...],
+    observation: MessageObservation,
+) -> tuple[Reference, ...] | None:
+    """What a row's reference resolves to in one line: references, none needed, or absent."""
     match row.reference:
         case "tag":
-            return tag
+            return None if tag is None else (tag,)
         case "reply":
             if observation.reply_to is None:
                 return None
-            return ReplyReference(observation.reply_to)
+            return (ReplyReference(observation.reply_to),)
         case "bulk" | "none":
-            return True
+            return ()
         case "listed tags":
-            return None
+            return listed or None
 
 
 def _candidates(
     text: str,
     tag: TagReference | None,
+    listed: tuple[TagReference, ...],
     has_pin: bool,
     observation: MessageObservation,
 ) -> list[_Span]:
     found: list[_Span] = []
     for order, row in enumerate(_ROWS):
-        resolved = _reference_of(row, tag, observation)
-        if resolved is None:
+        references = _references_of(row, tag, listed, observation)
+        if references is None:
             continue
         if row.role == "action" and row.requires_pin and not has_pin:
             continue
-        reference = None if resolved is True else resolved
-        if row.role == "action" and reference is None:
+        if row.role == "action" and not references:
             raise ValueError(f"Row {row.wording!r}: its reference has no reading")
         for match in row.pattern.finditer(text):
             slots = {k: v for k, v in match.groupdict().items() if v is not None}
-            found.append(_Span(match.start(), match.end(), row, slots, order, reference))
+            found.append(_Span(match.start(), match.end(), row, slots, order, references))
         for pattern, (_, stated) in zip(row.alias_patterns, row.aliases):
             for match in pattern.finditer(text):
                 found.append(
-                    _Span(match.start(), match.end(), row, dict(stated), order, reference)
+                    _Span(match.start(), match.end(), row, dict(stated), order, references)
                 )
     return found
 
@@ -174,6 +177,12 @@ def _analyse(observation: MessageObservation) -> _Reading | None:
     message_tag: TagReference | None = None
     if pin_index is not None and _is_lone_tag_line(raw[filled[-1]]):
         message_tag = read_tag(raw[filled[-1]])
+    listed = tuple(
+        _tag_reference(match)
+        for line in raw
+        if _is_lone_tag_line(line)
+        for match in _TAG.finditer(line)
+    )
     lines: list[_Line] = []
     for index, line in enumerate(raw):
         if index == pin_index or _is_lone_tag_line(line):
@@ -181,7 +190,7 @@ def _analyse(observation: MessageObservation) -> _Reading | None:
         opening = _TAG.match(line.lstrip())
         tag = _tag_reference(opening) if opening is not None else message_tag
         cleaned = strip_tags(line)
-        spans = _accept(_candidates(cleaned, tag, timeframe is not None, observation))
+        spans = _accept(_candidates(cleaned, tag, listed, timeframe is not None, observation))
         lines.append(_Line(cleaned, spans))
     return _Reading(timeframe, tuple(lines))
 
@@ -193,36 +202,39 @@ def read(observation: MessageObservation) -> tuple[Fact, ...]:
         return ()
     bases: dict[FactKey, Elements] = {}
     reached: dict[FactKey, list[_Span]] = {}
-    last_key: FactKey | None = None
+    last_keys: list[FactKey] = []
     for line in reading.lines:
         keys: list[FactKey] = []
-        line_last: FactKey | None = None
+        line_last_keys: list[FactKey] = []
         for span in line.spans:
             if span.row.role != "action":
                 continue
             assert span.row.build is not None  # Row guarantees it on an action row
-            assert span.reference is not None  # an action span always has one
+            assert span.references  # an action span always has one
             elements = span.row.build(span.slots)
-            key = (span.reference, elements.action_class)
-            if key not in bases:
-                bases[key] = elements
-                reached[key] = []
-            if key not in keys:
-                keys.append(key)
-            line_last = key
+            span_keys = [(reference, elements.action_class) for reference in span.references]
+            for key in span_keys:
+                if key not in bases:
+                    bases[key] = elements
+                    reached[key] = []
+                if key not in keys:
+                    keys.append(key)
+            line_last_keys = span_keys
         qualifiers = [span for span in line.spans if span.row.role == "qualifier"]
         # A qualifier acts on the action rows of its own line; a line of qualifiers
-        # alone acts on the nearest action row before it.
+        # alone acts on the nearest action row before it, on every fact of that row.
         if keys:
             targets = keys
         elif qualifiers and all(span.row.role == "qualifier" for span in line.spans):
-            targets = [] if last_key is None else [last_key]
+            targets = last_keys
         else:
             targets = []
         for key in targets:
-            reached[key].extend(qualifiers)
-        if line_last is not None:
-            last_key = line_last
+            reached[key].extend(
+                qualifier for qualifier in qualifiers if _reaches(qualifier, key)
+            )
+        if line_last_keys:
+            last_keys = line_last_keys
     facts: list[Fact] = []
     for key, elements in bases.items():
         for qualifier in reached[key]:
@@ -240,13 +252,26 @@ def read(observation: MessageObservation) -> tuple[Fact, ...]:
                 size=elements.size,
                 execution_kind=elements.execution_kind,
                 stop=elements.stop,
-                timeframe=(
-                    reading.timeframe if elements.action_class in ENTRY_CLASSES else None
-                ),
+                timeframe=_timeframe(elements, reading),
                 gaps=elements.gaps,
             )
         )
     return tuple(facts)
+
+
+def _reaches(qualifier: _Span, key: FactKey) -> bool:
+    """A qualifier that names a ticker reaches only the tag of that ticker."""
+    ticker = qualifier.slots.get("TICKER")
+    if ticker is None:
+        return True
+    reference, _ = key
+    return isinstance(reference, TagReference) and reference.ticker == ticker.upper()
+
+
+def _timeframe(elements: Elements, reading: _Reading) -> str | None:
+    if elements.action_class not in ENTRY_CLASSES:
+        return None
+    return elements.timeframe if elements.timeframe is not None else reading.timeframe
 
 
 def accounted(observation: MessageObservation) -> bool:

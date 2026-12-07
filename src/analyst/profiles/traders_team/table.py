@@ -101,6 +101,8 @@ class Elements:
     size: Decimal | None
     stop: FactStop | None
     gaps: tuple[Uncertainty, ...]
+    # A timeframe the wording itself states; an entry without one takes the pin's.
+    timeframe: str | None = None
 
 
 def with_gap(elements: Elements, gap: Uncertainty) -> Elements:

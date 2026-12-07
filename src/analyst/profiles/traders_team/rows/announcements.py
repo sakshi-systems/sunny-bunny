@@ -5,8 +5,10 @@ from decimal import Decimal
 from analyst.domain.signals import ENTRY_CLASSES, Uncertainty
 
 from ..gaps import (
+    ACTION_CLASS_NOT_STATED,
     COLOUR_LINES_ON_CHART,
     ENTRY_LEVELS_ON_CHART,
+    EXECUTION_KIND_NOT_STATED,
     LEVELS_ON_CHART,
     STOP_ON_CHART,
 )
@@ -25,6 +27,40 @@ def _deferred_entry(slots: Mapping[str, str]) -> Elements:
             Uncertainty("stop", STOP_ON_CHART),
         ),
     )
+
+
+def _market_entry(slots: Mapping[str, str]) -> Elements:
+    return Elements(
+        action_class="market entry",
+        execution_kind="market",
+        levels=(),
+        size=None,
+        stop=None,
+        gaps=(
+            Uncertainty("levels", LEVELS_ON_CHART),
+            Uncertainty("stop", STOP_ON_CHART),
+        ),
+    )
+
+
+def _hedge_short(slots: Mapping[str, str]) -> Elements:
+    return Elements(
+        action_class="entry",
+        execution_kind="not stated",
+        levels=(),
+        size=None,
+        stop=None,
+        gaps=(
+            Uncertainty("action class", ACTION_CLASS_NOT_STATED),
+            Uncertainty("execution kind", EXECUTION_KIND_NOT_STATED),
+            Uncertainty("levels", LEVELS_ON_CHART),
+            Uncertainty("stop", STOP_ON_CHART),
+        ),
+    )
+
+
+def _hedge_short_list(slots: Mapping[str, str]) -> Elements:
+    return replace(_hedge_short(slots), timeframe=slots["TF"])
 
 
 def _size(elements: Elements, slots: Mapping[str, str]) -> Elements:
@@ -66,6 +102,34 @@ ANNOUNCEMENT_ROWS: tuple[Row, ...] = (
     _deferred_row("Новая отложка"),
     _deferred_row("Здесь поставил новую отложку"),
     _deferred_row("Поставил новую отложку по дневке"),
+    Row(
+        "С текущих",
+        role="action",
+        reference="tag",
+        requires_pin=True,
+        build=_market_entry,
+    ),
+    Row(
+        "Хэдж-шорт",
+        role="action",
+        reference="tag",
+        requires_pin=True,
+        build=_hedge_short,
+    ),
+    # Its own 📌 line is its wording, so it needs no other pin.
+    Row(
+        "Открыл хэдж-шорты на ⟨TF⟩-ТФ:",
+        role="action",
+        reference="listed tags",
+        build=_hedge_short_list,
+    ),
+    # A list line: its ticker names the tag of the list that takes the size.
+    Row(
+        "⟨k⟩) ⟨TICKER⟩ - на ⟨N⟩ СП",
+        role="qualifier",
+        reference="none",
+        effect=_size,
+    ),
     Row(
         "на ⟨N⟩ СП",
         role="qualifier",

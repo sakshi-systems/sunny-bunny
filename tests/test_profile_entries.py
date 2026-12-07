@@ -15,8 +15,10 @@ from analyst.domain.channel import (
 from analyst.domain.signals import Outcome, Uncertainty
 from analyst.profiles.traders_team import TradersTeamProfile
 from analyst.profiles.traders_team.gaps import (
+    ACTION_CLASS_NOT_STATED,
     COLOUR_LINES_ON_CHART,
     ENTRY_LEVELS_ON_CHART,
+    EXECUTION_KIND_NOT_STATED,
     LEVELS_ON_CHART,
     STOP_ON_CHART,
 )
@@ -30,6 +32,17 @@ DEFERRED_GAPS = (
     Uncertainty("levels", LEVELS_ON_CHART),
     Uncertainty("stop", STOP_ON_CHART),
 )
+MARKET_GAPS = (
+    Uncertainty("levels", LEVELS_ON_CHART),
+    Uncertainty("stop", STOP_ON_CHART),
+)
+HEDGE_GAPS = (
+    Uncertainty("action class", ACTION_CLASS_NOT_STATED),
+    Uncertainty("execution kind", EXECUTION_KIND_NOT_STATED),
+    Uncertainty("levels", LEVELS_ON_CHART),
+    Uncertainty("stop", STOP_ON_CHART),
+)
+HEDGE_LIST = "📌 Открыл хэдж-шорты на 1D-ТФ:\n\n{lines}\n\n{tags}"
 
 
 @pytest.fixture(scope="module")
@@ -262,3 +275,130 @@ def test_fact_carries_the_observation_identity() -> None:
         obs.message_id,
         obs.time,
     )
+
+
+@pytest.mark.parametrize(
+    ("message_id", "tag", "ticker"),
+    [
+        (8720, "h_l_1", "H"),
+        (8722, "at_l_1", "AT"),
+        (8753, "cc_l_1", "CC"),
+        (8884, "aave_l_17", "AAVE"),
+    ],
+)
+def test_market_entry_of_the_pinned_announcement(
+    sample: dict[int, MessageObservation],
+    cases: dict[int, CaseMessage],
+    message_id: int,
+    tag: str,
+    ticker: str,
+) -> None:
+    # O1 — Tickers: a one-letter ticker is a ticker; O5 — the remarks are ignored
+    obs = sample[message_id]
+    result = PROFILE.interpret(obs)
+    fact = only_fact(result)
+    assert fact.reference == TagReference(tag, ticker, "long")
+    assert fact.action_class == "market entry"
+    assert fact.execution_kind == "market"
+    assert fact.timeframe == "4H"
+    assert (fact.levels, fact.size, fact.stop) == ((), None, None)
+    assert fact.gaps == MARKET_GAPS
+    assert_matches(obs, result, cases[message_id])
+
+
+def test_hedge_short_gives_an_entry_with_nothing_stated(
+    sample: dict[int, MessageObservation], cases: dict[int, CaseMessage]
+) -> None:
+    # O5 — Hedge semantics
+    result = PROFILE.interpret(sample[8808])
+    fact = only_fact(result)
+    assert fact.reference == TagReference("hype_s_1", "HYPE", "short")
+    assert fact.action_class == "entry"
+    assert fact.execution_kind == "not stated"
+    assert fact.timeframe == "1D"
+    assert (fact.levels, fact.size, fact.stop) == ((), None, None)
+    assert fact.gaps == HEDGE_GAPS
+    assert_matches(sample[8808], result, cases[8808])
+
+
+def test_market_entry_takes_the_last_tag_not_the_one_in_the_bracket(
+    sample: dict[int, MessageObservation],
+) -> None:
+    # O4 — Vocabulary absent from the sample: the bracket clause is no listed remark
+    fact = only_fact(read(sample[9202]))
+    assert fact.action_class == "market entry"
+    assert fact.reference == TagReference("ltc_l_8", "LTC", "long")
+    outcome = PROFILE.interpret(sample[9202])
+    assert isinstance(outcome, Outcome)
+    assert (outcome.kind, outcome.reason) == ("not processed", "outside the vocabulary")
+
+
+def test_prose_with_current_prices_and_no_pin_or_tag_yields_no_fact(
+    sample: dict[int, MessageObservation],
+) -> None:
+    # O4 — Vocabulary absent from the sample
+    assert read(sample[9286]) == ()
+
+
+def test_commodity_pin_gives_its_timeframe_to_a_market_entry() -> None:
+    # O1 — Tickers: the owner quoted «С текущих» as a deal announcement; the commodity
+    # pin «📌 Серебро (XAG) - ⟨TF⟩» is a pin per the workload's first channel text grammar
+    fact = only_fact(
+        read(hand_built(pinned("С текущих", "#xag_s_3", "📌 Серебро (XAG) - 4H")))
+    )
+    assert fact.action_class == "market entry"
+    assert fact.timeframe == "4H"
+    assert fact.reference == TagReference("xag_s_3", "XAG", "short")
+
+
+def test_hedge_short_list_gives_one_entry_per_tag_with_its_size(
+    sample: dict[int, MessageObservation], cases: dict[int, CaseMessage]
+) -> None:
+    # O5 — Hedge semantics; O12 — the sizes are the list lines' own
+    result = PROFILE.interpret(sample[8833])
+    assert not isinstance(result, Outcome)
+    assert [fact.reference for fact in result] == [
+        TagReference("btc_s_6", "BTC", "short"),
+        TagReference("eth_s_5", "ETH", "short"),
+        TagReference("xrp_s_2", "XRP", "short"),
+    ]
+    assert [fact.size for fact in result] == [Decimal(3), Decimal(3), Decimal(1)]
+    for fact in result:
+        assert fact.action_class == "entry"
+        assert fact.execution_kind == "not stated"
+        assert fact.timeframe == "1D"
+        assert (fact.levels, fact.stop) == ((), None)
+        assert fact.gaps == HEDGE_GAPS
+    assert_matches(sample[8833], result, cases[8833])
+
+
+def test_hedge_short_list_with_tags_on_separate_lines_keeps_line_order() -> None:
+    # O5 — Hedge semantics
+    obs = hand_built(
+        HEDGE_LIST.format(
+            lines="1) BTC - на 3 СП\n2) ETH - на 3 СП\n3) XRP - на 1 СП",
+            tags="#btc_s_6\n#eth_s_5\n#xrp_s_2",
+        )
+    )
+    result = PROFILE.interpret(obs)
+    assert not isinstance(result, Outcome)
+    assert [fact.reference for fact in result] == [
+        TagReference("btc_s_6", "BTC", "short"),
+        TagReference("eth_s_5", "ETH", "short"),
+        TagReference("xrp_s_2", "XRP", "short"),
+    ]
+    assert [fact.size for fact in result] == [Decimal(3), Decimal(3), Decimal(1)]
+
+
+def test_hedge_short_list_tag_no_list_line_names_has_no_size() -> None:
+    # O12 — a size comes from the list line of the tag's own ticker
+    obs = hand_built(
+        HEDGE_LIST.format(
+            lines="1) BTC - на 3 СП\n2) XRP - на 1 СП",
+            tags="#btc_s_6 | #eth_s_5 | #xrp_s_2",
+        )
+    )
+    result = PROFILE.interpret(obs)
+    assert not isinstance(result, Outcome)
+    assert [fact.size for fact in result] == [Decimal(3), None, Decimal(1)]
+    assert all(fact.action_class == "entry" for fact in result)
