@@ -15,9 +15,12 @@ The command prints; it decides nothing about the results.
 ``analyst live`` receives the channel's posts over the Bot API (:func:`analyst.app.run_live`:
 ``ANALYST_SOURCE_MODE=telegram`` with the bot token and channel id) and prints each post's
 results as it arrives, through the same output adapter: one JSON object per line, flushed, or
-one JSON array at exit with ``--json``. ``--limit N`` stops after N updates were processed;
-``--summary`` prints the ledger summary on exit; ``--quiet`` prints no results; Ctrl-C ends the
-run cleanly, summary included. The ledger lives for the process only.
+one JSON array at exit with ``--json``. ``--limit N`` stops after N updates were processed. A
+fresh start confirms what the Bot API queued from before, so nothing old is emitted as new;
+``--from-backlog`` yields it instead. ``--state-file PATH`` keeps the last confirmed update offset
+between runs — the offset alone, never a result — so a restart resumes where the last run
+stopped. ``--summary`` prints the ledger summary on exit; ``--quiet`` prints no results; Ctrl-C
+ends the run cleanly, summary included. The ledger lives for the process only.
 
 A wrong command line, or an environment the settings reject, is a usage error (exit 2); an
 unreadable source, or a transport that failed after its retries, exits 1.
@@ -94,6 +97,8 @@ class LiveOptions:
     """The validated ``live`` command line."""
 
     limit: int | None
+    from_backlog: bool
+    state_file: Path | None
     as_array: bool
     summary: bool
     quiet: bool
@@ -212,10 +217,23 @@ def _build_parser() -> argparse.ArgumentParser:
             "Receive the channel's posts live over the Telegram Bot API (ANALYST_SOURCE_MODE=telegram with "
             "ANALYST_TELEGRAM_BOT_TOKEN and ANALYST_CHANNEL_ID), run them through the same channel profile and deal "
             "engine as a saved export, and print the results as they arrive: one JSON object per line, or one JSON "
-            "array at exit with --json. Ctrl-C ends the run cleanly. The ledger lives for this process only."
+            "array at exit with --json. A fresh start confirms what the Bot API queued from before, so nothing old is "
+            "emitted as new; --from-backlog yields it instead. Ctrl-C ends the run cleanly. The ledger lives for this "
+            "process only; a state file, when one is named, carries the update offset alone."
         ),
     )
     live.add_argument("--limit", type=int, metavar="N", help="stop after N updates were processed (posts of other chats included)")
+    live.add_argument(
+        "--from-backlog",
+        action="store_true",
+        help="also yield the updates the Bot API queued from before this run (by default a fresh start confirms them and emits nothing old)",
+    )
+    live.add_argument(
+        "--state-file",
+        type=Path,
+        metavar="PATH",
+        help="keep the last confirmed update offset in PATH so a restart resumes where this run stopped (the offset alone, never results)",
+    )
     live.add_argument("--json", action="store_true", help="print the results as one JSON array at exit instead of lines as they arrive")
     live.add_argument("--summary", action="store_true", help="print the ledger summary on exit, after the results (plain text)")
     live.add_argument("--quiet", action="store_true", help="print no results; the run still applies every message")
@@ -226,7 +244,14 @@ def _options_from(namespace: argparse.Namespace) -> ObservationOptions | RunOpti
     if namespace.command == "live":
         if namespace.limit is not None and namespace.limit < 1:
             raise UsageError("--limit must be at least 1")
-        return LiveOptions(limit=namespace.limit, as_array=namespace.json, summary=namespace.summary, quiet=namespace.quiet)
+        return LiveOptions(
+            limit=namespace.limit,
+            from_backlog=namespace.from_backlog,
+            state_file=namespace.state_file,
+            as_array=namespace.json,
+            summary=namespace.summary,
+            quiet=namespace.quiet,
+        )
     if namespace.command == "run":
         options = RunOptions(
             export_dir=namespace.export_dir,
@@ -313,10 +338,10 @@ def _live(settings: AnalystSettings, options: LiveOptions) -> int:
 
     Lines are flushed as they are written so a pipe sees them at once; an array or a summary is
     written at exit, also after an interrupt. A transport that failed after its retries is exit 1;
-    the environment not being the live one is a usage error.
+    the environment not being the live one, or a state file that is not one, is a usage error.
     """
     try:
-        run = run_live(settings, limit=options.limit)
+        run = run_live(settings, limit=options.limit, from_backlog=options.from_backlog, state_file=options.state_file)
     except SourceUnavailableError as exc:
         print(f"analyst: error: {exc}", file=sys.stderr)
         return EXIT_USAGE

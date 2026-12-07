@@ -1,36 +1,45 @@
 """Live Telegram receipt: the Bot API's updates read into source observations.
 
 :class:`TelegramLiveSource` implements :class:`~analyst.ports.source.SourceObservationProtocol`
-over a :class:`~analyst.adapters.telegram.live.transport.TelegramTransport`: it long-polls
-``getUpdates`` for the configured channel and yields one observation per post of that channel, in
-the order the updates arrive. Everything else the bot may see — posts of other chats, a user's
-own messages, service messages (a title changed, a pin, a boost), updates of other types — is
-skipped silently.
+over a :class:`~analyst.ports.transport.TransportProtocol`: it long-polls ``getUpdates`` for the
+configured channel and yields one observation per post of that channel, in the order the updates
+arrive. Everything else the bot may see — posts of other chats, a user's own messages, service
+messages (a title changed, a pin, a boost), updates of other types — is skipped silently.
 
 Identity is the channel's own. A post the bot receives as a channel administrator carries it
 directly (``chat.id`` is the channel). A post forwarded into the bot's chat carries it in
 ``forward_origin``: for a channel origin the observation takes the original channel's message id
 and date, never the forward's (O28), so a yesterday's signal forwarded today is read as
-yesterday's and the same post forwarded twice is one message to the engine. A forward whose
-origin is a user, a hidden user or a chat (``MessageOriginChat`` names no original message id)
-cannot be given its original identity and is skipped.
+yesterday's, and the same post delivered again — forwarded twice, or posted and then forwarded —
+carries the same message id, which the flow recognises as one message.
 
-Edits arrive as their own updates: the observation keeps the message's id, carries ``edit_date``
-as its time and ``edited`` set; the flow applies it as an amendment of the message's earlier
-facts. A deletion never arrives over long polling — the Bot API has no such update — but a relay
-can report one through the transport, and the source yields a ``deleted`` observation with no
-content for it, at the relay's time.
+Edits arrive as their own updates: the observation keeps the message's id and carries ``edited``
+set; the flow applies it as an amendment of the message's earlier facts. Its time is the edit's
+when this source saw the original (the profile then keeps the original time on the facts), and
+the message's own ``date`` when nothing was seen before — the edit is then the message's first
+sighting, at the time it was posted. A deletion never arrives over long polling — the Bot API has
+no such update — but a relay can report one through the transport, and the source yields a
+``deleted`` observation with no content for it, at the relay's time.
+
+Where a run starts is the offset. A fresh start (no saved offset) confirms the Bot API's backlog
+first — every queued update is confirmed without being yielded, so nothing already old is emitted
+as new — unless ``from_backlog`` is given, which polls from the beginning and yields what is
+queued. With a state file the offset the next poll asks from is written after every update the
+consumer finished with, and nothing else is ever written to it; a restart with it resumes from
+there, so what was emitted is not emitted again. ``from_backlog`` ignores a saved offset.
 
 Photos are downloaded through ``getFile`` into a run-scoped temporary directory the source owns
 and removes on :meth:`TelegramLiveSource.close`; the observation's ``photo`` is the file's name
 under it, which the composition joins to :attr:`TelegramLiveSource.photo_dir` as it joins an
 export-relative path to the export directory. Text is the Bot API's plain ``text`` or ``caption``:
 hashtags already read ``#tag`` and line breaks are newlines, since the Bot API keeps entities as
-metadata beside the text rather than markup inside it.
+metadata beside the text rather than markup inside it. An album arrives as one update per photo:
+the caption-bearing one is the signal, each other is read as a post without text.
 """
 
 from __future__ import annotations
 
+import os
 import shutil
 import tempfile
 from collections.abc import Iterator
@@ -38,8 +47,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping, cast
 
-from analyst.adapters.telegram.live.transport import TelegramTransport, Update
 from analyst.domain.channel.observations import Media, SourceObservation
+from analyst.ports.source import SourceReadError, SourceUnavailableError
+from analyst.ports.transport import TransportProtocol, Update
 
 __all__ = ["POLL_TIMEOUT", "TelegramLiveSource"]
 
@@ -47,24 +57,61 @@ POLL_TIMEOUT = 30
 """Seconds one ``getUpdates`` call long-polls for an update before it returns an empty list."""
 
 
+class _OffsetFile:
+    """The state file: one line holding the offset the next poll asks from, and nothing else.
+
+    Written atomically (a sibling temporary file replaced over it), so a stop mid-write leaves
+    the previous offset, never a half-written one. A file that holds anything but a non-negative
+    integer is refused by name: it is not the file this source wrote.
+    """
+
+    def __init__(self, path: Path) -> None:
+        self._path = path
+
+    def read(self) -> int | None:
+        """The saved offset, or ``None`` when no state file exists yet."""
+        try:
+            text = self._path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            return None
+        except OSError as exc:
+            raise SourceUnavailableError(f"the state file {self._path} could not be read: {type(exc).__name__}") from None
+        stripped = text.strip()
+        if not (stripped.isascii() and stripped.isdigit()):
+            raise SourceUnavailableError(f"the state file {self._path} does not hold an update offset: remove it or name another")
+        return int(stripped)
+
+    def write(self, offset: int) -> None:
+        try:
+            temporary = self._path.with_name(f"{self._path.name}.{os.getpid()}.tmp")
+            temporary.write_text(f"{offset}\n", encoding="utf-8")
+            os.replace(temporary, self._path)
+        except OSError as exc:
+            raise SourceReadError(f"the state file {self._path} could not be written: {type(exc).__name__}") from None
+
+
 class TelegramLiveSource:
     """Polls the Bot API for the configured channel's posts and yields them as observations.
 
     One instance reads once: ``observe`` blocks on the transport and yields until the transport
     fails or, with ``limit``, until that many updates were processed — posts of other chats
-    included, since each is one update. The offset the next poll asks from is one past the last
-    update received (:attr:`offset`); a process that stops before confirming an update sees it
-    again when it resumes, which is the Bot API's at-least-once delivery and not a second signal.
+    included, since each is one update; the updates a fresh start confirms are not counted. The
+    offset the next poll asks from is one past the last update received (:attr:`offset`). With a
+    ``state_file`` it is written there after every update the consumer finished with, so a process
+    that stops before the next poll resumes from it; the Bot API's at-least-once delivery then
+    hands over what was not finished, which is not a second signal.
     """
 
     def __init__(
         self,
-        transport: TelegramTransport,
+        transport: TransportProtocol,
         channel_id: int,
         *,
         limit: int | None = None,
         photo_dir: Path | None = None,
         poll_timeout: int = POLL_TIMEOUT,
+        from_backlog: bool = False,
+        state_file: Path | None = None,
     ) -> None:
         if limit is not None and limit < 1:
             raise ValueError("limit must be at least 1")
@@ -74,9 +121,17 @@ class TelegramLiveSource:
         self._channel_id = channel_id
         self._limit = limit
         self._poll_timeout = poll_timeout
-        self._offset = 0
+        self._from_backlog = from_backlog
+        if state_file is not None and not state_file.parent.is_dir():
+            # refused before anything is polled: the first offset could not be written there
+            raise SourceUnavailableError(f"the directory of the state file {state_file.parent} does not exist")
+        self._state = _OffsetFile(state_file) if state_file is not None else None
+        saved = self._state.read() if self._state is not None else None
+        self._offset = 0 if saved is None or from_backlog else saved
+        self._resumed = saved is not None and not from_backlog
         self._processed = 0
         self._iterated = False
+        self._seen: set[int] = set()
         self._own_dir = photo_dir is None
         self._photo_dir = Path(tempfile.mkdtemp(prefix="analyst-live-")) if photo_dir is None else photo_dir
 
@@ -91,7 +146,7 @@ class TelegramLiveSource:
 
     @property
     def offset(self) -> int:
-        """The offset the next poll asks from: one past the last update received."""
+        """The offset the next poll asks from: one past the last update the consumer finished with, or the saved one."""
         return self._offset
 
     def observe(self) -> Iterator[SourceObservation]:
@@ -107,15 +162,35 @@ class TelegramLiveSource:
             shutil.rmtree(self._photo_dir, ignore_errors=True)
 
     def _poll(self) -> Iterator[SourceObservation]:
+        if not self._from_backlog and not self._resumed:
+            # a fresh start: what the Bot API queued from before is confirmed, not emitted
+            self._confirm_backlog()
         while self._limit is None or self._processed < self._limit:
             for update in self._transport.get_updates(self._offset, self._poll_timeout):
-                self._offset = update.update_id + 1
                 self._processed += 1
                 observation = self._observation_of(update)
                 if observation is not None:
                     yield observation
+                # past the yield: the consumer has finished with the observation, so the update is confirmed
+                self._advance(update.update_id + 1)
                 if self._limit is not None and self._processed >= self._limit:
                     return
+
+    def _confirm_backlog(self) -> None:
+        """Confirms every queued update without yielding it: one quick poll after another until none is left."""
+        while True:
+            updates = self._transport.get_updates(self._offset, 0)
+            if not updates:
+                return
+            offset = max(update.update_id for update in updates) + 1
+            if offset <= self._offset:
+                raise SourceReadError("the transport returned no update past the offset while the backlog was confirmed")
+            self._advance(offset)
+
+    def _advance(self, offset: int) -> None:
+        self._offset = offset
+        if self._state is not None:
+            self._state.write(offset)
 
     def _observation_of(self, update: Update) -> SourceObservation | None:
         if update.deleted is not None:
@@ -130,9 +205,14 @@ class TelegramLiveSource:
         if identity is None:
             return None
         message_id, date = identity
-        edited_at = _int(message.get("edit_date")) if update.edited else None
+        if update.edited and message_id not in self._seen:
+            # an edit of a post this source never yielded is the post's first sighting: it keeps the time it was posted
+            edited_at = None
+        else:
+            edited_at = _int(message.get("edit_date")) if update.edited else None
         photo = self._photo_of(message, message_id)
         media: Media = "photo" if photo is not None else "voice" if message.get("voice") is not None else "none"
+        self._seen.add(message_id)
         return SourceObservation(
             source="telegram",
             message_id=message_id,

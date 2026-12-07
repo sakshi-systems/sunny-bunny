@@ -25,7 +25,13 @@ SETTINGS_VARIABLES = frozenset(
 """Every environment variable ``AnalystSettings`` reads."""
 
 TOKEN = "123456789:AAE-fake-token-for-the-tests-only"
-"""A made-up Bot API token in the real format (``<id>:<secret>``)."""
+"""A made-up Bot API token in the real format (``<id>:<secret part>``); nothing anywhere accepts it."""
+SECRET = TOKEN.split(":", 1)[1]
+"""The token's part after the colon, for assertions that it never appears either."""
+CR, LF = chr(13), chr(10)
+"""The line endings a ``.env`` line or a copy-paste can leave inside a token."""
+MALFORMED_TOKENS: tuple[str, ...] = (f"987654321:s3cr{CR}et", f"987654321:s3cr{LF}et", "987654321:s3cr et")
+"""Tokens outside the Bot API's shape — a CR, an LF, an inner space — each carrying a secret part no error may show."""
 CHANNEL = -1001234567890
 """The test channel's id as the Bot API names a channel (``-100…``)."""
 

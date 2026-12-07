@@ -55,6 +55,7 @@ from tests.engine_support import (
     exit_,
     facts_of,
     no_signal,
+    replaced_with_market,
     run,
     size_added,
     stop_moved,
@@ -248,9 +249,26 @@ PIN_REPOSTED: tuple[Message, ...] = (
     announced("pr_l_1", 2, ticker="PR", pinned=True),
 )
 PIN_AFTER_ACTIVITY: tuple[Message, ...] = (
-    announced("pa_l_1", 1, ticker="PA", pinned=True),
+    announced("pa_l_1", 1, ticker="PA", pinned=True, stop=chart_stop("9")),
     changed("pa_l_1", 2, levels=[None]),
-    announced("pa_l_1", 3, ticker="PA", size="2", pinned=True),
+    stop_moved("pa_l_1", 3, price="10.5", source="text"),
+    announced("pa_l_1", 4, ticker="PA", size="2", pinned=True, stop=chart_stop("8.5")),
+)
+PIN_RED_OVER_A_STATED_STOP: tuple[Message, ...] = (
+    announced("pr_l_2", 1, ticker="PR2", pinned=True, stop=chart_stop("9")),
+    exit_("pr_l_2", 2, share="1/2"),
+    stop_moved("pr_l_2", 3, price="10.5", source="text"),
+    announced("pr_l_2", 4, ticker="PR2", pinned=True, stop=chart_stop("8.5")),
+)
+REPLACED_BY_MARKET_RED_OVER_A_STATED_STOP: tuple[Message, ...] = (
+    pending("rm_l_1", 1, ticker="RM", stop=chart_stop("9")),
+    stop_moved("rm_l_1", 2, price="10.5", source="text"),
+    replaced_with_market("rm_l_1", 3, ticker="RM", stop=chart_stop("8.5")),
+)
+PIN_RED_ON_A_DEAL_WITHOUT_A_STOP_STILL_SETS_IT: tuple[Message, ...] = (
+    announced("pn_l_1", 1, ticker="PN", pinned=True),
+    changed("pn_l_1", 2, levels=[None]),
+    announced("pn_l_1", 3, ticker="PN", size="2", pinned=True, stop=chart_stop("8.5")),
 )
 PIN_UNDER_A_WITHDRAWN_TAG: tuple[Message, ...] = (
     pending("pw_l_1", 1),
@@ -284,6 +302,14 @@ ADD_ON_CHART_STOP: tuple[Message, ...] = (
 ADD_ON_CHART_STOP_OVER_ONE: tuple[Message, ...] = (
     opened("as2_l_1", 1, stop=chart_stop("40")),
     size_added("as2_l_1", 2, size="1", levels=[None], stop=chart_stop("50")),
+)
+PENDING_CHANGED_CHART_STOP_OVER_ONE: tuple[Message, ...] = (
+    opened("pc_l_1", 1, stop=text_stop("45")),
+    changed("pc_l_1", 2, levels=[None], stop=chart_stop("50")),
+)
+ADD_ON_CHANGED_CHART_STOP_OVER_ONE: tuple[Message, ...] = (
+    opened("ac_l_1", 1, stop=text_stop("45")),
+    changed("ac_l_1", 2, levels=[None], stop=chart_stop("50"), zones="cyan"),
 )
 REMAINING_PERCENT_AGREEING: tuple[Message, ...] = (
     opened("rp_l_1", 1),
@@ -336,6 +362,9 @@ SCENARIOS: dict[str, tuple[Message, ...]] = {
     "withdrawn tally": WITHDRAWN_TALLY,
     "pin reposted": PIN_REPOSTED,
     "pin after activity": PIN_AFTER_ACTIVITY,
+    "pin red over a stated stop": PIN_RED_OVER_A_STATED_STOP,
+    "replaced by market, red over a stated stop": REPLACED_BY_MARKET_RED_OVER_A_STATED_STOP,
+    "pin red on a deal without a stop": PIN_RED_ON_A_DEAL_WITHOUT_A_STOP_STILL_SETS_IT,
     "pin under a withdrawn tag": PIN_UNDER_A_WITHDRAWN_TAG,
     "take hit with one live take": TAKE_HIT_ONE_LIVE_TAKE,
     "take hit with two live takes": TAKE_HIT_TWO_LIVE_TAKES,
@@ -344,6 +373,8 @@ SCENARIOS: dict[str, tuple[Message, ...]] = {
     "split priced by the chart": SPLIT_PRICED,
     "add-on chart stop": ADD_ON_CHART_STOP,
     "add-on chart stop over one": ADD_ON_CHART_STOP_OVER_ONE,
+    "pending changed, chart stop over one": PENDING_CHANGED_CHART_STOP_OVER_ONE,
+    "add-on changed, chart stop over one": ADD_ON_CHANGED_CHART_STOP_OVER_ONE,
     "remaining percent agreeing": REMAINING_PERCENT_AGREEING,
     "remaining percent disagreeing": REMAINING_PERCENT_DISAGREEING,
     "entry kind unsettled": KIND_UNSETTLED,
@@ -781,11 +812,55 @@ def test_an_edited_pin_read_again_is_the_same_announcement() -> None:
 def test_a_pin_that_follows_activity_under_the_tag_updates_the_deal() -> None:
     """A 📌 after a change under the tag is no immediate re-post: it is the deal's announcement, refreshed."""
     engine, results = run(PIN_AFTER_ACTIVITY)
-    entry, change, again = dicts(results)
+    entry, change, stop, again = dicts(results)
 
-    assert (entry["kind"], change["kind"], again["kind"]) == ("entry", "entry_resend", "entry")
+    assert (entry["kind"], change["kind"], stop["kind"], again["kind"]) == ("entry", "entry_resend", "stop_change", "entry")
     assert again["size"] == "2" and again["flags"] == ["U-LEVEL-ON-CHART"]
     assert len(engine.snapshot().announced) == 1
+
+
+def test_a_chart_red_on_a_pin_that_follows_activity_never_replaces_a_stop_the_text_stated() -> None:
+    """S8: 📌 (chart red 9) → a change → «Стоп в БУ на 10.5» → 📌 (chart red 8.5): the stated 10.5 stands; the red is the stop only while the ledger holds none."""
+    engine, results = run(PIN_AFTER_ACTIVITY)
+    entry, _, stop, again = dicts(results)
+
+    assert entry["after"]["stop"] == {"kind": "candle_close", "price": "9", "source": "chart"}  # the first 📌's red, with nothing stated yet
+    assert stop["after"]["stop"] == {"kind": "breakeven", "price": "10.5", "source": "text"}
+    assert again["stop"] == {"kind": "breakeven", "price": "10.5", "source": "text"}  # the result carries the stated stop, not the chart's
+    assert again["after"]["stop"] == {"kind": "breakeven", "price": "10.5", "source": "text"}
+    assert again["flags"] == ["U-LEVEL-ON-CHART"] and again["size"] == "2"  # the refresh itself still applies
+    assert len(engine.snapshot().announced) == 1
+
+
+def test_a_chart_red_on_a_reposted_pin_never_replaces_a_stop_the_text_stated_after_an_exit() -> None:
+    """S8, after activity on an open deal: 📌 (chart red 9) → «закрыл половину» → «Стоп в БУ на 10.5» → 📌 (chart red 8.5): 10.5 stands, the remainder 1/2 too."""
+    engine, results = run(PIN_RED_OVER_A_STATED_STOP)
+    assert [result["kind"] for result in dicts(results)] == ["entry", "exit", "stop_change", "entry"]
+    again = d(results[-1])
+
+    assert again["stop"] == {"kind": "breakeven", "price": "10.5", "source": "text"}
+    assert again["after"]["stop"] == {"kind": "breakeven", "price": "10.5", "source": "text"} and again["after"]["remaining"] == "0.5"
+    assert [deal.remaining for deal in engine.snapshot().open] == ["0.5"]
+
+
+def test_a_chart_red_on_a_market_replacement_never_replaces_a_stop_the_text_stated() -> None:
+    """S8, the replaced-with-market path: a pending with a stated stop, replaced by a market entry whose chart shows a red: the stated stop stands."""
+    _, results = run(REPLACED_BY_MARKET_RED_OVER_A_STATED_STOP)
+    _, _, replaced = dicts(results)
+
+    assert replaced["kind"] == "entry" and replaced["execution"] == "market"
+    assert replaced["stop"] == {"kind": "breakeven", "price": "10.5", "source": "text"}
+    assert replaced["after"]["status"] == "open" and replaced["after"]["stop"] == {"kind": "breakeven", "price": "10.5", "source": "text"}
+
+
+def test_a_chart_red_on_a_pin_that_follows_activity_still_sets_a_stop_the_ledger_lacks() -> None:
+    """The guard only protects a stop already held: a 📌 whose chart shows a red on a deal without one still sets it."""
+    _, results = run(PIN_RED_ON_A_DEAL_WITHOUT_A_STOP_STILL_SETS_IT)
+    entry, _, again = dicts(results)
+
+    assert "stop" not in entry["after"]  # nothing stated, nothing drawn: the ledger holds no stop yet
+    assert again["after"]["stop"] == {"kind": "candle_close", "price": "8.5", "source": "chart"}
+    assert again["stop"] == {"kind": "candle_close", "price": "8.5", "source": "chart"}
 
 
 def test_a_pin_under_a_withdrawn_tag_starts_a_new_life() -> None:
@@ -1183,6 +1258,22 @@ def test_an_add_ons_chart_stop_fills_an_absent_stop_and_never_overrides_one() ->
 
     _, results = run(ADD_ON_CHART_STOP_OVER_ONE)
     assert d(results[-1])["after"]["stop"] == {"kind": "candle_close", "price": "40", "source": "chart"}
+
+
+@pytest.mark.parametrize("scenario", [PENDING_CHANGED_CHART_STOP_OVER_ONE, ADD_ON_CHANGED_CHART_STOP_OVER_ONE], ids=["поменял отложку", "поменял параметры добора"])
+def test_a_chart_red_on_a_pending_change_never_replaces_a_stop_the_text_stated(scenario: tuple[Message, ...]) -> None:
+    """S9: «поменял отложку» / «поменял параметры добора» with a red on the chart against «Стоп … 45»: the stated stop stays, in the result and in the ledger."""
+    _, results = run(scenario)
+    change = d(results[-1])
+
+    assert change["kind"] == "entry_resend" and change["wire"]["notes"] == ["W-CANCEL"]
+    assert change["after"]["stop"] == {"kind": "candle_close", "price": "45", "source": "text"}
+
+
+def test_a_chart_red_on_a_pending_change_still_sets_a_stop_the_ledger_lacks() -> None:
+    _, results = run((pending("pc2_l_1", 1), changed("pc2_l_1", 2, levels=[None], stop=chart_stop("50"))))
+
+    assert d(results[-1])["after"]["stop"] == {"kind": "candle_close", "price": "50", "source": "chart"}
 
 
 def test_a_stated_remaining_percent_is_checked_before_the_exit() -> None:

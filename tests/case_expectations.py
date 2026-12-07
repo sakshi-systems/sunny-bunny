@@ -834,8 +834,8 @@ EXPECTED: dict[str, str] = {
       "support": "partial",
       "notes": [
         "W-CANCEL",
-        "W-SIZE-SOURCE-RELATIVE",
-        "W-MULTI-LEVEL"
+        "W-MULTI-LEVEL",
+        "W-SIZE-SOURCE-RELATIVE"
       ]
     },
     "after": {
@@ -3039,9 +3039,7 @@ EXPECTED: dict[str, str] = {
     "execution": "market",
     "trigger": "manual",
     "finality": "final",
-    "flags": [
-      "U-ACTIVATION-INFERRED"
-    ],
+    "flags": [],
     "wire": {
       "support": "supported",
       "notes": []
@@ -3063,9 +3061,7 @@ EXPECTED: dict[str, str] = {
     "execution": "market",
     "trigger": "manual",
     "finality": "final",
-    "flags": [
-      "U-ACTIVATION-INFERRED"
-    ],
+    "flags": [],
     "wire": {
       "support": "supported",
       "notes": []
@@ -3087,9 +3083,7 @@ EXPECTED: dict[str, str] = {
     "execution": "market",
     "trigger": "manual",
     "finality": "final",
-    "flags": [
-      "U-ACTIVATION-INFERRED"
-    ],
+    "flags": [],
     "wire": {
       "support": "supported",
       "notes": []

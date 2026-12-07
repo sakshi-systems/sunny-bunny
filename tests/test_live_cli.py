@@ -2,8 +2,9 @@
 
 The CLI builds the Bot API client from the environment; these tests replace ``run_live`` as the
 command sees it with the same function over a :class:`~tests.telegram_updates.FakeTransport`,
-so nothing opens a socket. The token in the environment is the tests' fake one, and every
-captured stream is checked not to contain it.
+so nothing opens a socket. The fake answers the fresh start's confirmation poll with an empty
+backlog and hands the scripted updates to the long polls. The token in the environment is the
+tests' fake one, and every captured stream is checked not to contain it — a malformed one too.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from __future__ import annotations
 import importlib
 import json
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -19,7 +21,7 @@ from analyst.adapters.cli import main
 from analyst.adapters.telegram.live import TelegramTransportError
 from analyst.config import AnalystSettings
 from tests.profile_messages import MESSAGES
-from tests.settings_support import CHANNEL, TOKEN, live_environment
+from tests.settings_support import CHANNEL, MALFORMED_TOKENS, TOKEN, live_environment
 from tests.settings_support import (
     clear_settings_environment as _clear_settings_environment,
 )
@@ -40,6 +42,8 @@ T8700 = unix(2026, 1, 5, 20, 21, 32)
 PIN = MESSAGES[8700].text or ""
 EXIT = MESSAGES[8702].text or ""
 REPLY = MESSAGES[8703].text or ""
+LIVE_KWARGS = {"limit": None, "from_backlog": False, "state_file": None}
+"""What ``analyst live`` asks ``run_live`` for by default: every limit, no backlog, no state file."""
 
 
 @pytest.fixture(autouse=True)
@@ -69,7 +73,7 @@ def fed(monkeypatch: pytest.MonkeyPatch) -> Feed:
 
     def run_live(settings: AnalystSettings, **kwargs: Any) -> Any:
         feed.kwargs = kwargs
-        feed.transport = FakeTransport(feed.batches, on_exhausted=feed.on_exhausted)
+        feed.transport = FakeTransport(feed.batches, on_exhausted=feed.on_exhausted, empty_backlog=True)
         return real(settings, transport=feed.transport, **kwargs)
 
     monkeypatch.setattr(cli, "run_live", run_live)
@@ -107,8 +111,8 @@ def test_live_prints_each_posts_results_as_they_arrive(
 
     captured = capsys.readouterr()
     assert status == 0
-    assert fed.kwargs == {"limit": None}
-    assert fed.transport is not None and [call[0] for call in fed.transport.calls] == [0, 3, 4, 5]  # one poll per batch, the offset advancing; the fourth is the one the interrupt ends
+    assert fed.kwargs == LIVE_KWARGS
+    assert fed.transport is not None and fed.transport.calls == [(0, 0), (0, 30), (3, 30), (4, 30), (5, 30)]  # the fresh start's confirmation poll, then one poll per batch with the offset advancing; the last is the one the interrupt ends
     records = lines(captured.out)
     assert [record["kind"] for record in records] == ["entry", "exit", "take_change", "stop_change", "correction"]
     assert records[0]["deal"] == "1000pepe_l_25" and records[0]["source"]["message_id"] == 8700
@@ -128,9 +132,61 @@ def test_live_limit_stops_after_n_updates_and_passes_the_limit_to_the_run(
 
     captured = capsys.readouterr()
     assert status == 0
-    assert fed.kwargs == {"limit": 3}
-    assert fed.transport is not None and fed.on_exhausted is not None and len(fed.transport.calls) == 2  # two of the first batch and one of the second
+    assert fed.kwargs == {**LIVE_KWARGS, "limit": 3}
+    assert fed.transport is not None and fed.on_exhausted is not None and fed.transport.calls == [(0, 0), (0, 30), (3, 30)]  # two of the first batch and one of the second
     assert [record["kind"] for record in lines(captured.out)] == ["entry", "exit", "take_change", "stop_change"]
+
+
+def test_live_from_backlog_is_passed_to_the_run_and_skips_the_confirmation_poll(
+    capsys: pytest.CaptureFixture[str],
+    fed: Feed,
+    live_env: None,
+) -> None:
+    """``--from-backlog``: nothing is confirmed first, so what the Bot API queued from before is yielded."""
+    fed.batches = [[channel_post(1, 8700, PIN, date=T8700 - 86_400)]]
+
+    status = main(["live", "--from-backlog", "--limit", "1"])
+
+    captured = capsys.readouterr()
+    assert status == 0
+    assert fed.kwargs == {**LIVE_KWARGS, "from_backlog": True, "limit": 1}
+    assert fed.transport is not None and fed.transport.calls == [(0, 30)]
+    assert [record["kind"] for record in lines(captured.out)] == ["entry"]
+
+
+def test_live_state_file_is_passed_to_the_run_and_holds_the_offset_after_it(
+    capsys: pytest.CaptureFixture[str],
+    fed: Feed,
+    live_env: None,
+    tmp_path: Path,
+) -> None:
+    """``--state-file PATH``: the source keeps the offset there as the run goes — the offset alone, never a result."""
+    state = tmp_path / "analyst-offset"
+    fed.batches = scenario()
+
+    status = main(["live", "--state-file", str(state), "--limit", "3"])
+
+    captured = capsys.readouterr()
+    assert status == 0 and TOKEN not in captured.out + captured.err
+    assert fed.kwargs == {**LIVE_KWARGS, "state_file": state, "limit": 3}
+    assert state.read_text(encoding="utf-8") == "4\n"  # past the third update
+    assert [path.name for path in tmp_path.iterdir()] == ["analyst-offset"]
+
+
+def test_a_state_file_in_a_missing_directory_is_a_usage_error(
+    capsys: pytest.CaptureFixture[str],
+    fed: Feed,
+    live_env: None,
+    tmp_path: Path,
+) -> None:
+    state = tmp_path / "missing" / "analyst-offset"
+
+    status = main(["live", "--state-file", str(state)])
+
+    captured = capsys.readouterr()
+    assert status == 2
+    assert captured.err == f"analyst: error: the directory of the state file {tmp_path / 'missing'} does not exist\n"
+    assert fed.transport is not None and fed.transport.calls == []  # refused before anything was polled
 
 
 def test_live_json_prints_one_array_at_exit(
@@ -245,6 +301,31 @@ def test_a_missing_token_is_a_settings_error_that_never_prints_the_rejected_valu
     assert fed.kwargs == {}
 
 
+@pytest.mark.parametrize("token", MALFORMED_TOKENS, ids=["CR", "LF", "space"])
+def test_a_malformed_token_is_a_settings_error_naming_the_variable_and_never_the_token(
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    fed: Feed,
+    token: str,
+) -> None:
+    """A CR, an LF or an inner space in the token: the environment is refused before anything is polled, and stderr names the variable alone (B1)."""
+    live_environment(monkeypatch, token=token)
+
+    status = main(["live"])
+
+    captured = capsys.readouterr()
+    assert status == 2
+    assert captured.out == ""
+    assert captured.err == (
+        "analyst: error: invalid settings: telegram_bot_token: "
+        "Value error, ANALYST_TELEGRAM_BOT_TOKEN must be a Bot API token: the bot's numeric id, a colon, then letters, digits, - or _\n"
+    )
+    secret = token.split(":", 1)[1]
+    assert token not in captured.err and secret not in captured.err and secret.strip() not in captured.err
+    assert token.split(":", 1)[0] not in captured.err  # not even the id before the colon
+    assert fed.kwargs == {} and fed.transport is None  # nothing was composed: the environment was refused first
+
+
 def test_the_export_mode_is_a_usage_error_for_live(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
@@ -316,9 +397,10 @@ def test_live_help_names_its_flags(
     out = capsys.readouterr().out
 
     assert exc_info.value.code == 0
-    for flag in ("--limit N", "--json", "--summary", "--quiet"):
+    for flag in ("--limit N", "--from-backlog", "--state-file PATH", "--json", "--summary", "--quiet"):
         assert flag in out
     assert "ANALYST_TELEGRAM_BOT_TOKEN" in out and "ANALYST_CHANNEL_ID" in out
+    assert "never results" in out  # what the state file holds: the offset alone
 
 
 def test_the_top_level_help_names_live(

@@ -1305,7 +1305,7 @@ class Reader:
         index_hit = v.TAKE_INDEX.search(sentence)
         if index_hit is not None:
             index = self._take_ordinal(index_hit.group(1))
-            # «единственный тейк» is the deal's only take and closes the whole position, whatever the ledger's chart held
+            # «единственный тейк» asks for the whole position by wording; when the ledger knows that take, its own share wins (O9)
             only = Share(basis="original", fraction="1") if index_hit.group(1).lower().startswith("единственн") else None
             return Exit(kind="exit", deal_id=deal.deal_id, source=self._source, side=deal.side, instrument=instrument, flags=flags, share=only, take_index=index, price=price, execution="manual" if manual else "limit", trigger="manual" if manual else "take")
         if v.TAKE_RIGHT_AFTER.match(after) is not None and v.TAKE_VERB.fullmatch(verb.group(0)) is not None:

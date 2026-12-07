@@ -22,7 +22,7 @@ from pathlib import Path
 from analyst.adapters.ocr import BybitChartReader
 from analyst.adapters.telegram.export import ExportObservationSource
 from analyst.adapters.telegram.live.source import TelegramLiveSource
-from analyst.adapters.telegram.live.transport import BotApiTransport, TelegramTransport
+from analyst.adapters.telegram.live.transport import BotApiTransport
 from analyst.adapters.telegram.profile import TelegramTextProfile
 from analyst.config import AnalystSettings
 from analyst.domain.channel.observations import SourceObservation
@@ -30,28 +30,33 @@ from analyst.domain.signals.chart import ChartReading
 from analyst.ports.extraction import ChartReaderProtocol
 from analyst.ports.profile import ChannelProfileProtocol
 from analyst.ports.source import SourceObservationProtocol, SourceUnavailableError
+from analyst.ports.transport import TransportProtocol
 
 
 def select_source(
     settings: AnalystSettings,
     *,
     export_dir: Path | None = None,
-    transport: TelegramTransport | None = None,
+    transport: TransportProtocol | None = None,
     limit: int | None = None,
+    from_backlog: bool = False,
+    state_file: Path | None = None,
 ) -> SourceObservationProtocol:
     """The source adapter named by ``settings.source_mode``.
 
     ``export`` reads the saved Telegram export in ``export_dir``. ``telegram`` receives the
     channel's posts live (:func:`select_live_source`), over ``transport`` when one is given and
     otherwise over the Bot API client the settings name, stopping after ``limit`` updates when
-    one is given; it reads no saved export, so ``export_dir`` beside it is refused.
+    one is given, confirming the backlog unless ``from_backlog`` and keeping the offset in
+    ``state_file`` when one is given; it reads no saved export, so ``export_dir`` beside it is
+    refused.
     """
     if settings.source_mode == "telegram":
         if export_dir is not None:
             raise SourceUnavailableError(
                 "source_mode 'telegram' receives live posts and reads no saved export: use analyst live, or ANALYST_SOURCE_MODE=export"
             )
-        return select_live_source(settings, transport=transport, limit=limit)
+        return select_live_source(settings, transport=transport, limit=limit, from_backlog=from_backlog, state_file=state_file)
     if export_dir is None:
         raise ValueError("export_dir is required when source_mode is 'export'")
     return ExportObservationSource(export_dir)
@@ -60,14 +65,18 @@ def select_source(
 def select_live_source(
     settings: AnalystSettings,
     *,
-    transport: TelegramTransport | None = None,
+    transport: TransportProtocol | None = None,
     limit: int | None = None,
+    from_backlog: bool = False,
+    state_file: Path | None = None,
 ) -> TelegramLiveSource:
     """The live source for the configured channel: :class:`TelegramLiveSource` over ``transport`` or the Bot API client.
 
     ``telegram`` mode with its channel id and bot token is required (the settings validation
     asks for both); the client polls ``settings.telegram_api_base``. A relay or a test feeder
-    passes its own ``transport`` and the token is not read.
+    passes its own ``transport`` and the token is not read. ``from_backlog`` yields what the Bot
+    API queued from before instead of confirming it; ``state_file`` carries the offset between
+    runs.
     """
     if settings.source_mode != "telegram":
         raise SourceUnavailableError(
@@ -79,7 +88,7 @@ def select_live_source(
         raise SourceUnavailableError("source_mode 'telegram' needs ANALYST_CHANNEL_ID and ANALYST_TELEGRAM_BOT_TOKEN")
     if transport is None:
         transport = BotApiTransport(token, api_base=settings.telegram_api_base)
-    return TelegramLiveSource(transport, channel_id, limit=limit)
+    return TelegramLiveSource(transport, channel_id, limit=limit, from_backlog=from_backlog, state_file=state_file)
 
 
 def select_profile(settings: AnalystSettings) -> ChannelProfileProtocol:

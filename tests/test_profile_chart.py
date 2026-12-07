@@ -381,6 +381,24 @@ def test_an_add_on_that_names_no_colour_means_the_cyan_zones() -> None:
     assert [(level.price, level.source) for level in unread.levels] == [(None, "chart")]
 
 
+def test_a_bare_dobor_reads_the_deals_last_named_zones_and_otherwise_the_cyan_ones() -> None:
+    """T2: yellow named, then a bare «добор» with cyan and yellow both drawn reads yellow; a bare «добор» on a deal that named no colour reads cyan."""
+    both = reading(("cyan", "84090.0", False), ("cyan", "71560.0", False), ("yellow", "64330.0", False), ("yellow", "50890.0", False))
+    profile = TelegramTextProfile()
+
+    named = one(list(profile.interpret(message_with(8790, "#btc_l_22 - добавлюсь еще на 1 СП по жёлтым линиям"), WINDOW, both)), SizeAdded)
+    assert isinstance(named, SizeAdded) and named.zones == "yellow"
+    assert [level.price for level in named.levels] == ["64330.0", "50890.0"]
+
+    bare = one(list(profile.interpret(message_with(8791, "#btc_l_22 - добавлюсь еще на 1 СП"), WINDOW, both)), SizeAdded)
+    assert isinstance(bare, SizeAdded) and bare.zones == "yellow"  # the deal's last-named zones, not cyan
+    assert [level.price for level in bare.levels] == ["64330.0", "50890.0"]
+
+    fresh = one(list(TelegramTextProfile().interpret(message_with(8792, "#btc_l_22 - добавлюсь еще на 1 СП"), WINDOW, both)), SizeAdded)
+    assert isinstance(fresh, SizeAdded) and fresh.zones == "cyan"  # no colour named before: the cyan zones a добор means
+    assert [level.price for level in fresh.levels] == ["84090.0", "71560.0"]
+
+
 def test_an_add_ons_chart_carries_the_deals_red_stop_and_nothing_else() -> None:
     """E32: the add-on's red label is the never-announced deal's stop, priced from the chart; no red level, no stop; two, none."""
     chart = reading(("magenta", "950.80", False), ("red", "715.10", False), ("cyan", "706.70", False), ("cyan", "510.80", False))

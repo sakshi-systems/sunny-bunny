@@ -3,7 +3,8 @@
 The posts reuse the representative messages' text (8700's 📌, 8702's exit, 8703's reply), so the
 live path is checked on wording the export path is checked on. Nothing here reaches Telegram:
 the fake hands over canned Bot API updates and ``getFile`` bytes, and the chart reader is off
-(``ocr_engine="none"``) unless a test says otherwise.
+(``ocr_engine="none"``) unless a test says otherwise. The scripted updates are read as what is
+to be processed (``from_backlog``); the last tests cover a fresh start and the state file.
 """
 
 from __future__ import annotations
@@ -16,7 +17,6 @@ import pytest
 from pydantic import SecretStr
 
 from analyst.adapters.telegram.live import TelegramTransportError
-from analyst.adapters.telegram.live.transport import Update
 from analyst.app import LiveRun, run_live
 from analyst.config import AnalystSettings
 from analyst.domain.signals import (
@@ -27,6 +27,7 @@ from analyst.domain.signals import (
     Result,
 )
 from analyst.ports import SourceUnavailableError
+from analyst.ports.transport import Update
 from tests.engine_support import dicts
 from tests.profile_messages import MESSAGES
 from tests.settings_support import CHANNEL, TOKEN
@@ -39,6 +40,7 @@ from tests.telegram_updates import (
     deletion,
     edited_channel_post,
     foreign_post,
+    forwarded_post,
     photo_sizes,
     unix,
 )
@@ -49,6 +51,7 @@ EXIT_8702 = MESSAGES[8702].text or ""
 REPLY_8703 = MESSAGES[8703].text or ""
 ACTIVATED_8701 = "#1000pepe_l_25 - активировал вручную прямо у ТВХ, по 0.006244$"
 """The channel's own activation wording (8755's), so the pending becomes a position without a chart."""
+DAY = 86_400
 
 
 @pytest.fixture(autouse=True)
@@ -61,16 +64,27 @@ def settings(*, ocr: str = "none") -> AnalystSettings:
     return AnalystSettings(source_mode="telegram", channel_id=CHANNEL, telegram_bot_token=SecretStr(TOKEN), ocr_engine=ocr)  # type: ignore[arg-type]
 
 
-def live(batches: list[list[dict[str, Any] | Update]], *, limit: int | None = None, photos: bool = False, ocr: str = "none", on_exhausted: BaseException | None = None) -> tuple[LiveRun, FakeTransport]:
+def live(
+    batches: list[list[dict[str, Any] | Update]],
+    *,
+    limit: int | None = None,
+    photos: bool = False,
+    ocr: str = "none",
+    on_exhausted: BaseException | None = None,
+    from_backlog: bool = True,
+    state_file: Path | None = None,
+) -> tuple[LiveRun, FakeTransport]:
     """Composes a live run over a fake holding the canned batches.
 
     The limit defaults to the number of canned updates, so the read ends with them; with an
-    ``on_exhausted`` exception the exhaustion ends the run instead, so no limit is set.
+    ``on_exhausted`` exception the exhaustion ends the run instead, so no limit is set. The
+    scripted updates are what is to be processed, so the backlog is not confirmed first unless
+    the test says so.
     """
     if limit is None and on_exhausted is None:
         limit = sum(len(batch) for batch in batches)
     transport = FakeTransport(batches, on_exhausted=on_exhausted)
-    return run_live(settings(ocr=ocr), transport=transport, photos=photos, limit=limit), transport
+    return run_live(settings(ocr=ocr), transport=transport, photos=photos, limit=limit, from_backlog=from_backlog, state_file=state_file), transport
 
 
 def follow(run: LiveRun) -> list[list[Result]]:
@@ -182,7 +196,7 @@ def test_an_edited_exit_is_one_correction_and_never_exits_twice() -> None:
 
 
 def test_an_edit_of_a_message_from_before_the_run_is_applied_as_it_stands() -> None:
-    """A restarted process sees only the edit of a 📌 posted earlier: nothing to amend, the edited text announces the deal."""
+    """A restarted process sees only the edit of a 📌 posted earlier: nothing to amend, the edited text announces the deal at the post's own time."""
     run, _ = live([[edited_channel_post(1, 8700, PIN_8700, date=T8700 - 3600, edit_date=T8700)]])
 
     per_post = follow(run)
@@ -190,7 +204,7 @@ def test_an_edit_of_a_message_from_before_the_run_is_applied_as_it_stands() -> N
     assert kinds(per_post) == ["entry"]
     entry = next(iter(per_post[0]))
     assert isinstance(entry, EntryResult)
-    assert entry.source.time is not None and int(entry.source.time.timestamp()) == T8700  # the only time known: the edit's
+    assert entry.source.time is not None and int(entry.source.time.timestamp()) == T8700 - 3600  # the post's time: nothing was seen before, so the edit is its first sighting
 
 
 def test_an_edited_message_the_engine_applied_as_a_no_signal_is_a_correction_without_a_deal() -> None:
@@ -246,6 +260,174 @@ def test_a_deleted_message_is_a_no_signal_naming_it_and_leaves_the_ledger_as_it_
     assert deleted.reason == "message_deleted" and deleted.deal_id is None
     assert deleted.source.message_id == 8701
     assert [deal.deal_id for deal in run.snapshot().open] == ["1000pepe_l_25"]
+
+
+# -- re-delivery: one message -----------------------------------------------------------------------------
+
+
+def forward_of(message_id: int, origin_date: int, update_id: int, text: str, *, forward_message_id: int = 42) -> dict[str, Any]:
+    """The channel's post ``message_id`` forwarded into the bot's chat: the owner's production path (O28)."""
+    return forwarded_post(
+        update_id,
+        origin_message_id=message_id,
+        origin_date=origin_date,
+        forward_date=origin_date + 600,
+        forward_message_id=forward_message_id,
+        text=text,
+    )
+
+
+def assert_duplicate_delivery(post: list[Result], message_id: int) -> None:
+    """One ``no_signal`` naming the re-delivered message, bound to no deal, carried by nothing on the wire."""
+    (skipped,) = post
+    assert isinstance(skipped, NoSignalResult)
+    assert skipped.reason == "duplicate_delivery" and skipped.deal_id is None and skipped.side is None
+    assert skipped.source.message_id == message_id and skipped.flags == ()
+    assert skipped.wire.support == "uncarryable" and skipped.wire.notes == ("W-LEDGER-ONLY",)
+    assert skipped.state_after is None
+
+
+def test_the_same_post_forwarded_twice_is_one_entry_and_one_visible_skip() -> None:
+    """The owner forwards the 📌 twice: one entry, one no_signal naming the duplicate, one deal in the ledger."""
+    run, _ = live([[forward_of(8700, T8700, 1, PIN_8700)], [forward_of(8700, T8700, 2, PIN_8700, forward_message_id=43)]])
+
+    per_post = follow(run)
+
+    assert [kinds([post]) for post in per_post] == [["entry"], ["no_signal"]]
+    assert_duplicate_delivery(per_post[1], 8700)
+    assert [deal.deal_id for deal in run.snapshot().announced] == ["1000pepe_l_25"]
+
+
+def test_a_direct_post_and_a_forward_of_it_are_one_message_whichever_comes_first() -> None:
+    """The bot administrates the channel and the owner forwards to it as well: the post arrives both ways and enters once."""
+    run, _ = live([[channel_post(1, 8700, PIN_8700, date=T8700)], [forward_of(8700, T8700, 2, PIN_8700)]])
+
+    per_post = follow(run)
+
+    assert [kinds([post]) for post in per_post] == [["entry"], ["no_signal"]]
+    assert_duplicate_delivery(per_post[1], 8700)
+    assert [deal.deal_id for deal in run.snapshot().announced] == ["1000pepe_l_25"]
+
+    run, _ = live([[forward_of(8700, T8700, 1, PIN_8700)], [channel_post(2, 8700, PIN_8700, date=T8700)]])
+
+    per_post = follow(run)
+
+    assert [kinds([post]) for post in per_post] == [["entry"], ["no_signal"]]
+    assert_duplicate_delivery(per_post[1], 8700)
+
+
+def test_the_same_update_delivered_twice_is_one_message() -> None:
+    """The Bot API's at-least-once delivery hands the same update over again: the second time is reported, not applied."""
+    run, _ = live([[channel_post(1, 8700, PIN_8700, date=T8700)], [channel_post(1, 8700, PIN_8700, date=T8700)]])
+
+    per_post = follow(run)
+
+    assert [kinds([post]) for post in per_post] == [["entry"], ["no_signal"]]
+    assert_duplicate_delivery(per_post[1], 8700)
+    assert [deal.deal_id for deal in run.snapshot().announced] == ["1000pepe_l_25"]
+
+
+def test_the_stale_original_forwarded_after_its_edit_was_applied_yields_no_third_result() -> None:
+    """📌 entered, its edit corrected it to «Отложка на 2 СП», then the pre-edit 📌 is forwarded: not a third result re-asserting the stale text."""
+    edited_pin = PIN_8700.replace("Отложка", "Отложка на 2 СП")
+    run, _ = live(
+        [
+            [channel_post(1, 8700, PIN_8700, date=T8700)],
+            [edited_channel_post(2, 8700, edited_pin, date=T8700, edit_date=T8700 + 600)],
+            [forward_of(8700, T8700, 3, PIN_8700, forward_message_id=44)],
+        ]
+    )
+
+    per_post = follow(run)
+
+    assert [kinds([post]) for post in per_post] == [["entry"], ["correction"], ["no_signal"]]
+    assert_duplicate_delivery(per_post[2], 8700)
+    announced = run.snapshot().announced
+    assert [deal.deal_id for deal in announced] == ["1000pepe_l_25"] and announced[0].accumulated_size == "2"  # the edited size stands
+
+
+def test_a_redelivered_partial_exit_does_not_exit_again() -> None:
+    """📌 → activated → «закрыл треть позы» → the same «закрыл треть позы» forwarded: the remainder goes 1 → 0.6667 and stays there."""
+    exit_third = "#1000pepe_l_25 - закрыл треть позы"
+    run, _ = live(
+        [
+            [channel_post(1, 8700, PIN_8700, date=T8700)],
+            [channel_post(2, 8701, ACTIVATED_8701, date=T8700 + 60)],
+            [channel_post(3, 8702, exit_third, date=T8700 + 120)],
+            [forward_of(8702, T8700 + 120, 4, exit_third, forward_message_id=45)],
+        ]
+    )
+
+    per_post = follow(run)
+
+    assert [kinds([post]) for post in per_post] == [["entry"], ["entry"], ["exit"], ["no_signal"]]
+    assert isinstance(per_post[2][0], ExitResult) and per_post[2][0].state_after is not None
+    assert per_post[2][0].state_after.remaining == "0.6667"
+    assert_duplicate_delivery(per_post[3], 8702)
+    assert [deal.remaining for deal in run.snapshot().open] == ["0.6667"]
+
+
+def test_a_relayed_deletion_delivered_twice_is_reported_once_and_then_as_a_duplicate() -> None:
+    run, _ = live([[channel_post(1, 8700, PIN_8700, date=T8700)], [deletion(2, 8701, date=T8700 + 90)], [deletion(3, 8701, date=T8700 + 90)]])
+
+    per_post = follow(run)
+
+    reasons = [result.reason for post in per_post for result in post if isinstance(result, NoSignalResult)]
+    assert reasons == ["message_deleted", "duplicate_delivery"]
+    assert [deal.deal_id for deal in run.snapshot().announced] == ["1000pepe_l_25"]
+
+
+# -- where a run starts ----------------------------------------------------------------------------------
+
+
+def test_a_fresh_start_confirms_the_backlog_and_emits_nothing_old() -> None:
+    """``run_live`` without ``from_backlog``: yesterday's 📌, queued by the Bot API, is confirmed and never emitted; what arrives after it is."""
+    transport = FakeTransport([[channel_post(1, 8700, PIN_8700, date=T8700 - DAY)], [], [channel_post(2, 8701, ACTIVATED_8701, date=T8700)]])
+    run = run_live(settings(), transport=transport, photos=False, limit=1)
+
+    per_post = follow(run)
+
+    assert kinds(per_post) == ["entry"] and per_post[0][0].source.message_id == 8701
+    assert transport.calls == [(0, 0), (2, 0), (2, 30)]
+    assert run.snapshot().announced == ()  # the backlog's 📌 never reached the engine: 8701's activation met a never-announced deal
+
+
+def test_run_live_with_from_backlog_yields_what_is_queued() -> None:
+    transport = FakeTransport([[channel_post(1, 8700, PIN_8700, date=T8700 - DAY)]])
+    run = run_live(settings(), transport=transport, photos=False, limit=1, from_backlog=True)
+
+    per_post = follow(run)
+
+    assert kinds(per_post) == ["entry"] and per_post[0][0].source.message_id == 8700
+    assert transport.calls == [(0, 30)]
+
+
+def test_run_live_with_a_state_file_resumes_where_the_last_run_stopped(tmp_path: Path) -> None:
+    state = tmp_path / "analyst-offset"
+
+    first = run_live(settings(), transport=FakeTransport([[channel_post(1, 8700, PIN_8700, date=T8700)], [channel_post(2, 8701, ACTIVATED_8701, date=T8700 + 60)]]), photos=False, limit=1, from_backlog=True, state_file=state)
+    assert kinds(follow(first)) == ["entry"]
+    assert state.read_text(encoding="utf-8") == "2\n"
+
+    # the second run resumes from the saved offset: the Bot API hands over what was not finished, and nothing before it
+    transport = FakeTransport([[channel_post(2, 8701, ACTIVATED_8701, date=T8700 + 60)]])
+    second = run_live(settings(), transport=transport, photos=False, limit=1, state_file=state)
+    per_post = follow(second)
+
+    assert kinds(per_post) == ["entry"] and transport.calls == [(2, 30)]
+    assert state.read_text(encoding="utf-8") == "3\n"  # the offset alone, nothing of the results
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["analyst-offset"]
+
+
+def test_a_state_file_that_is_not_one_is_a_usage_error_before_anything_is_polled(tmp_path: Path) -> None:
+    state = tmp_path / "analyst-offset"
+    state.write_text("not an offset\n", encoding="utf-8")
+    transport = FakeTransport([])
+
+    with pytest.raises(SourceUnavailableError, match="does not hold an update offset"):
+        run_live(settings(), transport=transport, photos=False, state_file=state)
+
+    assert transport.calls == []
 
 
 # -- photos -------------------------------------------------------------------------------------------------

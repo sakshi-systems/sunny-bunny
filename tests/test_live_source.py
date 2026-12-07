@@ -1,9 +1,11 @@
 """The live source over a fake transport: Bot API updates as the source reads them into observations.
 
 No network is touched: :class:`~tests.telegram_updates.FakeTransport` hands over canned updates
-in the Bot API's own JSON shape, parsed by the same ``parse_update`` the client uses. The last
-test stands the saved-export reader beside the live source over the same fixture messages: for
-the same text, both yield the same observation shape.
+in the Bot API's own JSON shape, parsed by the same ``parse_update`` the client uses. The tests
+read the scripted updates as what is to be processed (``from_backlog``); the tests at the end
+cover a fresh start, which confirms what is queued, and the state file that carries the offset
+between runs. The last test stands the saved-export reader beside the live source over the same
+fixture messages: for the same text, both yield the same observation shape.
 """
 
 from __future__ import annotations
@@ -16,13 +18,14 @@ import pytest
 
 from analyst.adapters.telegram import ExportObservationSource
 from analyst.adapters.telegram.live import TelegramLiveSource
-from analyst.adapters.telegram.live.transport import (
-    TelegramTransport,
-    Update,
-    parse_update,
-)
+from analyst.adapters.telegram.live.transport import parse_update
 from analyst.domain.channel import SourceObservation
-from analyst.ports import SourceObservationProtocol
+from analyst.ports import (
+    SourceObservationProtocol,
+    SourceReadError,
+    SourceUnavailableError,
+)
+from analyst.ports.transport import TransportProtocol, Update
 from tests.profile_messages import MESSAGES
 from tests.settings_support import CHANNEL
 from tests.telegram_updates import (
@@ -54,16 +57,19 @@ def observe(
     files: dict[str, bytes] | None = None,
     limit: int | None = None,
     photo_dir: Path | None = None,
+    from_backlog: bool = True,
+    state_file: Path | None = None,
 ) -> tuple[list[SourceObservation], FakeTransport, TelegramLiveSource]:
     """Reads one live source over the fake to the end (with a limit), returning the observations, the fake and the source.
 
     Without a given limit the limit is the number of canned updates, so the read ends with them
-    instead of polling an exhausted fake forever.
+    instead of polling an exhausted fake forever. The scripted updates are read as what is to be
+    processed unless the test asks for a fresh start's confirmation (``from_backlog`` off).
     """
     if limit is None:
         limit = sum(len(batch) for batch in batches)
     transport = FakeTransport(batches, files)
-    source = TelegramLiveSource(transport, CHANNEL, limit=limit, photo_dir=photo_dir)
+    source = TelegramLiveSource(transport, CHANNEL, limit=limit, photo_dir=photo_dir, from_backlog=from_backlog, state_file=state_file)
     observations = list(source.observe())
     return observations, transport, source
 
@@ -75,7 +81,7 @@ def test_the_live_source_is_a_source_observation_protocol_and_the_fake_is_a_tran
     source = TelegramLiveSource(FakeTransport([]), CHANNEL)
     try:
         assert isinstance(source, SourceObservationProtocol)
-        assert isinstance(FakeTransport([]), TelegramTransport)
+        assert isinstance(FakeTransport([]), TransportProtocol)
     finally:
         source.close()
 
@@ -276,6 +282,157 @@ def test_a_deletion_in_another_chat_is_skipped() -> None:
     observations, _, _ = observe([[deletion(1, 8702, date=T8700, chat_id=OTHER_CHANNEL)]], limit=1)
 
     assert observations == []
+
+
+def test_an_edit_of_a_post_the_source_never_yielded_keeps_the_posts_own_time() -> None:
+    """A restarted process sees only the edit of a 📌 posted an hour earlier: nothing was seen before, so the sighting is at the post's time, not the edit's."""
+    observations, _, _ = observe([[edited_channel_post(1, 8700, "📌 x\\n\\n#1000pepe_l_25", date=T8700 - 3600, edit_date=T8700)]], limit=1)
+
+    assert observations[0].edited is True and observations[0].time == utc(T8700 - 3600)
+
+
+def test_an_edit_of_a_post_the_backlog_confirmed_is_a_first_sighting_at_the_posts_own_time() -> None:
+    """What a fresh start confirmed was never seen: its edit is the first sighting, at the post's time."""
+    observations, _, _ = observe(
+        [[channel_post(1, 8700, "📌 x\\n\\n#1000pepe_l_25", date=T8700 - 3600)], [], [edited_channel_post(2, 8700, "📌 x\\n\\nОтложка на 2 СП\\n\\n#1000pepe_l_25", date=T8700 - 3600, edit_date=T8700)]],
+        limit=1,
+        from_backlog=False,
+    )
+
+    assert [(observation.message_id, observation.edited, observation.time) for observation in observations] == [(8700, True, utc(T8700 - 3600))]
+
+
+def test_a_forward_of_a_post_carries_the_posts_own_id_whichever_way_it_arrives() -> None:
+    """A direct post and a forward of it are the same message to the source: the same id, so the flow reads them as one."""
+    text = "📌 1000PEPE / USDT - 1D\\n\\nОтложка\\n\\n#1000pepe_l_25"
+    observations, _, _ = observe(
+        [
+            [channel_post(1, 8700, text, date=T8700)],
+            [forwarded_post(2, origin_message_id=8700, origin_date=T8700, forward_date=T8700 + 5, forward_message_id=42, text=text)],
+        ],
+        limit=2,
+    )
+
+    assert [(observation.message_id, observation.time) for observation in observations] == [(8700, utc(T8700)), (8700, utc(T8700))]
+
+
+# -- where a run starts: the backlog and the offset -----------------------------------------------------------
+
+
+def test_a_fresh_start_confirms_the_backlog_and_yields_only_what_arrives_after_it() -> None:
+    """Without ``from_backlog`` the first quick poll confirms what the Bot API queued from before; nothing old is emitted as new."""
+    observations, transport, source = observe(
+        [[channel_post(1, 8700, "📌 x\\n\\n#1000pepe_l_25", date=T8700 - DAY)], [], [channel_post(2, 8701, "yesterday's, queued since", date=T8700)]],
+        limit=1,
+        from_backlog=False,
+    )
+
+    assert [observation.message_id for observation in observations] == [8701]
+    assert transport.calls == [(0, 0), (2, 0), (2, 30)]  # a quick poll for the backlog, a quick poll that finds none left, then the long poll from past it
+    assert source.offset == 3
+
+
+def test_the_backlog_is_confirmed_in_quick_polls_until_none_is_left_and_does_not_count_toward_the_limit() -> None:
+    observations, transport, _ = observe(
+        [
+            [channel_post(1, 1, "old", date=T8700)],
+            [channel_post(2, 2, "older still", date=T8700)],
+            [],
+            [channel_post(3, 8700, "📌 x\\n\\n#1000pepe_l_25", date=T8700)],
+        ],
+        limit=1,
+        from_backlog=False,
+    )
+
+    assert [observation.message_id for observation in observations] == [8700]
+    assert transport.calls == [(0, 0), (2, 0), (3, 0), (3, 30)]
+
+
+def test_a_transport_that_returns_nothing_past_the_offset_while_confirming_is_an_error() -> None:
+    with pytest.raises(SourceReadError, match="no update past the offset"):
+        observe([[channel_post(1, 1, "old", date=T8700)], [channel_post(1, 1, "old", date=T8700)]], limit=1, from_backlog=False)
+
+
+def test_from_backlog_yields_what_is_queued_from_the_beginning() -> None:
+    observations, transport, source = observe([[channel_post(1, 8700, "📌 x\\n\\n#1000pepe_l_25", date=T8700 - DAY)]], from_backlog=True)
+
+    assert [observation.message_id for observation in observations] == [8700]
+    assert transport.calls == [(0, 30)]
+    assert source.offset == 2
+
+
+# -- the state file -------------------------------------------------------------------------------------------
+
+
+def test_a_state_file_holds_the_offset_after_the_consumer_finished_with_each_update(tmp_path: Path) -> None:
+    state = tmp_path / "analyst-offset"
+
+    def source() -> TelegramLiveSource:
+        return TelegramLiveSource(
+            FakeTransport([[channel_post(1, 8700, "a", date=T8700), channel_post(2, 8701, "b", date=T8700)]]),
+            CHANNEL,
+            limit=2,
+            state_file=state,
+            from_backlog=True,
+        )
+
+    run = source()
+    polls = run.observe()
+    assert next(polls).message_id == 8700
+    assert not state.exists()  # the consumer has the observation, but has not finished with it: nothing is confirmed yet
+    assert next(polls).message_id == 8701
+    assert state.read_text(encoding="utf-8") == "2\n"  # resumed past the first: it is finished with, and confirmed
+    with pytest.raises(StopIteration):
+        next(polls)
+    assert state.read_text(encoding="utf-8") == "3\n"
+    assert run.offset == 3
+
+
+def test_a_restart_with_the_state_file_resumes_from_the_offset_without_a_confirmation_or_a_replay(tmp_path: Path) -> None:
+    state = tmp_path / "analyst-offset"
+    state.write_text("2\n", encoding="utf-8")
+
+    observations, transport, _ = observe([[channel_post(2, 8701, "what was not finished", date=T8700)]], state_file=state, from_backlog=False)
+
+    assert [observation.message_id for observation in observations] == [8701]
+    assert transport.calls == [(2, 30)]  # no quick poll: the saved offset already stands past what was confirmed
+    assert state.read_text(encoding="utf-8") == "3\n"
+
+
+def test_from_backlog_ignores_a_saved_offset_and_polls_from_the_beginning(tmp_path: Path) -> None:
+    state = tmp_path / "analyst-offset"
+    state.write_text("50\n", encoding="utf-8")
+
+    _, transport, _ = observe([[channel_post(1, 8700, "a", date=T8700)]], state_file=state, from_backlog=True)
+
+    assert transport.calls == [(0, 30)]
+    assert state.read_text(encoding="utf-8") == "2\n"
+
+
+def test_without_a_state_file_nothing_is_written(tmp_path: Path) -> None:
+    observe([[channel_post(1, 8700, "a", date=T8700)]], photo_dir=tmp_path)
+
+    assert [path.name for path in tmp_path.iterdir()] == []  # only the photo would be, and the post has none
+
+
+@pytest.mark.parametrize("content", ["", "abc\n", "12 34\n", "-5\n", "1.5\n", "¹²\n"])
+def test_a_state_file_that_holds_no_offset_is_refused_by_name(tmp_path: Path, content: str) -> None:
+    state = tmp_path / "analyst-offset"
+    state.write_text(content, encoding="utf-8")
+
+    with pytest.raises(SourceUnavailableError, match="does not hold an update offset") as exc_info:
+        TelegramLiveSource(FakeTransport([]), CHANNEL, state_file=state)
+
+    assert str(state) in str(exc_info.value)
+
+
+def test_a_state_file_in_a_missing_directory_is_refused_before_anything_is_polled(tmp_path: Path) -> None:
+    transport = FakeTransport([])
+
+    with pytest.raises(SourceUnavailableError, match="does not exist"):
+        TelegramLiveSource(transport, CHANNEL, state_file=tmp_path / "missing" / "analyst-offset")
+
+    assert transport.calls == []
 
 
 # -- media -------------------------------------------------------------------------------------------------

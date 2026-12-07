@@ -1,16 +1,19 @@
-"""Live Telegram transport: the port a live source polls, and the Bot API client behind it.
+"""The Bot API client behind the transport port.
 
-A :class:`TelegramTransport` moves two things and understands nothing of the channel: the
-updates ``getUpdates`` has queued (:class:`Update`), and a file's bytes by its ``file_id``. The
-live source (:mod:`analyst.adapters.telegram.live.source`) turns updates into observations;
-nothing here knows a channel, a deal or an observation.
+:class:`BotApiTransport` implements :class:`~analyst.ports.transport.TransportProtocol` over the
+standard library: form-encoded ``POST`` calls to ``https://api.telegram.org/bot<token>/<method>``
+with long polling, a bounded retry on the failures that pass (network errors, ``429`` with its
+``retry_after``, the ``5xx``) and a :class:`TelegramTransportError` on everything else. A failure
+that cannot pass by asking again — a request the URL of which the HTTP library refuses, a call the
+Bot API refuses outright — is reported at once. The token is a ``SecretStr`` that reaches only the
+request URL: no error message, no ``repr`` and no log line ever carries it. An exception raised
+while a request is built or sent is reported by its type alone, never by its text — an
+``InvalidURL`` carries the whole URL — and the chain is cut so a ``HTTPError``'s ``url`` never
+prints either.
 
-:class:`BotApiTransport` is the Bot API implementation over the standard library: form-encoded
-``POST`` calls to ``https://api.telegram.org/bot<token>/<method>`` with long polling, a bounded
-retry on the failures that pass (network errors, ``429`` with its ``retry_after``, the ``5xx``)
-and a :class:`TelegramTransportError` on everything else. The token is a ``SecretStr`` that
-reaches only the request URL: no error message, no ``repr`` and no log line ever carries it,
-and an exception's chain is cut so a ``HTTPError``'s ``url`` never prints either.
+The port itself (:class:`~analyst.ports.transport.TransportProtocol` with its :class:`Update` and
+:class:`DeletedMessage`) lives under ``ports/``, so the flow depends on the port and not on this
+client; :func:`parse_update` turns one Bot API update into the port's :class:`Update`.
 
 Deletes are not a Bot API concept: long polling never reports one. :class:`Update` carries a
 :class:`DeletedMessage` so a relay (an MTProto client, a test feeder) can report deletions
@@ -26,21 +29,18 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
-from typing import Any, Protocol, cast, runtime_checkable
+from typing import Any, Protocol, cast
 
 from pydantic import SecretStr
 
 from analyst.ports.source import SourceReadError
+from analyst.ports.transport import Update
 
 __all__ = [
     "ALLOWED_UPDATES",
     "DEFAULT_API_BASE",
     "BotApiTransport",
-    "DeletedMessage",
-    "TelegramTransport",
     "TelegramTransportError",
-    "Update",
     "parse_update",
 ]
 
@@ -58,54 +58,20 @@ BACKOFF = 1.0
 CALL_TIMEOUT = 30.0
 """Seconds for a call that does not long poll (``getFile``)."""
 
+_DETERMINISTIC: tuple[type[Exception], ...] = (http.client.InvalidURL, ValueError)
+"""Failures that asking again cannot turn around: a URL the HTTP library refuses, a request that cannot be built.
+
+They carry the URL in their text, and the URL carries the token, so they are reported by type at
+once and never retried.
+"""
+
 
 class TelegramTransportError(SourceReadError):
     """The Bot API refused the call, or could not be reached after bounded retries; the message never carries the token."""
 
 
-@dataclass(frozen=True, slots=True)
-class DeletedMessage:
-    """A deletion a relay reports: the chat, the message and when the relay saw it (Bot API unix time).
-
-    Long polling never delivers one; the field exists so that a relay can, and the live source
-    yields a ``deleted`` observation from it.
-    """
-
-    chat_id: int
-    message_id: int
-    date: int
-
-
-@dataclass(frozen=True, slots=True)
-class Update:
-    """One update as the transport hands it to the source.
-
-    ``message`` is the Bot API ``Message`` object of a ``channel_post`` or ``message`` update, or
-    of an ``edited_channel_post`` / ``edited_message`` one with ``edited`` set; ``deleted`` is a
-    relay's deletion report. An update carries one of them.
-    """
-
-    update_id: int
-    message: Mapping[str, Any] | None = None
-    edited: bool = False
-    deleted: DeletedMessage | None = None
-
-
-@runtime_checkable
-class TelegramTransport(Protocol):
-    """What a live source needs from Telegram: the queued updates, and a file's bytes."""
-
-    def get_updates(self, offset: int, timeout: int) -> list[Update]:
-        """The next updates from ``offset`` on, long-polling up to ``timeout`` seconds for the first."""
-        ...
-
-    def get_file(self, file_id: str) -> bytes:
-        """The bytes behind a ``file_id`` (``getFile`` then the download)."""
-        ...
-
-
 def parse_update(raw: object) -> Update | None:
-    """One Bot API update as :class:`Update`; ``None`` for an update of a type the source does not poll for."""
+    """One Bot API update as :class:`~analyst.ports.transport.Update`; ``None`` for an update of a type the source does not poll for."""
     fields = _mapping(raw)
     if fields is None:
         return None
@@ -161,12 +127,13 @@ class _ApiError(Exception):
 
 
 class BotApiTransport:
-    """:class:`TelegramTransport` over the Bot API with the standard library.
+    """:class:`~analyst.ports.transport.TransportProtocol` over the Bot API with the standard library.
 
     ``retries`` bounds how often a failure that passes is tried again (``RETRIES`` by default),
     waiting ``BACKOFF`` seconds first and double each time, or the ``retry_after`` a ``429`` names;
-    a refusal that stays (``401``, ``409``, a malformed call) raises at once. ``opener`` and
-    ``sleep`` are the network and the clock, injectable for tests.
+    a refusal that stays (``401``, ``409``, a malformed call) and a request the HTTP library
+    refuses are raised at once. ``opener`` and ``sleep`` are the network and the clock, injectable
+    for tests.
     """
 
     def __init__(
@@ -226,9 +193,10 @@ class BotApiTransport:
     def _call(self, method: str, payload: Mapping[str, object], *, timeout: float = CALL_TIMEOUT) -> Any:
         url = f"{self._api_base}/bot{self._token.get_secret_value()}/{method}"
         body = urllib.parse.urlencode(payload).encode()
-        request = urllib.request.Request(url, data=body, method="POST", headers={"Content-Type": "application/x-www-form-urlencoded"})
 
         def attempt() -> Any:
+            # the request is built inside the guarded call: a URL the library refuses fails here, by type
+            request = urllib.request.Request(url, data=body, method="POST", headers={"Content-Type": "application/x-www-form-urlencoded"})
             return self._result(method, *self._fetch(url, request, timeout))
 
         return self._with_retries(method, attempt)
@@ -280,6 +248,9 @@ class BotApiTransport:
                     raise TelegramTransportError(self._describe(method, exc.description, failures)) from None
                 failures += 1
                 self._sleep(exc.retry_after if exc.retry_after is not None else self._backoff * 2 ** (failures - 1))
+            except _DETERMINISTIC as exc:
+                # a request the library refuses is refused every time: reported at once, by type, never by its text
+                raise TelegramTransportError(self._describe(method, _reason(exc), failures)) from None
             except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError) as exc:
                 if failures >= self._retries:
                     raise TelegramTransportError(self._describe(method, _reason(exc), failures)) from None
@@ -309,7 +280,11 @@ def _str(value: object) -> str | None:
 
 
 def _reason(exc: BaseException) -> str:
-    """A network failure as one line without the URL: ``urlopen error …``, a timeout, a reset connection."""
+    """A failure while a request was built or sent, as one line by its type alone.
+
+    The text is never used: an ``InvalidURL`` carries the whole request URL, and the URL carries
+    the token. An ``HTTPError`` names its status, which is a number and carries nothing.
+    """
     if isinstance(exc, urllib.error.HTTPError):
         return f"HTTP {exc.code}"
-    return str(exc) or type(exc).__name__
+    return type(exc).__name__

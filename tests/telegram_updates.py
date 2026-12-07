@@ -12,11 +12,8 @@ from collections.abc import Sequence
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from analyst.adapters.telegram.live.transport import (
-    DeletedMessage,
-    Update,
-    parse_update,
-)
+from analyst.adapters.telegram.live.transport import parse_update
+from analyst.ports.transport import DeletedMessage, Update
 from tests.settings_support import CHANNEL
 
 __all__ = [
@@ -147,7 +144,7 @@ def deletion(update_id: int, message_id: int, *, date: int, chat_id: int = CHANN
 
 
 class FakeTransport:
-    """:class:`~analyst.adapters.telegram.live.transport.TelegramTransport` over canned updates.
+    """:class:`~analyst.ports.transport.TransportProtocol` over canned updates.
 
     Each ``get_updates`` call returns the next batch, as ``Update`` objects; a batch item may be a
     raw Bot API JSON object (parsed as the client parses it) or an ``Update``. After the last
@@ -155,6 +152,10 @@ class FakeTransport:
     ``on_exhausted`` names an exception to raise instead — a transport failure, or the
     ``KeyboardInterrupt`` the process's interrupt produces. ``get_file`` returns the bytes a
     ``file_id`` maps to in ``files``, or :data:`PHOTO_BYTES` for any photo id.
+
+    With ``empty_backlog`` a confirmation poll (``timeout`` ``0``) is answered with an empty
+    list, as a Bot API with nothing queued from before does, and the scripted batches are left
+    for the long polls; without it the first batch is what a fresh start confirms.
     """
 
     def __init__(
@@ -163,10 +164,12 @@ class FakeTransport:
         files: dict[str, bytes] | None = None,
         *,
         on_exhausted: BaseException | None = None,
+        empty_backlog: bool = False,
     ) -> None:
         self._batches = [list(batch) for batch in batches]
         self._files = {} if files is None else dict(files)
         self._on_exhausted = on_exhausted
+        self._empty_backlog = empty_backlog
         self.calls: list[tuple[int, int]] = []
         """Every ``(offset, timeout)`` ``get_updates`` was asked with, in order."""
         self.files_requested: list[str] = []
@@ -179,6 +182,8 @@ class FakeTransport:
         self.calls.append((offset, timeout))
         if len(self.calls) > self.MAX_CALLS:
             raise AssertionError(f"the fake was polled {self.MAX_CALLS} times: a live run without a limit never ends by itself")
+        if timeout == 0 and self._empty_backlog:
+            return []
         if not self._batches:
             if self._on_exhausted is not None:
                 raise self._on_exhausted

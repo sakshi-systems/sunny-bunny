@@ -3,15 +3,20 @@
 No socket is opened: ``BotApiTransport`` takes the ``opener`` (``urlopen``'s shape) and the
 ``sleep`` it waits with, and a scripted :class:`FakeOpener` answers each call with a status and
 a body, or raises the exception the network would. The token is the tests' fake one; every
-assertion on a message checks that the token is not in it.
+assertion on a message checks that the token is not in it. The last tests run a malformed token
+against the real ``_urlopen`` with every socket refused: the HTTP library refuses the request
+before any network exists, and what it says about it never reaches the error.
 """
 
 from __future__ import annotations
 
 import email.message
 import email.policy
+import importlib
 import io
 import json
+import socket
+import traceback
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -24,14 +29,13 @@ from pydantic import SecretStr
 from analyst.adapters.telegram.live import (
     ALLOWED_UPDATES,
     BotApiTransport,
-    TelegramTransport,
     TelegramTransportError,
-    Update,
     parse_update,
 )
 from analyst.adapters.telegram.live.transport import HTTP_MARGIN, RETRIES
 from analyst.ports import SourceReadError
-from tests.settings_support import TOKEN
+from analyst.ports.transport import TransportProtocol, Update
+from tests.settings_support import CR, MALFORMED_TOKENS, SECRET, TOKEN
 from tests.telegram_updates import channel_post, deletion, edited_channel_post, unix
 
 T0 = unix(2026, 1, 5, 20, 21, 32)
@@ -110,7 +114,7 @@ def client(script: list[Reply | BaseException], **kwargs: Any) -> tuple[BotApiTr
 def test_the_client_is_the_transport_port() -> None:
     transport, _, _ = client([])
 
-    assert isinstance(transport, TelegramTransport)
+    assert isinstance(transport, TransportProtocol)
     assert ALLOWED_UPDATES == ("channel_post", "message", "edited_message", "edited_channel_post")
 
 
@@ -251,7 +255,7 @@ def test_a_network_failure_that_stays_ends_in_an_error_after_the_bounded_retries
     with pytest.raises(TelegramTransportError) as exc_info:
         transport.get_updates(0, 30)
 
-    assert str(exc_info.value) == "getUpdates: <urlopen error [Errno 104] Connection reset by peer> after 3 retries"
+    assert str(exc_info.value) == "getUpdates: URLError after 3 retries"  # the exception's type, never its text
     assert len(opener.requests) == RETRIES + 1
     assert sleeps == [1.0, 2.0, 4.0]
 
@@ -286,6 +290,85 @@ def test_the_transport_never_shows_the_token() -> None:
 
     assert TOKEN not in repr(transport) and TOKEN not in str(transport)
     assert repr(transport) == "BotApiTransport(api_base='https://api.telegram.org')"
+
+
+# -- the token never reaches an error: a request the library refuses (B1) ------------------------------------
+
+
+@pytest.fixture(autouse=True)
+def no_socket(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every way ``urllib`` could reach the network refuses, so a test that tries fails at once."""
+
+    def refuse(*args: object, **kwargs: object) -> None:
+        raise AssertionError("a test opened a socket")
+
+    monkeypatch.setattr(socket, "socket", refuse)
+    monkeypatch.setattr(socket, "create_connection", refuse)
+    monkeypatch.setattr(socket, "getaddrinfo", refuse)
+
+
+def real_client(token: str, *, script: list[Reply] | None = None, **kwargs: Any) -> tuple[BotApiTransport, list[urllib.request.Request], list[float]]:
+    """A client whose opener answers from ``script`` first and then goes to the real ``_urlopen`` — the network itself, refused by the fixture.
+
+    The real calls and the sleeps are recorded.
+    """
+    pending = list(script or [])
+    requests: list[urllib.request.Request] = []
+    sleeps: list[float] = []
+    real_urlopen = getattr(importlib.import_module("analyst.adapters.telegram.live.transport"), "_urlopen")
+
+    def opener(request: urllib.request.Request, *, timeout: float) -> Any:
+        if pending:
+            return pending.pop(0)
+        requests.append(request)
+        return real_urlopen(request, timeout=timeout)
+
+    return BotApiTransport(SecretStr(token), opener=opener, sleep=sleeps.append, **kwargs), requests, sleeps
+
+
+@pytest.mark.parametrize("token", MALFORMED_TOKENS)
+def test_a_malformed_token_is_refused_by_type_at_once_and_never_appears_in_the_error(token: str) -> None:
+    """The HTTP library refuses the URL — and its refusal quotes the whole URL, token included — before any socket exists; the error names the type alone, once."""
+    transport, requests, sleeps = real_client(token, api_base="http://127.0.0.1:9")
+
+    with pytest.raises(TelegramTransportError) as exc_info:
+        transport.get_updates(0, 0)
+
+    error = exc_info.value
+    assert str(error) == "getUpdates: InvalidURL"
+    assert len(requests) == 1 and sleeps == []  # a deterministic refusal is not retried
+    assert error.__cause__ is None and error.__suppress_context__  # the InvalidURL that carries the URL is not in the chain
+    printed = "\n".join([str(error), repr(error), *traceback.format_exception(error)])
+    secret = token.split(":", 1)[1]
+    for part in (token, secret, secret.strip(), repr(token)[1:-1], repr(secret)[1:-1]):
+        assert part not in printed, (part, printed)
+    assert token.split(":", 1)[0] not in printed.replace("127.0.0.1", "")  # not even the id before the colon
+    assert isinstance(error, SourceReadError)
+
+
+def test_a_download_url_the_library_refuses_is_reported_the_same_way() -> None:
+    """``getFile`` answers; the download of a path the library refuses is reported by type, once, without the path or the token."""
+    transport, requests, sleeps = real_client(f"987654321:s3cr{CR}et", script=[ok({"file_id": "f", "file_path": "photos/file_1.jpg\r"})], api_base="http://127.0.0.1:9")
+
+    with pytest.raises(TelegramTransportError) as exc_info:
+        transport.get_file("f")
+
+    assert str(exc_info.value) == "file download: InvalidURL"
+    assert len(requests) == 1 and sleeps == []  # one real call: the download; getFile was scripted
+    assert TOKEN not in str(exc_info.value) and "file_1" not in str(exc_info.value)
+
+
+def test_a_request_that_cannot_be_built_is_reported_by_type_at_once() -> None:
+    """An API base without its scheme makes ``Request`` itself refuse — quoting the whole URL, token included — inside the guarded call."""
+    transport, requests, sleeps = real_client(TOKEN, api_base="api.telegram.org")
+
+    with pytest.raises(TelegramTransportError) as exc_info:
+        transport.get_updates(0, 0)
+
+    assert str(exc_info.value) == "getUpdates: ValueError"
+    assert requests == [] and sleeps == []  # nothing was sent, nothing was retried
+    printed = "\n".join([str(exc_info.value), repr(exc_info.value), *traceback.format_exception(exc_info.value)])
+    assert TOKEN not in printed and SECRET not in printed
 
 
 # -- parse_update: the wire shape as the source sees it ---------------------------------------------------------

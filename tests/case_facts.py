@@ -147,7 +147,7 @@ CASES: tuple[Case, ...] = (
     case("K02", 8734, note='h_l_1 (8720) and at_l_1 (8722) are announced in the window; zen_l_1 and dash_l_5 too (8704, 8705).'),
     case("K03", 8789),
     case("K04", 8811),
-    case("K05", 8937, 8938, 8939),
+    case("K05", 8937, 8938, 8939, note='The hedge shorts opened at market (A06, A07), so their exits infer no fill.'),
     case("K06", 8940),
     case("K07", 9023),
     case("K08", 9025, 9026, note='«оставил только» implies exits, but «последних» names no set the ledger can resolve; the engine does not guess which deals to close.'),

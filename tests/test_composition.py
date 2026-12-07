@@ -28,9 +28,10 @@ from tests.settings_support import CHANNEL, TOKEN
 from tests.settings_support import (
     clear_settings_environment as _clear_settings_environment,
 )
-from tests.telegram_updates import FakeTransport
+from tests.telegram_updates import FakeTransport, channel_post, unix
 
 FIXTURE_EXPORT = Path(__file__).parent / "fixtures" / "telegram_export"
+T0 = unix(2026, 1, 5, 20, 21, 32)
 
 
 @pytest.fixture(autouse=True)
@@ -57,6 +58,26 @@ def test_telegram_mode_selects_the_live_source_over_the_given_transport() -> Non
     assert source.channel_id == CHANNEL
     assert source.offset == 0
     source.close()
+
+
+def test_telegram_mode_hands_the_backlog_choice_and_the_state_file_to_the_live_source(tmp_path: Path) -> None:
+    """``from_backlog`` and ``state_file`` reach the source: a saved offset is resumed (no confirmation), and it is kept there as the run goes."""
+    settings = AnalystSettings(source_mode="telegram", channel_id=CHANNEL, telegram_bot_token=SecretStr(TOKEN))
+    state = tmp_path / "analyst-offset"
+    state.write_text("41\n", encoding="utf-8")
+
+    resumed = select_live_source(settings, transport=FakeTransport([[channel_post(9, 8700, "x", date=T0)]]), limit=1, state_file=state)
+    assert resumed.offset == 41
+    assert [observation.message_id for observation in resumed.observe()] == [8700]
+    assert state.read_text(encoding="utf-8") == "10\n"
+
+    from_the_start = select_live_source(settings, transport=FakeTransport([[channel_post(1, 8700, "x", date=T0)]]), limit=1, from_backlog=True, state_file=state)
+    assert from_the_start.offset == 0  # the backlog is yielded from the beginning, whatever was saved
+    assert [observation.message_id for observation in from_the_start.observe()] == [8700]
+
+    through_the_selector = select_source(settings, transport=FakeTransport([]), state_file=state)
+    assert isinstance(through_the_selector, TelegramLiveSource) and through_the_selector.offset == 2  # the same choice through the source selector: the backlog run wrote its own offset, past update 1
+    through_the_selector.close()
 
 
 def test_telegram_mode_builds_the_bot_api_client_from_the_settings() -> None:

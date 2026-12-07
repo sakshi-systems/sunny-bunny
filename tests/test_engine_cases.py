@@ -45,13 +45,12 @@ def case_results(case: Case) -> list[dict[str, object]]:
     return dicts(results)
 
 
-CONTRADICTS_EXPORT: dict[str, str] = {
-    "B09": "8774: the case lists the wire notes CANCEL, SIZE-SOURCE-RELATIVE, MULTI-LEVEL; the vocabulary's "
-    "readiness-table order (WIRE_NOTES, as A04 and B10 carry it) is CANCEL, MULTI-LEVEL, SIZE-SOURCE-RELATIVE",
-    "K05": "8937–8939 close the hedge shorts of 8833 and 8835, which T5 (A06/A07) opens at market: an exit of an open "
-    "position infers no fill, so U-ACTIVATION-INFERRED does not apply; the case still expects it",
-}
-"""Cases the rulings left contradicting the export: reported on the task, left failing visibly, never amended here."""
+CONTRADICTS_EXPORT: dict[str, str] = {}
+"""Cases the rulings left contradicting the export: reported on the task, left failing visibly, never amended here.
+
+Empty since B09's and K05's amendment (``d27687d``): every case is driven plainly, and the gate
+is green for the right reason.
+"""
 
 
 def _driven(case: Case) -> object:

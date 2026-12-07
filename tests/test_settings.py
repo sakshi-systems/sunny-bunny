@@ -5,9 +5,10 @@ import json
 import pytest
 from pydantic import SecretStr, ValidationError
 
+from analyst.adapters.cli.main import describe_validation_error
 from analyst.config import AnalystSettings
 from analyst.config.settings import DEFAULT_TELEGRAM_API_BASE
-from tests.settings_support import SETTINGS_VARIABLES, TOKEN
+from tests.settings_support import SETTINGS_VARIABLES, TOKEN, live_environment
 from tests.settings_support import (
     clear_settings_environment as _clear_settings_environment,
 )
@@ -69,7 +70,8 @@ def test_an_unknown_ocr_engine_is_rejected(monkeypatch: pytest.MonkeyPatch, engi
         ("telegram", "+123", "123:abc", "telegram", 123, "123:abc"),
         ("telegram", "-100123", "123:abc", "telegram", -100123, "123:abc"),
         ("telegram", "0", "123:abc", "telegram", 0, "123:abc"),
-        ("telegram", "-100123", " 123:abc ", "telegram", -100123, " 123:abc "),
+        ("telegram", "-100123", " 123:abc ", "telegram", -100123, "123:abc"),
+        ("telegram", "-100123", " \t123:abc_0-A\r\n", "telegram", -100123, "123:abc_0-A"),
     ],
 )
 def test_source_channel_and_token_selection(
@@ -81,7 +83,7 @@ def test_source_channel_and_token_selection(
     expected_channel: int | None,
     expected_token: str | None,
 ) -> None:
-    """The source mode, the channel id and the bot token come from the environment; the token is kept verbatim, as a secret."""
+    """The source mode, the channel id and the bot token come from the environment; the token is kept as a secret, its surrounding whitespace stripped."""
     if source_mode is not None:
         monkeypatch.setenv("ANALYST_SOURCE_MODE", source_mode)
     if channel_value is not None:
@@ -248,3 +250,51 @@ def test_the_settings_variables_are_the_ones_the_tests_clear() -> None:
     expected = {"source_mode", "channel_id", "telegram_bot_token", "telegram_api_base", "ocr_engine", "ocr_model_path"}
     assert names == expected
     assert SETTINGS_VARIABLES == frozenset(f"ANALYST_{name.upper()}" for name in names)
+
+
+# -- the token's shape (B1) ------------------------------------------------------------------------------------
+
+
+OUTSIDE_THE_SHAPE = [
+    "123:abc\rDEF",  # a .env line's CR
+    "123:abc\nDEF",  # a .env line's LF
+    "123:abc DEF",  # a copy-paste's inner space
+    "123:abc\tDEF",
+    "123:",  # no secret part
+    ":abc",  # no id
+    "123",  # no colon
+    "123:abc:def",
+    "abc:def",  # the id is numeric
+    "123:абс",  # letters, digits, - and _ only
+]
+"""Tokens the Bot API's shape refuses: ``<id>:<[A-Za-z0-9_-]+>``."""
+
+
+@pytest.mark.parametrize("token", OUTSIDE_THE_SHAPE)
+def test_a_token_outside_the_bot_api_shape_is_refused_by_its_variables_name_alone(monkeypatch: pytest.MonkeyPatch, token: str) -> None:
+    """The settings refuse the token naming only the variable: not in the message, not in the printed error, not in the error record."""
+    live_environment(monkeypatch, token=token)
+
+    with pytest.raises(ValidationError) as exc_info:
+        AnalystSettings()
+
+    errors = exc_info.value.errors(include_input=False)  # the record as a printer should read it: pydantic's own `input` field is the caller's to drop
+    assert [(error["loc"], error["type"]) for error in errors] == [(("telegram_bot_token",), "value_error")]
+    assert errors[0]["msg"] == (
+        "Value error, ANALYST_TELEGRAM_BOT_TOKEN must be a Bot API token: the bot's numeric id, a colon, then letters, digits, - or _"
+    )
+    rejected = str(exc_info.value) + repr(exc_info.value) + json.dumps(errors, default=str) + describe_validation_error(exc_info.value)
+    id_part, _, secret = token.partition(":")
+    for part in (token, token.strip(), secret.strip(), id_part.strip(), repr(token)[1:-1], repr(secret.strip())[1:-1]):
+        assert not part or part not in rejected, (part, rejected)
+
+
+def test_a_well_formed_token_is_still_required_only_in_the_live_mode(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The shape is checked whenever a token is given; whether one is required stays the source mode's question."""
+    monkeypatch.setenv("ANALYST_TELEGRAM_BOT_TOKEN", "123:abc DEF")
+
+    with pytest.raises(ValidationError, match="ANALYST_TELEGRAM_BOT_TOKEN must be a Bot API token"):
+        AnalystSettings()  # export mode, token given but malformed: refused
+
+    monkeypatch.delenv("ANALYST_TELEGRAM_BOT_TOKEN")
+    assert AnalystSettings().telegram_bot_token is None  # export mode, no token: fine

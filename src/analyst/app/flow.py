@@ -10,10 +10,15 @@ only when asked for; without a reading, chart-sourced prices stay ``None`` with 
 exactly as the text profile leaves them.
 
 ``run_live`` composes the same profile, chart reader and engine over the live source and yields
-the results of each of the channel's posts as it arrives. An edited post is applied as an
-amendment of its earlier facts (``DealEngine.amend``), never as a second signal; a deleted one
-is the profile's no-signal. The ledger lives for the process only: a restart finds earlier deals
-as never announced, and nothing of what was emitted is stored.
+the results of each of the channel's posts as it arrives. A post delivered again — forwarded twice,
+posted and then forwarded, the same update twice — is one message: the first delivery is applied,
+each later one yields one ``no_signal(reason="duplicate_delivery")`` and the engine never sees it,
+so the ledger never applies a message twice. An edited post is applied as an amendment of its
+earlier facts (``DealEngine.amend``), never as a second signal; a deleted one is the profile's
+no-signal — a deletion report is never a re-delivery of the message it names, only of itself.
+The ledger lives for the process only: a restart finds earlier deals as never announced, and
+nothing of what was emitted is stored — a state file, when one is named, carries the source's
+offset alone.
 """
 
 from __future__ import annotations
@@ -21,7 +26,6 @@ from __future__ import annotations
 from collections.abc import Iterator
 from pathlib import Path
 
-from analyst.adapters.telegram.live.transport import TelegramTransport
 from analyst.app.composition import (
     chart_reading,
     select_chart_reader,
@@ -30,9 +34,16 @@ from analyst.app.composition import (
     select_source,
 )
 from analyst.config import AnalystSettings
-from analyst.domain.channel import DealEngine, LedgerSnapshot
-from analyst.domain.signals.results import Result
-from analyst.ports import MessageWindow
+from analyst.domain.channel import (
+    DealEngine,
+    FactSource,
+    Instrument,
+    LedgerSnapshot,
+    SourceObservation,
+)
+from analyst.domain.signals.results import NoSignalResult, Result, Wire
+from analyst.domain.vocabulary import LEDGER_ONLY
+from analyst.ports import MessageWindow, TransportProtocol
 
 __all__ = ["ExportRun", "LiveRun", "run_export", "run_live"]
 
@@ -128,26 +139,31 @@ class LiveRun:
 
     Iterate :meth:`results` once: it blocks on the transport, yields the results of each of the
     channel's posts as it arrives, and ends when the source ends (its limit) or the transport
-    fails; the caller's interrupt ends it from outside. :meth:`snapshot` is the engine's ledger
-    as it stands. The ledger lives for the process only — a restart finds earlier deals as never
-    announced — and nothing of what was emitted is stored. The source's photo directory is
-    removed when the iteration ends.
+    fails; the caller's interrupt ends it from outside. A post delivered again yields one
+    ``no_signal`` saying so and is not applied. :meth:`snapshot` is the engine's ledger as it
+    stands. The ledger lives for the process only — a restart finds earlier deals as never
+    announced — and nothing of what was emitted is stored; ``state_file`` carries the source's
+    offset alone, when one is named. The source's photo directory is removed when the iteration
+    ends.
     """
 
     def __init__(
         self,
         settings: AnalystSettings,
         *,
-        transport: TelegramTransport | None = None,
+        transport: TransportProtocol | None = None,
         photos: bool = True,
         limit: int | None = None,
+        from_backlog: bool = False,
+        state_file: Path | None = None,
     ) -> None:
-        self._source = select_live_source(settings, transport=transport, limit=limit)
+        self._source = select_live_source(settings, transport=transport, limit=limit, from_backlog=from_backlog, state_file=state_file)
         self._profile = select_profile(settings)
         self._reader = select_chart_reader(settings) if photos else None
         self._photo_root = self._source.photo_dir if self._reader is not None else None
         self._engine = DealEngine()
         self._window = _LiveWindow()
+        self._deleted: set[int] = set()
         self._iterated = False
 
     def results(self) -> Iterator[list[Result]]:
@@ -161,9 +177,27 @@ class LiveRun:
         """The engine's ledger now: open positions, unfilled pendings, closed deals and the withdrawn tally."""
         return self._engine.snapshot()
 
+    def _redelivered(self, observation: SourceObservation) -> bool:
+        """Whether the run already received this message: a post's id seen before, or a deletion already reported.
+
+        An edit is a revision, never a re-delivery; a deletion is not a re-delivery of the message
+        it names — the first report goes through — only of itself.
+        """
+        if observation.deleted:
+            return observation.message_id in self._deleted
+        if observation.edited:
+            return False
+        return self._window.has_message(observation.message_id)
+
     def _follow(self) -> Iterator[list[Result]]:
         try:
             for observation in self._source.observe():
+                if self._redelivered(observation):
+                    # a forward of a post already received, or the same update again: one message, applied once
+                    yield [_duplicate_delivery(observation)]
+                    continue
+                if observation.deleted:
+                    self._deleted.add(observation.message_id)
                 self._window.add(observation.message_id)
                 chart = chart_reading(self._reader, self._photo_root, observation, self._profile)
                 facts = self._profile.interpret(observation, self._window, chart)
@@ -176,19 +210,37 @@ class LiveRun:
             self._source.close()
 
 
+def _duplicate_delivery(observation: SourceObservation) -> NoSignalResult:
+    """The result of a post the run already received: reported, never applied, so the skip is visible."""
+    return NoSignalResult(
+        deal_id=None,
+        side=None,
+        instrument=Instrument(),
+        flags=(),
+        wire=Wire(support="uncarryable", notes=(LEDGER_ONLY,)),
+        state_after=None,
+        source=FactSource(message_id=observation.message_id, time=observation.time, reply_to=observation.reply_to, photo=observation.photo),
+        reason="duplicate_delivery",
+    )
+
+
 def run_live(
     settings: AnalystSettings,
     *,
-    transport: TelegramTransport | None = None,
+    transport: TransportProtocol | None = None,
     photos: bool = True,
     limit: int | None = None,
+    from_backlog: bool = False,
+    state_file: Path | None = None,
 ) -> LiveRun:
     """Composes live Telegram receipt into a run whose ``results()`` yields per post as it arrives.
 
-    ``transport`` is the :class:`~analyst.adapters.telegram.live.transport.TelegramTransport` to
-    poll — the Bot API client the settings name when none is given; a relay or a test feeder
-    passes its own. ``photos`` reads each post's chart with the configured OCR engine as the
-    photo arrives; ``limit`` stops the run after that many updates were processed. ``telegram``
+    ``transport`` is the :class:`~analyst.ports.transport.TransportProtocol` to poll — the Bot
+    API client the settings name when none is given; a relay or a test feeder passes its own.
+    ``photos`` reads each post's chart with the configured OCR engine as the photo arrives;
+    ``limit`` stops the run after that many updates were processed. A fresh start confirms the
+    Bot API's backlog so nothing old is emitted as new, unless ``from_backlog`` is given;
+    ``state_file`` carries the last confirmed offset between runs, and nothing else. ``telegram``
     mode with its channel id and bot token is required; another mode fails here.
     """
-    return LiveRun(settings, transport=transport, photos=photos, limit=limit)
+    return LiveRun(settings, transport=transport, photos=photos, limit=limit, from_backlog=from_backlog, state_file=state_file)

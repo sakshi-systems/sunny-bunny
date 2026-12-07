@@ -7,3 +7,6 @@ from .profile import ProfileContext as ProfileContext
 from .source import SourceObservationProtocol as SourceObservationProtocol
 from .source import SourceReadError as SourceReadError
 from .source import SourceUnavailableError as SourceUnavailableError
+from .transport import DeletedMessage as DeletedMessage
+from .transport import TransportProtocol as TransportProtocol
+from .transport import Update as Update

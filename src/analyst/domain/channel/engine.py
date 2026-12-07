@@ -506,7 +506,9 @@ class DealEngine:
             state.takes = []
         elif fact.takes is not None or fact.takes_count is not None:
             state.takes = _takes(fact.take_levels())
-        if fact.stop is not None:
+        if fact.stop is not None and state.stop is None:
+            # a red level on the announcement's chart is the deal's stop while the ledger holds none — also on a 📌
+            # that follows activity, or a pending replaced by a market entry; it never overrides one the text states
             state.stop = _stop(fact.stop)
         if kind == "market":
             state.status = "open"
