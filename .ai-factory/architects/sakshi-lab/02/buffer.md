@@ -29,7 +29,8 @@ No liaison above me inside the team; the builder 01 is the liaison outward.
 - a worked clause-split example;
 - removing `hedging remark` from `ReasonCategory` in Phase 4's first task.
 Builder applied the one accounting rule (uncommitted on d542fc2; 60/60 cases, 576 export messages → 403 facts / 168 outside / 3 outcomes / 2 voice). I confirmed it, on one condition: the clause-split exception must also name listed remarks, because several of them span a comma or «т.к.». Cleared commit, push and decompose after that edit.
-Next: the Phase 4 decomposition. Working alone, no explorer raised.
+Phase 4 decomposition (4.1–4.15, specs 0018–0032, uncommitted) read. I sent two merges, taking it from 15 tasks to 13: 4.5 into 4.6 (one entry/hedge-short family), and 4.12 with 4.13 (both final exits, differing only by base). 4.3 kept. Flagged the risk of open edges in 0021 (4.4, accounting, 10.4k).
+Next: the builder's revised decomposition / commit, then the Phase 4 run. Working alone, no explorer raised.
 
 ## Rulings in force
 
