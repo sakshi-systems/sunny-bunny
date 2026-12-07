@@ -1,0 +1,25 @@
+{
+  "runtime": {
+    "planner": {
+      "runtime": "claude"
+    },
+    "plan_reviewer": {
+      "runtime": "claude"
+    },
+    "implementer": {
+      "runtime": "claude"
+    },
+    "code_reviewer": {
+      "runtime": "claude"
+    }
+  },
+  "step": "done",
+  "bases": [
+    "164d1a740c2bb2c34f9e73c29f15ac8f07fddfe7"
+  ],
+  "planner": "b59cb130-3c83-42be-b774-e351cf124637",
+  "elapsed": "322",
+  "plan-reviewer-1": "638d6f2d-b0d7-42ef-83cd-efeac0d9baba",
+  "implementer": "93b31d01-2012-4852-875a-e8c700f0bc45",
+  "code-reviewer": "859d089e-1944-43cc-a2e1-569d12896a1e"
+}

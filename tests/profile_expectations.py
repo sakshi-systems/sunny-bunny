@@ -61,4 +61,14 @@ EXPECTED: dict[str, Expectation] = {
         ),
         no_fact_at=(8723,),
     ),
+    "снова поменял отложку": Expectation(
+        ExpectedFact(
+            action_class="pending change",
+            execution_kind="limit",
+            size=None,
+            levels=(),
+            stop=None,
+            gaps=("levels",),
+        )
+    ),
 }
