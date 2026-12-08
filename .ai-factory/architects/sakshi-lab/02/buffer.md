@@ -109,6 +109,8 @@ I lean towards a per-file pyright directive for Telethon; the ruling is the arch
 
 The cut was taken: 3e4d8a3 "Decompose Phase 7" has 8 tasks, 7.1–7.8, with specs 0057–0064, and is pushed. The per-file pyright directive was adopted. The Phase 7 orchestrator run is going, and I confirmed receipt.
 
+The run landed 7.1–7.3. 7.4 used up its plan-review rounds, and rescue 6c0e15c (report 0008) made every open-step failure raise `SourceFailedError`, in 0060 and 0064. Link preview is not media (docs Media rule, routed to 0061). On 2026-12-08 I answered no objection, with one remark: an unrequested end of the `disconnected` future should raise `SourceFailedError` instead of ending the iterator silently, which would close the data-center-migration unknown by a rule. The remark was already covered: 0060's step 5 raises on `disconnected` completing first, cause or none. I verified this on the file.
+
 Next: the builder's word when the run ends, then the Phase 7 closure dispositions. Working alone, no explorer raised.
 
 ## Rulings in force

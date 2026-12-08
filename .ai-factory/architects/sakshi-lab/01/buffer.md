@@ -173,3 +173,6 @@ Second docs pass done: closed remark list; export 417 facts / 154 outside / 3 ou
 - 2026-12-08: Phase 7 decomposition committed 3e4d8a3, pushed. Phase 7 run launched (background bx47gingz, log `scratchpad/run-phase-7.log`); 02/03/04 told (peer names: lab-razor, lab-navigator, lab-architect — read from their address.json, never guessed). No commits in the tree until the run ends.
 - 2026-12-08: 02/03/04 confirmed 3e4d8a3, no objection; all wait for my word at the run's end.
 - 2026-12-08: Phase 7 run ended exit 0 with 7.1–7.3 landed (a6e418e, 5b979be, 2d92bd6); 7.4 stalled planned:3 (plan-review exhausted, converging; spec gap: open-step failures not named under SourceFailedError). Rescue 0008 written; repair (0060, 0064, plan, link-preview rule into docs+0061, rollback planned:1) sent to editor-25. Then: commit «Rescue 7.4», push, relaunch.
+- 2026-12-08: Rescue 7.4 committed 6c0e15c (with 7.1–7.3 pushed). Run relaunched (background, log `scratchpad/run-phase-7b.log`). Chronicle line for rescue 0008 due at next snapshot.
+- 2026-12-08: navigator: no objection to rescue 6c0e15c; holds the DC-migration unknown for the second release's text.
+- 2026-12-08: architect 04: no objection to rescue 6c0e15c (open-step widening makes the port's one failure type whole).
