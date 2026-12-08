@@ -75,7 +75,14 @@ Phase 6 decomposition drafts (6.1–6.13, specs 0043–0055) read. Sent:
 - kept: 6.11, the 0051 key names, the CHART_GAPS move; no citations needed for the context messages.
 Phase 6 ran: 6.1–6.11 landed (939ea6e…c65b73e). 6.12, the whole-export acceptance, escalated on 9274 and 8741: lone-tag lists in 8712 and 9173 left holes on deals those messages except or list as still open. The rescue letter is builder-01-rescue-6-12.md in the builder's scratchpad. The builder proposed A, a position rule for lone-tag lists. I objected: it is a special case. I proposed C instead: a missed message's references are those of the action rows `read` matched (listed tags only under a `listed tags` row), else its own tag, else its reply. That makes the docs' "read as the profile reads a fact's" true, since `reading.references` reads every lone-tag line unconditionally. Decide by replay: whether 8741 and 9274 clear, how many of the 11 «Закрыл эти лонги» closes keep their deals, and what else moves.
 C was measured and taken (builder-01-rescue-6-12-decision.md): 8741 and 9274 clear; 2 of the 11 closing lists keep their deals (8734, 8978) and 9 name none, but those deals have no later result; nothing else changes. Repair: new task 6.11.1 (spec 0056), then 6.12 is re-run. I answered "no objection".
-Next: the Phase 6 closure. Working alone, no explorer raised.
+6.11.1 landed (a9da49f) and 6.12 landed (5fcfc95). I sent the builder my Phase 6 closure dispositions on 2026-12-08:
+- fixed: 6.1 ×2, by 6.6's `fact.stop is None` gate;
+- fixed: 6.8 ×2, by `printed_oracle` reading `marks.*`;
+- dismissed: 6.4 ×2, because the figure's one home is the docs' hole-limit paragraph and the spec is swept at prune;
+- dismissed: 6.12, because "unchecked" claims nothing and the flow guarantees at least one line per observation;
+- docs cut: 6.6, the sentence «A bulk result is marked when any deal it acts on has a hole». It is false of the code, which pins `test_bulk_exit_over_a_holed_deal_carries_no_mark`, and the ledger-element rule already covers bulk.
+
+Nothing goes to Phase 7. Next: the builder's reconciliation, then the Phase 7 forks. Working alone, no explorer raised.
 
 ## Rulings in force
 

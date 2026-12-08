@@ -89,6 +89,9 @@ Compose saved-export input, profile and common engine behind a new CLI that prin
 - [x] **6.11.1 — Read a missed message's references through its rows** — `reading.references` reads every tag of every line that holds only tags, so 8712 (an exception list) and 9173 (a status list) hole deals their text leaves as they are, and 8741 and 9274 print marks their cases do not hold. Make it return the `reference` of each fact `read` yields, each once in order, else the message's own deal tag by the tag reference rule, else the `ReplyReference`. Guards: only `reading.py` and tests change; `MissedMessage`, `step_missed` and the engine do not. Tests: `test_profile_outcomes.py` on 8712, 9173, 8734, 8984, 8957 and 9171. Spec: `.ai-factory/specs/trickster77777/0056-read-a-missed-messages-references-through-its-rows.md`. [20m 28s]
 - [x] **6.12 — Apply the case set to the whole export** — Nothing runs the whole export through one engine, so what the export's own context does to a case message is unchecked. Register the `export` marker, set `addopts = "--strict-markers -m 'not export'"`, and add to `tests/test_case_acceptance.py` an `export` test feeding `SavedExportReader` through `compose` with the real reader and comparing the case messages under the same declared misses and unchecked rule. Guards: bare `pytest` deselects it, `pytest -m export` runs it alone; closure and verification run it. Spec: `.ai-factory/specs/trickster77777/0055-apply-the-case-set-to-the-whole-export.md`. [39m 35s]
 
+---PR---
+Phase 6 goes out as its own pull request because it joins the offline engine of Phases 1 to 5 into the first runnable path: a saved-export command that prints each message's result in order. The case set is checked through that path in both modes, each case alone and the whole export.
+
 ---STOP---
 
 ### Phase 7 — Receive live Telegram observations
