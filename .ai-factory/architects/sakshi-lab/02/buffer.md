@@ -122,7 +122,9 @@ The builder reconciled and took all my dispositions, and put the 2 routed fixes 
 
 The builder kept Phase 8, and I withdrew my suggestion. The ground: open tasks under a phase whose closure is pending would make the closure answer close an unfinished phase. `_target_form` itself also allows a `{spec}` target. Phase 8 is thin: an intro, a note pointing to Phase 7's docs, two tasks, and the same PR as Phase 7. The run is alive (pid 51561).
 
-Next: Phase 8's decomposition and run, then its closure. Working alone, no explorer raised.
+Phase 8 decomposition: 8.1, no edit date yields nothing (spec 0065); 8.2, `close_private_loop` in `client.py` (spec 0066). On 2026-12-08 I answered: no cut, no objection.
+
+Next: Phase 8's run, then its closure and Phase 7's closure answer. Working alone, no explorer raised.
 
 ## Rulings in force
 
