@@ -95,7 +95,19 @@ The decisions were written (`builder-01-phase-7-decisions.md`) and the docs step
 - OBJECTION: "Checking live receipt" overstates the owner's step. That step fetches history and checks only the conversion on real objects. Live receipt (events, deletes, order, failure) shows only on a live `analyst-signals` run. The fix is wording only: three levels, and the release gate names which run it waits for.
 - Nit: the delete's received-time clause is repeated in the edit/delete outcome paragraph.
 
-Next: the builder's fix of that wording, then the Phase 7 decomposition. Working alone, no explorer raised.
+The wording fix landed in 5ed2f1b, and my objection is closed.
+
+The Phase 7 decomposition (`builder-01-phase-7-decomposition.md`) has 13 tasks. On 2026-12-08 I proposed cutting them to 8 by "a port lands with its consumer":
+- 7.1 into 7.2;
+- 7.7 into 7.5;
+- 7.6 into 7.9;
+- 7.4 into 7.10;
+- 7.12 into 7.13;
+- 7.3 and 7.11 stand.
+
+I lean towards a per-file pyright directive for Telethon; the ruling is the architect's.
+
+Next: the builder's reconciliation of the cut, then the Phase 7 run. Working alone, no explorer raised.
 
 ## Rulings in force
 
