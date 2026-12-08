@@ -4,7 +4,8 @@
 applied and no veto, then fills the chart elements of a tag-referenced fact from the
 chart evidence. `accounted` says whether every clause of every line is
 accounted for by a row's wording, a listed remark or symbols alone; the profile
-refuses a message whose clause is left over.
+refuses a message whose clause is left over. `references` lists the deals a message
+names by tag, or its reply when it names none, for a message the profile does not process.
 """
 
 import re
@@ -66,6 +67,34 @@ def read_tag(text: str) -> TagReference | None:
     return None if match is None else _tag_reference(match)
 
 
+def references(
+    observation: MessageObservation,
+) -> tuple[TagReference | ReplyReference, ...]:
+    """The deals a message names, each once in line order; its reply when it names none.
+
+    A tag is read as a fact reads it: the one a line opens with, and every tag of a line
+    that holds nothing else. A tag inside a line is not read.
+    """
+    text = observation.content.text
+    raw = [] if text is None else text.splitlines()
+    pin_index = _pin_index(raw)
+    found: dict[str, TagReference] = {}
+    for index, line in enumerate(raw):
+        if index == pin_index:
+            continue
+        if _is_lone_tag_line(line):
+            matches = list(_TAG.finditer(line))
+        else:
+            opening = _TAG.match(line.lstrip())
+            matches = [] if opening is None else [opening]
+        for match in matches:
+            reference = _tag_reference(match)
+            found.setdefault(reference.tag, reference)
+    if not found and observation.reply_to is not None:
+        return (ReplyReference(observation.reply_to),)
+    return tuple(found.values())
+
+
 def strip_tags(line: str) -> str:
     """The line without its deal tags."""
     return _TAG.sub("", line)
@@ -95,6 +124,14 @@ def _pin_timeframe(line: str) -> str | None:
         match = wording.fullmatch(rest)
         if match is not None:
             return match.group("TF")
+    return None
+
+
+def _pin_index(raw: list[str]) -> int | None:
+    """The index of the pin line: the first non-blank line, when it reads as a pin."""
+    for index, line in enumerate(raw):
+        if line.strip():
+            return index if _pin_timeframe(line) is not None else None
     return None
 
 
@@ -210,12 +247,13 @@ def _analyse(observation: MessageObservation) -> _Reading | None:
     if text is None:
         return None
     raw = text.splitlines()
-    filled = [index for index, line in enumerate(raw) if line.strip()]
-    timeframe = _pin_timeframe(raw[filled[0]]) if filled else None
-    pin_index = filled[0] if timeframe is not None else None
+    pin_index = _pin_index(raw)
+    timeframe = _pin_timeframe(raw[pin_index]) if pin_index is not None else None
     message_tag: TagReference | None = None
-    if pin_index is not None and _is_lone_tag_line(raw[filled[-1]]):
-        message_tag = read_tag(raw[filled[-1]])
+    if pin_index is not None:
+        last = [index for index, line in enumerate(raw) if line.strip()][-1]
+        if _is_lone_tag_line(raw[last]):
+            message_tag = read_tag(raw[last])
     listed = tuple(
         _tag_reference(match)
         for line in raw

@@ -361,7 +361,7 @@ STOP_GAP = Uncertainty("stop", "the chart does not settle it")
 
 def text_only_fact(obs: MessageObservation) -> Fact:
     reading = TradersTeamProfile().interpret(obs)
-    assert not isinstance(reading, Outcome)
+    assert isinstance(reading, tuple)
     assert len(reading) == 1
     return reading[0]
 

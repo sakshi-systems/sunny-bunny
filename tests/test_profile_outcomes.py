@@ -8,8 +8,11 @@ from analyst.domain.channel import (
     AbsentMedia,
     Content,
     MessageObservation,
+    MissedMessage,
     Photo,
     Poll,
+    ReplyReference,
+    TagReference,
 )
 from analyst.domain.signals import Outcome
 from analyst.ports import ChannelProfileProtocol
@@ -28,14 +31,16 @@ def sample() -> dict[int, MessageObservation]:
 
 
 def hand_built(
-    text: str | None, media: AbsentMedia | Poll | Photo | None = None
+    text: str | None,
+    media: AbsentMedia | Poll | Photo | None = None,
+    reply_to: int | None = None,
 ) -> MessageObservation:
     return MessageObservation(
         source="channel",
         message_id=1,
         time=datetime(2026, 1, 5, 12, 0, tzinfo=timezone.utc),
         content=Content(text, media),
-        reply_to=None,
+        reply_to=reply_to,
     )
 
 
@@ -70,7 +75,8 @@ def test_absent_vocabulary_is_not_processed(
     sample: dict[int, MessageObservation], message_id: int
 ) -> None:
     # O4 — Vocabulary absent from the sample
-    outcome = PROFILE.interpret(sample[message_id])
+    reading = PROFILE.interpret(sample[message_id])
+    outcome = reading.outcome if isinstance(reading, MissedMessage) else reading
     assert isinstance(outcome, Outcome)
     assert (outcome.kind, outcome.reason) == ("not processed", "outside the vocabulary")
 
@@ -148,3 +154,121 @@ def test_outcome_row_requires_a_reason() -> None:
 def test_non_outcome_row_rejects_a_reason() -> None:
     with pytest.raises(ValueError, match="reason"):
         Row("закрыл", role="action", reference="tag", reason="commentary")
+
+
+OUTSIDE = "outside the vocabulary"
+VET = TagReference("vet_l_5", "VET", "long")
+
+
+def missed(
+    obs: MessageObservation, *references: TagReference | ReplyReference
+) -> MissedMessage:
+    return MissedMessage(
+        Outcome("not processed", OUTSIDE, obs.source, obs.message_id, obs.time),
+        references,
+    )
+
+
+def test_tag_opening_a_message_outside_the_vocabulary_is_its_reference() -> None:
+    obs = hand_built("#vet_l_5 посмотрим что будет")
+    assert PROFILE.interpret(obs) == missed(obs, VET)
+
+
+def test_pinned_message_outside_the_vocabulary_yields_its_tag_once() -> None:
+    obs = hand_built("📌 VET / USDT - 4H\n\nПосмотрим что будет дальше\n\n#vet_l_5")
+    assert PROFILE.interpret(obs) == missed(obs, VET)
+
+
+def test_opening_tag_is_carried_once_and_later_tags_follow_in_order() -> None:
+    other = TagReference("ada_s_2", "ADA", "short")
+    obs = hand_built(
+        "#vet_l_5 посмотрим\nещё посмотрим\n#ada_s_2 тоже посмотрим\n"
+        "#vet_l_5 снова\n\n#vet_l_5 #ada_s_2"
+    )
+    assert PROFILE.interpret(obs) == missed(obs, VET, other)
+
+
+def test_lone_tag_line_adds_its_tags_after_the_opening_one() -> None:
+    other = TagReference("ada_s_2", "ADA", "short")
+    obs = hand_built("#vet_l_5 посмотрим\n\n#ada_s_2")
+    assert PROFILE.interpret(obs) == missed(obs, VET, other)
+
+
+def test_tag_inside_a_line_is_not_a_reference() -> None:
+    obs = hand_built("по #btc_l_1 посмотрим")
+    assert PROFILE.interpret(obs) == Outcome(
+        "not processed", OUTSIDE, obs.source, obs.message_id, obs.time
+    )
+
+
+def test_tag_inside_a_line_leaves_the_reply_as_the_reference() -> None:
+    obs = hand_built("по #btc_l_1 посмотрим", reply_to=42)
+    assert PROFILE.interpret(obs) == missed(obs, ReplyReference(42))
+
+
+def test_sample_reply_without_a_tag_yields_the_reply(
+    sample: dict[int, MessageObservation],
+) -> None:
+    obs = sample[8920]
+    assert PROFILE.interpret(obs) == missed(obs, ReplyReference(8915))
+
+
+def test_sample_tag_inside_a_line_is_not_read_beside_the_opening_one(
+    sample: dict[int, MessageObservation],
+) -> None:
+    obs = sample[9202]
+    assert PROFILE.interpret(obs) == missed(obs, TagReference("ltc_l_8", "LTC", "long"))
+
+
+def test_tagless_reply_yields_the_reply() -> None:
+    obs = hand_built("посмотрим что будет", reply_to=42)
+    assert PROFILE.interpret(obs) == missed(obs, ReplyReference(42))
+
+
+def test_opening_tag_wins_over_the_reply() -> None:
+    obs = hand_built("#vet_l_5 посмотрим", reply_to=42)
+    assert PROFILE.interpret(obs) == missed(obs, VET)
+
+
+def test_message_naming_nothing_stays_a_bare_outcome() -> None:
+    obs = hand_built("посмотрим что будет")
+    assert PROFILE.interpret(obs) == Outcome(
+        "not processed", OUTSIDE, obs.source, obs.message_id, obs.time
+    )
+
+
+def test_voice_and_commentary_stay_bare_outcomes_when_tagged(
+    sample: dict[int, MessageObservation],
+) -> None:
+    assert isinstance(PROFILE.interpret(sample[8806]), Outcome)
+    obs = hand_built("#vet_l_5 можно было и подождать", reply_to=42)
+    assert PROFILE.interpret(obs) == Outcome(
+        "no signal", "commentary", obs.source, obs.message_id, obs.time
+    )
+    voice = hand_built(None, AbsentMedia("voice message"), reply_to=42)
+    assert PROFILE.interpret(voice) == Outcome(
+        "no signal", "voice message", voice.source, voice.message_id, voice.time
+    )
+
+
+@pytest.mark.parametrize(
+    ("message_id", "reference"),
+    [
+        (8918, TagReference("aero_l_1", "AERO", "long")),
+        (9077, TagReference("dusk_l_7", "DUSK", "long")),
+    ],
+)
+def test_sample_missed_message_yields_its_tag(
+    sample: dict[int, MessageObservation],
+    message_id: int,
+    reference: TagReference,
+) -> None:
+    obs = sample[message_id]
+    assert PROFILE.interpret(obs) == missed(obs, reference)
+
+
+def test_interpreting_twice_gives_equal_results(
+    sample: dict[int, MessageObservation],
+) -> None:
+    obs = sample[8920]
+    assert PROFILE.interpret(obs) == PROFILE.interpret(obs)

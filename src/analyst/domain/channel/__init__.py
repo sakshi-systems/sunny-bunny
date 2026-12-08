@@ -4,6 +4,7 @@ from .engine import DealEngine as DealEngine
 from .facts import BulkReference as BulkReference
 from .facts import Fact as Fact
 from .facts import FactStop as FactStop
+from .facts import MissedMessage as MissedMessage
 from .facts import ReplyReference as ReplyReference
 from .facts import TagReference as TagReference
 from .observations import AbsentMedia as AbsentMedia

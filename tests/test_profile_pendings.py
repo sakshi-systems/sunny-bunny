@@ -11,6 +11,7 @@ from analyst.domain.channel import (
     Content,
     Fact,
     MessageObservation,
+    MissedMessage,
     TagReference,
 )
 from analyst.domain.signals import Outcome, Uncertainty
@@ -45,8 +46,8 @@ def hand_built(text: str | None) -> MessageObservation:
     )
 
 
-def only_fact(result: tuple[Fact, ...] | Outcome) -> Fact:
-    assert not isinstance(result, Outcome)
+def only_fact(result: tuple[Fact, ...] | Outcome | MissedMessage) -> Fact:
+    assert isinstance(result, tuple)
     assert len(result) == 1
     return result[0]
 

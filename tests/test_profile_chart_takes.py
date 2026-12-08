@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from analyst.adapters.telegram import SavedExportReader
-from analyst.domain.channel import Content, Fact, MessageObservation
+from analyst.domain.channel import Content, Fact, MessageObservation, MissedMessage
 from analyst.domain.signals import (
     ChartEvidence,
     Colour,
@@ -60,8 +60,8 @@ def chart(*tags: PriceTag) -> ChartEvidence:
     return ChartEvidence(tags)
 
 
-def take_change(result: tuple[Fact, ...] | Outcome) -> Fact:
-    assert not isinstance(result, Outcome)
+def take_change(result: tuple[Fact, ...] | Outcome | MissedMessage) -> Fact:
+    assert isinstance(result, tuple)
     (fact,) = [item for item in result if item.action_class == "take-level change"]
     return fact
 

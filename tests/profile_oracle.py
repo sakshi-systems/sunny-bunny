@@ -18,6 +18,7 @@ from analyst.domain.channel import (
     BulkReference,
     Fact,
     MessageObservation,
+    MissedMessage,
     ReplyReference,
     TagReference,
 )
@@ -289,7 +290,7 @@ def read_cases() -> dict[int, CaseMessage]:
 
 def mismatches(
     observation: MessageObservation,
-    interpreted: tuple[Fact, ...] | Outcome,
+    interpreted: tuple[Fact, ...] | Outcome | MissedMessage,
     case: CaseMessage,
 ) -> tuple[str, ...]:
     """One readable line per disagreement between the profile and the case."""
@@ -300,6 +301,8 @@ def mismatches(
             f"{where}: the observation is message {observation.message_id}, "
             "not the case's message",
         )
+    if isinstance(interpreted, MissedMessage):
+        interpreted = interpreted.outcome
     if isinstance(interpreted, Outcome):
         return _outcome_mismatches(observation, interpreted, case, where)
     if not interpreted:
@@ -313,7 +316,7 @@ def mismatches(
 
 def assert_matches(
     observation: MessageObservation,
-    interpreted: tuple[Fact, ...] | Outcome,
+    interpreted: tuple[Fact, ...] | Outcome | MissedMessage,
     case: CaseMessage,
 ) -> None:
     found = mismatches(observation, interpreted, case)
@@ -559,8 +562,8 @@ def filled_by_result(
 
 def fill_mismatches(
     observation: MessageObservation,
-    text_only: tuple[Fact, ...] | Outcome,
-    filled: tuple[Fact, ...] | Outcome,
+    text_only: tuple[Fact, ...] | Outcome | MissedMessage,
+    filled: tuple[Fact, ...] | Outcome | MissedMessage,
     case: CaseMessage,
 ) -> tuple[str, ...]:
     """One readable line per disagreement between the two readings and the case."""
@@ -570,7 +573,7 @@ def fill_mismatches(
             f"{where}: the observation is message {observation.message_id}, "
             "not the case's message",
         )
-    if isinstance(text_only, Outcome) or isinstance(filled, Outcome):
+    if not isinstance(text_only, tuple) or not isinstance(filled, tuple):
         return (f"{where}: a reading is an outcome, not facts",)
     if len(text_only) != len(filled):
         return (

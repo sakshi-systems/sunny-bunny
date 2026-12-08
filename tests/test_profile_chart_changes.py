@@ -5,7 +5,13 @@ from pathlib import Path
 import pytest
 
 from analyst.adapters.telegram import SavedExportReader
-from analyst.domain.channel import Content, Fact, FactStop, MessageObservation
+from analyst.domain.channel import (
+    Content,
+    Fact,
+    FactStop,
+    MessageObservation,
+    MissedMessage,
+)
 from analyst.domain.signals import (
     ChartEvidence,
     Colour,
@@ -46,8 +52,8 @@ def hand_built(text: str | None) -> MessageObservation:
     )
 
 
-def only_fact(result: tuple[Fact, ...] | Outcome) -> Fact:
-    assert not isinstance(result, Outcome)
+def only_fact(result: tuple[Fact, ...] | Outcome | MissedMessage) -> Fact:
+    assert isinstance(result, tuple)
     assert len(result) == 1
     return result[0]
 
@@ -163,8 +169,8 @@ def test_a_short_pending_change_takes_a_stop_only_above_its_entries(
     assert fact.gaps == ()
 
 
-def _suppression(result: tuple[Fact, ...] | Outcome) -> Fact:
-    assert not isinstance(result, Outcome)
+def _suppression(result: tuple[Fact, ...] | Outcome | MissedMessage) -> Fact:
+    assert isinstance(result, tuple)
     (fact,) = [item for item in result if item.action_class == "breakeven suppression"]
     return fact
 
@@ -195,8 +201,8 @@ def test_a_partial_take_beside_a_suppression_is_not_filled(
     # O8 — Prices: only the suppression reads the red tag of 9227
     result = PROFILE.interpret(sample[9227], chart(tag(RED, "715.10")))
     bare = PROFILE.interpret(sample[9227])
-    assert not isinstance(result, Outcome)
-    assert not isinstance(bare, Outcome)
+    assert isinstance(result, tuple)
+    assert isinstance(bare, tuple)
     (taken,) = [item for item in result if item.action_class == "partial take"]
     (taken_bare,) = [item for item in bare if item.action_class == "partial take"]
     assert taken == taken_bare

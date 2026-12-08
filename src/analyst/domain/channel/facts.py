@@ -8,6 +8,7 @@ from analyst.domain.signals import (
     Direction,
     ExecutionKind,
     Level,
+    Outcome,
     StopKind,
     Uncertainty,
 )
@@ -23,6 +24,12 @@ class TagReference:
 @dataclass(frozen=True, slots=True)
 class ReplyReference:
     message_id: int
+
+
+@dataclass(frozen=True, slots=True)
+class MissedMessage:
+    outcome: Outcome
+    references: tuple[TagReference | ReplyReference, ...]
 
 
 @dataclass(frozen=True, slots=True)

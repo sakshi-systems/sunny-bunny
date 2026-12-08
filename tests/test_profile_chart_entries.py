@@ -5,7 +5,13 @@ from pathlib import Path
 import pytest
 
 from analyst.adapters.telegram import SavedExportReader
-from analyst.domain.channel import Content, Fact, FactStop, MessageObservation
+from analyst.domain.channel import (
+    Content,
+    Fact,
+    FactStop,
+    MessageObservation,
+    MissedMessage,
+)
 from analyst.domain.signals import (
     ChartEvidence,
     Colour,
@@ -52,8 +58,8 @@ def hand_built(text: str | None) -> MessageObservation:
     )
 
 
-def only_fact(result: tuple[Fact, ...] | Outcome) -> Fact:
-    assert not isinstance(result, Outcome)
+def only_fact(result: tuple[Fact, ...] | Outcome | MissedMessage) -> Fact:
+    assert isinstance(result, tuple)
     assert len(result) == 1
     return result[0]
 

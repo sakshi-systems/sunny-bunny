@@ -12,6 +12,7 @@ from analyst.domain.channel import (
     Fact,
     FactStop,
     MessageObservation,
+    MissedMessage,
     TagReference,
 )
 from analyst.domain.signals import Level, Outcome, Uncertainty
@@ -65,8 +66,8 @@ def hand_built(text: str | None) -> MessageObservation:
     )
 
 
-def only_fact(result: tuple[Fact, ...] | Outcome) -> Fact:
-    assert not isinstance(result, Outcome)
+def only_fact(result: tuple[Fact, ...] | Outcome | MissedMessage) -> Fact:
+    assert isinstance(result, tuple)
     assert len(result) == 1
     return result[0]
 
@@ -156,7 +157,8 @@ def test_announcement_without_a_pin_yields_no_fact(
 ) -> None:
     # O4 — Vocabulary absent from the sample
     assert read(sample[8723]) == ()
-    outcome = PROFILE.interpret(sample[8723])
+    reading = PROFILE.interpret(sample[8723])
+    outcome = reading.outcome if isinstance(reading, MissedMessage) else reading
     assert isinstance(outcome, Outcome)
     assert (outcome.kind, outcome.reason) == ("not processed", "outside the vocabulary")
 
@@ -166,7 +168,8 @@ def test_message_of_listed_tags_and_no_row_yields_no_fact(
 ) -> None:
     # O4 — Vocabulary absent from the sample
     assert read(sample[8712]) == ()
-    outcome = PROFILE.interpret(sample[8712])
+    reading = PROFILE.interpret(sample[8712])
+    outcome = reading.outcome if isinstance(reading, MissedMessage) else reading
     assert isinstance(outcome, Outcome)
     assert outcome.reason == "outside the vocabulary"
 
@@ -229,14 +232,16 @@ def test_extra_clause_vetoes_the_message_through_interpret() -> None:
     obs = hand_built(pinned("Отложка. Посмотрим что будет дальше"))
     assert len(read(obs)) == 1
     assert accounted(obs) is False
-    outcome = PROFILE.interpret(obs)
+    reading = PROFILE.interpret(obs)
+    outcome = reading.outcome if isinstance(reading, MissedMessage) else reading
     assert isinstance(outcome, Outcome)
     assert (outcome.kind, outcome.reason) == ("not processed", "outside the vocabulary")
 
 
 def test_outcome_wording_beside_a_row_is_outside_the_vocabulary() -> None:
     # O5 — Hedge semantics: the outcome row takes no part in the accounting
-    outcome = PROFILE.interpret(hand_built(pinned("Отложка, можно было и подождать")))
+    reading = PROFILE.interpret(hand_built(pinned("Отложка, можно было и подождать")))
+    outcome = reading.outcome if isinstance(reading, MissedMessage) else reading
     assert isinstance(outcome, Outcome)
     assert outcome.reason == "outside the vocabulary"
 
@@ -341,7 +346,8 @@ def test_market_entry_takes_the_last_tag_not_the_one_in_the_bracket(
     fact = only_fact(read(sample[9202]))
     assert fact.action_class == "market entry"
     assert fact.reference == TagReference("ltc_l_8", "LTC", "long")
-    outcome = PROFILE.interpret(sample[9202])
+    reading = PROFILE.interpret(sample[9202])
+    outcome = reading.outcome if isinstance(reading, MissedMessage) else reading
     assert isinstance(outcome, Outcome)
     assert (outcome.kind, outcome.reason) == ("not processed", "outside the vocabulary")
 
@@ -369,7 +375,7 @@ def test_hedge_short_list_gives_one_entry_per_tag_with_its_size(
 ) -> None:
     # O5 — Hedge semantics; O12 — the sizes are the list lines' own
     result = PROFILE.interpret(sample[8833])
-    assert not isinstance(result, Outcome)
+    assert isinstance(result, tuple)
     assert [fact.reference for fact in result] == [
         TagReference("btc_s_6", "BTC", "short"),
         TagReference("eth_s_5", "ETH", "short"),
@@ -394,7 +400,7 @@ def test_hedge_short_list_with_tags_on_separate_lines_keeps_line_order() -> None
         )
     )
     result = PROFILE.interpret(obs)
-    assert not isinstance(result, Outcome)
+    assert isinstance(result, tuple)
     assert [fact.reference for fact in result] == [
         TagReference("btc_s_6", "BTC", "short"),
         TagReference("eth_s_5", "ETH", "short"),
@@ -412,6 +418,6 @@ def test_hedge_short_list_tag_no_list_line_names_has_no_size() -> None:
         )
     )
     result = PROFILE.interpret(obs)
-    assert not isinstance(result, Outcome)
+    assert isinstance(result, tuple)
     assert [fact.size for fact in result] == [Decimal(3), None, Decimal(1)]
     assert all(fact.action_class == "entry" for fact in result)

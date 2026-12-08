@@ -14,7 +14,7 @@ from profile_oracle import (
 from analyst.adapters.ocr import RapidOcrChartReader
 from analyst.adapters.telegram import SavedExportReader
 from analyst.domain.channel import MessageObservation, Photo
-from analyst.domain.signals import ChartEvidence, Outcome, UncertaintyElement
+from analyst.domain.signals import ChartEvidence, UncertaintyElement
 from analyst.profiles.traders_team import TradersTeamProfile
 
 pytestmark = pytest.mark.slow
@@ -89,8 +89,8 @@ def test_chart_fills_what_the_case_cites(
     filled = PROFILE.interpret(obs, evidence)
     assert fill_mismatches(obs, text_only, filled, case) == ()
     assert mismatches(obs, filled, case) == ()
-    assert not isinstance(text_only, Outcome)
-    assert not isinstance(filled, Outcome)
+    assert isinstance(text_only, tuple)
+    assert isinstance(filled, tuple)
     # Every result's cited elements, filled where a fact pair reaches the result;
     # a result no fact reaches leaves all its cited elements unfilled.
     filled_on = filled_by_result(text_only, filled, case)

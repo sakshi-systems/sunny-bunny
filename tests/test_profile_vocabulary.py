@@ -9,6 +9,7 @@ from analyst.adapters.telegram import SavedExportReader
 from analyst.domain.channel import (
     AbsentMedia,
     MessageObservation,
+    MissedMessage,
     Poll,
     TagReference,
 )
@@ -37,8 +38,9 @@ def sample() -> dict[int, MessageObservation]:
 
 def outcome_of(observation: MessageObservation) -> Outcome:
     result = PROFILE.interpret(observation)
-    assert isinstance(result, Outcome)
-    return result
+    outcome = result.outcome if isinstance(result, MissedMessage) else result
+    assert isinstance(outcome, Outcome)
+    return outcome
 
 
 def assert_outside_the_vocabulary(observation: MessageObservation) -> None:
@@ -68,9 +70,10 @@ def test_every_case_message_matches_the_oracle(
     case = CASES[message_id]
     result = PROFILE.interpret(sample[message_id])
     if case.outcome != "signal":
-        assert isinstance(result, Outcome)
-        assert result.kind == case.outcome
-        assert result.reason == case.reason
+        outcome = result.outcome if isinstance(result, MissedMessage) else result
+        assert isinstance(outcome, Outcome)
+        assert outcome.kind == case.outcome
+        assert outcome.reason == case.reason
     else:
         # The oracle's pairing catches extra facts, not missing ones.
         assert isinstance(result, tuple)
