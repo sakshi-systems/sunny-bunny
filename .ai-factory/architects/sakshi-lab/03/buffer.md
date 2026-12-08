@@ -38,7 +38,7 @@ The vectors, as the brief gives them — the owner has not worded them as vector
 - global — the product described by `docs/`, `.ai-factory/ARCHITECTURE.md` and the product roadmap;
 - current direction — the product roadmap `.ai-factory/roadmaps/trickster77777.md`, which holds phases only, no tasks yet. The lab's `.ai-factory/ROADMAP.md` is not this team's assignment.
 
-No `---RELEASE---` marker placed yet; it is due under Phase 6's `---PR---`.
+`---RELEASE---` placed 2026-12-08, bare, under Phase 6's `---PR---` (Phase 6 closed at e25395a): the first release collects the two pull requests, Phases 1 to 5 and Phase 6. It is open; the release text is written once, at the cut, from what landed, and sent to the builder. It must say plainly what the first profile leaves out (Ledger). Phase 7 opens the next release.
 
 ## Rulings in force
 

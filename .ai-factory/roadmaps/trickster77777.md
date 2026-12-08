@@ -92,6 +92,8 @@ Compose saved-export input, profile and common engine behind a new CLI that prin
 ---PR---
 Phase 6 goes out as its own pull request because it joins the offline engine of Phases 1 to 5 into the first runnable path: a saved-export command that prints each message's result in order. The case set is checked through that path in both modes, each case alone and the whole export.
 
+---RELEASE---
+
 ---STOP---
 
 ### Phase 7 — Receive live Telegram observations
