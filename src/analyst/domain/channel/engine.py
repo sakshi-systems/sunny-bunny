@@ -646,6 +646,11 @@ class DealEngine:
         self._exit_levels(fact)
         if self._first_take_this_step(deal):
             deal.move_after_first_take()
+        if fact.stop is not None:
+            stated, stated_own = _resolve_stop(
+                fact.stop, fact.timeframe or deal.timeframe
+            )
+            return self._exit_result(fact, deal, stated, stated_own)
         own: list[Uncertainty] = []
         stop = deal.stop
         if stop is None:

@@ -57,7 +57,7 @@ def _stop_out_of_remainder(slots: Mapping[str, str]) -> Elements:
         execution_kind=None,
         levels=(Level(role="exit", price=None, share=Fraction(1), share_base="remainder"),),
         size=None,
-        stop=None,
+        stop=FactStop(kind="breakeven", level=None),
         gaps=(),
     )
 

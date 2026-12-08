@@ -129,7 +129,7 @@ def test_stop_out_exits_the_remainder(
     stop_outs = of_class(facts, "stop-out")
     assert len(stop_outs) == 1
     fact = stop_outs[0]
-    assert fact.stop is None
+    assert fact.stop == FactStop("breakeven", None)
     assert len(fact.levels) == 1
     level = fact.levels[0]
     assert level.role == "exit"

@@ -177,14 +177,25 @@ def test_stop_out_on_a_triggered_stop_without_timeframe_names_the_stop() -> None
     assert [item.element for item in result.uncertainty].count("stop") == 1
 
 
-def test_stop_out_ignores_a_stop_of_its_own() -> None:
-    """O15: the stop-out reports the ledger's stop, not the fact's."""
+def test_stop_out_reports_the_stop_it_states_and_leaves_the_ledger_stop() -> None:
+    """O15: a stop-out reports the stop its own fact states, not the ledger's."""
+    engine = DealEngine()
+    open_deal(engine)
+    result = step_one(
+        engine, exit_fact("stop-out", stop=FactStop("breakeven", None))
+    )
+    assert result.stop == Stop("breakeven", None, None)
+    assert all(item.element != "stop" for item in result.uncertainty)
+    deal = engine.ledger.get(TAG)
+    assert deal is not None
+    assert deal.stop == Stop("triggered", "1D", Decimal("90"))
+
     engine = DealEngine()
     open_deal(engine)
     result = step_one(
         engine, exit_fact("stop-out", stop=FactStop("triggered", Decimal("50")))
     )
-    assert result.stop == Stop("triggered", "1D", Decimal("90"))
+    assert result.stop == Stop("triggered", "1D", Decimal("50"))
 
 
 def test_stop_out_under_an_unseen_tag_has_an_unknown_stop() -> None:
