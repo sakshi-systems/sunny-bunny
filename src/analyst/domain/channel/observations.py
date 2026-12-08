@@ -38,4 +38,27 @@ class MessageObservation:
             raise ValueError("MessageObservation.time must be timezone-aware")
 
 
-Observation = MessageObservation
+@dataclass(frozen=True, slots=True)
+class EditObservation:
+    source: str
+    message_id: int
+    time: datetime
+    content: Content
+
+    def __post_init__(self) -> None:
+        if self.time.tzinfo is None or self.time.utcoffset() is None:
+            raise ValueError("EditObservation.time must be timezone-aware")
+
+
+@dataclass(frozen=True, slots=True)
+class DeleteObservation:
+    source: str
+    message_id: int
+    time: datetime
+
+    def __post_init__(self) -> None:
+        if self.time.tzinfo is None or self.time.utcoffset() is None:
+            raise ValueError("DeleteObservation.time must be timezone-aware")
+
+
+Observation = MessageObservation | EditObservation | DeleteObservation

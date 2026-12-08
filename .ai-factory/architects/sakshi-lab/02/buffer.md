@@ -107,7 +107,9 @@ The Phase 7 decomposition (`builder-01-phase-7-decomposition.md`) has 13 tasks. 
 
 I lean towards a per-file pyright directive for Telethon; the ruling is the architect's.
 
-Next: the builder's reconciliation of the cut, then the Phase 7 run. Working alone, no explorer raised.
+The cut was taken: 3e4d8a3 "Decompose Phase 7" has 8 tasks, 7.1–7.8, with specs 0057–0064, and is pushed. The per-file pyright directive was adopted. The Phase 7 orchestrator run is going, and I confirmed receipt.
+
+Next: the builder's word when the run ends, then the Phase 7 closure dispositions. Working alone, no explorer raised.
 
 ## Rulings in force
 

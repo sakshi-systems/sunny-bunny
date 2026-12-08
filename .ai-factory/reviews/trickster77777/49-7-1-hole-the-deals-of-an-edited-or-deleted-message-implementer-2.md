@@ -1,0 +1,3 @@
+I applied the review's one finding. In `tests/test_observation_flow.py`, `test_revision_yields_one_not_processed_outcome_and_reads_nothing` now types `reason` as `Literal["edit", "delete"]`, and the `# pyright: ignore[reportArgumentType]` comment is gone. A misspelled reason in the parametrize list is now a type error. `uv run pyright` reports 0 errors, `uv run ruff check .` passes, and `tests/test_observation_flow.py` passes (18 tests). I didn't re-run the full suite, since only that test's annotation changed.
+
+DEVIATION: my first answer implied this was already fixed, but the file still had `reason: str` and the ignore comment. My earlier replace had not matched, so this fix was made in this round.

@@ -1,0 +1,10 @@
+Edits and deletes now hole the deals of the message they revise. `uv run pyright`, `uv run ruff check .` and `uv run pytest` all pass, with no `assert_never` error. Pytest ended at 769 passed, 11 skipped and 66 deselected, so the existing suites stay green.
+
+- **Observations:** `EditObservation` and `DeleteObservation` sit in `observations.py`, each refusing a naive time with an error naming its own class. `Observation` is now the three-member union, and both classes are exported from `domain/channel/__init__.py`.
+- **Engine:** the end of `step_missed` moved into a private `_hole`, and `step_missed` now calls it. The new `step_revised(outcome)` returns `self._hole(outcome, self.ledger.concerned(outcome.message_id))`, so closed deals take the hole too. It never reads `kind` or `reason`. An id the ledger never recorded gives an outcome naming no deal and records nothing.
+- **Flow:** `ObservationFlow.step` handles `EditObservation` and `DeleteObservation`, building the `not processed` outcome with reason `edit` or `delete`. It passes that outcome to `step_revised` without calling the profile or the chart reader.
+- **Tests:** `tests/test_deal_engine_revisions.py` and `tests/test_revision_observations.py` are new, and `tests/test_observation_flow.py` has the new flow tests.
+
+DEVIATION: plan said each flow case builds the `Outcome` inline / file showed two near-identical constructions that would differ only in `reason` / done: a private `ObservationFlow._revision(observation, reason)` helper builds the outcome and both cases call it.
+
+DEVIATION: plan said the new engine test file imports helpers from `tests/test_deal_engine_holes.py` / file showed `tests/` has no package, and existing tests import siblings directly, as `test_profile_entries.py` does / done: `from test_deal_engine_holes import ...`.

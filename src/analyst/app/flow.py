@@ -1,8 +1,10 @@
 from collections.abc import Iterator
-from typing import assert_never
+from typing import Literal, assert_never
 
 from analyst.domain.channel import (
     DealEngine,
+    DeleteObservation,
+    EditObservation,
     MessageObservation,
     MissedMessage,
     Observation,
@@ -38,8 +40,25 @@ class ObservationFlow:
                 if isinstance(got, MissedMessage):
                     return (self._engine.step_missed(got),)
                 return self._engine.step(got)
+            case EditObservation():
+                return (self._engine.step_revised(self._revision(observation, "edit")),)
+            case DeleteObservation():
+                return (self._engine.step_revised(self._revision(observation, "delete")),)
             case _:
                 assert_never(observation)
+
+    def _revision(
+        self,
+        observation: EditObservation | DeleteObservation,
+        reason: Literal["edit", "delete"],
+    ) -> Outcome:
+        return Outcome(
+            kind="not processed",
+            reason=reason,
+            source=observation.source,
+            message_id=observation.message_id,
+            time=observation.time,
+        )
 
     def run(self, source: SourceObservationProtocol) -> Iterator[Result | Outcome]:
         for observation in source.observations():

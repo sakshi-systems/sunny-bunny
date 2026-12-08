@@ -9,6 +9,8 @@ from .facts import ReplyReference as ReplyReference
 from .facts import TagReference as TagReference
 from .observations import AbsentMedia as AbsentMedia
 from .observations import Content as Content
+from .observations import DeleteObservation as DeleteObservation
+from .observations import EditObservation as EditObservation
 from .observations import MessageObservation as MessageObservation
 from .observations import Observation as Observation
 from .observations import Photo as Photo

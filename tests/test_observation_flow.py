@@ -1,6 +1,7 @@
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from typing import Literal
 
 import pytest
 
@@ -9,6 +10,8 @@ from analyst.domain.channel import (
     AbsentMedia,
     Content,
     DealEngine,
+    DeleteObservation,
+    EditObservation,
     Fact,
     MessageObservation,
     MissedMessage,
@@ -243,3 +246,79 @@ def test_run_yields_entries_in_source_order() -> None:
     assert isinstance(got[0], Result)
     assert isinstance(got[1], Outcome)
     assert isinstance(got[2], Result)
+
+
+def edit(message_id: int, content: Content | None = None) -> EditObservation:
+    return EditObservation(
+        source="channel",
+        message_id=message_id,
+        time=TIME,
+        content=Content("new text", None) if content is None else content,
+    )
+
+
+def delete(message_id: int) -> DeleteObservation:
+    return DeleteObservation(source="channel", message_id=message_id, time=TIME)
+
+
+@pytest.mark.parametrize(
+    ("observation", "reason"),
+    [
+        (edit(5), "edit"),
+        (delete(5), "delete"),
+        (edit(5, Content("new", Photo("photos/a.jpg"))), "edit"),
+    ],
+    ids=["edit", "delete", "edit with a photo"],
+)
+def test_revision_yields_one_not_processed_outcome_and_reads_nothing(
+    observation: EditObservation | DeleteObservation,
+    reason: Literal["edit", "delete"],
+) -> None:
+    flow, calls = build((entry(),))
+
+    got = flow.step(observation)
+
+    assert got == (
+        Outcome(
+            kind="not processed",
+            reason=reason,
+            source="channel",
+            message_id=5,
+            time=TIME,
+        ),
+    )
+    assert calls == []
+
+
+@pytest.mark.parametrize("revise", [edit, delete], ids=["edit", "delete"])
+def test_revision_marks_the_deal_the_message_opened(
+    revise: Callable[[int], EditObservation | DeleteObservation],
+) -> None:
+    engine = DealEngine()
+    opening, _ = build((entry(message_id=5),), engine=engine)
+    opening.step(observe(None, message_id=5))
+    flow, _ = build((entry(),), engine=engine)
+
+    (got,) = flow.step(revise(5))
+
+    assert isinstance(got, Outcome)
+    assert got.deals == (TAG,)
+    deal = engine.ledger.get(TAG)
+    assert deal is not None
+    assert deal.hole is True
+
+
+def test_run_yields_message_edit_and_delete_in_source_order() -> None:
+    flow, _ = build((entry(message_id=5),))
+    source = StubSource((observe(None, 1), edit(5), delete(5)))
+
+    got = list(flow.run(source))
+
+    assert isinstance(got[0], Result)
+    assert isinstance(got[1], Outcome)
+    assert isinstance(got[2], Outcome)
+    assert [item.reason for item in got[1:] if isinstance(item, Outcome)] == [
+        "edit",
+        "delete",
+    ]
+    assert [item.message_id for item in got] == [5, 5, 5]

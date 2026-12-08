@@ -106,10 +106,17 @@ class DealEngine:
             deal = self._resolve_missed(reference)
             if deal is not None and all(held.serial != deal.serial for held in resolved):
                 resolved.append(deal)
-        for deal in resolved:
+        return self._hole(missed.outcome, resolved)
+
+    def step_revised(self, outcome: Outcome) -> Outcome:
+        """Mark each deal the revised message concerned as holed and name them on the outcome."""
+        return self._hole(outcome, self.ledger.concerned(outcome.message_id))
+
+    def _hole(self, outcome: Outcome, deals: Sequence[Deal]) -> Outcome:
+        for deal in deals:
             deal.record_hole()
-        self.ledger.record(missed.outcome.message_id, resolved)
-        return replace(missed.outcome, deals=tuple(deal.tag for deal in resolved))
+        self.ledger.record(outcome.message_id, deals)
+        return replace(outcome, deals=tuple(deal.tag for deal in deals))
 
     def _resolve_missed(self, reference: TagReference | ReplyReference) -> Deal | None:
         if isinstance(reference, TagReference):
