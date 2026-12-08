@@ -28,8 +28,15 @@ class UnknownSourceIdentityError(ValueError):
         self.identity = identity
 
 
-def default_registry() -> dict[str, ChannelProfileProtocol]:
-    return {TRADERS_TEAM_IDENTITY: TradersTeamProfile()}
+def default_registry(
+    channel_id: int | None = None,
+) -> dict[str, ChannelProfileProtocol]:
+    """Register the first profile under the export title and, when set, the channel id."""
+    profile = TradersTeamProfile()
+    registry: dict[str, ChannelProfileProtocol] = {TRADERS_TEAM_IDENTITY: profile}
+    if channel_id is not None:
+        registry[str(channel_id)] = profile
+    return registry
 
 
 def compose(
@@ -60,4 +67,4 @@ def run_export(
     reader = SavedExportReader(export_root, settings.channel_id)
     charts = RapidOcrChartReader(export_root)
     identity = reader.identity
-    return compose(reader, identity, charts, default_registry())
+    return compose(reader, identity, charts, default_registry(settings.channel_id))

@@ -1,6 +1,6 @@
 import json
 import os
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -58,9 +58,11 @@ class StubSource:
         return self._observations
 
 
-def observe(message_id: int, text: str) -> MessageObservation:
+def observe(
+    message_id: int, text: str, source: str = TRADERS_TEAM_IDENTITY
+) -> MessageObservation:
     return MessageObservation(
-        source=TRADERS_TEAM_IDENTITY,
+        source=source,
         message_id=message_id,
         time=TIME,
         content=Content(text=text, media=None),
@@ -68,12 +70,12 @@ def observe(message_id: int, text: str) -> MessageObservation:
     )
 
 
-def three_messages() -> StubSource:
+def three_messages(source: str = TRADERS_TEAM_IDENTITY) -> StubSource:
     return StubSource(
         (
-            observe(10, "📌 1000PEPE / USDT - 1D\n\nОтложка\n\n#1000pepe_l_25"),
-            observe(20, "среднесрочные"),
-            observe(30, "📌 VET / USDT - 4H\n\nОтложка\n\n#vet_l_5"),
+            observe(10, "📌 1000PEPE / USDT - 1D\n\nОтложка\n\n#1000pepe_l_25", source),
+            observe(20, "среднесрочные", source),
+            observe(30, "📌 VET / USDT - 4H\n\nОтложка\n\n#vet_l_5", source),
         )
     )
 
@@ -110,9 +112,32 @@ def test_unregistered_identity_fails_before_the_first_line() -> None:
     assert error.value.identity == "unknown"
 
 
-def test_run_export_fails_for_an_unregistered_configured_channel() -> None:
-    with pytest.raises(UnknownSourceIdentityError, match="12345"):
-        run_export(SAMPLE, AnalystSettings(channel_id=12345))
+def test_run_export_finds_the_first_profile_under_a_configured_channel() -> None:
+    lines = run_export(SAMPLE, AnalystSettings(channel_id=12345))
+    assert isinstance(lines, Iterator)
+
+
+def test_default_registry_without_a_channel_id_holds_the_export_title_only() -> None:
+    assert set(default_registry()) == {TRADERS_TEAM_IDENTITY}
+
+
+def test_default_registry_adds_the_channel_id_for_the_same_profile() -> None:
+    registry = default_registry(12345)
+    assert set(registry) == {TRADERS_TEAM_IDENTITY, "12345"}
+    assert registry["12345"] is registry[TRADERS_TEAM_IDENTITY]
+
+
+def test_configured_channel_id_yields_the_same_lines_as_the_profile_flow() -> None:
+    source = three_messages("12345")
+    lines = list(compose(source, "12345", FailingReader(), default_registry(12345)))
+    expected = [
+        serialize(entry)
+        for entry in ObservationFlow(TradersTeamProfile(), FailingReader(), DealEngine()).run(
+            source
+        )
+    ]
+    assert lines == expected
+    assert len(lines) == 3
 
 
 def test_run_export_rejects_telegram_mode() -> None:
