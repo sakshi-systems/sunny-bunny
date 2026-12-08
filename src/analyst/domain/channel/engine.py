@@ -145,6 +145,18 @@ class DealEngine:
             )
             return self._dispatch(fact, deal), (deal,)
         if deal.state == "open":
+            if fact.action_class in ENTRY_CLASSES:
+                return (
+                    Outcome(
+                        kind="not processed",
+                        reason="repeated announcement",
+                        source=fact.source,
+                        message_id=fact.message_id,
+                        time=fact.time,
+                        deals=(deal.tag,),
+                    ),
+                    (deal,),
+                )
             return self._dispatch(fact, deal), (deal,)
         joined = self.ledger.latest_open(reference.ticker, reference.direction)
         if joined is not None:

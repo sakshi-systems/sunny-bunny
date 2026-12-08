@@ -40,6 +40,7 @@ ReasonCategory = Literal[
     "edit",
     "delete",
     "unresolved deal",
+    "repeated announcement",
 ]
 UncertaintyElement = Literal[
     "deal",
@@ -104,6 +105,7 @@ class Outcome:
     source: str
     message_id: int
     time: datetime
+    deals: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         _require_aware("Outcome", self.time)

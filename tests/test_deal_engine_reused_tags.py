@@ -9,6 +9,7 @@ from analyst.domain.channel import (
     DealEngine,
     Fact,
     FactStop,
+    ReplyReference,
     TagReference,
 )
 from analyst.domain.signals import (
@@ -41,12 +42,14 @@ def make_fact(
     stop: FactStop | None = None,
     execution_kind: ExecutionKind | None = None,
     timeframe: str | None = "1D",
+    message_id: int = 8936,
+    reference: TagReference | ReplyReference | None = None,
 ) -> Fact:
     return Fact(
-        reference=TagReference(tag, ticker, direction),
+        reference=TagReference(tag, ticker, direction) if reference is None else reference,
         action_class=action_class,
         source="channel",
-        message_id=8936,
+        message_id=message_id,
         time=TIME,
         levels=levels,
         size=size,
@@ -207,44 +210,91 @@ def test_add_on_joins_the_open_deal_of_its_own_direction() -> None:
     assert held(engine, SHORT_S).state == "closed"
 
 
-def test_entry_under_an_open_tag_adds_its_steps() -> None:
-    """O12, O14: an entry under an open tag adds its levels and size to the deal."""
+@pytest.mark.parametrize("action_class", ["entry", "market entry", "deferred entry"])
+def test_entry_class_under_an_open_tag_is_a_repeated_announcement(
+    action_class: ActionClass,
+) -> None:
+    """Deal meaning (Repeated announcement): the open deal is named and left untouched."""
     engine = DealEngine()
     open_deal(engine, TAG_A, "3")
-    result = step_one(
-        engine,
-        make_fact(
-            "entry",
-            tag=TAG_A,
-            size=Decimal("2"),
-            levels=(entry_level("95"),),
-            execution_kind="market",
-        ),
-    )
     deal = held(engine, TAG_A)
-    assert deal.position == Decimal("5")
-    assert [level.price for level in deal.entries] == [Decimal("100"), Decimal("95")]
-    assert result.size == Decimal("2")
-    assert result.action_class == "entry"
+    before = (
+        deal.position,
+        list(deal.pendings),
+        list(deal.entries),
+        list(deal.takes),
+        deal.stop,
+    )
+
+    fact = make_fact(
+        action_class,
+        tag=TAG_A,
+        size=Decimal("2"),
+        levels=(entry_level("95"),),
+        execution_kind="limit" if action_class == "deferred entry" else "market",
+        message_id=8937,
+    )
+    (outcome,) = engine.step([fact])
+    assert outcome == Outcome(
+        kind="not processed",
+        reason="repeated announcement",
+        source=fact.source,
+        message_id=fact.message_id,
+        time=fact.time,
+        deals=(TAG_A,),
+    )
+    assert (
+        deal.position,
+        list(deal.pendings),
+        list(deal.entries),
+        list(deal.takes),
+        deal.stop,
+    ) == before
+    assert deal.state == "open"
+    assert engine.ledger.concerned(8937) == (deal,)
 
 
-def test_deferred_entry_under_an_open_tag_joins_the_pendings() -> None:
-    """O14: a deferred entry under an open tag is a limit step held as a pending."""
+@pytest.mark.parametrize("action_class", ["stop set", "partial take"])
+def test_reply_to_a_repeated_announcement_reaches_the_deal(
+    action_class: ActionClass,
+) -> None:
+    """Deal meaning (Repeated announcement): the repost's message id is linked to the deal."""
     engine = DealEngine()
     open_deal(engine, TAG_A, "3")
-    result = step_one(
-        engine,
-        make_fact(
-            "deferred entry",
-            tag=TAG_A,
-            size=Decimal("2"),
-            levels=(entry_level("95"),),
-        ),
+    repost = make_fact(
+        "market entry",
+        tag=TAG_A,
+        size=Decimal("3"),
+        levels=(entry_level(),),
+        execution_kind="market",
+        message_id=8866,
     )
-    deal = held(engine, TAG_A)
-    assert [level.price for level in deal.pendings] == [Decimal("95")]
-    assert deal.position == Decimal("5")
-    assert result.execution_kind == "limit"
+    (outcome,) = engine.step([repost])
+    assert isinstance(outcome, Outcome)
+
+    reply = make_fact(
+        action_class,
+        stop=FactStop("triggered", Decimal("95")) if action_class == "stop set" else None,
+        execution_kind="market" if action_class == "partial take" else None,
+        message_id=8870,
+        reference=ReplyReference(8866),
+    )
+    result = step_one(engine, reply)
+    assert result.deal == TAG_A
+    assert engine.ledger.concerned(8866) == (held(engine, TAG_A),)
+
+
+def test_unresolved_outcome_names_no_deal() -> None:
+    """Result contract: an unresolved-deal outcome carries no deals."""
+    engine = DealEngine()
+    open_deal(engine, TAG_A, "3")
+    close_deal(engine, TAG_A)
+    (outcome,) = engine.step(
+        [make_fact("stop set", tag=TAG_A, stop=FactStop("triggered", Decimal("95")))]
+    )
+    assert isinstance(outcome, Outcome)
+    assert outcome.reason == "unresolved deal"
+    assert outcome.deals == ()
 
 
 def test_entry_under_a_closed_tag_with_nothing_to_join_opens_a_new_deal() -> None:
