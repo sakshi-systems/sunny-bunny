@@ -5,7 +5,9 @@ applied and no veto, then fills the chart elements of a tag-referenced fact from
 chart evidence. `accounted` says whether every clause of every line is
 accounted for by a row's wording, a listed remark or symbols alone; the profile
 refuses a message whose clause is left over. `references` lists the deals a message
-names by tag, or its reply when it names none, for a message the profile does not process.
+the profile does not process names: through the facts its rows yield, else by its own
+deal tag, else by its reply. A list of tags standing alone on its lines names nothing
+unless a row gives it meaning.
 """
 
 import re
@@ -70,29 +72,39 @@ def read_tag(text: str) -> TagReference | None:
 def references(
     observation: MessageObservation,
 ) -> tuple[TagReference | ReplyReference, ...]:
-    """The deals a message names, each once in line order; its reply when it names none.
+    """The deals a message names, each once: through its facts, else its own tag, else its reply.
 
-    A tag is read as a fact reads it: the one a line opens with, and every tag of a line
-    that holds nothing else. A tag inside a line is not read.
+    The references of the facts `read` yields come first, in the order the facts come; a
+    bulk reference names no deal and is left out. Without facts, the message's own deal
+    tag stands: the one a line opens with, and the one that ends a pinned message. A tag
+    inside a line, and a list of tags standing alone on its lines that no row reads, name
+    nothing. Without a tag, the reply stands.
     """
+    named: dict[TagReference | ReplyReference, None] = {}
+    for fact in read(observation):
+        if isinstance(fact.reference, TagReference | ReplyReference):
+            named.setdefault(fact.reference)
+    if named:
+        return tuple(named)
     text = observation.content.text
     raw = [] if text is None else text.splitlines()
     pin_index = _pin_index(raw)
     found: dict[str, TagReference] = {}
     for index, line in enumerate(raw):
-        if index == pin_index:
+        if index == pin_index or _is_lone_tag_line(line):
             continue
-        if _is_lone_tag_line(line):
-            matches = list(_TAG.finditer(line))
-        else:
-            opening = _TAG.match(line.lstrip())
-            matches = [] if opening is None else [opening]
-        for match in matches:
-            reference = _tag_reference(match)
+        opening = _TAG.match(line.lstrip())
+        if opening is not None:
+            reference = _tag_reference(opening)
             found.setdefault(reference.tag, reference)
-    if not found and observation.reply_to is not None:
+    ending = _pin_tag(raw, pin_index)
+    if ending is not None:
+        found.setdefault(ending.tag, ending)
+    if found:
+        return tuple(found.values())
+    if observation.reply_to is not None:
         return (ReplyReference(observation.reply_to),)
-    return tuple(found.values())
+    return ()
 
 
 def strip_tags(line: str) -> str:
@@ -113,6 +125,14 @@ def _is_lone_tag_line(line: str) -> bool:
     return read_tag(line) is not None and not any(
         char.isalnum() for char in strip_tags(line)
     )
+
+
+def _pin_tag(raw: list[str], pin_index: int | None) -> TagReference | None:
+    """The tag that ends a pinned message: its last non-blank line, when it holds only tags."""
+    if pin_index is None:
+        return None
+    last = [index for index, line in enumerate(raw) if line.strip()][-1]
+    return read_tag(raw[last]) if _is_lone_tag_line(raw[last]) else None
 
 
 def _pin_timeframe(line: str) -> str | None:
@@ -249,11 +269,7 @@ def _analyse(observation: MessageObservation) -> _Reading | None:
     raw = text.splitlines()
     pin_index = _pin_index(raw)
     timeframe = _pin_timeframe(raw[pin_index]) if pin_index is not None else None
-    message_tag: TagReference | None = None
-    if pin_index is not None:
-        last = [index for index, line in enumerate(raw) if line.strip()][-1]
-        if _is_lone_tag_line(raw[last]):
-            message_tag = read_tag(raw[last])
+    message_tag = _pin_tag(raw, pin_index)
     listed = tuple(
         _tag_reference(match)
         for line in raw

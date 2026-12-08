@@ -188,10 +188,9 @@ def test_opening_tag_is_carried_once_and_later_tags_follow_in_order() -> None:
     assert PROFILE.interpret(obs) == missed(obs, VET, other)
 
 
-def test_lone_tag_line_adds_its_tags_after_the_opening_one() -> None:
-    other = TagReference("ada_s_2", "ADA", "short")
+def test_lone_tag_line_under_no_row_adds_no_tag() -> None:
     obs = hand_built("#vet_l_5 посмотрим\n\n#ada_s_2")
-    assert PROFILE.interpret(obs) == missed(obs, VET, other)
+    assert PROFILE.interpret(obs) == missed(obs, VET)
 
 
 def test_tag_inside_a_line_is_not_a_reference() -> None:
@@ -235,6 +234,43 @@ def test_message_naming_nothing_stays_a_bare_outcome() -> None:
     assert PROFILE.interpret(obs) == Outcome(
         "not processed", OUTSIDE, obs.source, obs.message_id, obs.time
     )
+
+
+@pytest.mark.parametrize("message_id", [8712, 9173, 8957, 8811])
+def test_list_of_tags_under_no_row_leaves_a_bare_outcome(
+    sample: dict[int, MessageObservation], message_id: int
+) -> None:
+    obs = sample[message_id]
+    assert PROFILE.interpret(obs) == Outcome(
+        "not processed", OUTSIDE, obs.source, obs.message_id, obs.time
+    )
+
+
+def test_listed_tags_row_names_each_listed_deal_in_order(
+    sample: dict[int, MessageObservation],
+) -> None:
+    obs = sample[8734]
+    assert PROFILE.interpret(obs) == missed(
+        obs,
+        TagReference("zen_l_1", "ZEN", "long"),
+        TagReference("dash_l_5", "DASH", "long"),
+        TagReference("h_l_1", "H", "long"),
+        TagReference("at_l_1", "AT", "long"),
+    )
+
+
+def test_pin_ending_tag_is_named_through_the_fact_it_yields(
+    sample: dict[int, MessageObservation],
+) -> None:
+    obs = sample[8984]
+    assert PROFILE.interpret(obs) == missed(obs, TagReference("flow_l_3", "FLOW", "long"))
+
+
+def test_closing_list_under_no_row_leaves_the_reply_as_the_reference(
+    sample: dict[int, MessageObservation],
+) -> None:
+    obs = sample[9171]
+    assert PROFILE.interpret(obs) == missed(obs, ReplyReference(9164))
 
 
 def test_voice_and_commentary_stay_bare_outcomes_when_tagged(
