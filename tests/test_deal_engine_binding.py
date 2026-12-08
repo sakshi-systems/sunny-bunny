@@ -309,6 +309,53 @@ def test_bulk_exit_by_exception_leaves_the_excepted_deals_open() -> None:
     assert held(engine, TAG_B).state == "closed"
 
 
+def test_bulk_exit_by_exception_reaches_only_deals_an_entry_opened() -> None:
+    """Bulk selectors: tickers by exception reach only deals an entry fact opened, never one first seen mid-deal (O7)."""
+    engine = DealEngine()
+    open_deal(engine, TAG_A)
+    step_one(engine, tag_fact("stop move to breakeven", tag=TAG_B))
+    assert held(engine, TAG_B).prior_unknown
+    fact = bulk_fact("bulk exit", "tickers by exception", (), execution_kind="market")
+    result = step_one(engine, fact)
+    assert result.deals == (TAG_A,)
+    assert held(engine, TAG_A).state == "closed"
+    assert held(engine, TAG_B).state == "open"
+    assert held(engine, TAG_B).prior_unknown
+
+
+def test_bulk_exit_by_exception_over_only_a_stop_move_deal_is_a_redundant_close() -> None:
+    """Bulk selectors: a deal made by a stop move is not reached, so the exit selects nothing and carries the mark (O7, O16)."""
+    engine = DealEngine()
+    step_one(engine, tag_fact("stop move to breakeven", tag=TAG_A))
+    assert held(engine, TAG_A).prior_unknown
+    fact = bulk_fact("bulk exit", "tickers by exception", (), execution_kind="market")
+    result = step_one(engine, fact)
+    assert result.deals == ()
+    assert result.redundant_close
+    assert result.execution_kind == "market"
+    assert held(engine, TAG_A).state == "open"
+
+
+def test_bulk_pending_cancel_of_all_remaining_pendings_still_selects_a_deal_made_by_a_pending_change() -> None:
+    """Bulk selectors: all remaining pendings selects by live pending, so a first-seen deal holding one is reached (O23)."""
+    engine = DealEngine()
+    step_one(
+        engine,
+        tag_fact(
+            "pending change",
+            tag=TAG_A,
+            levels=(entry_level("95"),),
+            execution_kind="limit",
+        ),
+    )
+    assert held(engine, TAG_A).prior_unknown
+    assert held(engine, TAG_A).pendings
+    result = step_one(engine, bulk_fact("pending cancel", "all remaining pendings"))
+    assert result.deals == (TAG_A,)
+    assert not result.redundant_close
+    assert held(engine, TAG_A).pendings == []
+
+
 def test_bulk_exit_of_one_direction_leaves_the_other_direction_open() -> None:
     """Bulk selectors: the side is the message's own wording, so a long selector leaves shorts open."""
     engine = DealEngine()

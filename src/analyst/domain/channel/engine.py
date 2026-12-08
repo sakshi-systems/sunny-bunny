@@ -186,7 +186,11 @@ class DealEngine:
             if reference.direction is None or deal.direction == reference.direction
         ]
         if reference.selector == "tickers by exception":
-            return tuple(deal for deal in side if deal.ticker not in reference.tickers)
+            return tuple(
+                deal
+                for deal in side
+                if deal.ticker not in reference.tickers and not deal.prior_unknown
+            )
         chosen: dict[int, Deal] = {}
         for ticker in reference.tickers:
             matching = [deal for deal in side if deal.ticker == ticker]
