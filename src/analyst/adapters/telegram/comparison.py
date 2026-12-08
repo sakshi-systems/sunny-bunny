@@ -144,9 +144,7 @@ def statement(comparison: Comparison) -> tuple[str, ...]:
         collapsed = {d.message_id for d in photo_differences}
         differences = tuple(d for d in differences if d.message_id not in collapsed)
     lines.extend(f"Message {d.message_id}: {', '.join(d.fields)}" for d in differences)
-    lines.append(
-        f"Telegram reports {comparison.edited} messages of the range as edited."
-    )
+    lines.append(f"{comparison.edited} messages of the range are revisions.")
     lines.append(
         "A live start is empty: deals open at the start are read as deals from "
         "before the source, so the marks of the first days are not defects."

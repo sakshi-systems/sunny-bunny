@@ -7,7 +7,10 @@ from telethon.tl import types
 from analyst.adapters.telegram import client as _client
 from analyst.adapters.telegram.client import ClientProtocol, close_private_loop
 from analyst.adapters.telegram.comparison import Seen
-from analyst.adapters.telegram.conversion import message_observation
+from analyst.adapters.telegram.conversion import (
+    is_revision,
+    message_observation,
+)
 from analyst.ports.source import SourceFailedError
 
 _PHOTO_REFERENCE = "photo"
@@ -69,7 +72,7 @@ def fetch_history(
                 observation = message_observation(
                     item, source, _PHOTO_REFERENCE if has_photo else None
                 )
-                seen.append(Seen(observation, size, item.edit_date is not None))
+                seen.append(Seen(observation, size, is_revision(item)))
             return tuple(seen)
         except SourceFailedError:
             raise

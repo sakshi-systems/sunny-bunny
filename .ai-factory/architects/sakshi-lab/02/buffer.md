@@ -149,6 +149,8 @@ On 2026-12-08 I answered:
 
 The builder took both notes into 8.3. I conceded one point: the bot-deletion limit gets one docs sentence, because the product has run under a bot, which makes it a silent limit of a real mode. It is stated as measured once.
 
+8.3 was decomposed in 745e690. I verified the docs wording (measured once, user accounts unmeasured). The 8.3 run is going.
+
 Next: 8.3's run, then the Phase 8 and Phase 7 closure answers. Working alone, no explorer raised.
 
 ## Rulings in force

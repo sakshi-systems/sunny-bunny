@@ -72,6 +72,7 @@ class FakeClient:
         self.builders: dict[type, object] = {}
         self.callbacks: dict[type, Callable[..., Awaitable[None]]] = {}
         self.disconnect_calls = 0
+        self.download_calls = 0
         self.disconnect_loop: asyncio.AbstractEventLoop | None = None
         self._disconnected: asyncio.Future[None] | None = None
         self._delivery: asyncio.Task[None] | None = None
@@ -140,6 +141,7 @@ class FakeClient:
     async def download_media(
         self, message: types.Message, file: str
     ) -> str | bytes | None:
+        self.download_calls += 1
         await asyncio.sleep(self.download_delay)
         if self.download_none:
             return None
@@ -447,6 +449,28 @@ def test_edit_without_an_edit_date_yields_nothing(
     assert isinstance(first, MessageObservation)
     assert isinstance(second, MessageObservation)
     assert [first.message_id, second.message_id] == [1, 2]
+
+
+def test_hidden_photo_edit_yields_nothing_and_downloads_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hidden = native_message(
+        10, DATE, "chart", photo_media(), None, EDIT_DATE, edit_hide=True
+    )
+    installed = install(
+        monkeypatch,
+        deliveries=(
+            ("new", text_message(1, "first")),
+            ("edit", hidden),
+            ("new", text_message(2, "last")),
+        ),
+    )
+    iterator = stream(relay(tmp_path))
+    first = message_of(next(iterator))
+    second = message_of(next(iterator))
+    iterator.close()
+    assert [first.message_id, second.message_id] == [1, 2]
+    assert installed.fake.download_calls == 0
 
 
 def test_deletion_yields_one_observation_per_id_ascending(

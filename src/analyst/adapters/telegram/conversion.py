@@ -76,6 +76,15 @@ def message_observation(
     )
 
 
+def is_revision(message: types.Message) -> bool:
+    """Whether the message is a revision.
+
+    A message is a revision when it carries an edit date that Telegram has not
+    hidden from readers.
+    """
+    return message.edit_date is not None and not message.edit_hide
+
+
 def edit_observation(
     message: types.Message, source: str, photo_path: str | None
 ) -> EditObservation:

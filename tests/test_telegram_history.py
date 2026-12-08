@@ -97,8 +97,12 @@ def fetch(first_id: int = 1, last_id: int = 10):
     return fetch_history(1, "hash", SESSION, CHANNEL_ID, first_id, last_id)
 
 
-def text_message(message_id: int, edit_date: datetime | None = None) -> types.Message:
-    return native_message(message_id, DATE, f"m{message_id}", None, None, edit_date)
+def text_message(
+    message_id: int, edit_date: datetime | None = None, edit_hide: bool = False
+) -> types.Message:
+    return native_message(
+        message_id, DATE, f"m{message_id}", None, None, edit_date, edit_hide
+    )
 
 
 def test_start_runs_before_dialogs_before_iteration(
@@ -193,6 +197,19 @@ def test_an_edit_date_sets_edited(monkeypatch: pytest.MonkeyPatch) -> None:
     edited, plain = fetch()
     assert edited.edited is True
     assert plain.edited is False
+
+
+def test_a_hidden_edit_counts_as_unedited(monkeypatch: pytest.MonkeyPatch) -> None:
+    install(
+        monkeypatch,
+        (
+            text_message(1, EDIT_DATE, edit_hide=True),
+            text_message(2, EDIT_DATE),
+            text_message(3),
+        ),
+    )
+    result = fetch()
+    assert [seen.edited for seen in result] == [False, True, False]
 
 
 def test_the_client_is_disconnected_once_on_return(

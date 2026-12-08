@@ -20,6 +20,7 @@ from analyst.adapters.telegram.client import (
 from analyst.adapters.telegram.conversion import (
     delete_observations,
     edit_observation,
+    is_revision,
     message_observation,
 )
 from analyst.domain.channel import Observation
@@ -54,7 +55,7 @@ class TelegramRelay:
 
     All three kinds come out of one queue in the order they arrived. A deletion,
     which carries no time of its own, takes the relay clock's reading at arrival.
-    An edit update whose message carries no edit date yields nothing. The relay
+    An edit update whose message is not a revision yields nothing. The relay
     runs a private event loop that only runs while the consumer waits for the
     next item; nothing of the loop or the SDK crosses the port.
     """
@@ -107,7 +108,7 @@ class TelegramRelay:
                     queue.put_nowait(_NewArrival(event.message))
 
                 async def on_edit(event: EditedMessageEventProtocol) -> None:
-                    if event.message.edit_date is None:
+                    if not is_revision(event.message):
                         return
                     queue.put_nowait(_EditArrival(event.message))
 

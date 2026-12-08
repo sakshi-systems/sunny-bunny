@@ -19,6 +19,7 @@ from telethon.tl import types
 from analyst.adapters.telegram.conversion import (
     delete_observations,
     edit_observation,
+    is_revision,
     message_observation,
 )
 from analyst.domain.channel import (
@@ -154,6 +155,21 @@ def test_photo_edit_carries_the_photo_path() -> None:
 
 def test_edit_with_empty_text_gives_none() -> None:
     assert convert_edit(text="").content.text is None
+
+
+def test_a_message_without_an_edit_date_is_not_a_revision() -> None:
+    message = native_message(77, UTC_DATE, "hello", None, None, None, False)
+    assert is_revision(message) is False
+
+
+def test_a_hidden_edit_is_not_a_revision() -> None:
+    message = native_message(77, UTC_DATE, "hello", None, None, EDIT_DATE, True)
+    assert is_revision(message) is False
+
+
+def test_a_visible_edit_is_a_revision() -> None:
+    message = native_message(77, UTC_DATE, "hello", None, None, EDIT_DATE, False)
+    assert is_revision(message) is True
 
 
 def test_one_deleted_id_gives_one_observation() -> None:

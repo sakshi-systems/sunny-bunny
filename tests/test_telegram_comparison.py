@@ -12,7 +12,7 @@ from analyst.domain.channel import (
 TIME = datetime(2026, 1, 5, 14, 21, 32, tzinfo=timezone.utc)
 
 TAIL = (
-    "Telegram reports 0 messages of the range as edited.",
+    "0 messages of the range are revisions.",
     "A live start is empty: deals open at the start are read as deals from "
     "before the source, so the marks of the first days are not defects.",
     "Not compared: the arrival path, meaning new, edit and delete updates and "

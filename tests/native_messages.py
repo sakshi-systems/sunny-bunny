@@ -15,6 +15,7 @@ def native_message(
     media: types.TypeMessageMedia | None,
     reply_to_id: int | None,
     edit_date: datetime | None = None,
+    edit_hide: bool = False,
 ) -> types.Message:
     reply_to = (
         types.MessageReplyHeader(reply_to_msg_id=reply_to_id)
@@ -29,6 +30,7 @@ def native_message(
         reply_to=reply_to,
         media=media,
         edit_date=edit_date,
+        edit_hide=edit_hide,
     )
 
 
