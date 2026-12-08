@@ -73,7 +73,9 @@ Phase 6 decomposition drafts (6.1–6.13, specs 0043–0055) read. Sent:
 - objection on 6.2: the docs say "by side or by exception", which is no closed selector name, and 0044 decides it alone, adding a named-tickers sub-rule that changes no result. Cut to `tickers by exception` and name it in the docs;
 - merges: 6.7 into 6.10 (lands with its consumer), and 6.13 into 6.12;
 - kept: 6.11, the 0051 key names, the CHART_GAPS move; no citations needed for the context messages.
-Next: the builder's answer, then the Phase 6 run. Working alone, no explorer raised.
+Phase 6 ran: 6.1–6.11 landed (939ea6e…c65b73e). 6.12, the whole-export acceptance, escalated on 9274 and 8741: lone-tag lists in 8712 and 9173 left holes on deals those messages except or list as still open. The rescue letter is builder-01-rescue-6-12.md in the builder's scratchpad. The builder proposed A, a position rule for lone-tag lists. I objected: it is a special case. I proposed C instead: a missed message's references are those of the action rows `read` matched (listed tags only under a `listed tags` row), else its own tag, else its reply. That makes the docs' "read as the profile reads a fact's" true, since `reading.references` reads every lone-tag line unconditionally. Decide by replay: whether 8741 and 9274 clear, how many of the 11 «Закрыл эти лонги» closes keep their deals, and what else moves.
+C was measured and taken (builder-01-rescue-6-12-decision.md): 8741 and 9274 clear; 2 of the 11 closing lists keep their deals (8734, 8978) and 9 name none, but those deals have no later result; nothing else changes. Repair: new task 6.11.1 (spec 0056), then 6.12 is re-run. I answered "no objection".
+Next: the Phase 6 closure. Working alone, no explorer raised.
 
 ## Rulings in force
 
@@ -92,6 +94,8 @@ Environment per the brief: orchestrator at `~/.local/bin/orchestrator`, scenario
 <A mistake as the pattern behind it and the reason that pattern holds, never the episode that revealed it.>
 
 **A port lands with its consumer.** The same rule that cuts an unconsumed port cuts an early Protocol whose only users are tests; the value type is the contract until a caller exists.
+
+**A positional rule drawn from the instances is a special case when an existing grammar rule already answers.** At the 6.12 rescue the fix proposed was "a tag list counts where it opens the message"; the docs already said tags are read as a fact reads them (under a matched row), and the code had departed from that. Look first for the existing sentence the code broke.
 
 **A threshold I derive by arithmetic is a guess until a run confirms it.** At the Phase 5 closure I placed a one-row gap "past the old threshold" from an entry's two data points and was wrong; the conditional ("flip if the re-run passes") saved it. When a disposition turns on whether a test fails on old code, say so as a condition or have it run, never assert it.
 
