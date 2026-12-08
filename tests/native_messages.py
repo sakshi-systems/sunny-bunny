@@ -32,16 +32,22 @@ def native_message(
     )
 
 
-def photo_media() -> types.MessageMediaPhoto:
+def photo_media_sized(
+    sizes: list[types.TypePhotoSize],
+) -> types.MessageMediaPhoto:
     photo = types.Photo(
         id=1,
         access_hash=1,
         file_reference=b"",
         date=datetime(2026, 1, 1, tzinfo=timezone.utc),
-        sizes=[types.PhotoSize(type="x", w=100, h=100, size=1000)],
+        sizes=sizes,
         dc_id=2,
     )
     return types.MessageMediaPhoto(photo=photo)
+
+
+def photo_media() -> types.MessageMediaPhoto:
+    return photo_media_sized([types.PhotoSize(type="x", w=100, h=100, size=1000)])
 
 
 def document_media(

@@ -15,6 +15,7 @@ dependencies = [
 
 [project.scripts]
 analyst-signals = "analyst.adapters.cli:main"
+analyst-live-check = "analyst.adapters.cli.live_check:main"
 
 [build-system]
 requires = ["hatchling"]

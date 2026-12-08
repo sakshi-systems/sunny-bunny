@@ -1,6 +1,6 @@
 # pyright: reportMissingTypeStubs=false
 import asyncio
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Protocol, cast, overload
 
 from telethon import TelegramClient, events
@@ -47,6 +47,16 @@ class ClientProtocol(Protocol):
     ) -> None: ...
 
     async def connect(self) -> None: ...
+
+    def start(self) -> Awaitable[object]:
+        """Connect and, only when the session holds no authorization, log in at the terminal."""
+        ...
+
+    async def get_dialogs(self) -> object: ...
+
+    def iter_messages(
+        self, entity: int, *, min_id: int, max_id: int, reverse: bool
+    ) -> AsyncIterator[types.TypeMessage]: ...
 
     async def is_user_authorized(self) -> bool: ...
 

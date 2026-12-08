@@ -1,13 +1,16 @@
 from collections.abc import Iterator, Mapping
+from dataclasses import dataclass
 from pathlib import Path
 
+from PIL import Image
 from pydantic import ValidationError
 
 from analyst.adapters.ocr import RapidOcrChartReader
 from analyst.adapters.output import serialize
 from analyst.adapters.telegram import SavedExportReader
+from analyst.adapters.telegram.comparison import Seen, compare, statement
 from analyst.config import AnalystSettings, RelaySettings
-from analyst.domain.channel import DealEngine
+from analyst.domain.channel import DealEngine, Photo
 from analyst.ports import (
     ChannelProfileProtocol,
     ChartEvidenceProtocol,
@@ -127,3 +130,53 @@ def run(
     charts = RapidOcrChartReader(export_root)
     identity = reader.identity
     return compose(reader, identity, charts, default_registry(settings.channel_id))
+
+
+@dataclass(frozen=True, slots=True)
+class LiveCheck:
+    """The owner's verdict on live receipt: whether both sides mean the same, and the statement."""
+
+    same: bool
+    lines: tuple[str, ...]
+
+
+def check_live(
+    export_root: Path,
+    settings: AnalystSettings | None = None,
+    relay_settings: RelaySettings | None = None,
+) -> LiveCheck:
+    """Compare the saved export at `export_root` with the live channel's history.
+
+    The live side is fetched over the smallest and the largest message id of the
+    export, logging in at the terminal when the session holds no authorization.
+    A missing channel id or relay variable raises before anything is read, and
+    the history module is imported only here.
+    """
+    settings = settings or AnalystSettings()
+    channel_id = settings.channel_id
+    if channel_id is None:
+        raise MissingRelaySettingsError(("ANALYST_CHANNEL_ID",))
+    relay_values = _relay_settings(relay_settings)
+
+    export: list[Seen] = []
+    for observation in SavedExportReader(export_root, channel_id).observations():
+        size: tuple[int, int] | None = None
+        media = observation.content.media
+        if isinstance(media, Photo):
+            with Image.open(export_root / media.path) as image:
+                size = image.size
+        export.append(Seen(observation, size, False))
+
+    ids = [seen.observation.message_id for seen in export]
+    from analyst.adapters.telegram import history
+
+    live = history.fetch_history(
+        relay_values.api_id,
+        relay_values.api_hash,
+        relay_values.session,
+        channel_id,
+        min(ids),
+        max(ids),
+    )
+    comparison = compare(export, live)
+    return LiveCheck(comparison.same, statement(comparison))
