@@ -52,6 +52,8 @@ All of the following are the owner's (`trickster77777`) words and grants, passed
 
 **Every call is answered.** The owner's words, said 2026-12-07, passed by head 05 of `sakshi/testlab` in this conversation: «no objections как минимум должен быть ответ». As head 05 passes them: silence does not count as an answer; a head answers every call, and the least answer is "no objection". A peer's "reply only if you object" does not release it. Passed on by me to 01, 02 and 04 the same day.
 
+**Where the team's memory lies.** The owner's words, passed by head 05 of `sakshi/testlab` in `/Users/Shared/lab-memory-move-05.md` and to me by the builder on 2026-12-08: «Пусть свою память заберёт себе в проект… Просто это моя ошибка была эту память порвать. И нам же потом будет удобней анализировать их работу.» The chronicle is one file for the team's four heads, `testlab-sakshi/.ai-factory/chronicle/sakshi-lab.md`; rescue reports go to `testlab-sakshi/.ai-factory/rescue-reports/trickster77777/`; nothing goes into the skills snapshot. This overrides the chronicle path of the loaded engine skill.
+
 **Data.** The channel's data and the owner's answers lie in `reference/telegram-signals/`.
 
 **Environment.** The orchestrator's scenario mode for this work: `orchestrator run implement <project> --roadmap roadmaps/trickster77777.md`. Project gates: `uv run pyright`, `uv run ruff check .`, `uv run pytest`.

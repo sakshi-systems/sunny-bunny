@@ -100,14 +100,22 @@ def printed(
     return lines_of
 
 
-@pytest.mark.parametrize(("case_name", "message_id", "expected"), CHECKED)
-def test_case_message_matches(
-    printed: Callable[[str], dict[int, list[dict[str, object]]]],
+@pytest.fixture(scope="module")
+def export_printed(reader: RapidOcrChartReader) -> dict[int, list[dict[str, object]]]:
+    return parse_lines(
+        compose(
+            SavedExportReader(SAMPLE), TRADERS_TEAM_IDENTITY, reader, default_registry()
+        )
+    )
+
+
+def _assert_matches_case(
     case_name: str,
     message_id: int,
     expected: dict[str, object],
+    lines: list[dict[str, object]],
 ) -> None:
-    differences = compare_printed(expected, printed(case_name).get(message_id, []))
+    differences = compare_printed(expected, lines)
     if message_id in DECLARED_FIELDS:
         rule = CHART_GAPS[message_id]
         assert differences, (
@@ -125,6 +133,40 @@ def test_case_message_matches(
         )
 
 
+@pytest.mark.parametrize(("case_name", "message_id", "expected"), CHECKED)
+def test_case_message_matches(
+    printed: Callable[[str], dict[int, list[dict[str, object]]]],
+    case_name: str,
+    message_id: int,
+    expected: dict[str, object],
+) -> None:
+    _assert_matches_case(
+        case_name, message_id, expected, printed(case_name).get(message_id, [])
+    )
+
+
 @pytest.mark.parametrize(("case_name", "message_id"), UNCHECKED)
 def test_unchecked_message_is_reported(case_name: str, message_id: int) -> None:
     pytest.skip(f"message {message_id} of {case_name} is unchecked")
+
+
+@pytest.mark.export
+@pytest.mark.parametrize(("case_name", "message_id", "expected"), CHECKED)
+def test_export_case_message_matches(
+    export_printed: dict[int, list[dict[str, object]]],
+    case_name: str,
+    message_id: int,
+    expected: dict[str, object],
+) -> None:
+    assert message_id in export_printed, (
+        f"message {message_id} of {case_name} printed no line in the whole export"
+    )
+    _assert_matches_case(case_name, message_id, expected, export_printed[message_id])
+
+
+@pytest.mark.export
+@pytest.mark.parametrize(("case_name", "message_id"), UNCHECKED)
+def test_export_unchecked_message_is_reported(case_name: str, message_id: int) -> None:
+    pytest.skip(
+        f"message {message_id} of {case_name} is unchecked in the whole-export mode"
+    )
