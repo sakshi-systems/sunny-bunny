@@ -28,6 +28,8 @@ TAKE_CLASSES = ("partial take", "take-level change")
 STOP_CLASSES = ("stop set", "stop move to breakeven", "breakeven suppression")
 EXIT_CLASSES = ("final exit", "stop-out")
 REDUNDANT_CLOSE_CLASSES = ("partial take", "final exit", "stop-out")
+HOLE_STOP_CLASSES = ("stop-out", "pending change")
+HOLE_REASON = "an earlier message of this deal was not processed"
 HANDLED_CLASSES = (
     *ENTRY_CLASSES,
     "add-on",
@@ -151,7 +153,30 @@ class DealEngine:
             else:
                 routed, concerned = self._route_reply(fact, reference)
         self.ledger.record(fact.message_id, concerned)
-        return routed
+        return self._mark_hole(fact, routed, concerned)
+
+    def _mark_hole(
+        self, fact: Fact, routed: Result | Outcome, concerned: Sequence[Deal]
+    ) -> Result | Outcome:
+        """Flag the elements the ledger supplied when the deal's chain has a gap."""
+        if isinstance(routed, Outcome) or not any(deal.hole for deal in concerned):
+            return routed
+        marks: list[Uncertainty] = []
+        if routed.redundant_close:
+            marks.append(Uncertainty("deal", HOLE_REASON))
+        if (
+            routed.stop is not None
+            and fact.stop is None
+            and routed.action_class in HOLE_STOP_CLASSES
+        ):
+            marks.append(Uncertainty("stop", HOLE_REASON))
+        if any(level.share_base == "remainder" for level in routed.levels):
+            marks.append(Uncertainty("levels", HOLE_REASON))
+        if not marks:
+            return routed
+        return replace(
+            routed, uncertainty=_merge_uncertainty(routed.uncertainty, marks)
+        )
 
     def _unresolved(self, fact: Fact) -> Outcome:
         return Outcome(
