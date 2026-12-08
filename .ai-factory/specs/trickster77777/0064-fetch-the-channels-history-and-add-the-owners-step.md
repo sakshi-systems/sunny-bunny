@@ -17,7 +17,7 @@ Only the relay talks to Telegram, and it replays no history. `ClientProtocol` in
 3. it reads the channel's messages with ids from `first_id` to `last_id` inclusive, in ascending id order, with `iter_messages(channel_id, min_id=first_id - 1, max_id=last_id + 1, reverse=True)`: both bounds are exclusive in the library and `reverse` gives ascending order;
 4. it skips every item that is not a `types.Message`, a pin notice among them;
 5. each message becomes a `Seen`: `message_observation(message, str(channel_id), "photo")`, the reference a fixed name since nothing is downloaded; `photo_size` the width and height of the size of the largest area among the photo's sizes that carry a width and a height, `None` when the message holds no photo or none carries them; `edited` true when `message.edit_date` is not `None`;
-6. it disconnects before it returns, and a client call that raises raises `SourceFailedError` with that exception as the cause, the client disconnected.
+6. it disconnects before it returns; any failure in the open step (building the client with `new_client`, `start`, `get_dialogs`) and any client call that raises are raised as `SourceFailedError` with the original exception as the cause, and the client is disconnected when one was built.
 
 Nothing is downloaded and nothing but the session file is written to disk.
 

@@ -17,6 +17,8 @@
 
 **Deletion conversion.** `delete_observations(deleted_ids: Sequence[int], source: str, received: datetime) -> tuple[DeleteObservation, ...]` returns one `DeleteObservation(source, id, received)` for each id in ascending id order, the order of the engine's original order, and `()` for an empty sequence. No id is looked up anywhere.
 
+**Link preview.** `_content` reads `types.MessageMediaWebPage` as no media, whatever its `webpage` holds (the library's page, empty, pending and not-modified forms are all values of that one wrapper), for a message and for an edit alike: the observation carries the text and `None` media, per the [Media rule](../../../docs/workloads/telegram-signals.md#observations).
+
 **Helper.** `native_message` in `tests/native_messages.py` gains `edit_date`.
 
 **Facade.** `adapters/telegram/client.py` gains `EditedMessageEventProtocol` with `message: types.Message` and `DeletedMessageEventProtocol` with `deleted_ids: list[int]`, private to the package like the others.
@@ -25,6 +27,7 @@
 
 **Tests.**
 
+- `tests/test_telegram_conversion.py`: a native text message carrying a `types.MessageMediaWebPage` converts to an observation with its text and no media;
 - `tests/test_telegram_conversion.py`: an edit with an `edit_date` carries it as `time` and not `received`; one without carries `received`; the id is the message's; a replacement with a photo carries `Photo(photo_path)`; an empty replacement text gives `None` text; one id, several ids given out of order come back ascending, every observation carries the same `received`, and an empty list gives `()`.
 - `tests/test_telegram_relay.py`: an edit yields an `EditObservation` of the revised message's id with its edit date; a deletion of several ids yields one `DeleteObservation` per id, each with the fixed fake clock's time; a photo edit downloads before its yield; a mixed run of message, edit and deletion yields in the order the fake delivered them; an edit without an edit date carries the clock's time; the registered builders of the three kinds each carry the configured channel id.
 

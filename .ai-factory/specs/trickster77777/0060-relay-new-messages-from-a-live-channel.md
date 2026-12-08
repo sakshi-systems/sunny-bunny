@@ -21,7 +21,7 @@
 2. It creates `media_root`, parents included, when missing, and registers a handler for `events.NewMessage(chats=channel_id)` that puts the message on one FIFO queue and awaits nothing before doing so. The channel id is the marked `-100…` form, which the library takes as given.
 3. It reads `client.disconnected` after `connect()` has returned: before a connection exists the library gives an already completed future.
 4. It yields one observation per queued item, driving the loop one item at a time. A message with `MessageMediaPhoto` is first downloaded with `download_media(message, file=str(media_root / str(message.id)))`; the reference is the returned path relative to `media_root`, as a POSIX string, and a download that returns `None` raises `SourceFailedError`. The library adds the file's suffix to the name given, and a name already taken gets a numbered one, so the reference is always the returned path. The observation is `message_observation(message, source, reference)`.
-5. Whenever the queue is empty and it waits for an item it also watches `disconnected`; when the future completes first, which is the connection lost for good after the library's own reconnection attempts, it raises `SourceFailedError` with the future's exception as the cause. A client call that raises raises `SourceFailedError` with that exception as the cause.
+5. Whenever the queue is empty and it waits for an item it also watches `disconnected`; when the future completes first, which is the connection lost for good after the library's own reconnection attempts, it raises `SourceFailedError` with the future's exception as the cause. Any failure in the open step (building the client with `new_client`, `connect()`, creating `media_root`) and any client call that raises are raised as `SourceFailedError` with the original exception as the cause, and the client is disconnected when one was built (step 7's cleanup).
 6. It never reads history and never asks the client to catch up: the start is empty.
 7. When the generator ends by a close at a yield, by a failure or by an exception raised in it, an interrupt included, it cancels what is pending on the loop, disconnects the client when one was built and closes the loop.
 
@@ -35,12 +35,14 @@ The relay and the consumer meet only through these observations and the port's e
 - the registered new-message builder's `chats` is the configured channel id as given;
 - the fake's `disconnected` completing raises `SourceFailedError` from the iterator, and a download returning `None` raises it; these two tests wait with a bound, so a hang fails and never stalls;
 - an unauthorized fake raises `SourceFailedError` naming the session path, and its client is disconnected;
+- a fake whose `connect` raises makes the iterator raise `SourceFailedError` with that exception as `__cause__`, the fake's `disconnect` is called inside the running loop, and the loop is closed;
 - closing the generator at a yield, and throwing `KeyboardInterrupt` into it there, each call the fake's `disconnect` and leave the loop closed;
 - a message of an unknown media kind yields a file observation and the stream continues.
 
 ## Contact
 
 - The loop is paused while the consumer works, so during a long step such as OCR the client's updates wait in the connection. How the library behaves across such a pause is unmeasured and exercised only by the owner's run of the relay ([Checking live receipt](../../../docs/workloads/telegram-signals.md#observations)).
+- Per Telethon 1.46's `_switch_dc`, a data-center migration completes the captured `disconnected` future with no error, so the relay would end with `SourceFailedError` and no cause instead of continuing. Only the owner's run of the relay can show this ([Checking live receipt](../../../docs/workloads/telegram-signals.md#observations)).
 - A failed photo download ends the run: the docs name no retry rule, and a live stream that skipped a photo would yield a message the profile reads without its chart.
 - Probed on the library's source at 1.46.0: an explicitly marked negative id in `chats` is used as given, with no entity lookup; `disconnected` completes on the user's disconnection or with the error of a connection the library could not restore, and before a connection exists it is already complete; `download_media` adds the default suffix to a name without one and numbers a name already taken.
 - Edits and deletions ([0061](0061-convert-and-relay-edits-and-deletions.md)) join this queue and generator.
