@@ -126,6 +126,16 @@ Phase 8 decomposition: 8.1, no edit date yields nothing (spec 0065); 8.2, `close
 
 Committed as 26767d9 and pushed. The docs state the edit-date rule as an unchecked premise (navigator). The Phase 8 run is going.
 
+The owner's word via head 05 (`/Users/Shared/lab-telegram-05.md`): the live run uses the bot `@mozart_analyst_2_bot` in the test channel, with secrets in `/Users/Shared/sakshi-lab-telegram/relay.env` (never print or commit them). Head 05 forwards posts once the relay listens, after Phase 8 closes. A bot reads no history, so `analyst-live-check` will not run, which is expected. Forwarding drops replies.
+
+I answered no objection, with four notes:
+- no docs change; the bot is the run's setup;
+- the record lists by name what stays unchecked: edits (a forwarded post cannot be edited), deletes, history, replies;
+- the export-unequal marks are expected;
+- the release gate should name the bot run (the navigator's call).
+
+The builder took all four. The navigator moved the release gate to the bot run, and an edit test needs a post written directly in the channel.
+
 Next: Phase 8's run, then its closure and Phase 7's closure answer. Working alone, no explorer raised.
 
 ## Rulings in force

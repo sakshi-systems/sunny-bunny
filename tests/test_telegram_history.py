@@ -1,4 +1,5 @@
 # pyright: reportMissingTypeStubs=false
+import asyncio
 from collections.abc import AsyncIterator
 from datetime import datetime, timezone
 from pathlib import Path
@@ -27,6 +28,15 @@ class FakeClient:
         self.calls: list[str] = []
         self.iter_arguments: dict[str, object] = {}
         self.download_calls = 0
+        self.record: list[str] = []
+        self._lingering: asyncio.Task[None] | None = None
+
+    async def _linger(self) -> None:
+        try:
+            await asyncio.get_running_loop().create_future()
+        except asyncio.CancelledError:
+            self.record.append("cancelled")
+            raise
 
     def _maybe_fail(self, call: str) -> None:
         if self.fail_at == call:
@@ -34,6 +44,7 @@ class FakeClient:
 
     async def start(self) -> object:
         self.calls.append("start")
+        self._lingering = asyncio.get_running_loop().create_task(self._linger())
         self._maybe_fail("start")
         return None
 
@@ -65,6 +76,7 @@ class FakeClient:
 
     async def disconnect(self) -> None:
         self.calls.append("disconnect")
+        self.record.append("disconnect")
 
 
 def install(
@@ -95,6 +107,14 @@ def test_start_runs_before_dialogs_before_iteration(
     fake = install(monkeypatch, (text_message(1),))
     fetch()
     assert fake.calls == ["start", "get_dialogs", "iter_messages", "disconnect"]
+
+
+def test_the_end_disconnects_before_it_cancels_what_remains(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake = install(monkeypatch, (text_message(1),))
+    fetch()
+    assert fake.record == ["disconnect", "cancelled"]
 
 
 def test_the_bounds_reach_the_library_exclusive_and_ascending(

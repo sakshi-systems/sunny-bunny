@@ -82,3 +82,37 @@ def new_client(session: str, api_id: int, api_hash: str) -> ClientProtocol:
         ClientProtocol,
         TelegramClient(session, api_id, api_hash, sequential_updates=True),
     )
+
+
+def close_private_loop(
+    loop: asyncio.AbstractEventLoop, client: ClientProtocol | None
+) -> None:
+    """End a private event loop: disconnect the client, cancel what remains, close the loop.
+
+    This is the single end of every private loop the live adapter runs. The
+    client is disconnected first because the library's own disconnect stops its
+    receive and send tasks and saves the session; cancelling those tasks before
+    it would cut that work short. A failure in the disconnect or the cancelling
+    never skips the next step and never masks the error the caller is raising.
+    """
+
+    async def _disconnect(live: ClientProtocol) -> None:
+        await live.disconnect()
+
+    async def _cancel_pending() -> None:
+        current = asyncio.current_task()
+        tasks = [task for task in asyncio.all_tasks() if task is not current]
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+    if client is not None:
+        try:
+            loop.run_until_complete(_disconnect(client))
+        except Exception:
+            pass
+    try:
+        loop.run_until_complete(_cancel_pending())
+    except Exception:
+        pass
+    loop.close()

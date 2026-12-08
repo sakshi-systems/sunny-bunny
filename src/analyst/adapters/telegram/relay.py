@@ -15,6 +15,7 @@ from analyst.adapters.telegram.client import (
     DeletedMessageEventProtocol,
     EditedMessageEventProtocol,
     NewMessageEventProtocol,
+    close_private_loop,
 )
 from analyst.adapters.telegram.conversion import (
     delete_observations,
@@ -190,24 +191,4 @@ class TelegramRelay:
                     case _:
                         assert_never(arrival)
         finally:
-
-            async def _cancel_pending() -> None:
-                current = asyncio.current_task()
-                tasks = [task for task in asyncio.all_tasks() if task is not current]
-                for task in tasks:
-                    task.cancel()
-                await asyncio.gather(*tasks, return_exceptions=True)
-
-            async def _disconnect(live: ClientProtocol) -> None:
-                await live.disconnect()
-
-            try:
-                loop.run_until_complete(_cancel_pending())
-            except Exception:
-                pass
-            if client is not None:
-                try:
-                    loop.run_until_complete(_disconnect(client))
-                except Exception:
-                    pass
-            loop.close()
+            close_private_loop(loop, client)

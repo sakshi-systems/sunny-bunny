@@ -5,7 +5,7 @@ from pathlib import Path
 from telethon.tl import types
 
 from analyst.adapters.telegram import client as _client
-from analyst.adapters.telegram.client import ClientProtocol
+from analyst.adapters.telegram.client import ClientProtocol, close_private_loop
 from analyst.adapters.telegram.comparison import Seen
 from analyst.adapters.telegram.conversion import message_observation
 from analyst.ports.source import SourceFailedError
@@ -78,26 +78,7 @@ def fetch_history(
                 f"the Telegram history could not be fetched: {exc}"
             ) from exc
 
-    async def _disconnect(live: ClientProtocol) -> None:
-        await live.disconnect()
-
-    async def _cancel_pending() -> None:
-        current = asyncio.current_task()
-        tasks = [task for task in asyncio.all_tasks() if task is not current]
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
-
     try:
         return loop.run_until_complete(_fetch())
     finally:
-        if client is not None:
-            try:
-                loop.run_until_complete(_disconnect(client))
-            except Exception:
-                pass
-        try:
-            loop.run_until_complete(_cancel_pending())
-        except Exception:
-            pass
-        loop.close()
+        close_private_loop(loop, client)

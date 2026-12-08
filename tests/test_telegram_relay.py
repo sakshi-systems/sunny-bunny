@@ -75,6 +75,8 @@ class FakeClient:
         self.disconnect_loop: asyncio.AbstractEventLoop | None = None
         self._disconnected: asyncio.Future[None] | None = None
         self._delivery: asyncio.Task[None] | None = None
+        self.record: list[str] = []
+        self._lingering: asyncio.Task[None] | None = None
 
     @overload
     def add_event_handler(
@@ -119,8 +121,16 @@ class FakeClient:
         if self.disconnection is not None:
             self.disconnected.set_exception(self.disconnection)
 
+    async def _linger(self) -> None:
+        try:
+            await self.loop.create_future()
+        except asyncio.CancelledError:
+            self.record.append("cancelled")
+            raise
+
     async def connect(self) -> None:
         self._disconnected = self.loop.create_future()
+        self._lingering = self.loop.create_task(self._linger())
         if self.connect_error is not None:
             raise self.connect_error
 
@@ -140,6 +150,7 @@ class FakeClient:
     def disconnect(self) -> Awaitable[None]:
         loop = asyncio.get_running_loop()
         self.disconnect_calls += 1
+        self.record.append("disconnect")
         self.disconnect_loop = loop
         done: asyncio.Future[None] = loop.create_future()
         done.set_result(None)
@@ -360,6 +371,17 @@ def test_close_at_a_yield_disconnects_and_closes_the_loop(
     iterator = stream(relay(tmp_path))
     next(iterator)
     iterator.close()
+    installed.assert_disconnected_and_closed()
+
+
+def test_the_end_disconnects_before_it_cancels_what_remains(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    installed = install(monkeypatch, messages=(text_message(1, "a"),))
+    iterator = stream(relay(tmp_path))
+    next(iterator)
+    iterator.close()
+    assert installed.fake.record == ["disconnect", "cancelled"]
     installed.assert_disconnected_and_closed()
 
 
