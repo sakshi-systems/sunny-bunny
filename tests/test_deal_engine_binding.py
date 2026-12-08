@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from fractions import Fraction
@@ -10,6 +11,7 @@ from analyst.domain.channel import (
     DealEngine,
     Fact,
     FactStop,
+    MissedMessage,
     ReplyReference,
     TagReference,
 )
@@ -175,6 +177,19 @@ def close_deal(engine: DealEngine, tag: str, direction: Direction = "long") -> N
             execution_kind="market",
         ),
     )
+
+
+def missed(
+    *references: TagReference | ReplyReference, message_id: int | None = None
+) -> MissedMessage:
+    outcome = Outcome(
+        kind="not processed",
+        reason="outside the vocabulary",
+        source="channel",
+        message_id=next(_ids) if message_id is None else message_id,
+        time=TIME,
+    )
+    return MissedMessage(outcome, references)
 
 
 def held(engine: DealEngine, tag: str) -> Deal:
@@ -457,3 +472,115 @@ def test_bulk_exit_lists_the_open_deals_of_its_selector_and_no_closed_deal() -> 
     result = step_one(engine, fact)
     assert result.deals == (TAG_B, TAG_C)
     assert result.deal is None
+
+
+def test_missed_message_with_the_tag_of_an_open_deal_marks_its_hole() -> None:
+    """A hole in a deal's chain: a missed message naming an open deal's tag marks that deal."""
+    engine = DealEngine()
+    open_deal(engine, TAG_A)
+    outcome = engine.step_missed(missed(TagReference(TAG_A, PEPE, "long")))
+    assert outcome.deals == (TAG_A,)
+    assert held(engine, TAG_A).hole is True
+
+
+def test_missed_message_with_a_closed_tag_marks_the_open_deal_of_its_ticker_and_direction() -> None:
+    """A hole in a deal's chain: a closed tag resolves to the open deal that took its place."""
+    engine = DealEngine()
+    open_deal(engine, TAG_A)
+    close_deal(engine, TAG_A)
+    open_deal(engine, TAG_B)
+    outcome = engine.step_missed(missed(TagReference(TAG_A, PEPE, "long")))
+    assert outcome.deals == (TAG_B,)
+    assert held(engine, TAG_B).hole is True
+    assert held(engine, TAG_A).hole is False
+
+
+def test_missed_message_with_a_closed_tag_and_nothing_open_marks_the_closed_deal() -> None:
+    """A hole in a deal's chain: a closed tag with nothing open to join marks the closed deal."""
+    engine = DealEngine()
+    open_deal(engine, TAG_A)
+    close_deal(engine, TAG_A)
+    outcome = engine.step_missed(missed(TagReference(TAG_A, PEPE, "long")))
+    assert outcome.deals == (TAG_A,)
+    assert held(engine, TAG_A).hole is True
+    assert held(engine, TAG_A).state == "closed"
+
+
+def test_missed_reply_to_a_message_of_one_open_deal_marks_that_deal() -> None:
+    """A hole in a deal's chain: a reply to a message of one open deal marks it."""
+    engine = DealEngine()
+    open_deal(engine, TAG_A, message_id=1)
+    outcome = engine.step_missed(missed(ReplyReference(1)))
+    assert outcome.deals == (TAG_A,)
+    assert held(engine, TAG_A).hole is True
+
+
+def test_missed_reply_to_a_message_of_one_closed_deal_marks_that_deal() -> None:
+    """A hole in a deal's chain: a reply resolves to the one concerned deal, closed included."""
+    engine = DealEngine()
+    open_deal(engine, TAG_A, message_id=1)
+    close_deal(engine, TAG_A)
+    outcome = engine.step_missed(missed(ReplyReference(1)))
+    assert outcome.deals == (TAG_A,)
+    assert held(engine, TAG_A).hole is True
+    assert held(engine, TAG_A).state == "closed"
+
+
+def test_missed_reply_to_a_message_of_two_deals_marks_none() -> None:
+    """A hole in a deal's chain: a reply that does not single out one deal marks none."""
+    engine = DealEngine()
+    open_deal(engine, TAG_A, message_id=1)
+    open_deal(engine, TAG_B, message_id=1)
+    outcome = engine.step_missed(missed(ReplyReference(1)))
+    assert outcome.deals == ()
+    assert held(engine, TAG_A).hole is False
+    assert held(engine, TAG_B).hole is False
+
+
+def test_missed_message_with_a_tag_never_seen_creates_no_deal() -> None:
+    """Tags with no open deal: a missed message never opens a deal for an unseen tag."""
+    engine = DealEngine()
+    open_deal(engine, TAG_A)
+    before = len(engine.ledger.deals())
+    outcome = engine.step_missed(missed(TagReference(TAG_B, PEPE, "long")))
+    assert outcome.deals == ()
+    assert engine.ledger.get(TAG_B) is None
+    assert len(engine.ledger.deals()) == before
+
+
+def test_missed_message_naming_a_deal_twice_lists_it_once_and_keeps_one_flag() -> None:
+    """A hole in a deal's chain: a deal reached by two references or two messages holds one flag."""
+    engine = DealEngine()
+    open_deal(engine, TAG_A, message_id=1)
+    first = engine.step_missed(
+        missed(TagReference(TAG_A, PEPE, "long"), ReplyReference(1))
+    )
+    assert first.deals == (TAG_A,)
+    engine.step_missed(missed(TagReference(TAG_A, PEPE, "long")))
+    assert held(engine, TAG_A).hole is True
+
+
+def test_missed_message_keeps_its_outcome_and_names_the_deals() -> None:
+    """A message the profile does not process: the outcome keeps its fields and gains the deals."""
+    engine = DealEngine()
+    open_deal(engine, TAG_A)
+    message = missed(TagReference(TAG_A, PEPE, "long"))
+    outcome = engine.step_missed(message)
+    assert outcome == replace(message.outcome, deals=(TAG_A,))
+
+
+def test_missed_message_is_recorded_so_a_later_reply_binds_to_its_deal() -> None:
+    """A hole in a deal's chain: a reply to the missed message resolves to the deal it reached."""
+    engine = DealEngine()
+    open_deal(engine, TAG_A)
+    message = missed(TagReference(TAG_A, PEPE, "long"))
+    engine.step_missed(message)
+    result = step_one(
+        engine,
+        reply_fact(
+            "stop set",
+            message.outcome.message_id,
+            stop=FactStop("triggered", Decimal("95")),
+        ),
+    )
+    assert result.deal == TAG_A

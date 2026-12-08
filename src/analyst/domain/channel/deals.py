@@ -23,6 +23,7 @@ class Deal:
     entered: bool = False
     first_take_made: bool = False
     breakeven_suppressed: bool = False
+    hole: bool = False
 
     def cancel_pendings(self, prices: Sequence[Decimal] | None) -> list[Level]:
         """Remove and return the named pendings, or all of them when `prices` is None."""
@@ -85,6 +86,10 @@ class Deal:
     def suppress_breakeven(self) -> None:
         """Forbid the automatic move to breakeven after the first take."""
         self.breakeven_suppressed = True
+
+    def record_hole(self) -> None:
+        """Mark that a message of this deal was not processed."""
+        self.hole = True
 
     def move_after_first_take(self) -> None:
         """Move a triggered stop to breakeven once the first take is made, unless suppressed."""

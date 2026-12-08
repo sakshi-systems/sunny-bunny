@@ -14,7 +14,14 @@ from analyst.domain.signals import (
 )
 
 from .deals import Deal, DealLedger
-from .facts import BulkReference, Fact, FactStop, ReplyReference, TagReference
+from .facts import (
+    BulkReference,
+    Fact,
+    FactStop,
+    MissedMessage,
+    ReplyReference,
+    TagReference,
+)
 
 PENDING_CLASSES = ("pending change", "pending cancel")
 TAKE_CLASSES = ("partial take", "take-level change")
@@ -89,6 +96,28 @@ class DealEngine:
         if previous is not None:
             self._close_message()
         return tuple(results)
+
+    def step_missed(self, missed: MissedMessage) -> Outcome:
+        """Mark each deal the missed message reaches as holed and record the message against them."""
+        resolved: list[Deal] = []
+        for reference in missed.references:
+            deal = self._resolve_missed(reference)
+            if deal is not None and all(held.serial != deal.serial for held in resolved):
+                resolved.append(deal)
+        for deal in resolved:
+            deal.record_hole()
+        self.ledger.record(missed.outcome.message_id, resolved)
+        return replace(missed.outcome, deals=tuple(deal.tag for deal in resolved))
+
+    def _resolve_missed(self, reference: TagReference | ReplyReference) -> Deal | None:
+        if isinstance(reference, TagReference):
+            deal = self.ledger.get(reference.tag)
+            if deal is None or deal.state == "open":
+                return deal
+            joined = self.ledger.latest_open(reference.ticker, reference.direction)
+            return deal if joined is None else joined
+        concerned = self.ledger.concerned(reference.message_id)
+        return concerned[0] if len(concerned) == 1 else None
 
     def _refresh_taken_before(self) -> None:
         self._taken_before = {
