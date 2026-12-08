@@ -10,6 +10,7 @@ dependencies = [
     "opencv-python-headless>=5.1,<6",
     "Pillow>=13,<14",
     "numpy>=2.5,<3",
+    "telethon>=1.46,<2",
 ]
 
 [project.scripts]
