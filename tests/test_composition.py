@@ -10,16 +10,20 @@ from analyst.adapters.output import serialize
 from analyst.adapters.telegram import SavedExportReader
 from analyst.app import (
     TRADERS_TEAM_IDENTITY,
+    MissingRelaySettingsError,
     ObservationFlow,
+    SourceModeMismatchError,
     UnknownSourceIdentityError,
     compose,
     default_registry,
-    run_export,
+    run,
 )
-from analyst.config import AnalystSettings
+from analyst.config import AnalystSettings, RelaySettings
 from analyst.domain.channel import (
     Content,
     DealEngine,
+    DeleteObservation,
+    EditObservation,
     MessageObservation,
     Observation,
     Photo,
@@ -36,7 +40,10 @@ TIME = datetime(2026, 1, 5, 20, 21, 32, tzinfo=timezone(timedelta(hours=6)))
 @pytest.fixture(autouse=True)
 def clear_settings_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in tuple(os.environ):
-        if name.upper() in {"ANALYST_SOURCE_MODE", "ANALYST_CHANNEL_ID"}:
+        if name.upper().startswith("ANALYST_TELEGRAM_") or name.upper() in {
+            "ANALYST_SOURCE_MODE",
+            "ANALYST_CHANNEL_ID",
+        }:
             monkeypatch.delenv(name)
 
 
@@ -112,8 +119,8 @@ def test_unregistered_identity_fails_before_the_first_line() -> None:
     assert error.value.identity == "unknown"
 
 
-def test_run_export_finds_the_first_profile_under_a_configured_channel() -> None:
-    lines = run_export(SAMPLE, AnalystSettings(channel_id=12345))
+def test_run_finds_the_first_profile_under_a_configured_channel() -> None:
+    lines = run(SAMPLE, AnalystSettings(channel_id=12345))
     assert isinstance(lines, Iterator)
 
 
@@ -140,15 +147,102 @@ def test_configured_channel_id_yields_the_same_lines_as_the_profile_flow() -> No
     assert len(lines) == 3
 
 
-def test_run_export_rejects_telegram_mode() -> None:
-    with pytest.raises(ValueError, match="ANALYST_SOURCE_MODE") as error:
-        run_export(SAMPLE, AnalystSettings(source_mode="telegram", channel_id=12345))
-    assert not isinstance(error.value, UnknownSourceIdentityError)
+def test_run_refuses_a_path_in_telegram_mode() -> None:
+    with pytest.raises(SourceModeMismatchError, match="ANALYST_SOURCE_MODE"):
+        run(SAMPLE, AnalystSettings(source_mode="telegram", channel_id=12345))
+
+
+def test_run_refuses_no_path_in_export_mode() -> None:
+    with pytest.raises(SourceModeMismatchError, match="ANALYST_SOURCE_MODE"):
+        run(None, AnalystSettings())
+
+
+class StubChartReader:
+    def __init__(self, root: Path) -> None:
+        self.root = root
+
+    def read(self, photo: Photo) -> ChartEvidence | None:
+        raise AssertionError("no message carries a photo")
+
+
+def test_telegram_mode_runs_the_relay_through_the_flow(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    text = "📌 VET / USDT - 4H\n\nОтложка\n\n#vet_l_5"
+    recorded: list[tuple[object, ...]] = []
+
+    class FakeRelay:
+        def __init__(self, *arguments: object) -> None:
+            recorded.append(arguments)
+
+        def observations(self) -> Iterator[Observation]:
+            yield MessageObservation(
+                source="-100123",
+                message_id=30,
+                time=TIME,
+                content=Content(text=text, media=None),
+                reply_to=None,
+            )
+            yield EditObservation(
+                source="-100123",
+                message_id=30,
+                time=TIME,
+                content=Content(text=text, media=None),
+            )
+            yield DeleteObservation(source="-100123", message_id=30, time=TIME)
+
+    monkeypatch.setattr("analyst.adapters.telegram.relay.TelegramRelay", FakeRelay)
+    monkeypatch.setattr("analyst.app.composition.RapidOcrChartReader", StubChartReader)
+
+    lines = run(
+        None,
+        AnalystSettings(source_mode="telegram", channel_id=-100123),
+        RelaySettings(
+            api_id=1,
+            api_hash="h",
+            session=tmp_path / "s",
+            media_root=tmp_path / "m",
+        ),
+    )
+    parsed = [json.loads(line) for line in lines]
+
+    assert recorded == [(1, "h", tmp_path / "s", tmp_path / "m", -100123)]
+    result, edit, delete = parsed
+    assert result["type"] == "result" and result["deal"] == "vet_l_5"
+    assert edit["type"] == "outcome" and edit["reason_category"] == "edit"
+    assert edit["deals"] == [result["deal"]]
+    assert delete["type"] == "outcome" and delete["reason_category"] == "delete"
+    assert delete["deals"] == [result["deal"]]
+
+
+def test_missing_relay_variable_is_named(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ANALYST_TELEGRAM_API_ID", "1")
+    monkeypatch.setenv("ANALYST_TELEGRAM_SESSION", "s")
+    monkeypatch.setenv("ANALYST_TELEGRAM_MEDIA_ROOT", "m")
+
+    with pytest.raises(MissingRelaySettingsError) as error:
+        run(None, AnalystSettings(source_mode="telegram", channel_id=-100123))
+
+    assert "ANALYST_TELEGRAM_API_HASH" in str(error.value)
+    assert error.value.variables == ("ANALYST_TELEGRAM_API_HASH",)
+
+
+def test_invalid_relay_api_id_is_named(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ANALYST_TELEGRAM_API_ID", "abc")
+    monkeypatch.setenv("ANALYST_TELEGRAM_API_HASH", "h")
+    monkeypatch.setenv("ANALYST_TELEGRAM_SESSION", "s")
+    monkeypatch.setenv("ANALYST_TELEGRAM_MEDIA_ROOT", "m")
+
+    with pytest.raises(MissingRelaySettingsError) as error:
+        run(None, AnalystSettings(source_mode="telegram", channel_id=-100123))
+
+    assert "ANALYST_TELEGRAM_API_ID" in str(error.value)
+    assert error.value.variables == ("ANALYST_TELEGRAM_API_ID",)
 
 
 @pytest.mark.slow
-def test_run_export_prints_the_first_observation_first() -> None:
+def test_run_prints_the_first_observation_first() -> None:
     first = next(iter(SavedExportReader(SAMPLE).observations()))
-    parsed = json.loads(next(run_export(SAMPLE)))
+    parsed = json.loads(next(run(SAMPLE)))
     assert isinstance(parsed, dict)
     assert parsed["message_id"] == first.message_id

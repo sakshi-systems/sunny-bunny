@@ -9,7 +9,12 @@ import pytest
 
 import analyst.adapters.cli
 from analyst.adapters.cli import main
-from analyst.app import UnknownSourceIdentityError
+from analyst.app import (
+    MissingRelaySettingsError,
+    SourceFailedError,
+    SourceModeMismatchError,
+    UnknownSourceIdentityError,
+)
 
 LINES = ('{"a":1}', '{"b":2}', '{"c":3}')
 
@@ -21,13 +26,13 @@ def cli_module() -> ModuleType:
 def test_prints_each_line_in_order_and_nothing_else(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    received: list[Path] = []
+    received: list[Path | None] = []
 
-    def stub(export_root: Path) -> Iterator[str]:
+    def stub(export_root: Path | None) -> Iterator[str]:
         received.append(export_root)
         yield from LINES
 
-    monkeypatch.setattr(cli_module(), "run_export", stub)
+    monkeypatch.setattr(cli_module(), "run", stub)
 
     assert main(["some/export"]) == 0
 
@@ -37,19 +42,63 @@ def test_prints_each_line_in_order_and_nothing_else(
     assert captured.err == ""
 
 
-def test_unknown_source_identity_exits_two_naming_the_identity(
+def test_an_absent_path_reaches_run_as_none(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    def stub(export_root: Path) -> Iterator[str]:
-        raise UnknownSourceIdentityError("Some other channel")
+    received: list[Path | None] = []
 
-    monkeypatch.setattr(cli_module(), "run_export", stub)
+    def stub(export_root: Path | None) -> Iterator[str]:
+        received.append(export_root)
+        yield from LINES
+
+    monkeypatch.setattr(cli_module(), "run", stub)
+
+    assert main([]) == 0
+
+    assert received == [None]
+    assert capsys.readouterr().out == "\n".join(LINES) + "\n"
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        UnknownSourceIdentityError("Some other channel"),
+        SourceModeMismatchError("telegram", True),
+        MissingRelaySettingsError(("ANALYST_TELEGRAM_API_ID",)),
+    ],
+)
+def test_a_refusal_exits_two_with_its_message_on_standard_error(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    error: Exception,
+) -> None:
+    def stub(export_root: Path | None) -> Iterator[str]:
+        raise error
+
+    monkeypatch.setattr(cli_module(), "run", stub)
 
     assert main(["some/export"]) == 2
 
     captured = capsys.readouterr()
     assert captured.out == ""
-    assert "Some other channel" in captured.err
+    assert captured.err == f"{error}\n"
+
+
+def test_a_failed_relay_exits_one_after_the_lines_already_printed(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def stub(export_root: Path | None) -> Iterator[str]:
+        yield LINES[0]
+        yield LINES[1]
+        raise SourceFailedError("lost")
+
+    monkeypatch.setattr(cli_module(), "run", stub)
+
+    assert main([]) == 1
+
+    captured = capsys.readouterr()
+    assert captured.out == "\n".join(LINES[:2]) + "\n"
+    assert "lost" in captured.err
 
 
 def allowed(name: str) -> bool:
