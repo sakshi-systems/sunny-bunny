@@ -82,7 +82,20 @@ C was measured and taken (builder-01-rescue-6-12-decision.md): 8741 and 9274 cle
 - dismissed: 6.12, because "unchecked" claims nothing and the flow guarantees at least one line per observation;
 - docs cut: 6.6, the sentence «A bulk result is marked when any deal it acts on has a hole». It is false of the code, which pins `test_bulk_exit_over_a_holed_deal_carries_no_mark`, and the ledger-element rule already covers bulk.
 
-Nothing goes to Phase 7. Next: the builder's reconciliation, then the Phase 7 forks. Working alone, no explorer raised.
+Nothing goes to Phase 7. Phase 6 closed (e25395a); the PR and RELEASE markers were placed in d0620ad.
+
+Phase 7, live MTProto relay (O28), forks letter `builder-01-phase-7-forks.md`. I answered on 2026-12-08:
+- no objection: 1, 2, 4, 5, 7, 8;
+- 3: the edit/delete hole shares `step_missed`'s tail, with deals from `ledger.concerned`, and is not built as a second hole path;
+- 6: the docs state that the media root is never cleaned;
+- 9: CUT the printed-result comparison; the test asserts that the relay's Observation equals the export reader's Observation for the same message. Hand-built Telethon objects are not proof; only the owner's live run is.
+- 10: offered a single-thread sync port (`loop.run_until_complete(queue.get())` in the generator). The shape is the architect's to rule.
+
+The decisions were written (`builder-01-phase-7-decisions.md`) and the docs step is in the tree, uncommitted. On 2026-12-08 I answered: no objection to forks 1–8 and 10.
+- OBJECTION: "Checking live receipt" overstates the owner's step. That step fetches history and checks only the conversion on real objects. Live receipt (events, deletes, order, failure) shows only on a live `analyst-signals` run. The fix is wording only: three levels, and the release gate names which run it waits for.
+- Nit: the delete's received-time clause is repeated in the edit/delete outcome paragraph.
+
+Next: the builder's fix of that wording, then the Phase 7 decomposition. Working alone, no explorer raised.
 
 ## Rulings in force
 
