@@ -151,7 +151,9 @@ The builder took both notes into 8.3. I conceded one point: the bot-deletion lim
 
 8.3 was decomposed in 745e690. I verified the docs wording (measured once, user accounts unmeasured). The 8.3 run is going.
 
-Next: 8.3's run, then the Phase 8 and Phase 7 closure answers. Working alone, no explorer raised.
+8.3 landed (416ebae) and held live: a reaction printed nothing and downloaded nothing, and an edit printed `edit`. The record is `.ai-factory/live-runs/trickster77777/0001-bot-run-2026-12-08.md` (c3da3f2). The relay is stopped.
+
+Next: the PR for Phases 7 and 8 into main, held for head 05's word or the pipeline's end. My diff review comes with it, through the razor's two questions, answered in the PR threads. Working alone, no explorer raised.
 
 ## Rulings in force
 

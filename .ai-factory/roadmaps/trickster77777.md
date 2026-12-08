@@ -118,6 +118,8 @@ Steady the live relay before the owner's run. An edit update that carries no edi
 ---PR---
 Phase 7 and Phase 8 go out together as one pull request: the live receipt through the user-account relay to the same message-to-result path with the owner's check of that receipt against the export, and the steadying of the relay before the owner's run.
 
+---RELEASE---
+
 ---STOP---
 
 ---WON'T FIX---
