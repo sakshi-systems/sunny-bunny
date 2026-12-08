@@ -136,7 +136,20 @@ I answered no objection, with four notes:
 
 The builder took all four. The navigator moved the release gate to the bot run, and an edit test needs a post written directly in the channel.
 
-Next: Phase 8's run, then its closure and Phase 7's closure answer. Working alone, no explorer raised.
+Phase 8 landed (e11bbba). Bot run (record `builder-01-bot-run-record.md`):
+- a reaction set `edit_date` and holed a deal; `edit_hide` True tells it apart;
+- the bot received no deletions;
+- the interrupt ends with a traceback.
+
+On 2026-12-08 I answered:
+- task 8.3, filter on `edit_hide` too, before the queue and the download: no objection. Keep both conditions, test that no download happens, and state the measured case as one case;
+- 8.4 for the interrupt: dismiss (loud, cosmetic);
+- deletions: in the record only;
+- an edit's photo re-download: left as is.
+
+The builder took both notes into 8.3. I conceded one point: the bot-deletion limit gets one docs sentence, because the product has run under a bot, which makes it a silent limit of a real mode. It is stated as measured once.
+
+Next: 8.3's run, then the Phase 8 and Phase 7 closure answers. Working alone, no explorer raised.
 
 ## Rulings in force
 
