@@ -12,6 +12,9 @@ dependencies = [
     "numpy>=2.5,<3",
 ]
 
+[project.scripts]
+analyst-signals = "analyst.adapters.cli:main"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
