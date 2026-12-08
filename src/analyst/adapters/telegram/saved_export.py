@@ -316,23 +316,32 @@ class SavedExportReader:
         numbered.sort(key=lambda item: (item[0], item[1].name))
         return [path for _, path in numbered]
 
+    def _source(self, page: Path, document: _Node | None = None) -> str:
+        if self._channel_id is not None:
+            return str(self._channel_id)
+        if document is None:
+            document = _parse(page.read_text(encoding="utf-8"))
+        title = _channel_title(document)
+        if title is None:
+            raise UnrecognizedExportInputError(
+                f"{page.name}: the page has no channel title"
+            )
+        return title
+
+    @property
+    def identity(self) -> str:
+        """The source identity every observation is stamped with."""
+        return self._source(self._pages()[0])
+
     def observations(self) -> tuple[MessageObservation, ...]:
         documents: list[tuple[Path, _Node]] = []
         for path in self._pages():
             documents.append((path, _parse(path.read_text(encoding="utf-8"))))
 
-        if self._channel_id is not None:
-            source = str(self._channel_id)
-        else:
-            source = ""
-            for index, (path, document) in enumerate(documents):
-                title = _channel_title(document)
-                if title is None:
-                    raise UnrecognizedExportInputError(
-                        f"{path.name}: the page has no channel title"
-                    )
-                if index == 0:
-                    source = title
+        source = self._source(documents[0][0], documents[0][1])
+        if self._channel_id is None:
+            for path, document in documents[1:]:
+                self._source(path, document)
 
         result: list[MessageObservation] = []
         for path, document in documents:

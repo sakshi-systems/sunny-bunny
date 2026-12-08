@@ -212,6 +212,28 @@ def test_missing_title_names_the_page(tmp_path: Path) -> None:
         read(tmp_path)
 
 
+def test_identity_is_the_title_every_observation_carries() -> None:
+    reader = SavedExportReader(SAMPLE)
+    assert reader.identity == "Traders team by Mozart"
+    assert all(item.source == reader.identity for item in reader.observations())
+
+
+def test_identity_is_the_configured_channel() -> None:
+    assert SavedExportReader(SAMPLE, 12345).identity == "12345"
+
+
+def test_identity_without_a_title_fails_like_the_observations(tmp_path: Path) -> None:
+    (tmp_path / "messages.html").write_text(
+        '<div class="history"></div>', encoding="utf-8"
+    )
+    reader = SavedExportReader(tmp_path)
+    with pytest.raises(UnrecognizedExportInputError, match="messages.html") as identity:
+        reader.identity
+    with pytest.raises(UnrecognizedExportInputError) as observed:
+        reader.observations()
+    assert str(identity.value) == str(observed.value)
+
+
 VOICE = (
     '<div class="media clearfix pull_left media_voice_message"><div class="body">'
     '<div class="description">{description}</div></div></div>'
