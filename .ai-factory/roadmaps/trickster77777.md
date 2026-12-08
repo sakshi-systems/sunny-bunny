@@ -92,8 +92,6 @@ Compose saved-export input, profile and common engine behind a new CLI that prin
 ---PR---
 Phase 6 goes out as its own pull request because it joins the offline engine of Phases 1 to 5 into the first runnable path: a saved-export command that prints each message's result in order. The case set is checked through that path in both modes, each case alone and the whole export.
 
----RELEASE---
-
 ### Phase 7 — Receive live Telegram observations
 
 Add live Telegram receipt as another input adapter to the same observation, profile, engine and result path. Environment configuration supplies channel identity and source/profile settings until Analyst owns its settings store. Live processing carries transient deal context and preserves source timestamps and relationships without an Analyst settings database or platform deployment. The phase closes by checking that live input yields the same meaning as the export. Phase note: [Receive live Telegram observations](.ai-factory/specs/trickster77777/07-receive-live-telegram-observations.md)
@@ -117,8 +115,6 @@ Steady the live relay before the owner's run. An edit update that carries no edi
 
 ---PR---
 Phase 7 and Phase 8 go out together as one pull request: the live receipt through the user-account relay to the same message-to-result path with the owner's check of that receipt against the export, and the steadying of the relay before the owner's run.
-
----RELEASE---
 
 ---STOP---
 
