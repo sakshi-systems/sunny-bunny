@@ -407,15 +407,24 @@ def test_edit_yields_an_edit_observation_with_its_edit_date(
     assert item.content.text == "revised"
 
 
-def test_edit_without_an_edit_date_carries_the_clock_time(
+def test_edit_without_an_edit_date_yields_nothing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    install(monkeypatch, deliveries=(("edit", edited_message(5, "revised", None)),))
+    install(
+        monkeypatch,
+        deliveries=(
+            ("new", text_message(1, "first")),
+            ("edit", edited_message(1, "reaction", None)),
+            ("new", text_message(2, "last")),
+        ),
+    )
     iterator = stream(relay(tmp_path))
-    item = next(iterator)
+    first = next(iterator)
+    second = next(iterator)
     iterator.close()
-    assert isinstance(item, EditObservation)
-    assert item.time == RECEIVED
+    assert isinstance(first, MessageObservation)
+    assert isinstance(second, MessageObservation)
+    assert [first.message_id, second.message_id] == [1, 2]
 
 
 def test_deletion_yields_one_observation_per_id_ascending(

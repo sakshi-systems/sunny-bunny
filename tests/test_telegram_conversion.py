@@ -130,19 +130,14 @@ def test_link_preview_is_no_media() -> None:
 def convert_edit(
     media: types.TypeMessageMedia | None = None,
     text: str = "revised",
-    edit_date: datetime | None = EDIT_DATE,
     photo_path: str | None = None,
 ) -> EditObservation:
-    message = native_message(77, UTC_DATE, text, media, None, edit_date)
-    return edit_observation(message, SOURCE, photo_path, RECEIVED)
+    message = native_message(77, UTC_DATE, text, media, None, EDIT_DATE)
+    return edit_observation(message, SOURCE, photo_path)
 
 
 def test_edit_carries_its_edit_date_as_time() -> None:
     assert convert_edit().time == EDIT_DATE
-
-
-def test_edit_without_an_edit_date_carries_the_received_time() -> None:
-    assert convert_edit(edit_date=None).time == RECEIVED
 
 
 def test_edit_carries_the_message_id_source_and_text() -> None:

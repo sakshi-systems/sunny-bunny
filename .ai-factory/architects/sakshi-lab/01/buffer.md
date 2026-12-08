@@ -182,3 +182,4 @@ Second docs pass done: closed remark list; export 417 facts / 154 outside / 3 ou
 - 2026-12-08: Phase 7 closed 7cfa61d. Phase 8 decomposition reconciled with editor-25 (same 2-task cut: 8.1 spec 0065 edit-date filter + ValueError; 8.2 spec 0066 close_private_loop in client.py). Drafts live in editor-25's report (task a47b69449212fefa8 output). Letter scratchpad/builder-01-phase-8-decomposition.md sent to 02/03/04; apply after replies. Editor-25 at ~177k: apply then snapshot then relieve.
 - 2026-12-08: Phase 8 replies: razor no cut; architect no objection, condition — 0066 says close_private_loop is private to the package (not exported by adapters/telegram/__init__). Waiting on navigator.
 - 2026-12-08: Phase 8 decomposition applied (8.1/0065, 8.2/0066; navigator's docs premise fix). Editor-25 relieved (snapshot 24).
+- 2026-12-08: Phase 8 decomposed 26767d9, pushed; Phase 8 run launched (background b1tpzjt29, log `scratchpad/run-phase-8.log`); 02/03/04 told.

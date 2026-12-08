@@ -77,19 +77,19 @@ def message_observation(
 
 
 def edit_observation(
-    message: types.Message,
-    source: str,
-    photo_path: str | None,
-    received: datetime,
+    message: types.Message, source: str, photo_path: str | None
 ) -> EditObservation:
     """Convert a native edited message into the observation of that edit.
 
-    The edit's time is the message's edit date, or ``received`` when it has none.
+    The edit's time is the message's edit date.
     """
+    time = message.edit_date
+    if time is None:
+        raise ValueError("the edit carries no edit date")
     return EditObservation(
         source=source,
         message_id=message.id,
-        time=message.edit_date or received,
+        time=time,
         content=_content(message, photo_path),
     )
 

@@ -37,7 +37,6 @@ class _NewArrival:
 @dataclass(frozen=True, slots=True)
 class _EditArrival:
     message: types.Message
-    received: datetime
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,11 +51,11 @@ _Arrival = _NewArrival | _EditArrival | _DeleteArrival
 class TelegramRelay:
     """Relays the new messages, edits and deletions of a live channel as observations.
 
-    All three kinds come out of one queue in the order they arrived. An edit or a
-    deletion that carries no time of its own takes the relay clock's reading at
-    arrival. The relay runs a private event loop that only runs while the
-    consumer waits for the next item; nothing of the loop or the SDK crosses the
-    port.
+    All three kinds come out of one queue in the order they arrived. A deletion,
+    which carries no time of its own, takes the relay clock's reading at arrival.
+    An edit update whose message carries no edit date yields nothing. The relay
+    runs a private event loop that only runs while the consumer waits for the
+    next item; nothing of the loop or the SDK crosses the port.
     """
 
     def __init__(
@@ -107,7 +106,9 @@ class TelegramRelay:
                     queue.put_nowait(_NewArrival(event.message))
 
                 async def on_edit(event: EditedMessageEventProtocol) -> None:
-                    queue.put_nowait(_EditArrival(event.message, clock()))
+                    if event.message.edit_date is None:
+                        return
+                    queue.put_nowait(_EditArrival(event.message))
 
                 async def on_delete(event: DeletedMessageEventProtocol) -> None:
                     queue.put_nowait(_DeleteArrival(tuple(event.deleted_ids), clock()))
@@ -182,8 +183,8 @@ class TelegramRelay:
                 match arrival:
                     case _NewArrival(message=message):
                         yield message_observation(message, source, reference)
-                    case _EditArrival(message=message, received=received):
-                        yield edit_observation(message, source, reference, received)
+                    case _EditArrival(message=message):
+                        yield edit_observation(message, source, reference)
                     case _DeleteArrival(deleted_ids=deleted_ids, received=received):
                         yield from delete_observations(deleted_ids, source, received)
                     case _:

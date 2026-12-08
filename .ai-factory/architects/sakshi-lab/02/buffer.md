@@ -124,6 +124,8 @@ The builder kept Phase 8, and I withdrew my suggestion. The ground: open tasks u
 
 Phase 8 decomposition: 8.1, no edit date yields nothing (spec 0065); 8.2, `close_private_loop` in `client.py` (spec 0066). On 2026-12-08 I answered: no cut, no objection.
 
+Committed as 26767d9 and pushed. The docs state the edit-date rule as an unchecked premise (navigator). The Phase 8 run is going.
+
 Next: Phase 8's run, then its closure and Phase 7's closure answer. Working alone, no explorer raised.
 
 ## Rulings in force

@@ -1,0 +1,10 @@
+The relay now yields nothing for an edit update with no edit date, and an edit's time is always its edit date. `uv run pyright` and `uv run ruff check .` are clean. `uv run pytest` gives 872 passed, 11 skipped, 66 deselected. The first full run hit my 2-minute tool limit, so I re-ran it with a longer one.
+
+- **Conversion** (`conversion.py`): `edit_observation(message, source, photo_path)` no longer takes `received`. It reads `message.edit_date` and raises `ValueError("the edit carries no edit date")` when that is `None`, the same pattern as `message_observation`. The docstring now says the edit's time is the message's edit date. `delete_observations` and the `datetime` import are unchanged.
+- **Relay** (`relay.py`): `_EditArrival` holds only `message`. `on_edit` returns before reading `clock()` or queueing anything when `event.message.edit_date is None`. The consumer calls `edit_observation(message, source, reference)`. `on_delete` still uses `clock()`. The class docstring now says a deletion takes the relay clock's reading, and adds one sentence that an edit update with no edit date yields nothing.
+- **Conversion tests** (`test_telegram_conversion.py`): `convert_edit` calls `edit_observation(message, SOURCE, photo_path)`. I removed `test_edit_without_an_edit_date_carries_the_received_time` and added no raise test. I also removed `convert_edit`'s `edit_date` parameter, since nothing passes it now. `RECEIVED` stays for the delete tests.
+- **Relay tests** (`test_telegram_relay.py`): I replaced the clock-time test with `test_edit_without_an_edit_date_yields_nothing`. It delivers new message 1, a dateless edit of message 1, then new message 2. It takes two items and asserts both are `MessageObservation` with ids `[1, 2]`.
+
+I did not touch the photo download in `_next` or the `finally` teardown.
+
+No deviations: the files matched the plan.
