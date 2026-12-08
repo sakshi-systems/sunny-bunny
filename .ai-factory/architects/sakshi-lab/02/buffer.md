@@ -111,7 +111,18 @@ The cut was taken: 3e4d8a3 "Decompose Phase 7" has 8 tasks, 7.1–7.8, with spec
 
 The run landed 7.1–7.3. 7.4 used up its plan-review rounds, and rescue 6c0e15c (report 0008) made every open-step failure raise `SourceFailedError`, in 0060 and 0064. Link preview is not media (docs Media rule, routed to 0061). On 2026-12-08 I answered no objection, with one remark: an unrequested end of the `disconnected` future should raise `SourceFailedError` instead of ending the iterator silently, which would close the data-center-migration unknown by a rule. The remark was already covered: 0060's step 5 raises on `disconnected` completing first, cause or none. I verified this on the file.
 
-Next: the builder's word when the run ends, then the Phase 7 closure dispositions. Working alone, no explorer raised.
+Phase 7 landed (a6e418e…f0ca04a). On 2026-12-08 I sent the closure dispositions on its 11 entries:
+- fixed: the 2 link-preview entries;
+- dismissed (7): the empty photo (a channel cannot post it, and it fails loud), the fatal update cause (a private attribute; the next start names it), the slow rerun, spec 0063's `photo_messages` ×3 (the spec is swept at prune), and the empty-export traceback (loud);
+- routed now, to one follow-up task before the owner's run:
+  - dae02443: an edit with no `edit_date` is not a revision, which drops the `or received` fallback;
+  - 741e2839: one teardown helper in `client.py` with a stated order. The copies diverge today: the relay cancels and then disconnects, history disconnects and then cancels. I lean to disconnect first.
+
+The builder reconciled and took all my dispositions, and put the 2 routed fixes on a new Phase 8 before Phase 7's PR marker. I answered no objection, and asked whether Phase 8 should exist: 7.9 and 7.10 under Phase 7 are lighter, unless the format forbids adding tasks to a phase under closure.
+
+The builder kept Phase 8, and I withdrew my suggestion. The ground: open tasks under a phase whose closure is pending would make the closure answer close an unfinished phase. `_target_form` itself also allows a `{spec}` target. Phase 8 is thin: an intro, a note pointing to Phase 7's docs, two tasks, and the same PR as Phase 7. The run is alive (pid 51561).
+
+Next: Phase 8's decomposition and run, then its closure. Working alone, no explorer raised.
 
 ## Rulings in force
 
