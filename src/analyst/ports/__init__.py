@@ -1,2 +1,3 @@
+from .chart import ChartEvidenceProtocol as ChartEvidenceProtocol
 from .profile import ChannelProfileProtocol as ChannelProfileProtocol
 from .source import SourceObservationProtocol as SourceObservationProtocol
