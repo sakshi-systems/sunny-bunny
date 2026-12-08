@@ -20,6 +20,7 @@ Phase 6: the live adapter feeds the same observation, profile, engine and result
 - The flow tells observation kinds apart, and an edit or a delete yields the not-processed outcome from the flow, for every channel alike ([Edits and deletes](../../../docs/workloads/telegram-signals.md#edits-and-deletes)); only a message reaches the profile. The flow's one kind test is the `match` with `assert_never` that Phase 6 lands: widening `Observation` fails pyright there, so this phase finds the place in the flow, not in the profile or the engine.
 - The final verdict on the build follows the live relay and is recorded as the owner's only when he gives it.
 - A live photo carries the same meaning as an export `Photo`: the item of [the Phase 5 note](05-extract-the-first-channels-chart-evidence.md) ("Contracts the phase rests on") settles it. When the live adapter joins `adapters/telegram/`, re-exporting both adapters from its `__init__` would make importing the export reader import the relay SDK; this phase decides the package's exports.
+- `app` exports the flow and the composition together, and the composition imports the OCR adapter at its top, so importing the flow loads the adapters. This phase decides that with the `adapters/telegram` exports the item above carries, before the live adapter's SDK joins the same import.
 
 ## Owner's words that are the reason
 

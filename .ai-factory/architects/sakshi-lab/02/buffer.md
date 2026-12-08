@@ -69,7 +69,11 @@ Phase 6 reconciliation (builder-01-phase-6-reconcile.md in the builder's scratch
 - Fork 7: both modes; whole-export mode marked `export`.
 - 9025/9227: a bulk selector reaches only deals whose entry the engine knows.
 The Phase 6 docs, b38d3e6 (local): no objection sent. The profile yields references only, and the engine sets the deals.
-Next: the Phase 6 decomposition. Working alone, no explorer raised.
+Phase 6 decomposition drafts (6.1–6.13, specs 0043–0055) read. Sent:
+- objection on 6.2: the docs say "by side or by exception", which is no closed selector name, and 0044 decides it alone, adding a named-tickers sub-rule that changes no result. Cut to `tickers by exception` and name it in the docs;
+- merges: 6.7 into 6.10 (lands with its consumer), and 6.13 into 6.12;
+- kept: 6.11, the 0051 key names, the CHART_GAPS move; no citations needed for the context messages.
+Next: the builder's answer, then the Phase 6 run. Working alone, no explorer raised.
 
 ## Rulings in force
 

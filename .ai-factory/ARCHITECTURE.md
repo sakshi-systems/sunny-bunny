@@ -50,7 +50,7 @@ src/analyst/
   adapters/cli/          saved-export command and structured result printing
   profiles/              one package per channel: its grammar from a message to interpreted facts
   app/                   observation flow, and the composition that assembles it from adapters, profiles and settings
-  config/                source and channel profile selection
+  config/                the source mode and the channel identity; the profile is selected by the registry in composition
 ```
 
 `tests/` holds the test suite that protects the product's behavior through its public boundaries. Gate configuration and development dependencies live in `pyproject.toml`, with their resolution in `uv.lock`.
