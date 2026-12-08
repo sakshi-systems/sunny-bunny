@@ -1,23 +1,62 @@
 # pyright: reportMissingTypeStubs=false
 import asyncio
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import assert_never
 
 from telethon import events
 from telethon.tl import types
 
 from analyst.adapters.telegram import client as _client
-from analyst.adapters.telegram.client import ClientProtocol, NewMessageEventProtocol
-from analyst.adapters.telegram.conversion import message_observation
+from analyst.adapters.telegram.client import (
+    ClientProtocol,
+    DeletedMessageEventProtocol,
+    EditedMessageEventProtocol,
+    NewMessageEventProtocol,
+)
+from analyst.adapters.telegram.conversion import (
+    delete_observations,
+    edit_observation,
+    message_observation,
+)
 from analyst.domain.channel import Observation
 from analyst.ports.source import SourceFailedError
 
 
-class TelegramRelay:
-    """Relays the new messages of a live channel as observations.
+def _utc_now() -> datetime:
+    return datetime.now(timezone.utc)
 
-    The relay runs a private event loop that only runs while the consumer waits
-    for the next item; nothing of the loop or the SDK crosses the port.
+
+@dataclass(frozen=True, slots=True)
+class _NewArrival:
+    message: types.Message
+
+
+@dataclass(frozen=True, slots=True)
+class _EditArrival:
+    message: types.Message
+    received: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class _DeleteArrival:
+    deleted_ids: tuple[int, ...]
+    received: datetime
+
+
+_Arrival = _NewArrival | _EditArrival | _DeleteArrival
+
+
+class TelegramRelay:
+    """Relays the new messages, edits and deletions of a live channel as observations.
+
+    All three kinds come out of one queue in the order they arrived. An edit or a
+    deletion that carries no time of its own takes the relay clock's reading at
+    arrival. The relay runs a private event loop that only runs while the
+    consumer waits for the next item; nothing of the loop or the SDK crosses the
+    port.
     """
 
     def __init__(
@@ -27,12 +66,15 @@ class TelegramRelay:
         session: Path,
         media_root: Path,
         channel_id: int,
+        *,
+        clock: Callable[[], datetime] = _utc_now,
     ) -> None:
         self._api_id = api_id
         self._api_hash = api_hash
         self._session = session
         self._media_root = media_root
         self._channel_id = channel_id
+        self._clock = clock
 
     def observations(self) -> Iterator[Observation]:
         api_id = self._api_id
@@ -40,6 +82,7 @@ class TelegramRelay:
         session = self._session
         media_root = self._media_root
         channel_id = self._channel_id
+        clock = self._clock
         source = str(channel_id)
 
         loop = asyncio.new_event_loop()
@@ -57,20 +100,30 @@ class TelegramRelay:
                     )
                 return live.disconnected
 
-            async def _register(live: ClientProtocol) -> asyncio.Queue[types.Message]:
-                queue: asyncio.Queue[types.Message] = asyncio.Queue()
+            async def _register(live: ClientProtocol) -> asyncio.Queue[_Arrival]:
+                queue: asyncio.Queue[_Arrival] = asyncio.Queue()
 
-                async def handler(event: NewMessageEventProtocol) -> None:
-                    queue.put_nowait(event.message)
+                async def on_new(event: NewMessageEventProtocol) -> None:
+                    queue.put_nowait(_NewArrival(event.message))
 
-                live.add_event_handler(handler, events.NewMessage(chats=channel_id))
+                async def on_edit(event: EditedMessageEventProtocol) -> None:
+                    queue.put_nowait(_EditArrival(event.message, clock()))
+
+                async def on_delete(event: DeletedMessageEventProtocol) -> None:
+                    queue.put_nowait(_DeleteArrival(tuple(event.deleted_ids), clock()))
+
+                live.add_event_handler(on_new, events.NewMessage(chats=channel_id))
+                live.add_event_handler(on_edit, events.MessageEdited(chats=channel_id))
+                live.add_event_handler(
+                    on_delete, events.MessageDeleted(chats=channel_id)
+                )
                 return queue
 
             try:
                 client = loop.run_until_complete(_build())
                 disconnected = loop.run_until_complete(_connect(client))
                 media_root.mkdir(parents=True, exist_ok=True)
-                messages = loop.run_until_complete(_register(client))
+                arrivals = loop.run_until_complete(_register(client))
             except SourceFailedError:
                 raise
             except Exception as exc:
@@ -90,11 +143,11 @@ class TelegramRelay:
                     )
                 return Path(result).relative_to(media_root).as_posix()
 
-            async def _next() -> tuple[types.Message, str | None]:
-                if not messages.empty():
-                    message = messages.get_nowait()
+            async def _next() -> tuple[_Arrival, str | None]:
+                if not arrivals.empty():
+                    arrival = arrivals.get_nowait()
                 else:
-                    get_task = asyncio.ensure_future(messages.get())
+                    get_task = asyncio.ensure_future(arrivals.get())
                     await asyncio.wait(
                         {get_task, disconnected},
                         return_when=asyncio.FIRST_COMPLETED,
@@ -109,22 +162,32 @@ class TelegramRelay:
                         raise SourceFailedError(
                             "the Telegram connection was lost"
                         ) from cause
-                    message = get_task.result()
-                media: types.TypeMessageMedia | None = message.media
+                    arrival = get_task.result()
+                if isinstance(arrival, _DeleteArrival):
+                    return arrival, None
+                media: types.TypeMessageMedia | None = arrival.message.media
                 if isinstance(media, types.MessageMediaPhoto):
-                    return message, await _download(message)
-                return message, None
+                    return arrival, await _download(arrival.message)
+                return arrival, None
 
             while True:
                 try:
-                    item, reference = loop.run_until_complete(_next())
+                    arrival, reference = loop.run_until_complete(_next())
                 except SourceFailedError:
                     raise
                 except Exception as exc:
                     raise SourceFailedError(
                         f"the Telegram relay failed: {exc}"
                     ) from exc
-                yield message_observation(item, source, reference)
+                match arrival:
+                    case _NewArrival(message=message):
+                        yield message_observation(message, source, reference)
+                    case _EditArrival(message=message, received=received):
+                        yield edit_observation(message, source, reference, received)
+                    case _DeleteArrival(deleted_ids=deleted_ids, received=received):
+                        yield from delete_observations(deleted_ids, source, received)
+                    case _:
+                        assert_never(arrival)
         finally:
 
             async def _cancel_pending() -> None:

@@ -1,9 +1,14 @@
 # pyright: reportMissingTypeStubs=false
+from collections.abc import Sequence
+from datetime import datetime
+
 from telethon.tl import types
 
 from analyst.domain.channel import (
     AbsentMedia,
     Content,
+    DeleteObservation,
+    EditObservation,
     MessageObservation,
     Photo,
     Poll,
@@ -47,6 +52,8 @@ def _content(message: types.Message, photo_path: str | None) -> Content:
         media.document, types.Document
     ):
         return Content(text, _document_media(media.document))
+    if isinstance(media, types.MessageMediaWebPage):
+        return Content(text, None)
     return Content(text, AbsentMedia("file"))
 
 
@@ -66,4 +73,32 @@ def message_observation(
         time=time,
         content=_content(message, photo_path),
         reply_to=reply_to,
+    )
+
+
+def edit_observation(
+    message: types.Message,
+    source: str,
+    photo_path: str | None,
+    received: datetime,
+) -> EditObservation:
+    """Convert a native edited message into the observation of that edit.
+
+    The edit's time is the message's edit date, or ``received`` when it has none.
+    """
+    return EditObservation(
+        source=source,
+        message_id=message.id,
+        time=message.edit_date or received,
+        content=_content(message, photo_path),
+    )
+
+
+def delete_observations(
+    deleted_ids: Sequence[int], source: str, received: datetime
+) -> tuple[DeleteObservation, ...]:
+    """Convert a native deletion into one observation per id, ascending."""
+    return tuple(
+        DeleteObservation(source, message_id, received)
+        for message_id in sorted(deleted_ids)
     )

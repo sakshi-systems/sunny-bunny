@@ -4,7 +4,7 @@ import threading
 from collections.abc import Awaitable, Callable, Generator
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import cast
+from typing import Literal, cast, overload
 
 import pytest
 from native_messages import geo_media, native_message, photo_media
@@ -12,10 +12,16 @@ from telethon import events
 from telethon.tl import types
 
 from analyst.adapters.telegram import client as client_module
-from analyst.adapters.telegram.client import NewMessageEventProtocol
+from analyst.adapters.telegram.client import (
+    DeletedMessageEventProtocol,
+    EditedMessageEventProtocol,
+    NewMessageEventProtocol,
+)
 from analyst.adapters.telegram.relay import TelegramRelay
 from analyst.domain.channel import (
     AbsentMedia,
+    DeleteObservation,
+    EditObservation,
     MessageObservation,
     Observation,
     Photo,
@@ -24,7 +30,15 @@ from analyst.ports import SourceFailedError
 
 CHANNEL_ID = -1001234567890
 DATE = datetime(2026, 1, 5, 14, 21, 32, tzinfo=timezone.utc)
+EDIT_DATE = datetime(2026, 1, 5, 15, 0, 0, tzinfo=timezone.utc)
+RECEIVED = datetime(2026, 1, 5, 16, 0, 0, tzinfo=timezone.utc)
 BOUND = 10.0
+
+Delivery = (
+    tuple[Literal["new"], types.Message]
+    | tuple[Literal["edit"], types.Message]
+    | tuple[Literal["delete"], tuple[int, ...]]
+)
 
 
 class Event:
@@ -32,11 +46,16 @@ class Event:
         self.message = message
 
 
+class DeletedEvent:
+    def __init__(self, deleted_ids: tuple[int, ...]) -> None:
+        self.deleted_ids = list(deleted_ids)
+
+
 class FakeClient:
     def __init__(
         self,
         loop: asyncio.AbstractEventLoop,
-        messages: tuple[types.Message, ...],
+        deliveries: tuple[Delivery, ...],
         authorized: bool,
         connect_error: Exception | None,
         download_delay: float,
@@ -44,31 +63,59 @@ class FakeClient:
         disconnection: Exception | None,
     ) -> None:
         self.loop = loop
-        self.messages = messages
+        self.deliveries = deliveries
         self.authorized = authorized
         self.connect_error = connect_error
         self.download_delay = download_delay
         self.download_none = download_none
         self.disconnection = disconnection
-        self.builder: events.NewMessage | None = None
+        self.builders: dict[type, object] = {}
+        self.callbacks: dict[type, Callable[..., Awaitable[None]]] = {}
         self.disconnect_calls = 0
         self.disconnect_loop: asyncio.AbstractEventLoop | None = None
         self._disconnected: asyncio.Future[None] | None = None
         self._delivery: asyncio.Task[None] | None = None
 
+    @overload
+    def add_event_handler(
+        self,
+        callback: Callable[[EditedMessageEventProtocol], Awaitable[None]],
+        event: events.MessageEdited,
+    ) -> None: ...
+
+    @overload
+    def add_event_handler(
+        self,
+        callback: Callable[[DeletedMessageEventProtocol], Awaitable[None]],
+        event: events.MessageDeleted,
+    ) -> None: ...
+
+    @overload
     def add_event_handler(
         self,
         callback: Callable[[NewMessageEventProtocol], Awaitable[None]],
         event: events.NewMessage,
-    ) -> None:
-        self.builder = event
-        self._delivery = self.loop.create_task(self._deliver(callback))
+    ) -> None: ...
 
-    async def _deliver(
-        self, callback: Callable[[NewMessageEventProtocol], Awaitable[None]]
+    def add_event_handler(
+        self, callback: Callable[..., Awaitable[None]], event: object
     ) -> None:
-        for message in self.messages:
-            await callback(Event(message))
+        self.builders[type(event)] = event
+        self.callbacks[type(event)] = callback
+        if len(self.callbacks) == 3:
+            self._delivery = self.loop.create_task(self._deliver())
+
+    async def _deliver(self) -> None:
+        for delivery in self.deliveries:
+            match delivery:
+                case ("new", message):
+                    await self.callbacks[events.NewMessage](Event(message))
+                case ("edit", message):
+                    await self.callbacks[events.MessageEdited](Event(message))
+                case ("delete", deleted_ids):
+                    await self.callbacks[events.MessageDeleted](
+                        DeletedEvent(deleted_ids)
+                    )
         if self.disconnection is not None:
             self.disconnected.set_exception(self.disconnection)
 
@@ -124,6 +171,7 @@ class Installed:
 def install(
     monkeypatch: pytest.MonkeyPatch,
     messages: tuple[types.Message, ...] = (),
+    deliveries: tuple[Delivery, ...] = (),
     authorized: bool = True,
     connect_error: Exception | None = None,
     download_delay: float = 0.0,
@@ -135,7 +183,7 @@ def install(
     def factory(session: str, api_id: int, api_hash: str) -> FakeClient:
         fake = FakeClient(
             asyncio.get_running_loop(),
-            messages,
+            tuple[Delivery, ...](("new", message) for message in messages) + deliveries,
             authorized,
             connect_error,
             download_delay,
@@ -157,6 +205,7 @@ def relay(tmp_path: Path) -> TelegramRelay:
         session=tmp_path / "session",
         media_root=tmp_path / "media",
         channel_id=CHANNEL_ID,
+        clock=lambda: RECEIVED,
     )
 
 
@@ -239,10 +288,15 @@ def test_handler_is_registered_for_the_channel_id_as_given(
     iterator = stream(relay(tmp_path))
     next(iterator)
     iterator.close()
-    builder = installed.fake.builder
-    assert builder is not None
-    chats: object = getattr(builder, "chats")
-    assert chats == CHANNEL_ID
+    builders = installed.fake.builders
+    assert set(builders) == {
+        events.NewMessage,
+        events.MessageEdited,
+        events.MessageDeleted,
+    }
+    for builder in builders.values():
+        chats: object = getattr(builder, "chats")
+        assert chats == CHANNEL_ID
 
 
 def test_disconnection_raises_with_its_error_as_cause(
@@ -331,3 +385,81 @@ def test_unknown_media_kind_yields_a_file_observation_and_the_stream_continues(
     iterator.close()
     assert first.content.media == AbsentMedia("file")
     assert second.message_id == 2
+
+
+def edited_message(
+    message_id: int, text: str, edit_date: datetime | None
+) -> types.Message:
+    return native_message(message_id, DATE, text, None, None, edit_date)
+
+
+def test_edit_yields_an_edit_observation_with_its_edit_date(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    install(
+        monkeypatch, deliveries=(("edit", edited_message(5, "revised", EDIT_DATE)),)
+    )
+    iterator = stream(relay(tmp_path))
+    item = next(iterator)
+    iterator.close()
+    assert isinstance(item, EditObservation)
+    assert (item.message_id, item.time, item.source) == (5, EDIT_DATE, str(CHANNEL_ID))
+    assert item.content.text == "revised"
+
+
+def test_edit_without_an_edit_date_carries_the_clock_time(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    install(monkeypatch, deliveries=(("edit", edited_message(5, "revised", None)),))
+    iterator = stream(relay(tmp_path))
+    item = next(iterator)
+    iterator.close()
+    assert isinstance(item, EditObservation)
+    assert item.time == RECEIVED
+
+
+def test_deletion_yields_one_observation_per_id_ascending(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    install(monkeypatch, deliveries=(("delete", (9, 3, 6)),))
+    iterator = stream(relay(tmp_path))
+    items = [next(iterator) for _ in range(3)]
+    iterator.close()
+    assert items == [DeleteObservation(str(CHANNEL_ID), i, RECEIVED) for i in (3, 6, 9)]
+
+
+def test_photo_edit_downloads_before_its_yield(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    photo = native_message(10, DATE, "chart", photo_media(), None, EDIT_DATE)
+    install(monkeypatch, deliveries=(("edit", photo),), download_delay=0.1)
+    iterator = stream(relay(tmp_path))
+    item = next(iterator)
+    iterator.close()
+    assert isinstance(item, EditObservation)
+    assert item.content.media == Photo("10.jpg")
+    assert (tmp_path / "media" / "10.jpg").is_file()
+
+
+def test_mixed_run_yields_in_delivery_order(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    install(
+        monkeypatch,
+        deliveries=(
+            ("new", text_message(1, "first")),
+            ("edit", edited_message(1, "revised", EDIT_DATE)),
+            ("delete", (1,)),
+            ("new", text_message(2, "last")),
+        ),
+    )
+    iterator = stream(relay(tmp_path))
+    items = [next(iterator) for _ in range(4)]
+    iterator.close()
+    assert [type(item) for item in items] == [
+        MessageObservation,
+        EditObservation,
+        DeleteObservation,
+        MessageObservation,
+    ]
+    assert [item.message_id for item in items] == [1, 1, 1, 2]

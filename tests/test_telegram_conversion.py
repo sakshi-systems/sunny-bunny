@@ -16,10 +16,16 @@ from native_messages import (
 )
 from telethon.tl import types
 
-from analyst.adapters.telegram.conversion import message_observation
+from analyst.adapters.telegram.conversion import (
+    delete_observations,
+    edit_observation,
+    message_observation,
+)
 from analyst.domain.channel import (
     AbsentMedia,
     Content,
+    DeleteObservation,
+    EditObservation,
     MessageObservation,
     Photo,
     Poll,
@@ -27,6 +33,8 @@ from analyst.domain.channel import (
 
 UTC_DATE = datetime(2026, 1, 5, 14, 21, 32, tzinfo=timezone.utc)
 SOURCE = "1234567890"
+EDIT_DATE = datetime(2026, 1, 5, 15, 0, 0, tzinfo=timezone.utc)
+RECEIVED = datetime(2026, 1, 5, 16, 0, 0, tzinfo=timezone.utc)
 
 
 def convert(
@@ -112,3 +120,58 @@ def test_message_without_a_date_raises() -> None:
     message = native_message(77, None, "hello", None, None)
     with pytest.raises(ValueError):
         message_observation(message, SOURCE, None)
+
+
+def test_link_preview_is_no_media() -> None:
+    preview = types.MessageMediaWebPage(webpage=types.WebPageEmpty(id=1))
+    assert convert(preview).content == Content("hello", None)
+
+
+def convert_edit(
+    media: types.TypeMessageMedia | None = None,
+    text: str = "revised",
+    edit_date: datetime | None = EDIT_DATE,
+    photo_path: str | None = None,
+) -> EditObservation:
+    message = native_message(77, UTC_DATE, text, media, None, edit_date)
+    return edit_observation(message, SOURCE, photo_path, RECEIVED)
+
+
+def test_edit_carries_its_edit_date_as_time() -> None:
+    assert convert_edit().time == EDIT_DATE
+
+
+def test_edit_without_an_edit_date_carries_the_received_time() -> None:
+    assert convert_edit(edit_date=None).time == RECEIVED
+
+
+def test_edit_carries_the_message_id_source_and_text() -> None:
+    item = convert_edit()
+    assert item.message_id == 77
+    assert item.source == SOURCE
+    assert item.content == Content("revised", None)
+
+
+def test_photo_edit_carries_the_photo_path() -> None:
+    item = convert_edit(photo_media(), photo_path="77.jpg")
+    assert item.content.media == Photo("77.jpg")
+
+
+def test_edit_with_empty_text_gives_none() -> None:
+    assert convert_edit(text="").content.text is None
+
+
+def test_one_deleted_id_gives_one_observation() -> None:
+    assert delete_observations([5], SOURCE, RECEIVED) == (
+        DeleteObservation(SOURCE, 5, RECEIVED),
+    )
+
+
+def test_deleted_ids_come_back_ascending_with_the_same_time_and_source() -> None:
+    items = delete_observations([9, 3, 6], SOURCE, RECEIVED)
+    assert [item.message_id for item in items] == [3, 6, 9]
+    assert {(item.source, item.time) for item in items} == {(SOURCE, RECEIVED)}
+
+
+def test_no_deleted_ids_give_an_empty_tuple() -> None:
+    assert delete_observations([], SOURCE, RECEIVED) == ()
