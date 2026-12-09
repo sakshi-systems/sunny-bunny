@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -191,3 +192,158 @@ def test_the_cli_main_prints_utf8_whatever_the_locale() -> None:
         capture_output=True, env=environment, cwd=ROOT, check=False,
     )
     assert completed.returncode == 2 and b"is not a directory" in completed.stderr
+
+
+# --- ``analyst run``: the composed pipeline's results as JSON lines, and the summary ---------------------------------
+
+OFF = ["--export", str(EXPORT), "--charts", "off"]
+RESULT_COMMON = ["event_id", "action", "message_id", "source", "sent_at", "observed_at", "reply_to", "deal", "levels", "markers", "divergences", "uncertainties", "notes"]
+RESULT_SIGNAL = RESULT_COMMON + ["extends_deal", "side", "symbol", "quote", "timeframe", "size_sp", "position_size_sp", "flags", "commodity", "take_deferred", "representative_price", "reference_price", "execution", "share", "closes_deal", "stop", "support", "wire_notes", "ledger_state", "scope"]
+RESULT_NO_SIGNAL = RESULT_COMMON + ["ledger_state"]
+OFF_COUNTS = {
+    "observations": 576, "context_observations": 0, "results": 794,
+    "by_action": {"entry_market": 106, "entry_deferred": 79, "entry_change": 98, "entry_cancel": 43, "entry_filled": 21, "add": 1, "take": 123,
+                  "take_plan_change": 15, "stop_set": 50, "stop_suppress": 41, "exit": 133, "stop_out": 4, "retraction": 1},
+    "by_reason": {"commentary": 56, "unhandled": 4, "voice_not_signal": 2, "duplicate_announcement": 4, "unborn_deal": 13},
+    "important": 2, "unhandled_messages": 4, "deals": {"announced": 5, "open": 11, "closed": 147, "withdrawn": 21, "members": 1},
+}
+"""The text-alone reading of the export, pinned so a drift is seen: 794 results — 715 signals and 79 no-signals;
+two records logged as important (8712's bulk exit and 9046's bulk cancel find no target in the ledger, O33);
+the ledger's deals at the end."""
+
+
+def run_command(capsys: pytest.CaptureFixture[str], *arguments: str) -> tuple[int, list[str], str]:
+    code = main(["run", *arguments])
+    captured = capsys.readouterr()
+    return code, captured.out.splitlines(), captured.err
+
+
+def load(lines: list[str]) -> list[dict[str, Any]]:
+    return [json.loads(line) for line in lines]
+
+
+def test_run_prints_one_result_per_line_and_the_summary_on_stderr(capsys: pytest.CaptureFixture[str]) -> None:
+    """Charts off: every result is one JSON object per line on stdout, with the output adapter's keys; the
+    summary is one JSON object on stderr, so stdout stays a stream of results and nothing else."""
+    code, lines, err = run_command(capsys, *OFF, "--summary")
+    assert code == 0 and len(lines) == OFF_COUNTS["results"]
+    records = load(lines)
+    for record in records:
+        keys = list(record)
+        signal = RESULT_SIGNAL if "support" in record else RESULT_NO_SIGNAL
+        optional = [key for key in ("importance", "plan_change", "retraction") if key in record]
+        expected = keys[:13] + (["importance"] if "importance" in record else []) + signal[13:] + [key for key in optional if key != "importance"]
+        assert keys == expected, record["action"]
+    messages = [record["message_id"] for record in records]
+    assert messages == sorted(messages), "the results come in the observations' original order (OBS-4)"
+    (summary_line,) = err.strip().splitlines()
+    summary = json.loads(summary_line)
+    assert (summary["observations"], summary["context_observations"], summary["results"]) == (576, 0, 794)
+    assert summary["signals"]["by_action"] == OFF_COUNTS["by_action"] and summary["no_signals"]["by_reason"] == OFF_COUNTS["by_reason"]
+    assert summary["signals"]["total"] == 715 and summary["no_signals"]["total"] == 79
+    assert summary["important"] == 2 and summary["unhandled_messages"] == 4 and summary["deals"] == OFF_COUNTS["deals"]
+    assert summary["charts"] is None and summary["deletes"] == 0
+    assert set(summary["anomaly_markers"]) == {"ledger_redundant_close", "share_above_free_remaining", "never_announced_deal", "context_before_window", "ledger_no_open_position", "no_stop_in_channel"}
+    assert summary["anomaly_markers"]["ledger_redundant_close"] == 13 and summary["anomaly_markers"]["context_before_window"] == 17
+    assert sum(1 for record in records if record.get("importance") == "important") == 2, "the records logged as important are counted on their own line"
+    assert sum(summary["support"].values()) == 715 and summary["divergences"] == {"auto_bu_will_be_applied_by_broker": 41}
+
+
+def test_run_without_summary_prints_results_only(capsys: pytest.CaptureFixture[str]) -> None:
+    code, lines, err = run_command(capsys, *OFF)
+    assert (code, err) == (0, "") and len(lines) == 794
+
+
+def test_run_out_takes_the_results_and_the_summary_goes_to_stdout(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
+    out = tmp_path / "results.jsonl"
+    code, lines, err = run_command(capsys, *OFF, "--out", str(out), "--summary")
+    assert (code, err) == (0, "") and len(lines) == 1
+    summary = json.loads(lines[0])
+    assert summary["results"] == 794 and summary["charts"] is None
+    written = out.read_text(encoding="utf-8").splitlines()
+    assert len(written) == 794 and all(json.loads(line)["action"] for line in written)
+    assert out.read_bytes().count(b"\n") == 794 and out.read_bytes().endswith(b"\n")
+
+
+def test_run_with_charts_on_reads_the_chart_and_reports_the_per_image_cost(capsys: pytest.CaptureFixture[str]) -> None:
+    """Charts on — the default: the two messages' charts are read through the real extractor and OCR; the
+    summary carries the chart reads and their per-image cost, and the levels are the charts' (8700: 0.006244,
+    0.008815, 0.00372)."""
+    code, lines, err = run_command(capsys, *EXPORT_OPTION, "--id", "8700", "--id", "8701", "--summary")
+    assert code == 0 and len(lines) == 2
+    first, second = load(lines)
+    assert first["action"] == "entry_deferred" and [(level["role"], level["price"]) for level in first["levels"]] == [("entry", 0.006244), ("take", 0.008815), ("stop", 0.00372)]
+    assert first["stop"]["timeframe"] == "1D" and first["wire_notes"] == ["candle_close_stop_not_carryable"] and first["support"] == "unsupported"
+    assert second["action"] == "entry_change" and second["levels"][0]["status"] == "cancelled" and "level_change_cancel_place" in second["wire_notes"]
+    assert "level_unresolved_chart" not in first["markers"] and "level_unresolved_chart" not in second["markers"]
+    summary = json.loads(err.strip())
+    assert summary["charts"] is not None and summary["charts"]["images"] == 2 and summary["charts"]["per_image_seconds"] > 0
+    assert (summary["observations"], summary["context_observations"], summary["results"]) == (2, 0, 2)
+
+
+def test_run_id_selection_carries_the_earlier_observations_through_the_engine(capsys: pytest.CaptureFixture[str]) -> None:
+    """``--id`` emits the selected messages' results alone; every observation before the last selected id is
+    carried as context — the ledger the selected messages meet is the one a full run builds (8741 under
+    btc_l_22, never born here: the unborn record, as over the export)."""
+    code, lines, err = run_command(capsys, *OFF, "--id", "8741", "--summary")
+    assert code == 0 and len(lines) == 1
+    (record,) = load(lines)
+    assert record["action"] == "unborn_deal" and record["deal"] == "btc_l_22" and record["markers"] == ["reference_price_approximate", "context_before_window"]
+    summary = json.loads(err.strip())
+    assert (summary["observations"], summary["context_observations"], summary["results"]) == (42, 41, 1)
+    assert "context_only" not in record, "a result never says of itself that it is context: the carried observations yield no line"
+    _, lines, err = run_command(capsys, *OFF, "--id", "8741", "--no-context", "--summary")
+    (record,) = load(lines)
+    assert record["action"] == "unborn_deal" and json.loads(err.strip())["context_observations"] == 0 and json.loads(err.strip())["observations"] == 1
+
+
+def test_run_id_selection_stops_at_the_last_selected_id_and_keeps_the_original_order(capsys: pytest.CaptureFixture[str]) -> None:
+    code, lines, err = run_command(capsys, *OFF, "--id", "8741", "--id", "8700", "--summary")
+    assert code == 0 and [record["message_id"] for record in load(lines)] == [8700, 8741]
+    assert json.loads(err.strip())["observations"] == 42, "nothing after the last selected id is read"
+
+
+def test_run_window_emits_the_window_alone_with_the_context_carried(capsys: pytest.CaptureFixture[str]) -> None:
+    code, lines, err = run_command(capsys, *OFF, "--since", "2026-04-17", "--until", "2026-04-18", "--summary")
+    assert code == 0 and len(lines) == 40
+    summary = json.loads(err.strip())
+    assert (summary["observations"], summary["context_observations"], summary["results"]) == (242, 213, 40)
+    assert all(record["message_id"] >= 8924 for record in load(lines)), "no result of a carried observation is emitted: the window is 8924…8952"
+    _, lines, err = run_command(capsys, *OFF, "--since", "2026-04-17", "--until", "2026-04-18", "--no-context", "--summary")
+    summary = json.loads(err.strip())
+    assert (summary["observations"], summary["context_observations"]) == (29, 0) and len(lines) == summary["results"]
+
+
+def test_run_defaults_to_the_settings_export_and_charts(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ANALYST_EXPORT_PATH", str(EXPORT))
+    monkeypatch.setenv("ANALYST_CHARTS", "off")
+    code, lines, err = run_command(capsys, "--id", "8741", "--summary")
+    assert (code, len(lines)) == (0, 1) and json.loads(err.strip())["charts"] is None
+    _, lines, err = run_command(capsys, "--id", "8741", "--charts", "on", "--summary")
+    assert json.loads(err.strip())["charts"] is not None, "--charts stands over ANALYST_CHARTS"
+
+
+def test_run_without_an_export_explains_and_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
+    code, lines, err = run_command(capsys, "--id", "8700")
+    assert (code, lines) == (2, []) and "error" in err and "ANALYST_EXPORT_PATH" in err
+
+
+def test_run_with_a_missing_export_exits_2_and_writes_nothing(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
+    out = tmp_path / "results.jsonl"
+    code, lines, err = run_command(capsys, "--export", str(tmp_path / "nowhere"), "--out", str(out))
+    assert code == 2 and lines == [] and "not a directory" in err and not out.exists()
+    code, lines, err = run_command(capsys, "--export", str(EXPORT), "--id", "8700", "--since", "2026-01-01", "--charts", "off")
+    assert code == 2 and "cannot be combined" in err
+
+
+def test_run_rejects_an_invalid_settings_value_and_chart_choice(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ANALYST_CHARTS", "maybe")
+    code, lines, err = run_command(capsys, "--export", str(EXPORT), "--id", "8700")
+    assert (code, lines) == (2, []) and "charts" in err
+    monkeypatch.setenv("ANALYST_CHARTS", "on")
+    monkeypatch.setenv("ANALYST_PROFILE", "other")
+    code, lines, err = run_command(capsys, "--export", str(EXPORT), "--id", "8700")
+    assert (code, lines) == (2, []) and "profile" in err
+    with pytest.raises(SystemExit) as exit_info:
+        main(["run", "--export", str(EXPORT), "--id", "8700", "--charts", "maybe"])
+    assert exit_info.value.code == 2

@@ -153,3 +153,43 @@ def test_the_engine_is_a_pure_fold_with_no_clock_or_io() -> None:
     for forbidden in ("datetime.now", "utcnow", "time.time", "monotonic", r"\bopen\(", r"\bPath\(", r"\bprint\(", "requests", "socket", r"\binput\("):
         assert re.search(forbidden, source) is None, f"the engine must not touch {forbidden}"
     assert "class DealEngine" in source and "def apply(self, fact: Fact) -> tuple[Result, ...]" in source
+
+
+APP = ROOT / "src" / "analyst" / "app"
+
+
+def test_the_application_flow_imports_only_the_domain_and_the_ports() -> None:
+    """``flow`` and ``pipeline`` — the application flow — depend on the contracts and the domain and nothing
+    else: no adapter, no profile, no settings and not the composition (architecture, dependency rules)."""
+    offenders: list[str] = []
+    for name in ("flow.py", "pipeline.py"):
+        for imported in imported_names(ast.parse((APP / name).read_text(encoding="utf-8"), filename=name)):
+            if imported.startswith("analyst") and not imported.startswith(("analyst.domain", "analyst.ports")):
+                offenders.append(f"app/{name} imports {imported}")
+    assert offenders == []
+
+
+def test_only_the_composition_knows_the_concrete_implementations() -> None:
+    """``app/composition.py`` is the one module outside ``adapters/`` that imports an adapter, a profile or the
+    settings; nothing under the domain, the ports, the profiles or the rest of the application layer does —
+    a source or provider choice is resolved once, there (architecture, "The rule")."""
+    offenders: list[str] = []
+    for folder in (APP, PROFILES, ROOT / "src" / "analyst" / "ports", DOMAIN):
+        for path in sorted(folder.rglob("*.py")):
+            if path.name == "composition.py":
+                continue
+            for imported in imported_names(ast.parse(path.read_text(encoding="utf-8"), filename=str(path))):
+                if imported.startswith(("analyst.adapters", "analyst.config")) or (folder == APP and imported.startswith("analyst.profiles")):
+                    offenders.append(f"{path.relative_to(ROOT)} imports {imported}")
+    assert offenders == []
+
+
+def test_the_cli_composes_and_prints_and_holds_no_engine_logic() -> None:
+    """The CLI is a thin composition over the composition root: it builds no engine, profile or extractor of
+    its own and interprets nothing (architecture: ``adapters/cli/``)."""
+    for path in sorted((ROOT / "src" / "analyst" / "adapters" / "cli").rglob("*.py")):
+        text = path.read_text(encoding="utf-8")
+        for forbidden in ("DealEngine(", "MozartProfile(", "ChartExtractor(", "ExportReader(root"):
+            assert forbidden not in text, f"{path.name} builds {forbidden}"
+    run_source = (ROOT / "src" / "analyst" / "adapters" / "cli" / "run.py").read_text(encoding="utf-8")
+    assert "compose(settings)" in run_source

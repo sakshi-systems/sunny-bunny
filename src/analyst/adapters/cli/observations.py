@@ -1,24 +1,23 @@
 """``analyst observations``: the observations of a saved export as JSON lines, or as counts."""
 
 import argparse
-import io
 import json
-import sys
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from analyst.adapters.cli.common import (
+    CliUsageError,
+    instant,
+    positive_int,
+    rfc3339,
+    write_lines,
+)
 from analyst.adapters.telegram.export import ExportReader
 from analyst.app.flow import observation_window
 from analyst.config import AnalystSettings
 from analyst.domain.channel import SourceObservation
-
-RFC3339_UTC = "%Y-%m-%dT%H:%M:%SZ"
-
-
-class CliUsageError(ValueError):
-    """The command was invoked in a way no export could answer; the message names what to change."""
 
 
 def register(subparsers: Any) -> None:
@@ -108,26 +107,6 @@ def run(args: argparse.Namespace) -> int:
     return 0
 
 
-def instant(value: str) -> datetime:
-    """An ISO 8601 instant; a value without an offset is taken as UTC."""
-    try:
-        parsed = datetime.fromisoformat(value)
-    except ValueError as error:
-        raise argparse.ArgumentTypeError(f"{value!r} is not an ISO 8601 date or time") from error
-    return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=timezone.utc)
-
-
-def positive_int(value: str) -> int:
-    number = int(value)
-    if number < 1:
-        raise argparse.ArgumentTypeError(f"{value!r} is not a positive integer")
-    return number
-
-
-def rfc3339(value: datetime) -> str:
-    return value.astimezone(timezone.utc).strftime(RFC3339_UTC)
-
-
 def observation_line(observation: SourceObservation) -> str:
     """One observation as one JSON object: the observation's fields in a fixed key order."""
     record: dict[str, Any] = {
@@ -165,10 +144,4 @@ def summary_line(observations: Sequence[SourceObservation]) -> str:
     return json.dumps(counts, separators=(",", ":"))
 
 
-def write_lines(lines: Iterable[str]) -> None:
-    """Write UTF-8 lines whatever the terminal's locale."""
-    out = sys.stdout
-    if isinstance(out, io.TextIOWrapper):
-        out.reconfigure(encoding="utf-8", newline="\n")
-    for line in lines:
-        print(line)
+__all__ = ["register", "run"]

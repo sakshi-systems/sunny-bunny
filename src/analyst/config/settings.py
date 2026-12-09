@@ -11,6 +11,12 @@ class AnalystSettings(BaseSettings):
     source_mode: Literal["export", "telegram"] = "export"
     channel_id: int | None = None
     export_path: Path | None = None
+    charts: Literal["on", "off"] = "on"
+    """``ANALYST_CHARTS``: whether the composition reads the message's chart (``on``, the default — the
+        prices are on the chart, O8) or leaves every chart level unresolved (``off``: the text alone)."""
+    profile: Literal["mozart"] = "mozart"
+    """``ANALYST_PROFILE``: the channel profile the composition selects — the first channel's, the only
+        one built (architecture: a later channel supplies its own, selected by configuration)."""
 
     @field_validator("export_path", mode="before")
     @classmethod

@@ -6,7 +6,7 @@ from pydantic import ValidationError
 
 from analyst.config import AnalystSettings
 
-SETTINGS_ENVIRONMENT_NAMES = {"ANALYST_SOURCE_MODE", "ANALYST_CHANNEL_ID", "ANALYST_EXPORT_PATH"}
+SETTINGS_ENVIRONMENT_NAMES = {"ANALYST_SOURCE_MODE", "ANALYST_CHANNEL_ID", "ANALYST_EXPORT_PATH", "ANALYST_CHARTS", "ANALYST_PROFILE"}
 
 
 @pytest.fixture(autouse=True)
@@ -168,3 +168,54 @@ def test_export_path_does_not_relax_the_telegram_channel_requirement(
         AnalystSettings()
 
     assert any(error["type"] == "value_error" for error in exc_info.value.errors())
+
+
+# --- charts and profile (the composition's selection) -------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("charts_value", "profile_value", "expected_charts", "expected_profile"),
+    [
+        (None, None, "on", "mozart"),
+        ("on", "mozart", "on", "mozart"),
+        ("off", None, "off", "mozart"),
+    ],
+)
+def test_charts_and_profile_default_and_read_the_environment(
+    monkeypatch: pytest.MonkeyPatch,
+    charts_value: str | None,
+    profile_value: str | None,
+    expected_charts: str,
+    expected_profile: str,
+) -> None:
+    """``ANALYST_CHARTS`` is ``on`` by default — the prices are on the chart (O8) — and ``ANALYST_PROFILE`` is
+    the first channel's; the composition reads both (architecture: a source or provider choice is resolved
+    once at composition)."""
+    if charts_value is not None:
+        monkeypatch.setenv("ANALYST_CHARTS", charts_value)
+    if profile_value is not None:
+        monkeypatch.setenv("ANALYST_PROFILE", profile_value)
+
+    settings = AnalystSettings()
+
+    assert settings.charts == expected_charts
+    assert settings.profile == expected_profile
+
+
+@pytest.mark.parametrize(
+    ("name", "value", "location"),
+    [
+        ("ANALYST_CHARTS", "maybe", ("charts",)),
+        ("ANALYST_CHARTS", "", ("charts",)),
+        ("ANALYST_CHARTS", "ON", ("charts",)),
+        ("ANALYST_PROFILE", "other", ("profile",)),
+        ("ANALYST_PROFILE", "", ("profile",)),
+    ],
+)
+def test_an_invalid_charts_or_profile_value_fails_validation(monkeypatch: pytest.MonkeyPatch, name: str, value: str, location: tuple[str, ...]) -> None:
+    monkeypatch.setenv(name, value)
+
+    with pytest.raises(ValidationError) as exc_info:
+        AnalystSettings()
+
+    assert any(error["loc"] == location and error["type"] == "literal_error" for error in exc_info.value.errors())
