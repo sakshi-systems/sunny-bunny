@@ -204,6 +204,23 @@ def test_a_manual_take_is_market_and_cancels_its_level_o9() -> None:
     assert all(take.state != "active" or fnum(take.level.price) != 0.1978 for take in engine.deals["cc_l_1"].takes), "the take's price is cancelled (O9)"
 
 
+def test_a_take_closed_for_less_than_its_share_stays_active_with_its_remainder_9175() -> None:
+    """«закрыл половину» at the plan's one take, then «закрыл второй тейк» at what is left of it (link_l_11,
+    9071 → 9175): a close smaller than the take's share does not fill the take — it stays active with its
+    remainder, as the channel keeps the line drawn, and the next close at it takes the rest and closes the deal."""
+    engine = DealEngine()
+    f = Facts()
+    run(engine, f.announce(8778, "link_l_11", entry_price="8.924", takes=["12.34"], stop=cc("4.715"), size=2))
+    first = signal(run(engine, f.take(9071, "link_l_11", price="12.34", share=half(), minutes=1)))
+    assert first.share is not None and first.share.of_original == Fraction(1, 2) and first.share.of_free_remaining == Fraction(1, 2) and not first.closes_deal
+    take = engine.deals["link_l_11"].takes[0]
+    assert take.state == "active" and take.share == Fraction(1) and take.filled == Fraction(1, 2) and take.remaining_share == Fraction(1, 2)
+    second = signal(run(engine, f.take(9175, "link_l_11", price="12.34", index=2, minutes=2)))
+    assert second.share is not None and second.share.of_original == Fraction(1, 2) and second.share.of_free_remaining == Fraction(1) and second.closes_deal
+    assert engine.deals["link_l_11"].status == "closed" and engine.deals["link_l_11"].takes[0].state == "filled"
+    assert [level["share"] for level in wire([second])[0]["levels"]] == [0.5], "the level carries the share this close took of the original"
+
+
 def test_a_close_above_the_free_remaining_is_kept_and_flagged_never_clamped_ledger4() -> None:
     f = Facts()
     engine = DealEngine()

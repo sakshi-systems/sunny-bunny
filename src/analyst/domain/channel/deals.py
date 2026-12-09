@@ -63,12 +63,22 @@ class Entry:
 
 @dataclass
 class TakeLevel:
-    """A take of the plan with its exact share of the original allocated position (FACT-12)."""
+    """A take of the plan with its exact share of the original allocated position (FACT-12). ``filled`` is
+    the share of it a close already took: a close smaller than the take's share leaves the take active
+    with its remainder — the channel keeps the line drawn and what is left of the level is still a take
+    (9175) — so the share a close can still take is ``share - filled``, and ``state`` goes ``filled`` when
+    nothing of it is left."""
 
     level: Level
     share: Fraction
     state: TakeState = "active"
     fact_id: str = ""
+    filled: Fraction = Fraction(0)
+
+    @property
+    def remaining_share(self) -> Fraction:
+        """What a close can still take of this take: its share less what a close already filled."""
+        return self.share - self.filled
 
 
 @dataclass
