@@ -36,7 +36,7 @@ uv run pytest
 
 These commands check strict typing, lint and import ordering, and the settings regression cases. Their configuration and dependency declarations live in [pyproject.toml](pyproject.toml).
 
-The installed `analyst` package exposes `AnalystSettings` through `analyst.config`. Each construction reads the process environment: `ANALYST_SOURCE_MODE` selects `export` (the default) or `telegram`, and `ANALYST_CHANNEL_ID` supplies an optional signed integer. Telegram requires a channel ID; export does not. Invalid values fail validation. Constructing settings requires no credentials, network access or database.
+The installed `analyst` package exposes `AnalystSettings` through `analyst.config`. Each construction reads the process environment: `ANALYST_SOURCE_MODE` selects `export` (the default) or `telegram`, `ANALYST_CHANNEL_ID` supplies an optional signed integer, and `ANALYST_EXPORT_PATH` supplies an optional path to a saved export directory, kept as given (not made absolute). Telegram requires a channel ID; export does not; the export path is optional in both modes, and an empty value counts as unset. Invalid values fail validation. Constructing settings requires no credentials, network access or database.
 
 The channel's saved export is [reference/telegram-signals/ChatExport_2026-11-02_sample/](reference/telegram-signals/ChatExport_2026-11-02_sample/), and the owner's answers to the questions an earlier run put to him are in [reference/telegram-signals/owner-answers.md](reference/telegram-signals/owner-answers.md); they are not a complete set of expected results.
 

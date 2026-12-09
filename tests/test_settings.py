@@ -1,16 +1,25 @@
 import os
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
 
 from analyst.config import AnalystSettings
 
+SETTINGS_ENVIRONMENT_NAMES = {"ANALYST_SOURCE_MODE", "ANALYST_CHANNEL_ID", "ANALYST_EXPORT_PATH"}
+
 
 @pytest.fixture(autouse=True)
 def clear_settings_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in tuple(os.environ):
-        if name.upper() in {"ANALYST_SOURCE_MODE", "ANALYST_CHANNEL_ID"}:
+        if name.upper() in SETTINGS_ENVIRONMENT_NAMES:
             monkeypatch.delenv(name)
+
+
+def select_mode(monkeypatch: pytest.MonkeyPatch, source_mode: str) -> None:
+    monkeypatch.setenv("ANALYST_SOURCE_MODE", source_mode)
+    if source_mode == "telegram":
+        monkeypatch.setenv("ANALYST_CHANNEL_ID", "-100123")
 
 
 @pytest.mark.parametrize(
@@ -91,3 +100,71 @@ def test_environment_is_read_at_each_construction(
     assert live_settings.channel_id == -100123
     assert export_settings.source_mode == "export"
     assert export_settings.channel_id is None
+
+
+@pytest.mark.parametrize("source_mode", ["export", "telegram"])
+def test_export_path_is_optional_in_both_modes(
+    monkeypatch: pytest.MonkeyPatch,
+    source_mode: str,
+) -> None:
+    select_mode(monkeypatch, source_mode)
+
+    settings = AnalystSettings()
+
+    assert settings.export_path is None
+
+
+@pytest.mark.parametrize("source_mode", ["export", "telegram"])
+def test_export_path_is_read_from_environment(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    source_mode: str,
+) -> None:
+    select_mode(monkeypatch, source_mode)
+    export_dir = tmp_path / "ChatExport_2026-11-02_sample"
+    monkeypatch.setenv("ANALYST_EXPORT_PATH", str(export_dir))
+
+    settings = AnalystSettings()
+
+    assert isinstance(settings.export_path, Path)
+    assert settings.export_path == export_dir
+
+
+def test_export_path_is_kept_as_given(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(
+        "ANALYST_EXPORT_PATH", "reference/telegram-signals/ChatExport_2026-11-02_sample"
+    )
+
+    settings = AnalystSettings()
+
+    assert settings.export_path is not None
+    assert not settings.export_path.is_absolute()
+    assert settings.export_path == Path("reference/telegram-signals/ChatExport_2026-11-02_sample")
+
+
+@pytest.mark.parametrize("source_mode", ["export", "telegram"])
+def test_empty_export_path_is_unset_rather_than_the_working_directory(
+    monkeypatch: pytest.MonkeyPatch,
+    source_mode: str,
+) -> None:
+    select_mode(monkeypatch, source_mode)
+    monkeypatch.setenv("ANALYST_EXPORT_PATH", "")
+
+    settings = AnalystSettings()
+
+    assert settings.export_path is None
+
+
+def test_export_path_does_not_relax_the_telegram_channel_requirement(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setenv("ANALYST_SOURCE_MODE", "telegram")
+    monkeypatch.setenv("ANALYST_EXPORT_PATH", str(tmp_path))
+
+    with pytest.raises(ValidationError) as exc_info:
+        AnalystSettings()
+
+    assert any(error["type"] == "value_error" for error in exc_info.value.errors())
