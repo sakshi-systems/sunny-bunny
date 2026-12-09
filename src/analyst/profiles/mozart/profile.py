@@ -61,7 +61,7 @@ from analyst.domain.channel import (
     ZoneRequest,
 )
 from analyst.domain.signals.vocabulary import LevelColor, Marker, Side
-from analyst.ports.extraction import SignalExtractionProtocol
+from analyst.ports.extraction import ChartEvidence, SignalExtractionProtocol
 from analyst.ports.profile import ChannelProfileProtocol, InterpretationContext
 from analyst.profiles.mozart import announces, charts, lifecycle, positions
 from analyst.profiles.mozart.announces import AnnounceReading, Instrument, read_announce
@@ -220,28 +220,51 @@ class MozartProfile(ChannelProfileProtocol):
     # ---- the chart's evidence (Phase 5) -----------------------------------------------------------------
 
     def _with_chart(self, observation: SourceObservation, facts: tuple[Fact, ...], context: InterpretationContext) -> tuple[Fact, ...]:
-        """Resolve the levels the text left to the chart against the provider's evidence of the
-        message's first photo — once per message, for the facts that ask. A chart of several panels is
-        mapped to the deals an announce enumerates, in the text's order, with the marker
-        ``panel_mapping_by_order`` beside the standing ``panel_mapping_unsettled`` (UNC-7); a fact
-        that cannot be mapped to a panel keeps its levels unresolved. No provider, no photo, or a
-        chart that read as nothing leaves the facts as the text alone produced them."""
-        if self._charts is None or not observation.photos:
+        """Resolve what the text left to the chart against the provider's evidence of the message's
+        first photo — once per message, for the facts that ask and only for them: a fact the text
+        priced itself is compared with the chart's lines, never re-priced (8755), and a cancel is never
+        asked (O30). A chart of several panels is mapped to the deals an announce enumerates, in the
+        text's order, with the marker ``panel_mapping_by_order`` beside the standing
+        ``panel_mapping_unsettled`` (UNC-7); a fact that cannot be mapped to a panel — several
+        announces over one panel, a chart whose panels do not match the enumerated deals — keeps its
+        levels unresolved. A take's candidates are told apart by the plan in force the ledger holds
+        (RES-4, 9067), and a message that changes the plan never prices its own close at the changed
+        plan's greens (FACT-17, 9068). No provider leaves the facts as the text alone produced them;
+        a manual take carries the plan's take it closed off the ledger with or without a photo (8776)."""
+        if self._charts is None:
             return facts
-        if not any(charts.needs_chart(fact) for fact in facts):
+        wants_chart = any(charts.needs_chart(fact) for fact in facts)
+        # A manual take carries the plan's take it closed by its index off the ledger, with or without a chart.
+        manual = {id(fact) for fact in facts if isinstance(fact, Take) and fact.manual and fact.take_index is not None}
+        if not observation.photos and not manual:
             return facts
-        evidence = self._charts.extract(observation.photos[0])
+        if not wants_chart and not manual:
+            return facts
+        evidence = self._charts.extract(observation.photos[0]) if wants_chart and observation.photos else ChartEvidence(size=(0, 0), panels=(), levels=(), ticks=())
         panels = len(evidence.panels)
         announces_ = [fact for fact in facts if isinstance(fact, DealAnnounce)]
         by_order = panels > 1 and len(announces_) == panels
+        one_panel = panels == 1 and len(announces_) <= 1
+        plan_changes = {fact.deal for fact in facts if isinstance(fact, TakePlanChange)}
         resolved: list[Fact] = []
         for fact in facts:
-            panel: int | None = 0 if panels == 1 else None
+            panel: int | None = 0 if one_panel else None
             note: str | None = None
             if by_order and isinstance(fact, DealAnnounce):
                 panel = announces_.index(fact)
                 note = f"{PANEL_MAPPING_BY_ORDER}: {panels} panels read on the chart; panel {panel + 1} of {panels} is {fact.deal} ({fact.symbol}), by the text's order (UNC-7)."
-            new_fact = charts.resolve(fact, evidence, panel, entry_color=charts.entry_color(context, fact.deal) if isinstance(fact, EntryChange) else None)
+            if not charts.needs_chart(fact) and note is None and id(fact) not in manual:
+                resolved.append(fact)
+                continue
+            new_fact = charts.resolve(
+                fact,
+                evidence,
+                panel,
+                entry_color=charts.entry_color(context, fact.deal) if isinstance(fact, EntryChange) else None,
+                plan=context.takes(fact.deal) if isinstance(fact, Take) else (),
+                taken=context.taken(fact.deal) if isinstance(fact, Take) else (),
+                plan_changing=fact.deal in plan_changes,
+            )
             if note is not None:
                 new_fact = new_fact.model_copy(update={"notes": (*new_fact.notes, note), "markers": (*new_fact.markers, PANEL_MAPPING_BY_ORDER)})
             resolved.append(new_fact)

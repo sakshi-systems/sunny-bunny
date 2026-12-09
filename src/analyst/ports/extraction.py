@@ -31,12 +31,7 @@ Box = tuple[int, int, int, int]
 """A rectangle in image pixels: ``(x0, y0, x1, y1)``, origin top-left, exclusive of ``x1``/``y1``."""
 
 EvidenceMarker = Literal[
-    "level_unresolved_chart",
-    "chart_candidates_unpicked",
     "chart_doubt",
-    "chart_doubt_count",
-    "panel_mapping_by_order",
-    "price_from_text_overrides_chart",
     "axis_check_failed",
     "line_unconfirmed",
     "low_confidence",
@@ -45,27 +40,26 @@ EvidenceMarker = Literal[
     "image_unreadable",
     "no_axis",
 ]
-"""The extraction's own markers, from the chart to the fact:
+"""The markers the extraction itself raises on ``ChartEvidence.markers``:
 
 | Marker | Raised when |
 |---|---|
-| ``level_unresolved_chart`` | A requested role has no candidate on the chart (UNC-1). |
-| ``chart_candidates_unpicked`` | Several candidates for one level and the text does not choose: none is picked (UNC-3). |
-| ``chart_doubt`` | The extraction doubts a line it read — a low OCR confidence or a failed axis check (UNC-5). |
-| ``chart_doubt_count`` | The note that folds a fact's doubts: ``chart_doubt_count: N`` (O20). |
-| ``panel_mapping_by_order`` | Several panels were mapped to the enumerated instruments in text order (UNC-7). |
-| ``price_from_text_overrides_chart`` | The text states a price and the chart's candidate of that role disagrees: the text's stands. |
+| ``chart_doubt`` | The extraction doubts a line it read — an unread label, a low OCR confidence or a failed axis check (UNC-5). |
 | ``axis_check_failed`` | A level's price is not monotonic with its y between the neighbouring axis ticks. |
-| ``line_unconfirmed`` | No horizontal run of the label's color confirms the box at its y. |
+| ``line_unconfirmed`` | No horizontal run of the label's color confirms the box at its y — no doubt about the price. |
 | ``low_confidence`` | The label's OCR confidence is under the threshold. |
 | ``label_unread`` | The colored box yielded no text, or text that is not a price. |
 | ``current_price_excluded`` | The two-line box with the countdown is the current price, not a level. |
 | ``image_unreadable`` | The image could not be loaded or decoded. |
 | ``no_axis`` | No colored level label was found on any axis. |
-"""
+
+The markers the brief lists for the facts — ``level_unresolved_chart``, ``candidates_not_picked`` (the
+contract's name for the never-pick), ``chart_doubt``, ``panel_mapping_by_order`` and
+``price_from_text_overrides_chart`` — are the domain's ``Marker`` values the profile raises on the fact
+(UNC-1, UNC-3, UNC-5, UNC-7, FACT-10); the doubt count is a note on the fact, ``chart_doubt_count: N``."""
 
 CHART_DOUBT_COUNT = "chart_doubt_count"
-"""O20's fold: doubts are folded per result into one note carrying the count of doubted facts."""
+"""O20's fold: the profile folds a fact's doubts into one note carrying the count — ``chart_doubt_count: N``; a note, not a marker."""
 
 
 @dataclass(frozen=True)

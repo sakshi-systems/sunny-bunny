@@ -5,18 +5,20 @@ doubt markers — behave as the hand-verified charts showed they must (MUSA-7, P
 
 from __future__ import annotations
 
+import json
+import subprocess
+import sys
 from decimal import Decimal
 from pathlib import Path
-from typing import cast
+from typing import Any, cast, get_args
 
 import cv2
 import numpy as np
 import numpy.typing as npt
 import pytest
-from chart_support import EXPORT, SCRIPT, expectations, photo
+from chart_support import EXPORT, ROOT, expectations
 
 from analyst.adapters.ocr import chart as chart_module
-from analyst.adapters.ocr import rapidocr
 from analyst.adapters.ocr.chart import (
     ChartExtractor,
     assign_lines,
@@ -27,35 +29,55 @@ from analyst.adapters.ocr.chart import (
 )
 from analyst.adapters.ocr.rapidocr import FakeImageText
 from analyst.domain.channel import MediaReference
-from analyst.ports.extraction import AxisTick, ChartLevel, TextBox
+from analyst.domain.signals.vocabulary import Marker
+from analyst.ports.extraction import AxisTick, ChartLevel, EvidenceMarker, TextBox
 
 # ---- the composition without the models ----------------------------------------------------------------------
 
 
+def scripted_reading(photo_ids: tuple[int, ...]) -> dict[int, dict[str, Any]]:
+    """The scripted provider's reading of the photos in a fresh interpreter: the process never loads
+    the models, whatever ran before in the suite — asserted inside that process and printed here."""
+    program = """
+import json, sys
+sys.path.insert(0, "tests")
+from decimal import Decimal
+from chart_support import EXPORT, SCRIPT, photo
+from analyst.adapters.ocr import rapidocr
+from analyst.adapters.ocr.chart import ChartExtractor
+from analyst.adapters.ocr.rapidocr import FakeImageText
+from analyst.domain.channel import MediaReference
+extractor = ChartExtractor(FakeImageText.from_json(SCRIPT, EXPORT), root=EXPORT)
+out = {}
+for photo_id in PHOTO_IDS:
+    evidence = extractor.extract(MediaReference(kind="photo", path=photo(photo_id)))
+    out[photo_id] = {"levels": [[level.panel, level.color, str(level.price), level.doubt] for level in evidence.levels], "current": [str(panel.current_price) for panel in evidence.panels], "markers": list(evidence.markers), "models": rapidocr.models_loaded()}
+print(json.dumps(out))
+""".replace("PHOTO_IDS", repr(photo_ids))
+    completed = subprocess.run([sys.executable, "-c", program], cwd=ROOT, capture_output=True, text=True, check=False, timeout=180)
+    assert completed.returncode == 0, completed.stderr[-2000:]
+    reading = json.loads(completed.stdout.strip().splitlines()[-1])
+    assert all(entry.pop("models") is False for entry in reading.values()), "the scripted provider loaded the models"
+    return {int(key): value for key, value in reading.items()}
+
+
 def test_the_fake_provider_reads_the_charts_without_the_models_loaded() -> None:
-    """The composition — scripted OCR boxes, then the extractor — reproduces the real readings of the
-    hand-verified charts without any model in memory (N1: nothing to load, nothing to download)."""
-    assert not rapidocr.models_loaded(), "no test before this one may load the OCR models"
-    extractor = ChartExtractor(FakeImageText.from_json(SCRIPT, EXPORT), root=EXPORT)
+    """The composition — scripted OCR boxes, then the extractor — reproduces the pinned levels of the
+    hand-verified charts in a process that never loads a model, whatever ran before (N1: nothing to
+    load, nothing to download)."""
+    reading = scripted_reading((5759, 5793, 5825, 5850))
     pinned = {entry["photo_id"]: entry for entry in expectations()["charts"]}
-    for photo_id in (5759, 5793, 5825, 5850):
-        evidence = extractor.extract(MediaReference(kind="photo", path=photo(photo_id)))
-        expected = [(panel["index"], level["color"], level["text"]) for panel in pinned[photo_id]["panels"] for level in panel["levels"]]
-        assert [(level.panel, level.color, level.text) for level in evidence.levels] == expected, photo_id
-        assert all(level.doubt is None for level in evidence.levels), photo_id
-        assert [panel.current_price for panel in evidence.panels] == [Decimal(panel["current_price"]) if panel.get("current_price") is not None else None for panel in pinned[photo_id]["panels"]]
-    assert not rapidocr.models_loaded()
+    for photo_id, entry in reading.items():
+        assert entry["levels"] == [[panel["index"], level["color"], str(parse_price(level["text"])), None] for panel in pinned[photo_id]["panels"] for level in panel["levels"]], photo_id
+        assert entry["current"] == [str(parse_price(panel["current_price"])) if panel.get("current_price") is not None else None for panel in pinned[photo_id]["panels"]]
 
 
 def test_the_scripted_light_theme_read_is_a_doubt_and_no_level() -> None:
     """5849 — the light theme: the volume label ``209.9K`` is not a price and is carried as a doubt, the
     teal current box is excluded, and no level is asserted (UNC-1, UNC-5)."""
-    extractor = ChartExtractor(FakeImageText.from_json(SCRIPT, EXPORT), root=EXPORT)
-    evidence = extractor.extract(MediaReference(kind="photo", path=photo(5849)))
-    assert [level.price for level in evidence.levels] == [None]
-    assert evidence.levels[0].doubt is not None and evidence.levels[0].doubt.startswith("label_unread")
-    assert set(evidence.markers) >= {"current_price_excluded", "chart_doubt", "label_unread"}
-    assert not rapidocr.models_loaded()
+    entry = scripted_reading((5849,))[5849]
+    assert entry["levels"] == [[0, "blue", "None", "label_unread: '209.9K' is not a price"]]
+    assert set(entry["markers"]) >= {"current_price_excluded", "chart_doubt", "label_unread"}
 
 
 # ---- a synthetic chart through the whole pipeline ----------------------------------------------------------------
@@ -219,6 +241,15 @@ def test_doubt_markers_follow_the_levels() -> None:
     assert doubt_markers([level(doubt=None, confirmed=False)]) == ("line_unconfirmed",)
     assert doubt_markers([level(doubt="low_confidence: 0.80")]) == ("low_confidence", "chart_doubt")
     assert doubt_markers([level(doubt="label_unread"), level(doubt="axis_check_failed: x")]) == ("axis_check_failed", "label_unread", "chart_doubt")
+
+
+def test_the_evidence_markers_are_the_ones_the_extraction_raises() -> None:
+    """``EvidenceMarker`` names what the extraction raises on the evidence and nothing else: the
+    markers the brief lists for the facts live in the domain's vocabulary, raised by the profile."""
+    emitted = {"chart_doubt", "axis_check_failed", "line_unconfirmed", "low_confidence", "label_unread", "current_price_excluded", "image_unreadable", "no_axis"}
+    assert set(get_args(EvidenceMarker)) == emitted
+    assert not emitted & {"level_unresolved_chart", "candidates_not_picked", "panel_mapping_by_order", "price_from_text_overrides_chart", "chart_doubt_count", "chart_candidates_unpicked"}
+    assert {"level_unresolved_chart", "candidates_not_picked", "chart_doubt", "panel_mapping_by_order", "price_from_text_overrides_chart"} <= set(get_args(Marker))
 
 
 # ---- the expectations file -------------------------------------------------------------------------------------------------

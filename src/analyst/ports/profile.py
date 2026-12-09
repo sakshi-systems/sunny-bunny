@@ -7,10 +7,25 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol, Self
 
-from analyst.domain.channel import Deal, Fact, Retraction, SourceObservation
+from analyst.domain.channel import Deal, Fact, Level, Retraction, SourceObservation
 from analyst.domain.signals.vocabulary import DealStatus
 
 _FACT_MESSAGE = re.compile(r"^[a-z]+:(\d+)#")
+
+
+def _takes_in_force(tag: str, deals: Mapping[str, Deal]) -> tuple[tuple[Level, ...], tuple[Level, ...]]:
+    """The deal's priced take levels as the ledger knows them — the lead's for a deal that extends a
+    position — in the plan's order: first the plan's active takes, then those a close filled (a
+    partial close fills the plan's take in the ledger while the channel keeps the line drawn, 9067);
+    a cancelled take is no longer the plan's, and an unread chart is no level."""
+    hop = deals[tag]
+    seen = {tag}
+    while hop.extends_deal is not None and hop.extends_deal in deals and hop.extends_deal not in seen:
+        seen.add(hop.extends_deal)
+        hop = deals[hop.extends_deal]
+    active = tuple(take.level for take in hop.takes if take.state == "active" and take.level.price is not None)
+    filled = tuple(take.level for take in hop.takes if take.state == "filled" and take.level.price is not None)
+    return active, filled
 
 
 class ChannelProfileProtocol(Protocol):
@@ -34,11 +49,16 @@ class ChannelProfileProtocol(Protocol):
 
 @dataclass(frozen=True)
 class LedgerDeal:
-    """What the profile may know of one deal the ledger holds: its life state (LEDGER-1) and the
-    messages whose facts fed it (LEDGER-14)."""
+    """What the profile may know of one deal the ledger holds: its life state (LEDGER-1), the
+    messages whose facts fed it (LEDGER-14) and the priced take levels of its plan as the ledger
+    knows them — what a take in the standard form is limit at (RES-4) and what tells green lines on a
+    message's chart apart (9067). ``takes`` are the plan's active takes; ``taken`` those a close
+    filled — the channel keeps such a line drawn, so it still names a level of the plan."""
 
     status: DealStatus
     fed_by: tuple[int, ...]
+    takes: tuple[Level, ...] = ()
+    taken: tuple[Level, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -67,6 +87,20 @@ class InterpretationContext:
         saw none — the message lies before what the engine observed (O32)."""
         return self.facts.get(message_id, ())
 
+    def takes(self, tag: str | None) -> tuple[Level, ...]:
+        """The priced take levels of the tag's plan in force, in the plan's order; empty when the
+        ledger holds no such deal or none of its takes was ever priced."""
+        deal = self._held(tag)
+        return () if deal is None else deal.takes
+
+    def taken(self, tag: str | None) -> tuple[Level, ...]:
+        """The priced take levels of the plan a close filled — still the plan's lines on the chart."""
+        deal = self._held(tag)
+        return () if deal is None else deal.taken
+
+    def _held(self, tag: str | None) -> LedgerDeal | None:
+        return None if tag is None else self.deals.get(tag)
+
     @classmethod
     def empty(cls) -> Self:
         return cls()
@@ -79,14 +113,17 @@ class InterpretationContext:
         for fact in journal:
             if not isinstance(fact, Retraction):
                 facts.setdefault(fact.source.message_id, []).append(fact)
+        ledger_deals: dict[str, LedgerDeal] = {}
+        for tag, deal in deals.items():
+            active, filled = _takes_in_force(tag, deals)
+            ledger_deals[tag] = LedgerDeal(
+                status=deal.status,
+                fed_by=tuple(dict.fromkeys(int(match.group(1)) for match in map(_FACT_MESSAGE.match, deal.fact_ids) if match)),
+                takes=active,
+                taken=filled,
+            )
         return cls(
-            {
-                tag: LedgerDeal(
-                    status=deal.status,
-                    fed_by=tuple(dict.fromkeys(int(match.group(1)) for match in map(_FACT_MESSAGE.match, deal.fact_ids) if match)),
-                )
-                for tag, deal in deals.items()
-            },
+            ledger_deals,
             {message_id: tuple(applied) for message_id, applied in facts.items()},
         )
 
