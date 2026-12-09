@@ -347,3 +347,21 @@ def test_run_rejects_an_invalid_settings_value_and_chart_choice(capsys: pytest.C
     with pytest.raises(SystemExit) as exit_info:
         main(["run", "--export", str(EXPORT), "--id", "8700", "--charts", "maybe"])
     assert exit_info.value.code == 2
+
+
+def test_usage_errors_exit_2_with_a_message_and_write_nothing(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
+    """A usage error is one line on stderr and exit 2 — never a traceback, never a silent empty stream:
+    a window whose since is not before until, an ``--id`` the export does not hold, an ``--out`` whose
+    directory does not exist (told before anything is read), a non-positive ``--id``."""
+    out = tmp_path / "nowhere" / "results.jsonl"
+    code, lines, err = run_command(capsys, *OFF, "--out", str(out))
+    assert (code, lines) == (2, []) and "--out" in err and "is not a directory" in err and not out.exists()
+    code, lines, err = run_command(capsys, *OFF, "--since", "2026-06-01", "--until", "2026-05-01")
+    assert (code, lines) == (2, []) and "--since must be before --until" in err
+    code, lines, err = run_command(capsys, *OFF, "--id", "999999", "--summary")
+    assert (code, lines) == (2, []) and "no message with id(s) 999999" in err, "an id the export does not hold is a usage error, not an empty stream"
+    code, lines, err = run_command(capsys, *OFF, "--id", "8700", "--id", "999999")
+    assert (code, lines) == (2, []) and "id(s) 999999" in err and "8700" not in err
+    with pytest.raises(SystemExit) as exit_info:
+        main(["run", "--export", str(EXPORT), "--id", "-5"])
+    assert exit_info.value.code == 2 and "positive integer" in capsys.readouterr().err

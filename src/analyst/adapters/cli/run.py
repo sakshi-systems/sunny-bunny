@@ -22,6 +22,12 @@ the contract's vocabulary names them) and every other marker raised, the diverge
 / open / closed / withdrawn at the end, and the time — the chart reads and their per-image cost with them.
 It goes to stderr when the results go to stdout, and to stdout when ``--out`` takes the results, so a
 stream of results is always one JSON object per line and nothing else.
+
+Errors. A usage error exits 2 with one message on stderr and no result: no export to read, a window
+whose ``--since`` is not before ``--until``, an ``--id`` that is not a positive integer or names no
+message of the export (an empty stream is not a result), an ``--out`` whose directory does not exist,
+a settings value the environment got wrong. What the arguments alone tell is told before anything is
+read.
 """
 
 from __future__ import annotations
@@ -37,7 +43,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from analyst.adapters.cli.common import CliUsageError, instant, write_lines
+from analyst.adapters.cli.common import (
+    CliUsageError,
+    instant,
+    positive_int,
+    rfc3339,
+    write_lines,
+)
 from analyst.adapters.output.json import json_line
 from analyst.app.composition import compose
 from analyst.app.flow import observation_window
@@ -95,7 +107,7 @@ def register(subparsers: Any) -> None:
     parser.add_argument(
         "--id",
         dest="ids",
-        type=int,
+        type=positive_int,
         action="append",
         default=None,
         metavar="ID",
@@ -138,15 +150,21 @@ def register(subparsers: Any) -> None:
 
 def run(args: argparse.Namespace) -> int:
     settings = resolved_settings(args)
+    out: Path | None = args.out
+    if out is not None and not out.parent.is_dir():
+        # Before anything is read: a four-minute chart run must not end in a traceback over a path.
+        raise CliUsageError(f"--out: {out.parent} is not a directory")
     pipeline = compose(settings)
     observations = select(pipeline, args)
     started = time.perf_counter()
     results = pipeline.run(observations)
     seconds = time.perf_counter() - started
     lines = [json_line(result) for result in results]
-    out: Path | None = args.out
     if out is not None:
-        out.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8", newline="\n")
+        try:
+            out.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8", newline="\n")
+        except OSError as error:
+            raise CliUsageError(f"--out: {error.strerror or error}: {out}") from error
     else:
         write_lines(lines)
     if args.summary:
@@ -189,6 +207,8 @@ def select(pipeline: SignalPipeline, args: argparse.Namespace) -> list[SourceObs
     until: datetime | None = args.until
     if ids is not None and (since is not None or until is not None):
         raise CliUsageError("--id selects from the whole export and cannot be combined with --since or --until")
+    if since is not None and until is not None and since >= until:
+        raise CliUsageError(f"--since must be before --until (got {rfc3339(since)} and {rfc3339(until)})")
     if ids is None and since is None and until is None:
         return list(pipeline.source.observations())
     if ids is not None:
@@ -202,6 +222,10 @@ def select(pipeline: SignalPipeline, args: argparse.Namespace) -> list[SourceObs
                 selected.append(observation.model_copy(update={"context_only": True}))
             if observation.id >= last:
                 break  # the last selected id, or past it: nothing after it is read (ids rise with the stream)
+        missing = sorted(wanted - {observation.id for observation in selected if not observation.context_only})
+        if missing:
+            # An empty stream is a usage error, not a result: name the ids the export does not hold.
+            raise CliUsageError(f"the export holds no message with id(s) {', '.join(map(str, missing))}")
         return selected
     return list(
         observation_window(
