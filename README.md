@@ -34,10 +34,24 @@ uv run ruff check .
 uv run pytest
 ```
 
-These commands check strict typing, lint and import ordering, and the settings regression cases. Their configuration and dependency declarations live in [pyproject.toml](pyproject.toml).
+These commands check strict typing, lint and import ordering, and the test suite. Their configuration and dependency declarations live in [pyproject.toml](pyproject.toml).
 
 The installed `analyst` package exposes `AnalystSettings` through `analyst.config`. Each construction reads the process environment: `ANALYST_SOURCE_MODE` selects `export` (the default) or `telegram`, `ANALYST_CHANNEL_ID` supplies an optional signed integer, and `ANALYST_EXPORT_PATH` supplies an optional path to a saved export directory, kept as given (not made absolute). Telegram requires a channel ID; export does not; the export path is optional in both modes, and an empty value counts as unset. Invalid values fail validation. Constructing settings requires no credentials, network access or database.
 
 The channel's saved export is [reference/telegram-signals/ChatExport_2026-11-02_sample/](reference/telegram-signals/ChatExport_2026-11-02_sample/), and the owner's answers to the questions an earlier run put to him are in [reference/telegram-signals/owner-answers.md](reference/telegram-signals/owner-answers.md); they are not a complete set of expected results.
+
+## Reading the saved export
+
+The `analyst` console script reads a saved Telegram Desktop HTML export through the engine's intake port and prints its source observations — the channel-independent records of [the contract](docs/workloads/telegram-signals-contract.md#1-source-observations-channel-independent), section 1: message id, send time in UTC, reply link, text with its line breaks, photo references, and the forwarded, voice and edited markers. It holds no engine logic and is no second store: every run reads the export again.
+
+```sh
+uv run analyst observations --export reference/telegram-signals/ChatExport_2026-11-02_sample --summary
+# {"messages":576,"photos":470,"replies":330,"edits":0,"deletes":0,"voice":2,"window":576,"context":0}
+uv run analyst observations --export reference/telegram-signals/ChatExport_2026-11-02_sample --id 8700 --id 8701
+```
+
+Without `--export` the command reads `ANALYST_EXPORT_PATH`. Every observation is one JSON object per line (UTF-8, fixed key order, times as RFC 3339 UTC). `--since`/`--until` select the window `[since, until)` and first supply every earlier observation flagged `context_only` (`--no-context` omits it); `--limit` truncates the output. A missing or invalid export, or a usage error, exits with code 2 and a message on stderr. The command needs no network and no credentials.
+
+What the export cannot show is marked, not guessed: an edit it only marks is carried as `edited` with the edit time unset and the marker `edit_time_unknown`; a photo whose file the export does not hold keeps its reference with the marker `photo_file_missing`; the export carries no deletes.
 
 Start with [CLAUDE.md](CLAUDE.md) for the project context and documentation index.
