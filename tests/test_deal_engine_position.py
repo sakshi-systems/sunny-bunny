@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from decimal import Decimal
 from fractions import Fraction
 
 from fact_builder import (
@@ -342,6 +343,19 @@ def test_two_equal_takes_on_the_remainder_are_shares_of_what_is_left() -> None:
     assert wire(results)[1]["wire_notes"] == ["level_change_cancel_place", "multi_level_single_price_slot"]
     (closed,) = signals(run(engine, f.exit(8994, "ordi_l_4", share=None, minutes=2)))
     assert closed.closes_deal and closed.share is not None and closed.share.of_free_remaining == Fraction(1)
+
+
+def test_a_plan_change_whose_new_takes_are_unread_carries_no_representative_price_res3() -> None:
+    """8916, 8948, 9007: «поднял тейк повыше (см. скрин)» with no green picked — the raise cancels the priced
+    take and places one the chart did not settle. The one price slot stays empty (RES-3: active levels):
+    the cancelled take's price names the level being removed, not a limit to place."""
+    f = Facts()
+    engine = DealEngine()
+    run(engine, f.announce(8901, "ordi_l_4", entry_price="2.881", takes=["5.83"], stop=cc("2.361"), size=1))
+    (raised,) = signals(run(engine, f.plan(8916, "ordi_l_4", change="raise", prices=[None], replaces="5.83", minutes=1)))
+    assert [(level.price, level.status) for level in raised.levels] == [(Decimal("5.83"), "cancelled"), (None, "active")] and raised.execution == "limit"
+    projected = wire([raised])[0]
+    assert projected["representative_price"] is None and projected["wire_notes"] == ["level_change_cancel_place"]
 
 
 def test_set_a_take_on_the_remainder_at_a_price_and_raise_it() -> None:

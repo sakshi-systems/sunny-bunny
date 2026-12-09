@@ -88,11 +88,26 @@ def test_only_the_role_the_action_concerns_is_looked_at_res3() -> None:
     assert representative_price(result(action="take_plan_change", plan_change="equal", levels=levels[1:3])) == Decimal("16.611")
 
 
-def test_cancelled_levels_stand_in_when_nothing_is_active_res3() -> None:
-    levels = (Level(role="entry", price=Decimal("0.451"), share=Fraction(1), origin="chart", status="cancelled"),)
-    assert representative_price(result(action="entry_cancel", execution=None, levels=levels)) == Decimal("0.451")
-    unresolved = (Level(role="entry", price=None, share=Fraction(1), origin="chart", status="cancelled"),)
-    assert representative_price(result(action="entry_cancel", execution=None, levels=unresolved)) is None
+def test_a_cancelled_level_never_stands_in_for_the_representative_price_res3() -> None:
+    """The price is taken among *active* levels (RES-3). A cancelled level is the one the result removes or
+    leaves behind: it stays on the record with its price and status, and never fills the one price slot —
+    not for a cancel (O30: a cancelled pending carries no price anyway), not for a limit placement whose own
+    levels are unread (8916, 8948, 8981, 9007: «поднял тейк повыше (см. скрин)» with no green picked), not
+    for a take closed by hand, which is a market result (8776, O9, O21). With a priced active level beside
+    it, that one is the price (8756's split: 0.5151)."""
+    cancelled = Level(role="entry", price=Decimal("0.451"), share=Fraction(1), origin="chart", status="cancelled")
+    unresolved_cancel = Level(role="entry", price=None, share=Fraction(1), origin="chart", status="cancelled")
+    assert representative_price(result(action="entry_cancel", execution=None, levels=(cancelled,))) is None
+    assert representative_price(result(action="entry_cancel", execution=None, levels=(unresolved_cancel,))) is None
+    old_take = Level(role="take", price=Decimal("117.7"), share=Fraction(1), origin="chart", status="cancelled")
+    unread = Level(role="take", price=None, share=Fraction(1, 3), origin="chart")
+    assert representative_price(result(action="take_plan_change", plan_change="raise", execution="limit", levels=(old_take, unread))) is None, "a limit placement with unread active levels carries no representative price"
+    assert representative_price(result(action="take_plan_change", plan_change="cancel", execution=None, levels=(old_take,))) is None, "a cancel-only record places no order and carries no price"
+    assert representative_price(result(action="take", execution="market", levels=(old_take,))) is None, "a take closed by hand is a market result: the level's price is on the level, not in the slot"
+    assert representative_price(result(action="take", execution="market", levels=(old_take,), reference_price=Decimal("117.9"))) == Decimal("117.9"), "a reference price the text states is the market result's price"
+    placed = Level(role="take", price=Decimal("0.5151"), share=Fraction(1, 2), origin="chart")
+    assert representative_price(result(action="take_plan_change", plan_change="split", execution="limit", levels=(old_take, placed))) == Decimal("0.5151")
+    assert wire_notes(result(action="take_plan_change", plan_change="raise", execution="limit", levels=(old_take, unread))) == ("level_change_cancel_place",), "the multi-level note counts priced active levels, as before"
 
 
 def test_a_market_result_without_a_level_carries_the_reference_price_or_nothing_res3() -> None:

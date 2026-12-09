@@ -117,17 +117,19 @@ def scope_dict(scope: Scope) -> dict[str, Any]:
 
 
 def concerned_levels(result: SignalResult) -> list[Level]:
-    """The levels of the role the action concerns (RES-3), active first; a cancel has only cancelled ones
-    — and a cancelled pending carries no price (O30), so a cancel's representative price is null."""
+    """The levels of the role the action concerns (RES-3) that are active and priced — the only levels a
+    representative price is taken from. A cancelled level never stands in: it is the level a result removes
+    or leaves behind (a split's, a raise's, a plan set anew, a take closed by hand), not the price of an order
+    the result places, and the slot would read «limit at the old take» for a placement whose own levels are
+    unread. A cancel's is null (O30: a cancelled pending carries no price); a limit placement with no priced
+    active level is null too; a manual close is a market result (O9, O21)."""
     roles = _CONCERNED_ROLES.get(result.action, frozenset())
-    levels = [level for level in result.levels if level.role in roles]
-    active = [level for level in levels if level.status == "active" and level.price is not None]
-    return active or [level for level in levels if level.price is not None]
+    return [level for level in result.levels if level.role in roles and level.status == "active" and level.price is not None]
 
 
 def representative_price(result: SignalResult) -> Decimal | None:
     """The single price today's one-slot wire can carry (RES-3): the first level ascending for a long,
-    descending for a short, among the result's levels of the role the action concerns. A market
+    descending for a short, among the result's active priced levels of the role the action concerns. A market
     result with no resolved level takes the text's reference price, else nothing."""
     levels = concerned_levels(result)
     if levels:
