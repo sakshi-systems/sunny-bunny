@@ -1,0 +1,132 @@
+"""The closed vocabularies of the result contract (contract §4, §5, §6).
+
+Every name the engine may emit is one of these literals: the action classes (RES-2), the execution
+types (RES-4), the support marks and wire notes (RES-7, READY-n), the divergence markers with their
+predictions (RES-9), the ledger states, the provenance and uncertainty markers (§6.3) and the
+uncertainty kinds (§6.2). The vocabulary is closed: a name outside it is drift, and the tests keep
+this module, the contract's table and the corpus schema one list.
+"""
+
+from typing import Literal, get_args
+
+Side = Literal["long", "short"]
+Flag = Literal["hedge", "risk"]
+
+SignalAction = Literal[
+    "entry_market",
+    "entry_deferred",
+    "entry_change",
+    "entry_cancel",
+    "entry_filled",
+    "add",
+    "take",
+    "take_plan_change",
+    "stop_set",
+    "stop_suppress",
+    "exit",
+    "stop_out",
+]
+NoSignalKind = Literal["commentary", "unhandled", "voice_not_signal", "duplicate_announcement", "message_deleted"]
+RecordAction = SignalAction | Literal["retraction"]
+ResultAction = SignalAction | NoSignalKind | Literal["retraction"]
+
+ExecutionType = Literal["market", "limit", "unsettled"]
+SupportMark = Literal["supported", "informational", "unsupported"]
+LedgerState = Literal["open", "announced", "withdrawn", "closed", "unknown"]
+
+# The deal's life (LEDGER-1) and the states of its entries and takes.
+DealStatus = Literal["announced", "open", "closed", "withdrawn"]
+EntryState = Literal["pending", "filled", "cancelled"]
+FillProvenance = Literal["reported", "inferred"]
+TakeState = Literal["active", "cancelled", "filled"]
+EntryKind = Literal["market", "deferred"]
+TakePlanChangeKind = Literal["set", "split", "equal", "raise", "cancel"]
+
+LevelRole = Literal["entry", "zone", "take", "stop"]
+LevelOrigin = Literal["text", "chart"]
+LevelColor = Literal["purple", "green", "red", "blue", "yellow"]
+LevelStatus = Literal["active", "cancelled"]
+ShareBasis = Literal["original", "remainder"]
+StopKind = Literal["fixed", "candle_close"]
+StopBasis = Literal["breakeven", "price"]
+ScopeKind = Literal["all_open_pendings", "all_open_longs", "listed_tags"]
+
+UncertaintyKind = Literal[
+    "level_unresolved_chart",
+    "timeframe_unresolved",
+    "candidates_not_picked",
+    "level_count_never_pick",
+    "chart_doubt",
+    "reading_contested",
+    "panel_mapping_unsettled",
+    "entry_kind_not_stated",
+]
+
+Marker = Literal[
+    "context_before_window",
+    "never_announced_deal",
+    "ledger_no_open_position",
+    "ledger_redundant_close",
+    "late_report",
+    "auto_bu_suppressed",
+    "no_stop_in_channel",
+    "share_above_free_remaining",
+    "tag_of_closed_deal",
+    "withdrawn",
+    "reactivated",
+    "timeframe_changed",
+    "stop_price_unresolved",
+    "level_unresolved_chart",
+    "timeframe_unresolved",
+    "candidates_not_picked",
+    "level_count_never_pick",
+    "chart_doubt",
+    "message_not_processed",
+    "ignored_extra_text",
+    "size_note",
+    "reconciliation_note",
+    "reference_price_approximate",
+    "bulk_targets_outside_ledger",
+    "manual_activation",
+    "reading_contested",
+    "panel_mapping_unsettled",
+    "time_interpolated",
+    "edit_time_unknown",
+    "photo_file_missing",
+    "source_message_deleted",
+]
+
+WireNote = Literal[
+    "level_change_cancel_place",
+    "cancel_not_carryable",
+    "candle_close_stop_not_carryable",
+    "auto_bu_suppression_not_carryable",
+    "stop_required_by_wire_input",
+    "multi_level_single_price_slot",
+    "source_relative_size_override_not_carryable",
+    "execution_type_unsettled",
+    "share_above_free_remaining",
+    "stop_price_unresolved",
+]
+
+DivergenceMarker = Literal["broker_requires_stop", "auto_bu_will_be_applied_by_broker"]
+
+# The runtime tuples, in the contract's order, for the tests that keep the lists equal.
+MARKERS: tuple[Marker, ...] = get_args(Marker)
+WIRE_NOTES: tuple[WireNote, ...] = get_args(WireNote)
+SIGNAL_ACTIONS: tuple[SignalAction, ...] = get_args(SignalAction)
+NO_SIGNAL_KINDS: tuple[NoSignalKind, ...] = get_args(NoSignalKind)
+DIVERGENCE_MARKERS: tuple[DivergenceMarker, ...] = get_args(DivergenceMarker)
+UNCERTAINTY_KINDS: tuple[UncertaintyKind, ...] = get_args(UncertaintyKind)
+
+# The divergence predictions (RES-9): the engine mirrors the channel and names where the broker's
+# law will differ; a default is never filled in by the engine (O19).
+BROKER_REQUIRES_STOP: DivergenceMarker = "broker_requires_stop"
+AUTO_BU_WILL_BE_APPLIED_BY_BROKER: DivergenceMarker = "auto_bu_will_be_applied_by_broker"
+PREDICT_BROKER_REQUIRES_STOP = (
+    "The entry is emitted as the channel gave it, without a stop; "
+    "the broker's current input requires one, so the position will not be accepted as it stands."
+)
+PREDICT_AUTO_BU_WILL_BE_APPLIED_BY_BROKER = (
+    "The broker moves the stop to breakeven after the first take although the channel asked not to."
+)

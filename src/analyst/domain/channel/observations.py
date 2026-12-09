@@ -12,8 +12,10 @@ from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
+from analyst.domain.signals.values import SourceName
+
 ObservationKind = Literal["message", "edit", "delete"]
-ObservationSource = Literal["export", "telegram"]
+ObservationSource = SourceName
 MediaKind = Literal[
     "photo",
     "voice",
