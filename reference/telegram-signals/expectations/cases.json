@@ -1764,7 +1764,7 @@
           "markers": [],
           "divergences": [],
           "notes": [
-            "Same tag and text as the first post, seconds later; the album of the second post repeats the first photo."
+            "Same tag and text as the first post, posted again within a minute; the second post carries one photo reference, to the same file as the first post (photo 5877), so it yields no new fact."
           ]
         }
       ],
@@ -1866,7 +1866,7 @@
           "markers": [],
           "divergences": [],
           "notes": [
-            "Same tag and text as the first post, seconds later; the album of the second post repeats the first photo."
+            "Same tag and text as the first post, posted again within a minute; the second post carries one photo reference, to the same file as the first post (photo 5905), so it yields no new fact."
           ]
         }
       ],
@@ -1968,7 +1968,7 @@
           "markers": [],
           "divergences": [],
           "notes": [
-            "Same tag and text as the first post, seconds later; the album of the second post repeats the first photo."
+            "Same tag and text as the first post, posted again within a minute; the second post carries one photo reference, to the same file as the first post (photo 5918), so it yields no new fact."
           ]
         }
       ],
@@ -2070,7 +2070,7 @@
           "markers": [],
           "divergences": [],
           "notes": [
-            "Same tag and text as the first post, seconds later; the album of the second post repeats the first photo."
+            "Same tag and text as the first post, posted again within a minute; the second post carries one photo reference, to the same file as the first post (photo 6006), so it yields no new fact."
           ]
         }
       ],
