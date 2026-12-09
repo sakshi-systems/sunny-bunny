@@ -109,7 +109,7 @@ class _Numbered:
                 source=self.source,
                 deal=deal,
                 markers=tuple(dict.fromkeys(marker for fact in facts for marker in fact.markers)),
-                notes=(POSITION_GRAMMAR_PENDING, " | ".join(fact.notes[1] for fact in facts if fact.notes[1:]))[:NOTE_TEXT_LIMIT + len(POSITION_GRAMMAR_PENDING)],
+                notes=(POSITION_GRAMMAR_PENDING, " | ".join(fact.notes[1] for fact in facts if fact.notes[1:])[:NOTE_TEXT_LIMIT]),
             )
         else:
             return

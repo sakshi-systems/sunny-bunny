@@ -141,6 +141,16 @@ def test_a_voice_message_with_text_is_still_voice_o11() -> None:
     assert isinstance(fact, Voice)
 
 
+def test_a_pending_note_merged_over_several_segments_keeps_the_text_limit() -> None:
+    """Several clauses of Phase 4b's grammar under different tags collapse into one note; the joined text is
+    capped like any note's, the tag ``position_grammar_pending`` stays first."""
+    clause = "закрыл треть " + "очень длинное пояснение " * 12
+    text = "\n".join(f"#{name}_l_1 - {clause.strip()}" for name in ("zen", "dash", "hype", "near", "algo", "ordi"))
+    (fact,) = PROFILE.interpret(message(text), EMPTY)
+    assert isinstance(fact, Unhandled) and fact.deal is None
+    assert fact.notes[0] == "position_grammar_pending" and len(fact.notes[1]) <= 300 and " | " not in fact.notes[1][-12:]
+
+
 def test_every_fact_of_the_export_names_its_source() -> None:
     for observation in corpus().values():
         for fact in PROFILE.interpret(observation, EMPTY):
