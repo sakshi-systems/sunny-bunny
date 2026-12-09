@@ -61,11 +61,34 @@ def test_8701_8768_pomenyal_otlozhku_is_an_entry_change() -> None:
         assert "level_unresolved_chart" in fact.markers and fact.zone_request is None
 
 
-def test_8732_vernal_otlozhku_is_an_entry_change_under_a_withdrawn_deal() -> None:
-    """«вернул отложку с новыми параметрами» after the cancel-only 8716: the pending is re-placed — an
-    entry change the engine marks ``reactivated`` under the withdrawn deal (LEDGER-1, O17)."""
-    fact = one(8732, EntryChange)
-    assert (fact.deal, fact.timeframe, fact.size_sp) == ("dusk_l_4", None, None)
+def test_8732_vernal_otlozhku_under_a_withdrawn_deal_is_the_deal_s_announce_again() -> None:
+    """«вернул отложку с новыми параметрами» after the cancel-only 8716 withdrew dusk_l_4: nothing is left to
+    replace, so the pending is the deal's announce again — a deferred entry the engine marks ``reactivated``
+    (LEDGER-1, RES-2, the corpus's reactivation-8732); under a live deal, or with no ledger to ask, the same
+    words replace the pendings like «поменял отложку» (O17)."""
+    announce = one(8732, DealAnnounce, ledger({"dusk_l_4": "withdrawn"}))
+    assert (announce.deal, announce.entry_kind, announce.timeframe, announce.size_sp) == ("dusk_l_4", "deferred", None, None)
+    assert [level_dict(level) for level in announce.levels] == [unresolved("entry", "purple"), unresolved("take", "green")]
+    assert isinstance(one(8732, EntryChange, ledger({"dusk_l_4": "open"})), EntryChange)
+    assert isinstance(one(8732, EntryChange), EntryChange), "no ledger: a change, never a guess that the deal was withdrawn"
+
+
+def test_8732_through_the_engine_reactivates_the_withdrawn_deal() -> None:
+    """8711 → 8716 → 8732 over the export's own text: the announce is born, the cancel withdraws it, the
+    restore re-activates it as a deferred entry with the ``reactivated`` marker and the deal's identity."""
+    from analyst.adapters.output.json import project
+    from analyst.domain.channel import DealEngine
+    from analyst.ports import InterpretationContext
+
+    engine = DealEngine()
+    for message_id in (8711, 8716, 8732):
+        facts = read(message_id, InterpretationContext.from_ledger(engine.deals, engine.journal))
+        results = [result for fact in facts for result in engine.apply(fact)]
+    (record,) = results
+    projected = project(record)
+    assert projected["action"] == "entry_deferred" and "reactivated" in projected["markers"] and projected["ledger_state"] == "announced"
+    assert (projected["symbol"], projected["quote"], projected["timeframe"], projected["size_sp"]) == ("DUSK", "USDT", "1D", 1.0)
+    assert engine.deals["dusk_l_4"].status == "announced" and len(engine.deals["dusk_l_4"].open_pendings) == 1
 
 
 @pytest.mark.parametrize("message_id", [8974, 8975, 9123, 9133])

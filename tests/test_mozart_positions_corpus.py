@@ -270,7 +270,6 @@ KNOWN_EXPORT: dict[str, dict[int, set[str]]] = {
     "announce-short-8809": {0: {"levels"}},
     "entry-change-8701": {0: {"levels"}},
     "entry-change-8768": {0: {"divergences", "levels", "markers", "stop", "wire_notes"}},
-    "reactivation-8732": {0: {"action", "levels", "wire_notes"}},
     "short-8835": {0: {"markers", "quote", "stop", "timeframe"}},
     "shorts-8833": {0: {"quote"}, 1: {"quote"}, 2: {"quote"}},
     "exit-shorts-8937-8939": {0: {"quote"}, 1: {"quote", "timeframe"}, 2: {"quote"}},

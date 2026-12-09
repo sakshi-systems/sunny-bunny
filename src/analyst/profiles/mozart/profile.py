@@ -368,7 +368,7 @@ class MozartProfile(ChannelProfileProtocol):
                 continue
             for tag in targets:
                 for sub, fact in enumerate(self._reading(numbered, tag, reading, context, clause)):
-                    drafts.append((2 if reading.family == "new_pending" else 0, reading.start, sub, fact))
+                    drafts.append((2 if reading.family in ("new_pending", "restore") else 0, reading.start, sub, fact))
         if scope is not None:
             drafts.append((1, scope.start, 0, self._bulk_exit(numbered, scope, segment, context)))
         targets = [_Target(tag.deal, tag.side, tag.symbol) for tag in segment.tags] if tagged else [inherited] if inherited is not None else []
@@ -451,6 +451,13 @@ class MozartProfile(ChannelProfileProtocol):
         if family == "market_entry":
             return [self._fill(numbered, tag, reading, manual=True)]
         if family == "change":
+            return [self._change(numbered, tag, reading)]
+        if family == "restore":
+            # «вернул отложку с новыми параметрами» (8732): under a withdrawn deal — nothing left to
+            # replace — the pending is the deal's announce again and the engine re-activates the deal
+            # from it (LEDGER-1, RES-2); under a live deal it replaces the pendings like «поменял отложку».
+            if context.status(tag.deal) == "withdrawn":
+                return [self._inline_announce(numbered, tag, reading, extra_text=False)]
             return [self._change(numbered, tag, reading)]
         if family == "add":
             return [self._add(numbered, tag, reading, _extends(tag, numbered.observation, context), clause)]

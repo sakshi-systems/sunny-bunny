@@ -20,7 +20,7 @@ from analyst.profiles.mozart.text import price, size, timeframe, timeframe_word
 _NUMBER = r"\d+(?:[.,]\d+)?"
 _ADJ = "|".join(ZONE_FORMS)
 
-Family = Literal["cancel_market", "add", "fill", "change", "cancel", "cancel_bound", "new_pending", "market_entry", "bulk_cancel"]
+Family = Literal["cancel_market", "add", "fill", "change", "restore", "cancel", "cancel_bound", "new_pending", "market_entry", "bulk_cancel"]
 Target = Literal["own", "listed", "none"]
 
 # ---- the families, in priority order (the first listed wins an overlap) ------------------------------------
@@ -53,13 +53,16 @@ CANCEL_BOUND = (re.compile(r"\b\d+\s+лимитк\w*\s+снял\b", flags=re.IGN
 (O22, O23: cancelling limit orders is a plain cancel)."""
 CHANGE = (
     re.compile(rf"\b(?:снова\s+)?поменял\s+отложку(?:\s+и\s+ТФ\s+на\s+(?P<tfword>\w+))?(?:\s+по\s+(?P<adj>{_ADJ})\s+лини(?P<number>ям|и))?", flags=re.IGNORECASE),
-    re.compile(r"\bвернул\s+отложку\s+с\s+новыми\s+параметрами\b", flags=re.IGNORECASE),
     re.compile(rf"\bпоменял\s+параметры\s+добора(?:\s+и\s+увеличил\s+объем\s+добора\s+до\s+(?P<num>{_NUMBER})\s*СП)?", flags=re.IGNORECASE),
 )
-"""«поменял отложку», «снова поменял отложку», «поменял отложку и ТФ на 4H» (8751), «вернул отложку с
-новыми параметрами» (8732), «поменял параметры добора и увеличил объем добора до 3 СП» (8774): the
-pending is replaced — the broker does cancel + place (O17, READY-1); a re-placement under a withdrawn
-deal re-activates it (LEDGER-1)."""
+"""«поменял отложку», «снова поменял отложку», «поменял отложку и ТФ на 4H» (8751), «поменял параметры добора
+и увеличил объем добора до 3 СП» (8774): the pending is replaced — the broker does cancel + place (O17,
+READY-1); under a withdrawn deal the change re-activates it (LEDGER-1)."""
+RESTORE = (re.compile(r"\bвернул\s+отложку\s+с\s+новыми\s+параметрами\b", flags=re.IGNORECASE),)
+"""«вернул отложку с новыми параметрами» (8732): the pending is brought back. Under a withdrawn deal — its
+pendings all cancelled, nothing left to replace — it is the deal's announce again, and the engine re-activates
+the deal from it (LEDGER-1, RES-2: an announce is a deferred entry, not a cancel + place); under a live deal it
+is a change like «поменял отложку» (the profile decides by the ledger's state, profile.py)."""
 CANCEL = (
     re.compile(r"\b(?:снял|убрал)\s+(?:эту\s+)?отложку\b", flags=re.IGNORECASE),
     re.compile(r"\bэту\s+отложку\s+(?:тоже\s+)?снял\b", flags=re.IGNORECASE),
@@ -94,7 +97,7 @@ UNHANDLED_INSTRUCTIONS = (
 note that the message was not processed (NOSIG-2), never guessed into a re-entry."""
 
 _PRIORITY: dict[str, int] = {
-    "cancel_market": 6, "add": 5, "fill": 5, "new_pending": 5, "cancel_bound": 5, "change": 4, "cancel": 4, "market_entry": 1, "bulk_cancel": 5,
+    "cancel_market": 6, "add": 5, "fill": 5, "new_pending": 5, "cancel_bound": 5, "change": 4, "restore": 4, "cancel": 4, "market_entry": 1, "bulk_cancel": 5,
 }
 
 
@@ -149,6 +152,7 @@ _FAMILIES: tuple[tuple[Family, tuple[re.Pattern[str], ...], Target], ...] = (
     ("new_pending", NEW_PENDING, "listed"),
     ("cancel_bound", CANCEL_BOUND, "listed"),
     ("change", CHANGE, "own"),
+    ("restore", RESTORE, "own"),
     ("cancel", CANCEL, "own"),
     ("bulk_cancel", BULK_CANCEL, "none"),
     ("market_entry", MARKET_ENTRY, "own"),
@@ -218,6 +222,7 @@ __all__ = [
     "MARKET_ENTRY",
     "NEW_PENDING",
     "PRAISE",
+    "RESTORE",
     "Reading",
     "Scan",
     "UNHANDLED_INSTRUCTIONS",

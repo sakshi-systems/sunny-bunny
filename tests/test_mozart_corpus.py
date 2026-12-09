@@ -94,21 +94,23 @@ def test_the_facts_never_carry_a_price_the_text_did_not_state(stream: Stream) ->
 
 def test_deal_announcements_recognized(stream: Stream) -> None:
     """188 📌 messages: 185 announces (183 of the standard header shapes, 8833 and 8835) and 3 pinned posts; the
-    inline announce of 8723 («Поставил новую отложку по дневке») makes 186 messages. The four second posts of
-    the duplicate pairs count as announces too — the engine resolves them. The task's floor is ≥ 180; the exact
-    count is pinned so a drift is seen."""
-    assert len(messages(stream, "DEAL_ANNOUNCE")) == 186
-    assert sum(1 for _, facts, _ in stream for fact in facts if fact.kind == "DEAL_ANNOUNCE") == 188, "8833 yields three"
+    inline announce of 8723 («Поставил новую отложку по дневке») and the restore of 8732 («вернул отложку с новыми
+    параметрами» under its withdrawn deal — the corpus's reactivation-8732) make 187 messages. The four second
+    posts of the duplicate pairs count as announces too — the engine resolves them. The task's floor is ≥ 180; the
+    exact count is pinned so a drift is seen."""
+    assert len(messages(stream, "DEAL_ANNOUNCE")) == 187
+    assert sum(1 for _, facts, _ in stream for fact in facts if fact.kind == "DEAL_ANNOUNCE") == 189, "8833 yields three"
     pinned = {observation.id for observation, _, _ in stream if observation.text.startswith("📌")} - set(messages(stream, "DEAL_ANNOUNCE"))
     assert pinned == {9278, 9281, 9300}, "the 📌 messages that are not announces are the pinned posts"
 
 
 def test_pomenyal_otlozhku_entry_changes(stream: Stream) -> None:
     """98 messages carry «поменял отложку» (96 plain, «снова поменял отложку» included, and 8751 «… и ТФ на 4H»);
-    with 8732 «вернул отложку с новыми параметрами» and 8774 «поменял параметры добора … до 3 СП», both entry
-    changes by the task's scope item 4, 100 messages yield ENTRY_CHANGE. The task's figure is the 98."""
+    with 8774 «поменял параметры добора … до 3 СП», an entry change by the task's scope item 4, 99 messages
+    yield ENTRY_CHANGE. 8732 «вернул отложку с новыми параметрами», the scope's other entry change, is the
+    withdrawn deal's announce again (LEDGER-1, RES-2, the corpus's reactivation-8732). The task's figure is the 98."""
     changed = messages(stream, "ENTRY_CHANGE")
-    assert len(changed) == 100
+    assert len(changed) == 99
     assert sum(1 for observation, _, _ in stream if observation.id in changed and "поменял отложку" in observation.text) == 98
 
 
@@ -176,7 +178,7 @@ EXPECTED_KINDS: dict[int, list[str]] = {
     8810: ["COMMENTARY"], 8821: ["DEAL_ANNOUNCE"], 8822: ["DEAL_ANNOUNCE"], 8833: ["DEAL_ANNOUNCE"] * 3,
     8835: ["DEAL_ANNOUNCE"], 8946: ["DEAL_ANNOUNCE"], 9287: ["DEAL_ANNOUNCE"], 9288: ["DEAL_ANNOUNCE"],
     9294: ["DEAL_ANNOUNCE"], 9295: ["DEAL_ANNOUNCE"],
-    8701: ["ENTRY_CHANGE"], 8768: ["ENTRY_CHANGE"], 8732: ["ENTRY_CHANGE"], 8774: ["ENTRY_CHANGE"],
+    8701: ["ENTRY_CHANGE"], 8768: ["ENTRY_CHANGE"], 8774: ["ENTRY_CHANGE"], 8732: ["DEAL_ANNOUNCE"],
     8706: ["ENTRY_CANCEL"], 8716: ["ENTRY_CANCEL"], 8782: ["ENTRY_CANCEL"], 8786: ["ENTRY_CANCEL"], 8788: ["ENTRY_CANCEL"], 9200: ["ENTRY_CANCEL"],
     8803: ["ENTRY_FILL", "ENTRY_CANCEL", "ENTRY_CANCEL"], 9001: ["ENTRY_CANCEL"], 9046: ["ENTRY_CANCEL"],
     8804: ["ADD"], 8755: ["ENTRY_CANCEL", "ENTRY_FILL"], 8752: ["ENTRY_CANCEL", "ENTRY_FILL", "TAKE_PLAN_CHANGE"],
@@ -196,14 +198,14 @@ def test_the_named_messages_from_the_reader(stream: Stream, message_id: int) -> 
 
 
 def test_the_action_mix_over_the_export(stream: Stream) -> None:
-    """The reading over the whole channel, for the record (Phase 4b included): 188 announces (186 messages), 100
+    """The reading over the whole channel, for the record (Phase 4b included): 189 announces (187 messages), 99
     changes, 22 cancels (20 bound to a deal, 2 bulk), 21 fills, 2 adds; 126 takes, 16 plan changes, 52 stop
     messages, 43 suppressions, 113 exits (67 messages — the bulk exits one fact per target) and 4 stop-outs; one
     retraction (8920); 56 remarks, 2 voice messages and 4 unhandled messages (8824, 8996, 9165, 9166) — the
     non-standard texts alone (O4, O7). Pinned so a drift is seen."""
     counter = Counter(fact.kind for _, facts, _ in stream for fact in facts)
     assert counter == {
-        "DEAL_ANNOUNCE": 188, "ENTRY_CHANGE": 100, "ENTRY_CANCEL": 22, "ENTRY_FILL": 21, "ADD": 2,
+        "DEAL_ANNOUNCE": 189, "ENTRY_CHANGE": 99, "ENTRY_CANCEL": 22, "ENTRY_FILL": 21, "ADD": 2,
         "TAKE": 126, "TAKE_PLAN_CHANGE": 16, "STOP_SET": 52, "STOP_SUPPRESS": 43, "EXIT": 113, "STOP_OUT": 4,
         "RETRACTION": 1, "UNHANDLED": 4, "COMMENTARY": 56, "VOICE": 2,
     }
