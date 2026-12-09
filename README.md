@@ -1,5 +1,7 @@
 # sunny-bunny
 
+![A glowing bunny leaping across a sunlit wall](assets/sunny-bunny.png)
+
 > The root of sunny bunnies: the clean assignment of a Telegram signal engine.
 
 *Sunny bunny* is the English of the Russian «солнечный зайчик», the spot of light a mirror throws on a wall. This repository is the root of the sunny bunnies: everything that grows from it is one. The metaphor belongs to the root alone; a branch that carries a build is named for the system that built it, never "bunny".
