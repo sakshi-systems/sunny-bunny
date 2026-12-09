@@ -20,6 +20,7 @@ from analyst.adapters.telegram.export import ExportReader
 from analyst.domain.channel import DealAnnounce, DealEngine, Fact, SourceObservation
 from analyst.domain.signals.results import NoSignal, Result
 from analyst.ports import InterpretationContext
+from analyst.profiles.mozart import lifecycle
 
 EXPORT = ROOT / "reference" / "telegram-signals" / "ChatExport_2026-11-02_sample"
 
@@ -151,6 +152,23 @@ def test_9001_and_9046_through_the_engine_are_scoped_records(stream: Stream) -> 
         assert all(project(result)["action"] == "entry_cancel" for result in results[1:]), "one concrete cancel per deal the ledger holds"
 
 
+def remainder_after_entry_families(text: str) -> str:
+    """The clause text no entry family covers, for the sweep: the segments' clauses minus their readings —
+    and minus «Без тейка» on its own line, which the add or the announce reads (O3), not drops."""
+    from analyst.profiles.mozart.announces import TAKE_DEFERRED_WORDS
+    from analyst.profiles.mozart.lifecycle import scan
+    from analyst.profiles.mozart.text import structure
+
+    pieces: list[str] = []
+    for segment in structure(text):
+        if not segment.tags or not segment.clause:
+            continue
+        found = scan(segment.clause)
+        if found.readings:
+            pieces.extend(piece for _, piece in found.leftovers if not any(pattern.fullmatch(piece.strip(" ,.;:()")) for pattern in TAKE_DEFERRED_WORDS))
+    return " | ".join(pieces)
+
+
 # ---- the messages the task names, asserted from the reader ----------------------------------------------------------
 
 EXPECTED_KINDS: dict[int, list[str]] = {
@@ -162,7 +180,7 @@ EXPECTED_KINDS: dict[int, list[str]] = {
     8701: ["ENTRY_CHANGE"], 8768: ["ENTRY_CHANGE"], 8732: ["ENTRY_CHANGE"], 8774: ["ENTRY_CHANGE"],
     8706: ["ENTRY_CANCEL"], 8716: ["ENTRY_CANCEL"], 8782: ["ENTRY_CANCEL"], 8786: ["ENTRY_CANCEL"], 8788: ["ENTRY_CANCEL"], 9200: ["ENTRY_CANCEL"],
     8803: ["ENTRY_FILL", "ENTRY_CANCEL", "ENTRY_CANCEL"], 9001: ["ENTRY_CANCEL"], 9046: ["ENTRY_CANCEL"],
-    8804: ["ADD"], 8755: ["ENTRY_CANCEL", "ENTRY_FILL"], 8752: ["ENTRY_CANCEL", "ENTRY_FILL"],
+    8804: ["ADD"], 8755: ["ENTRY_CANCEL", "ENTRY_FILL"], 8752: ["ENTRY_CANCEL", "ENTRY_FILL", "UNHANDLED"],
     8908: ["ENTRY_CANCEL", "ENTRY_FILL"], 8918: ["ENTRY_CANCEL", "ENTRY_FILL"], 8926: ["ENTRY_CANCEL", "ENTRY_FILL"],
     8943: ["ENTRY_CANCEL", "ENTRY_FILL"], 8950: ["ENTRY_CANCEL", "ENTRY_FILL"], 8999: ["ENTRY_CANCEL", "ENTRY_FILL"],
     9000: ["ENTRY_CANCEL", "ENTRY_FILL"], 9143: ["ENTRY_CANCEL", "ENTRY_FILL"],
@@ -180,13 +198,28 @@ def test_the_named_messages_from_the_reader(stream: Stream, message_id: int) -> 
 
 def test_the_action_mix_over_the_export(stream: Stream) -> None:
     """The reading over the whole channel, for the record: 188 announces (186 messages), 100 changes, 22
-    cancels (20 bound to a deal, 2 bulk), 21 fills, 2 adds, 209 unhandled notes (206 of Phase 4b's position
+    cancels (20 bound to a deal, 2 bulk), 21 fills, 2 adds, 210 unhandled notes (207 of Phase 4b's position
     grammar, 3 of the O7 re-buy family), 57 remarks and 2 voice messages."""
     counter = Counter(fact.kind for _, facts, _ in stream for fact in facts)
     assert counter == {
         "DEAL_ANNOUNCE": 188, "ENTRY_CHANGE": 100, "ENTRY_CANCEL": 22, "ENTRY_FILL": 21, "ADD": 2,
-        "UNHANDLED": 209, "COMMENTARY": 57, "VOICE": 2,
+        "UNHANDLED": 210, "COMMENTARY": 57, "VOICE": 2,
     }
+
+
+def test_no_entry_fact_drops_text_that_reports_a_deal_event_or_a_take_plan(stream: Stream) -> None:
+    """The sweep behind the 8843 rule: a message with an entry fact — or an inline announce — whose clause
+    still reports a deal event or a take plan (Phase 4b's vocabulary) carries the pending note for it; the
+    text is never dropped as prose. Over the export the messages with such a remainder are exactly these."""
+    with_note: list[int] = []
+    for observation, facts, _ in stream:
+        if not any(fact.kind in ("ENTRY_CHANGE", "ENTRY_CANCEL", "ENTRY_FILL", "ADD", "DEAL_ANNOUNCE") for fact in facts):
+            continue
+        remainder = remainder_after_entry_families(observation.text)
+        if lifecycle.reports_action(remainder) or lifecycle.reports_plan(remainder):
+            with_note.append(observation.id)
+            assert any(fact.kind == "UNHANDLED" and fact.notes[0] == "position_grammar_pending" for fact in facts), observation.id
+    assert with_note == [8723, 8735, 8752, 8766, 8785, 8843, 8885, 9056, 9113, 9116, 9172]
 
 
 def test_the_position_grammar_notes_are_all_pending_phase_4b(stream: Stream) -> None:

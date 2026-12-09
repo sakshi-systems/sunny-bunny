@@ -158,6 +158,17 @@ def test_8752_the_timeframe_change_rides_on_the_market_entry() -> None:
     assert isinstance(fill, EntryFill) and fill.timeframe == "4H"
 
 
+def test_8752_the_take_plan_beside_the_market_entry_is_a_pending_note() -> None:
+    """«поменял ТФ на 4H, параметры сделки и вошел по текущим (на равных 2 тейка)»: the cancel and the market
+    entry, and the take plan as an UNHANDLED note ``position_grammar_pending`` — the 8843 rule for the
+    remaining clauses (FACT-17; corpus ``cancel-fill-plan-8752``: a plan change of two equal takes)."""
+    facts = read(8752)
+    assert kinds(facts) == ["ENTRY_CANCEL", "ENTRY_FILL", "UNHANDLED"]
+    assert facts[2].deal == "chz_l_4" and facts[2].notes[0] == PENDING
+    assert "на равных 2 тейка" in facts[2].notes[1]
+    assert "ignored_extra_text" not in facts[0].markers and "ignored_extra_text" not in facts[1].markers
+
+
 def test_8908_the_entry_level_stays_unresolved() -> None:
     """«вошел по текущим с новыми параметрами сделки»: the entry price is the chart's (O8)."""
     fill = read(8908)[1]

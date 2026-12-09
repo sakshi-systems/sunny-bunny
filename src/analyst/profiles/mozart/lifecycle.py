@@ -133,6 +133,11 @@ ACTION_REPORTS = (
 """A leftover that reports a deal event in the first person — «закрыл тейк», «вышел около ноля» —
 is Phase 4b's position grammar pending beside the entry fact; a remark in the conditional or the
 future («будет с быстрым выходом») is prose and is dropped (FACT-18)."""
+PLAN_REPORTS = (
+    re.compile(r"\bтейк\w*|\bТП\w*|\bподнял\w*", flags=re.IGNORECASE),
+)
+"""A leftover that states a take plan — «(на равных 2 тейка)» (8752), «На остаток поднял тейк» (FACT-5) —
+is Phase 4b's too: pending beside the entry fact, never dropped as prose (the 8843 rule, FACT-17)."""
 
 _PRIORITY: dict[str, int] = {
     "cancel_market": 6, "add": 5, "fill": 5, "new_pending": 5, "cancel_bound": 5, "change": 4, "cancel": 4, "market_entry": 1, "bulk_cancel": 5,
@@ -258,8 +263,13 @@ def without_praise(text: str) -> str:
 
 
 def reports_action(text: str) -> bool:
-    """Whether a leftover reports a deal event (Phase 4b's grammar) rather than a remark."""
-    return any(pattern.search(text) for pattern in ACTION_REPORTS)
+    """Whether a leftover reports a deal event or a take plan (Phase 4b's grammar) rather than a remark."""
+    return any(pattern.search(text) for pattern in (*ACTION_REPORTS, *PLAN_REPORTS))
+
+
+def reports_plan(text: str) -> bool:
+    """Whether a leftover states a take plan (Phase 4b's FACT-5 grammar)."""
+    return any(pattern.search(text) for pattern in PLAN_REPORTS)
 
 
 
@@ -285,6 +295,7 @@ __all__ = [
     "is_unhandled_instruction",
     "opens_with_action",
     "reports_action",
+    "reports_plan",
     "without_praise",
     "scan",
     "starts_with_praise",
