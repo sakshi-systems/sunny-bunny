@@ -169,3 +169,43 @@ def test_the_ledger_records_the_facts_applied_per_deal_and_the_messages_that_fed
     snapshot = engine.deals["pepe_l_25"]
     snapshot.entries[0].state = "filled"
     assert engine.deals["pepe_l_25"].entries[0].state == "cancelled", "a snapshot is a copy, not the ledger"
+
+
+def test_an_announce_under_a_relatively_tracked_tag_clears_the_standing_markers_ledger8() -> None:
+    """A tag tracked relatively until an announce arrives under it is announced from there on: neither
+    standing marker of LEDGER-8 describes the deal any more — least of all on the announce itself."""
+    engine = DealEngine()
+    f = Facts()
+    cancelled = signal(run(engine, f.cancel(8706, "wlfi_l_1", prices=[None], side="long", symbol="WLFI", quote="USDT", markers=("level_unresolved_chart",))))
+    assert "context_before_window" in cancelled.markers and engine.deals["wlfi_l_1"].context_before_window
+    never = signal(run(engine, f.exit(8712, "sol_l_23", markers=("never_announced_deal",), side="long", symbol="SOL")))
+    assert "never_announced_deal" in never.markers
+    announced = signal(run(engine, f.announce(8800, "wlfi_l_1", entry_price="0.2", takes=["0.3"], stop=cc("0.15"), symbol="WLFI", minutes=1)))
+    assert "context_before_window" not in announced.markers and "reactivated" in announced.markers
+    announced_sol = signal(run(engine, f.announce(8801, "sol_l_23", entry_price="120", takes=["140"], stop=cc("90"), symbol="SOL", minutes=2)))
+    assert "never_announced_deal" not in announced_sol.markers and announced_sol.size_sp == 1
+    assert not engine.deals["wlfi_l_1"].context_before_window and not engine.deals["sol_l_23"].never_announced
+    after = signal(run(engine, f.cancel(8802, "wlfi_l_1", minutes=3)))
+    assert "context_before_window" not in after.markers, "nor on the results that follow"
+
+
+def test_an_entry_change_under_a_withdrawn_deal_reactivates_it_ledger1() -> None:
+    engine = DealEngine()
+    f = Facts()
+    run(engine, f.announce(8711, "dusk_l_4", entry_price="0.15", takes=["0.21"], stop=cc("0.08"), symbol="DUSK"), f.cancel(8716, "dusk_l_4", minutes=1))
+    assert engine.deals["dusk_l_4"].status == "withdrawn"
+    changed = signal(run(engine, f.change(8720, "dusk_l_4", prices=["0.14"], minutes=2, symbol="DUSK")))
+    assert changed.ledger_state == "announced" and "reactivated" in changed.markers and "withdrawn" not in changed.markers
+    deal = engine.deals["dusk_l_4"]
+    assert deal.status == "announced" and [entry.state for entry in deal.entries] == ["cancelled", "pending"]
+    filled = signal(run(engine, f.fill(8721, "dusk_l_4", price="0.14", minutes=3)))
+    assert filled.ledger_state == "open" and filled.size_sp == 1
+
+
+def test_the_flags_belong_to_the_announce_results_and_no_close_carries_them_fact16() -> None:
+    engine = DealEngine()
+    f = Facts()
+    announced = signal(run(engine, f.announce(8808, "hype_s_1", entry_price="26.42", takes=["21.17", "16.611"], stop=cc("36.21"), kind="market", side="short", symbol="HYPE", flags=["hedge"])))
+    assert announced.flags == ("hedge",)
+    closed = signal(run(engine, f.exit(8811, "hype_s_1", minutes=1)))
+    assert closed.flags == () and closed.side == "short", "as the corpus's hedge-short exits (8811, 8937–8939), which carry no flags field"

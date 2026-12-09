@@ -41,7 +41,7 @@ KNOWN: dict[str, dict[int, set[str]]] = {
     "fill-and-cancels-8803": {1: {"levels"}, 2: {"levels"}},
     "cancel-fill-plan-8752": {0: CANCEL_PRICE | WITHDRAWN_AT_THAT_INSTANT, 1: {"markers"}},  # «вошел по текущим»: a hand entry at market is marked manual_activation (FACT-3)
     "fill-manual-8755": {0: WITHDRAWN_AT_THAT_INSTANT},
-    "cancel-8706": {0: {"levels"}},  # the relative deal's level carries share 1 where the corpus has null
+    "cancel-8706": {0: {"levels"}},  # the corpus gives the cancelled level share 1; the engine has no share for a level the fact did not size
     # STOP_ON_TAKE: the position's stop is carried (RES-6); the corpus leaves it null here.
     "take-manual-8776": {0: STOP_ON_TAKE},
     "take-9068": {0: STOP_ON_TAKE, 1: STOP_ON_TAKE},

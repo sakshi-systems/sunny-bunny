@@ -9,6 +9,7 @@ from fractions import Fraction
 from fact_builder import T0, Facts, bu, cc, half, no_signal, run, signal, signals, wire
 
 from analyst.domain.channel import DealEngine
+from analyst.domain.signals import NoSignal
 
 
 def zen_open(f: Facts, engine: DealEngine) -> None:
@@ -85,10 +86,31 @@ def test_a_message_that_fed_several_deals_closes_each_open_one_as_its_own_result
     assert [close.deal for close in closes] == ["btc_s_6", "eth_s_5", "xrp_s_2"], "one close per open position the deleted message fed, in the text's order (FACT-17)"
     assert [close.size_sp for close in closes] == [3, 3, 1] and [close.event_id for close in closes] == ["export:8833#3/1", "export:8833#3/2", "export:8833#3/3"]
     assert all(close.execution == "unsettled" and "source_message_deleted" in close.markers and close.closes_deal for close in closes)
-    assert all(close.flags == ("hedge",) and close.side == "short" for close in closes)
+    assert all(close.flags == () and close.side == "short" for close in closes), "the hedge flag belongs to the announce results, as the corpus's closes carry none (FACT-16)"
     assert engine.delete_log[0].closed == ("btc_s_6", "eth_s_5", "xrp_s_2")
     later = signals(run(engine, f.exit(8937, "btc_s_6", minutes=60)))[0]
     assert "ledger_redundant_close" in later.markers
+
+
+def test_a_delete_of_a_message_whose_deals_are_partly_closed_closes_only_the_open_ones_nosig7() -> None:
+    """The mixed shape of NOSIG-7: several deals fed by the deleted message, some already closed at
+    the tombstone — each open one closes as its own result, the closed ones get neither a result nor
+    a log of their own, and the delete is logged once, on the close results."""
+    engine = DealEngine()
+    f = Facts()
+    run(
+        engine,
+        f.announce(8734, "zen_l_1", entry_price="12.160", takes=["16.380"], stop=cc("7.93"), kind="market", symbol="ZEN"),
+        f.exit(8734, "dash_l_5", minutes=1),
+    )
+    run(engine, f.announce(8735, "dash_l_5", entry_price="84.40", takes=["117.30"], stop=cc("51.29"), kind="market", symbol="DASH", minutes=1))
+    run(engine, f.exit(8740, "dash_l_5", minutes=2))
+    assert engine.deals["dash_l_5"].status == "closed" and engine.deals["zen_l_1"].status == "open"
+    results = run(engine, f.deleted(8734, at=T0 + timedelta(hours=1)))
+    closes = signals(results)
+    assert [close.deal for close in closes] == ["zen_l_1"] and "source_message_deleted" in closes[0].markers
+    assert not [r for r in results if isinstance(r, NoSignal)], "no message_deleted no-signal accompanies a close"
+    assert len(engine.delete_log) == 1 and engine.delete_log[0].deals == ("zen_l_1", "dash_l_5") and engine.delete_log[0].closed == ("zen_l_1",), "logged once"
 
 
 def test_a_bulk_exit_that_fed_several_deals_is_traced_by_its_tombstone() -> None:

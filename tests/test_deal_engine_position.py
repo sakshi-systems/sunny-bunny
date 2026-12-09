@@ -452,3 +452,39 @@ def test_the_deal_closes_at_remaining_zero_and_cancels_its_remaining_takes() -> 
     assert [take.state for take in engine.deals["a_l_1"].takes] == ["filled", "filled"]
     whole = WholeRemainder()
     assert whole.kind == "whole_remainder"
+
+
+def test_an_add_under_a_closed_tag_without_an_extension_sizes_the_new_life_once_ledger5() -> None:
+    """A 2 СП add under the tag of a closed deal starts a new life of exactly 2 СП (LEDGER-5): the add is
+    its whole size — not a size laid down and then grown by itself."""
+    engine = DealEngine()
+    f = Facts()
+    run(engine, f.announce(9010, "a_l_1", entry_price="10", takes=["12"], stop=cc("9"), kind="market", symbol="A"), f.exit(9011, "a_l_1", minutes=1))
+    added = signal(run(engine, f.add(9020, "a_l_1", zones=["8"], size=2, minutes=2, symbol="A")))
+    deal = engine.deals["a_l_1"]
+    assert added.size_sp == 2 and added.position_size_sp == 2 and deal.allocated == 2 and deal.status == "announced"
+    assert {"tag_of_closed_deal", "reactivated"} <= set(added.markers) and deal.extends_deal is None
+    filled = signal(run(engine, f.fill(9021, "a_l_1", price="8", minutes=3)))
+    assert filled.size_sp == 2 and filled.position_size_sp == 2 and filled.ledger_state == "open"
+
+
+def test_an_add_with_a_candle_close_stop_carries_no_candle_close_note_as_the_corpus_pins_it_res7() -> None:
+    """RES-7 says the candle-close note attaches to results that «enter/add to a position»; the corpus's
+    ``add-8779`` carries a candle-close stop without the note. The engine follows the corpus — pinned
+    here, and named to the owner as a contract sentence at odds with both."""
+    f = Facts()
+    added = signal(run(DealEngine(), f.add(8779, "bnb_l_19", zones=["706.70", "510.80"], size=2, take_deferred=True, stop=cc("715.10"), side="long", symbol="BNB", quote="USDT", markers=("context_before_window",))))
+    record = wire([added])[0]
+    assert added.stop is not None and added.stop.kind == "candle_close" and "candle_close_stop_not_carryable" not in record["wire_notes"]
+
+
+def test_a_stop_set_after_a_first_take_is_supported_as_the_corpus_pins_it_ready6() -> None:
+    """A stated «Стоп в БУ» after the first take matches what the broker would do by itself (LEDGER-11),
+    yet the corpus pins ``supported`` on every such record (8713, 8843, 8915, 9066, 9068, 9175, 8776):
+    the engine follows the corpus — pinned here, and named to the owner as a brief-vs-corpus difference."""
+    engine = DealEngine()
+    f = Facts()
+    run(engine, f.announce(9034, "inj_l_5", entry_price="3.604", takes=["4.329"], stop=cc("2.858", "4H"), kind="market", symbol="INJ", timeframe="4H"), f.take(9050, "inj_l_5", price="4.329", share=third(), minutes=1))
+    stop = signal(run(engine, f.stop_set(9066, "inj_l_5", stop=bu(), minutes=2)))
+    record = wire([stop])[0]
+    assert record["support"] == "supported" and "stop_price_unresolved" not in record["wire_notes"] and stop.stop is not None and fnum(stop.stop.price) == 3.604

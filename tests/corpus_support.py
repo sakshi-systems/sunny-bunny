@@ -68,7 +68,7 @@ def _level(level: dict[str, Any]) -> dict[str, Any]:
 
 
 def _normalize(key: str, value: Any) -> Any:  # noqa: ANN401 — corpus JSON and projected dicts are plain JSON values
-    if key in UNORDERED:
+    if key in UNORDERED or key == "flags":
         return sorted(value or [])
     if key == "divergences":
         return sorted(entry["marker"] for entry in value)
@@ -89,9 +89,11 @@ def differences(expected: dict[str, Any], mine: dict[str, Any]) -> dict[str, tup
     """The pinned fields on which the engine's record departs from the corpus's."""
     out: dict[str, tuple[Any, Any]] = {}
     for key in (*PINNED, "markers", "wire_notes", "divergences"):
-        if key not in expected:
+        # A field the corpus omits is not compared — except ``flags``: the corpus writes them only when
+        # there are some, so an omitted field means none, and an engine flag would be a real difference.
+        if key not in expected and key != "flags":
             continue
-        wanted = _normalize(key, expected[key])
+        wanted = _normalize(key, expected.get(key))
         got = _normalize(key, mine.get(key))
         if wanted != got:
             out[key] = (expected[key], mine.get(key))

@@ -427,7 +427,7 @@ class DealEngine:
             timeframe=deal.timeframe or lead.timeframe,
             size_sp=size_sp,
             position_size_sp=position_size_sp,
-            flags=deal.flags or lead.flags,
+            flags=(deal.flags or lead.flags) if action in ("entry_market", "entry_deferred") else (),
             commodity=deal.commodity or lead.commodity,
             take_deferred=deal.take_deferred,
             levels=tuple(levels),
@@ -482,6 +482,10 @@ class DealEngine:
         deal = self._deal(fact, "announced", relative=False)
         market = fact.entry_kind == "market"
         # The announce fixes the deal's identity (FACT-2); what it leaves out stays as the ledger had it.
+        # A deal tracked relatively until now is announced from here on: neither standing marker of
+        # LEDGER-8 describes it any more, on this result or the next (the earlier results keep theirs).
+        deal.context_before_window = False
+        deal.never_announced = False
         if fact.side is not None:
             deal.side = fact.side
         if fact.symbol is not None:
@@ -546,6 +550,12 @@ class DealEngine:
         markers = self._markers(fact, deal)
         if deal.status == "closed":
             markers.append("tag_of_closed_deal")
+        elif deal.status == "withdrawn":
+            # A later message under the tag re-activates a withdrawn deal (LEDGER-1): the re-placed
+            # pendings are announced again, nothing of it is filled.
+            deal.status = "announced"
+            deal.remaining = ONE
+            markers.append("reactivated")
         markers.extend(self._identify(deal, fact))
         replaced = deal.open_pendings
         for entry in replaced:
@@ -704,14 +714,23 @@ class DealEngine:
         else:
             deal.contributes = size
             if deal.status == "closed":
+                # The tag starts a new life at this add: nothing is held, and the add is its whole size
+                # (the growth below adds it — it must not be counted twice).
                 deal.status = "announced"
                 deal.remaining = ONE
-                deal.allocated = size
+                deal.allocated = ZERO
                 deal.entries = []
                 deal.takes = []
+                deal.stop = None
+                deal.auto_bu = None
+                deal.auto_bu_suppressed = False
+                deal.extends_deal = None
+                deal.contributes = None
                 markers.append("tag_of_closed_deal")
                 markers.append("reactivated")
             lead = self._lead(deal)
+            if lead is deal:
+                deal.contributes = size
         new = [level for level in fact.levels if level.role in ("entry", "zone")]
         deal.entries.extend(self._placed(new, self._equal_shares(new), fact.id, state="pending", provenance=None))
         self._grow(lead, size)
@@ -1074,11 +1093,6 @@ class DealEngine:
         message_id = fact.source.message_id
         tags = list(self._fed_by.get(message_id, {}))
         traced = [self._deals[tag] for tag in tags if tag in self._deals]
-        leads: list[Deal] = []
-        for deal in traced:
-            lead = self._lead(deal)
-            if lead not in leads:
-                leads.append(lead)
         results: list[Result] = []
         closed: list[str] = []
         used: set[str] = set()
