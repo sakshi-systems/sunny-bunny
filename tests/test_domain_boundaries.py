@@ -85,6 +85,34 @@ def test_the_ports_import_only_the_domain() -> None:
                 assert name.startswith("analyst.domain"), f"{path.name} imports {name}"
 
 
+PROFILES = ROOT / "src" / "analyst" / "profiles"
+
+
+def test_the_profiles_import_only_the_domain_and_the_ports() -> None:
+    """A profile depends on the core contracts it implements and on the domain's value types — never on an
+    adapter, the application flow, the composition or a vendor (architecture: dependency rules)."""
+    offenders: list[str] = []
+    for path in sorted(PROFILES.rglob("*.py")):
+        for name in imported_names(ast.parse(path.read_text(encoding="utf-8"), filename=str(path))):
+            root = name.split(".")[0]
+            if name.startswith("analyst") and not name.startswith(("analyst.domain", "analyst.ports", "analyst.profiles")):
+                offenders.append(f"{path.relative_to(ROOT)} imports {name}")
+            elif not name.startswith("analyst") and root not in STDLIB and root not in (*ALLOWED_THIRD_PARTY, "re"):
+                offenders.append(f"{path.relative_to(ROOT)} imports {name}")
+    assert offenders == []
+
+
+def test_the_profiles_hold_no_corpus_path_or_reader() -> None:
+    """The channel reference is test input: a profile reads observations, never the export or the corpus."""
+    suspects: list[str] = []
+    for path in sorted(PROFILES.rglob("*.py")):
+        text = path.read_text(encoding="utf-8")
+        for needle in ("reference/", "ChatExport", "cases.json", "ExportReader", "expectations"):
+            if needle in text:
+                suspects.append(f"{path.relative_to(ROOT)} names {needle}")
+    assert suspects == []
+
+
 def test_the_domain_holds_no_channel_grammar_or_reference_data() -> None:
     """No tag pattern, no Russian phrase, no reference corpus path inside deal logic (architecture; task conventions)."""
     suspects: list[str] = []

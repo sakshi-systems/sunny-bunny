@@ -44,6 +44,7 @@ src/analyst/
   domain/channel/        common observations and temporal deal rules
   domain/signals/        broker-shaped results and extraction interpretation
   ports/                 typed source, profile and extraction Protocols
+  profiles/              channel profiles: the source-specific grammar behind the profile port
   adapters/telegram/     live Telegram input and saved-export input
   adapters/ocr/          image text extraction
   adapters/llm/          text and image interpretation providers

@@ -101,6 +101,18 @@ class Stop(_Value):
         return self
 
 
+class ZoneRequest(_Value):
+    """A request the text hands to the chart (O18, UNC-4): the zones are «по голубым линиям» — the
+    lines of that color drawn on the message's chart, all of them when ``plural`` — and the size
+    the text states for the set is split equally among them. The profile carries the request and
+    the levels unresolved; reading the count and the prices off the chart is the image phase's.
+    ``size_sp`` is the stated size, or ``None`` for the 1 СП default (FACT-11)."""
+
+    color: LevelColor
+    plural: bool
+    size_sp: Fraction | None = None
+
+
 class Scope(_Value):
     """A bulk instruction's scope (RES-12): every open pending — minus ``commodities`` or the
     excluded tags — every open long minus the excluded tags, or the listed tags themselves."""
@@ -156,4 +168,5 @@ __all__ = [
     "Stop",
     "Uncertainty",
     "WholeRemainder",
+    "ZoneRequest",
 ]

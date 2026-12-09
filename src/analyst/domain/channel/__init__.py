@@ -35,6 +35,9 @@ from analyst.domain.signals.values import (
 from analyst.domain.signals.values import (
     WholeRemainder as WholeRemainder,
 )
+from analyst.domain.signals.values import (
+    ZoneRequest as ZoneRequest,
+)
 
 from .deals import Deal as Deal
 from .deals import DeletedMessage as DeletedMessage

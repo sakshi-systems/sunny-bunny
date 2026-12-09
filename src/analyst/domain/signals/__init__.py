@@ -17,6 +17,7 @@ from .values import SourceReference as SourceReference
 from .values import Stop as Stop
 from .values import Uncertainty as Uncertainty
 from .values import WholeRemainder as WholeRemainder
+from .values import ZoneRequest as ZoneRequest
 from .vocabulary import (
     AUTO_BU_WILL_BE_APPLIED_BY_BROKER as AUTO_BU_WILL_BE_APPLIED_BY_BROKER,
 )

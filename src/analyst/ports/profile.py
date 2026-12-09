@@ -1,0 +1,79 @@
+"""The channel profile port: what varies per channel behind the domain's contracts (architecture, "What varies")."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import Protocol, Self
+
+from analyst.domain.channel import Deal, Fact, SourceObservation
+from analyst.domain.signals.vocabulary import DealStatus
+
+_FACT_MESSAGE = re.compile(r"^[a-z]+:(\d+)#")
+
+
+class ChannelProfileProtocol(Protocol):
+    """A channel profile: reads one source observation with the channel's own grammar and yields the
+    interpreted facts of that observation and nothing else (FACT-1, FACT-18).
+
+    The profile owns the channel's tags, language and abbreviations; the engine owns deal meaning.
+    It never throws on arbitrary text — what it cannot read is an ``UNHANDLED`` fact with the text
+    kept in the note — and it yields at least one fact for every observation. A delete observation
+    is a tombstone: the profile emits ``MESSAGE_DELETED`` for it verbatim and interprets nothing
+    (OBS-3); the engine applies the delete semantics (O29).
+
+    ``context`` is what only the ledger can tell about deal identity when the text alone leaves it
+    open — whether the tag's own deal is closed and which deals an earlier message fed (O14: 8804
+    extends the open position of the message it replies to). It is transient: built from the
+    ledger's state before each observation, never stored by the profile, never looked ahead.
+    """
+
+    def interpret(self, observation: SourceObservation, context: InterpretationContext) -> tuple[Fact, ...]: ...
+
+
+@dataclass(frozen=True)
+class LedgerDeal:
+    """What the profile may know of one deal the ledger holds: its life state (LEDGER-1) and the
+    messages whose facts fed it (LEDGER-14)."""
+
+    status: DealStatus
+    fed_by: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class InterpretationContext:
+    """The ledger's answer to «which deal?»: every deal the ledger holds, by tag, in the order it
+    first saw them. Empty when nothing is known — a window read without context, a fresh stream."""
+
+    deals: Mapping[str, LedgerDeal] = field(default_factory=dict[str, LedgerDeal])
+
+    def status(self, tag: str) -> DealStatus | None:
+        """The life state of the tag's deal, or ``None`` when the ledger holds no such deal."""
+        deal = self.deals.get(tag)
+        return None if deal is None else deal.status
+
+    def fed_by(self, message_id: int) -> tuple[str, ...]:
+        """The deals whose facts came from the message, in the ledger's order."""
+        return tuple(tag for tag, deal in self.deals.items() if message_id in deal.fed_by)
+
+    @classmethod
+    def empty(cls) -> Self:
+        return cls()
+
+    @classmethod
+    def from_ledger(cls, deals: Mapping[str, Deal]) -> Self:
+        """Build the context from the engine's public ledger snapshot: each deal's state and the
+        message ids behind its applied facts (``export:8742#0`` → 8742)."""
+        return cls(
+            {
+                tag: LedgerDeal(
+                    status=deal.status,
+                    fed_by=tuple(dict.fromkeys(int(match.group(1)) for match in map(_FACT_MESSAGE.match, deal.fact_ids) if match)),
+                )
+                for tag, deal in deals.items()
+            }
+        )
+
+
+__all__ = ["ChannelProfileProtocol", "InterpretationContext", "LedgerDeal"]

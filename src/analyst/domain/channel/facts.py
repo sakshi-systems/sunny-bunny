@@ -19,6 +19,10 @@ float reaches the ledger (strict validation refuses one).
 
 Bulk instructions (LEDGER-12, RES-12) are a scope instead of a deal: ``ENTRY_CANCEL`` and ``EXIT``
 carry ``scope`` and ``deal=None``; the ledger resolves the targets.
+
+Image evidence stays explicit (Phase 4a): a level the text does not price is carried unresolved with
+the marker ``level_unresolved_chart`` (UNC-1, O8), and a text that delegates its zones to the chart's
+colored lines («по голубым линиям», O18) carries a ``zone_request`` beside them for the image phase.
 """
 
 from __future__ import annotations
@@ -37,6 +41,7 @@ from analyst.domain.signals.values import (
     SourceReference,
     Stop,
     Uncertainty,
+    ZoneRequest,
 )
 from analyst.domain.signals.vocabulary import Flag, Marker, Side
 
@@ -83,16 +88,19 @@ class DealAnnounce(FactBase):
     take_deferred: bool = False
     levels: tuple[Level, ...] = ()
     stop: Stop | None = None
+    zone_request: ZoneRequest | None = None
 
 
 class EntryChange(FactBase):
     """Pending level(s) replaced — the broker does cancel + place (FACT-3, O17). ``levels`` are the
     new entry or zone levels; a take or stop level the attached chart re-draws is carried as a
-    reference level of the same roles (8701)."""
+    reference level of the same roles (8701). ``zone_request`` is the text's delegation of the
+    zones to the chart's colored lines (O18), when it names them."""
 
     kind: Literal["ENTRY_CHANGE"] = "ENTRY_CHANGE"
     levels: tuple[Level, ...] = ()
     stop: Stop | None = None
+    zone_request: ZoneRequest | None = None
 
 
 class EntryCancel(FactBase):
@@ -124,6 +132,7 @@ class Add(FactBase):
     extends_deal: str | None = None
     take_deferred: bool = False
     stop: Stop | None = None
+    zone_request: ZoneRequest | None = None
 
 
 class Take(FactBase):
