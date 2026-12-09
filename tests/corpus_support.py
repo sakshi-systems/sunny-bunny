@@ -34,6 +34,7 @@ PINNED = (
     "quote",
     "timeframe",
     "size_sp",
+    "position_size_sp",
     "flags",
     "commodity",
     "take_deferred",

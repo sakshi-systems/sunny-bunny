@@ -117,7 +117,10 @@ class Deal:
 
     @property
     def position_sp(self) -> Fraction | None:
-        """The position the ledger holds, in СП — ``None`` while the deal is tracked relatively."""
+        """The position the ledger holds, in СП — ``None`` while the deal is tracked relatively, except
+        that nothing remaining is a position of zero whatever the size was (RES-11)."""
+        if self.remaining == 0:
+            return Fraction(0)
         if self.allocated is None:
             return None
         return self.allocated * self.remaining
