@@ -181,7 +181,6 @@
         "extends_deal": {"type": ["string", "null"], "description": "The open position an add adds to when the tag's own deal is closed (O14)."},
         "side": {"$ref": "#/$defs/side"},
         "symbol": {"type": ["string", "null"]},
-        "quote": {"type": ["string", "null"]},
         "timeframe": {"type": ["string", "null"]},
         "size_sp": {"type": ["number", "null"], "description": "СП allocated by this result, or the size of the position a closing share applies to; null when the ledger tracks the deal relatively."},
         "position_size_sp": {"type": ["number", "null"], "description": "The accumulated position the ledger holds after this result."},

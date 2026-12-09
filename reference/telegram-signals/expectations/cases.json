@@ -185,6 +185,12 @@
           "photo_id": 5760,
           "lines": "purple 0.005999 (new entry); green 0.008570; red 0.003475; the red 0.006415 box is the current-price marker",
           "hand_verified": true
+        },
+        {
+          "message_id": 8700,
+          "photo_id": 5759,
+          "lines": "purple 0.006244 (the entry placed at 8700, cancelled by this change); green 0.008815 (take); red 0.003720 (stop); the red 0.006747 box is the current-price marker",
+          "hand_verified": true
         }
       ],
       "rulings": [
@@ -481,6 +487,12 @@
           "message_id": 8768,
           "photo_id": 5814,
           "lines": "blue 81,770.0 and 69,240.0 (the new zones); no green and no red line; the red 84,847.3 box is the current-price marker",
+          "hand_verified": true
+        },
+        {
+          "message_id": 8742,
+          "photo_id": 5793,
+          "lines": "blue 84,090.0 and 71,560.0 (the two zones placed at 8742, cancelled by this change); no green and no red line; the red 87,812.2 box is the current-price marker",
           "hand_verified": true
         }
       ],
@@ -1577,7 +1589,7 @@
           "quote": "USDT",
           "side": null,
           "levels": [],
-          "execution": "limit",
+          "execution": null,
           "share": {
             "basis": "original",
             "of_original": null,
@@ -1635,7 +1647,7 @@
           "quote": "USDT",
           "side": null,
           "levels": [],
-          "execution": "limit",
+          "execution": null,
           "share": {
             "basis": "original",
             "of_original": null,
@@ -3022,6 +3034,12 @@
           "photo_id": 5805,
           "lines": "green 0.5451 and 0.5151 (the two new takes); purple 0.4510; the 0.4733 box is the current-price marker",
           "hand_verified": true
+        },
+        {
+          "message_id": 8754,
+          "photo_id": 5803,
+          "lines": "red 0.3517 (the plan's stop after the change 8754, the stop reference); purple 0.4510 (the pending after the change); green 0.5451",
+          "hand_verified": true
         }
       ],
       "rulings": [
@@ -3469,7 +3487,7 @@
           "stop": {
             "kind": "candle_close",
             "basis": null,
-            "price": 1.187,
+            "price": 1.163,
             "timeframe": "4H",
             "origin": "chart"
           },
@@ -3501,7 +3519,7 @@
           "stop": {
             "kind": "candle_close",
             "basis": null,
-            "price": 1.187,
+            "price": 1.163,
             "timeframe": "4H",
             "origin": "chart"
           },
@@ -3525,7 +3543,19 @@
         {
           "message_id": 8925,
           "photo_id": 5932,
-          "lines": "green 1.550 (take); purple 1.357; the 1.429 box is the current-price marker",
+          "lines": "green 1.550 (take); purple 1.357; the 1.429 box is the current-price marker; no red line on the visible crop",
+          "hand_verified": true
+        },
+        {
+          "message_id": 8880,
+          "photo_id": 5890,
+          "lines": "red 1.163 (the plan's stop after the last change, the stop reference); green 1.550; purple 1.357; the 1.422 box is the current-price marker",
+          "hand_verified": true
+        },
+        {
+          "message_id": 8869,
+          "photo_id": 5881,
+          "lines": "the superseded earlier change, no level pinned from it: green 1.573; purple 1.381; red 1.187; the 1.470 box is the current-price marker",
           "hand_verified": true
         }
       ],
@@ -3536,6 +3566,7 @@
         "PIN-4"
       ],
       "rules": [
+        "FACT-3",
         "FACT-5",
         "FACT-6",
         "FACT-12",
@@ -3549,7 +3580,7 @@
         "READY-5"
       ],
       "notes": [
-        "The stop reference 1.187 is the plan's stop after the last change (8880, photo 5881: purple 1.381, green 1.573, red 1.187). The deferred 8865 was never reported filled; the ledger infers the position from this close."
+        "The stop reference 1.163 is the plan's stop after the last change before this message, 8880 (photo 5890: green 1.550, purple 1.357, red 1.163); 8925's own chart (photo 5932) shows the same green 1.550 and purple 1.357, which confirms that 8880's plan is the one in force. The earlier change 8869 (photo 5881: green 1.573, purple 1.381, red 1.187) is superseded and none of its levels is pinned. The deferred 8865 was never reported filled; the ledger infers the position from this close."
       ],
       "status": "proposed"
     },
@@ -3647,6 +3678,12 @@
           "message_id": 8991,
           "photo_id": 5991,
           "lines": "green 0.5525 (take); purple 0.4525; the 0.4943 box is the current-price marker",
+          "hand_verified": true
+        },
+        {
+          "message_id": 8986,
+          "photo_id": 5986,
+          "lines": "red 0.3513 (the announce's stop, the stop reference); green 0.5525 (the plan's take); purple 0.4525 (entry); the 0.4549 box is the current-price marker",
           "hand_verified": true
         }
       ],
@@ -3768,6 +3805,12 @@
           "message_id": 9032,
           "photo_id": 6020,
           "lines": "green 0.03029 (take); purple 0.02469; the 0.02729 box is the current-price marker",
+          "hand_verified": true
+        },
+        {
+          "message_id": 9027,
+          "photo_id": 6018,
+          "lines": "red 0.01899 (the announce's stop, the stop reference); green 0.03029 (the plan's take); purple 0.02469 (entry, at the current price: the 0.02469 box)",
           "hand_verified": true
         }
       ],
@@ -4100,7 +4143,7 @@
       "deals": [
         "xag_l_3"
       ],
-      "scenario": "«откупился и отскочил прямо от лимитки. Закрыл 1/3 позы. Без БУ пока»: a reported fill at the limit, a take of 1/3, BU suppressed; the stop reference is not readable on the chart.",
+      "scenario": "«откупился и отскочил прямо от лимитки. Закрыл 1/3 позы. Без БУ пока»: a reported fill at the limit, a take of 1/3, BU suppressed; the stop reference is the announce's red line.",
       "expected": [
         {
           "action": "entry_filled",
@@ -4128,16 +4171,20 @@
             "of_free_remaining": null
           },
           "closes_deal": false,
-          "stop": null,
+          "stop": {
+            "kind": "candle_close",
+            "basis": null,
+            "price": 72.96,
+            "timeframe": "4H",
+            "origin": "chart"
+          },
           "support": "informational",
           "wire_notes": [],
-          "markers": [
-            "chart_doubt"
-          ],
+          "markers": [],
           "divergences": [],
           "ledger_state": "open",
           "notes": [
-            "The fill price is the entry line on the message's own chart (83.37, the level the price bounced off)."
+            "The fill price is the entry line on the message's own chart (83.37, the level the price bounced off). The announce chart (photo 6072) draws the same entry 83.37 and take 93.61, with the stop at red 72.96."
           ]
         },
         {
@@ -4169,9 +4216,7 @@
           "stop": null,
           "support": "supported",
           "wire_notes": [],
-          "markers": [
-            "chart_doubt"
-          ],
+          "markers": [],
           "divergences": [],
           "ledger_state": "open"
         },
@@ -4193,10 +4238,10 @@
           },
           "closes_deal": false,
           "stop": {
-            "kind": null,
+            "kind": "candle_close",
             "basis": null,
-            "price": null,
-            "timeframe": null,
+            "price": 72.96,
+            "timeframe": "4H",
             "origin": "chart"
           },
           "support": "unsupported",
@@ -4204,9 +4249,7 @@
             "auto_bu_suppression_not_carryable"
           ],
           "markers": [
-            "auto_bu_suppressed",
-            "level_unresolved_chart",
-            "chart_doubt"
+            "auto_bu_suppressed"
           ],
           "divergences": [
             {
@@ -4216,27 +4259,22 @@
           ],
           "ledger_state": "open",
           "notes": [
-            "No red line is visible on the announce chart (6173): the stop reference is unresolved."
+            "The stop reference is the announce's red line 72.96 (photo 6072, message 9095)."
           ]
         }
       ],
-      "uncertainty": [
-        {
-          "kind": "chart_doubt",
-          "detail": "The announce chart (photo 6173) shows green 66.97 and purple 55.43, a scale incompatible with the 83.37 / 93.61 of the chart attached to 9113 (photo 6088). The levels pinned here come from 9113's own chart."
-        }
-      ],
+      "uncertainty": [],
       "chart_evidence": [
         {
           "message_id": 9095,
-          "photo_id": 6173,
-          "lines": "green 66.97; purple 55.43; the 59.99 box is the current-price marker; no red line visible — scale incompatible with 9113's chart",
+          "photo_id": 6072,
+          "lines": "green 93.61 (take); purple 83.37 (entry); red 72.96 (the plan's stop, the stop reference); the 85.33 box is the current-price marker",
           "hand_verified": true
         },
         {
           "message_id": 9113,
           "photo_id": 6088,
-          "lines": "green 93.61; purple 83.37; the 86.97 box is the current-price marker",
+          "lines": "green 93.61; purple 83.37; the 86.97 box is the current-price marker — the announce chart's own levels",
           "hand_verified": true
         }
       ],
@@ -4254,11 +4292,12 @@
         "RES-6",
         "RES-8",
         "RES-9",
-        "READY-5",
-        "UNC-1",
-        "UNC-5"
+        "READY-5"
       ],
-      "status": "proposed"
+      "status": "proposed",
+      "notes": [
+        "Correction to the first proposal: the announce chart was taken to be photo 6173, which is the chart of message 9217 (#ltc_l_8), not of the announce 9095. The announce's own chart, photo 6072, shows the same entry 83.37 and take 93.61 as the chart attached to 9113, with the stop at red 72.96, so the earlier `chart_doubt` and the unresolved stop reference are withdrawn."
+      ]
     },
     {
       "id": "take-9175",
@@ -4489,9 +4528,9 @@
             "size_note"
           ],
           "divergences": [],
-          "ledger_state": "announced",
+          "ledger_state": "withdrawn",
           "notes": [
-            "The first take is the lower one (121.49). The deferred 8769 was never reported filled; the ledger infers the position from this close. «В сделке 2 СП» restates the announce's size."
+            "The first take is the lower one (121.49). The deferred 8769 was never reported filled and its pending was cancelled at 9001 (24 April), so the ledger shows the deal withdrawn when this close arrives (LEDGER-1, LEDGER-13); the ledger infers the position from this close. «В сделке 2 СП» restates the announce's size."
           ]
         },
         {
@@ -4540,6 +4579,12 @@
           "photo_id": 6202,
           "lines": "green 140.30 and 121.49; purple 106.80; the 121.21 box is the current-price marker",
           "hand_verified": true
+        },
+        {
+          "message_id": 8769,
+          "photo_id": 5815,
+          "lines": "red 72.80 (the plan's stop, the stop reference); purple 106.80 (entry); no green line — take deferred",
+          "hand_verified": true
         }
       ],
       "rulings": [
@@ -4551,6 +4596,7 @@
       "rules": [
         "FACT-5",
         "FACT-6",
+        "LEDGER-1",
         "LEDGER-11",
         "LEDGER-13",
         "RES-5",
@@ -4721,6 +4767,50 @@
       "scenario": "«про медь совсем забыл. Вчера закрылся единственный тейк …»: a late report of a fill and a take, emitted at the message's own time.",
       "expected": [
         {
+          "action": "entry_filled",
+          "message_id": 9056,
+          "deal": "xcu_l_1",
+          "side": "long",
+          "symbol": "XCU",
+          "timeframe": "4H",
+          "size_sp": 1,
+          "commodity": true,
+          "levels": [
+            {
+              "role": "entry",
+              "price": 5.7971,
+              "share": 1,
+              "origin": "chart",
+              "color": "purple"
+            }
+          ],
+          "representative_price": 5.7971,
+          "execution": "limit",
+          "share": {
+            "basis": "original",
+            "of_original": null,
+            "of_free_remaining": null
+          },
+          "closes_deal": false,
+          "stop": {
+            "kind": "candle_close",
+            "basis": null,
+            "price": 5.5106,
+            "timeframe": "4H",
+            "origin": "chart"
+          },
+          "support": "informational",
+          "wire_notes": [],
+          "markers": [
+            "late_report"
+          ],
+          "divergences": [],
+          "ledger_state": "open",
+          "notes": [
+            "«Откупилось 4 мая»: the fill is reported late, in the same message as the take, and is emitted at 9056's own time (FACT-3, RES-10, O26). The ledger had cancelled this pending at 9046 and showed the deal withdrawn; the explicit report teaches it the fill (LEDGER-2), so the deal is open from this result on — at 9056's time, not backdated to 4 May. The entry and the stop are the plan's lines on the message's own chart (photo 6035)."
+          ]
+        },
+        {
           "action": "take",
           "message_id": 9056,
           "deal": "xcu_l_1",
@@ -4750,13 +4840,12 @@
           "support": "supported",
           "wire_notes": [],
           "markers": [
-            "late_report",
-            "ledger_no_open_position"
+            "late_report"
           ],
           "divergences": [],
-          "ledger_state": "withdrawn",
+          "ledger_state": "open",
           "notes": [
-            "Reported on 7 May: filled on 4 May and the single take closed the day before; nothing is backdated (O26). The ledger cancelled this pending at 9046 — it could not know the fill — and shows the deal withdrawn; the late report reveals the fill."
+            "Reported on 7 May: filled on 4 May and the single take closed the day before; nothing is backdated (O26). The ledger had cancelled this pending at 9046 and showed the deal withdrawn; the fill report of this same message (the entry_filled emitted before this result) teaches it the fill (LEDGER-2), so the ledger holds the position when this close is emitted and no ledger_no_open_position is raised."
           ]
         }
       ],
@@ -4774,10 +4863,13 @@
       ],
       "rules": [
         "OBS-4",
+        "FACT-3",
         "FACT-5",
+        "LEDGER-1",
         "LEDGER-2",
-        "LEDGER-13",
         "RES-5",
+        "RES-6",
+        "RES-7",
         "RES-10",
         "UNC-6"
       ],
@@ -4897,9 +4989,9 @@
             "reading_contested"
           ],
           "divergences": [],
-          "ledger_state": "announced",
+          "ledger_state": "withdrawn",
           "notes": [
-            "The deferred 8777 was never reported filled; the ledger infers the position from this close."
+            "The deferred 8777 was never reported filled and its pending was cancelled at 9001 (24 April), so the ledger shows the deal withdrawn when this close arrives (LEDGER-1, LEDGER-13); the ledger infers the position from this close."
           ]
         }
       ],
@@ -4923,6 +5015,7 @@
       ],
       "rules": [
         "FACT-7",
+        "LEDGER-1",
         "LEDGER-9",
         "LEDGER-13",
         "RES-6",
@@ -5194,6 +5287,12 @@
           "message_id": 8723,
           "photo_id": 5776,
           "lines": "green 663.90 (take); purple 511.40 (entry); red 354.77 (stop); the 567.07 box is the current-price marker",
+          "hand_verified": true
+        },
+        {
+          "message_id": 8713,
+          "photo_id": 5767,
+          "lines": "purple 566.77 (xmr_l_2's entry, where 8713 set the BU — the price the stop closed at); green 712.30 (take); the 646.46 box is the current-price marker",
           "hand_verified": true
         }
       ],
@@ -6344,13 +6443,13 @@
           "levels": [
             {
               "role": "entry",
-              "price": 38.62,
+              "price": 310.19,
               "share": 1,
               "origin": "chart",
               "color": "purple"
             }
           ],
-          "representative_price": 38.62,
+          "representative_price": 310.19,
           "execution": "limit",
           "share": {
             "basis": "original",
@@ -6361,7 +6460,7 @@
           "stop": {
             "kind": "candle_close",
             "basis": null,
-            "price": 27.13,
+            "price": 234.5,
             "timeframe": "4H",
             "origin": "chart"
           },
@@ -6384,13 +6483,13 @@
           "levels": [
             {
               "role": "take",
-              "price": 50.29,
+              "price": 386.7,
               "share": 1,
               "origin": "chart",
               "color": "green"
             }
           ],
-          "representative_price": 50.29,
+          "representative_price": 386.7,
           "execution": "limit",
           "share": {
             "basis": "original",
@@ -6401,45 +6500,37 @@
           "stop": {
             "kind": "candle_close",
             "basis": null,
-            "price": 27.13,
+            "price": 234.5,
             "timeframe": "4H",
             "origin": "chart"
           },
           "support": "supported",
           "wire_notes": [],
-          "markers": [
-            "chart_doubt"
-          ],
+          "markers": [],
           "divergences": [],
           "ledger_state": "open",
           "notes": [
-            "One take on the plan closes all; «Готово ✔️» is commentary within the action message and yields no second result."
+            "One take on the plan closes all; «Готово ✔️» is commentary within the action message and yields no second result. The chart attached to 8843 (photo 5856) re-draws the announce's take 386.70 and entry 310.19 on the announce chart's own scale, with the take reached."
           ]
         }
       ],
-      "uncertainty": [
-        {
-          "kind": "chart_doubt",
-          "detail": "The chart attached to 8843 (photo 5856) shows a different price scale — green 386.70, purple 310.19 — from the deal's announce chart (38–50). Its lines are not candidates for zec_l_11; the take is pinned at the announce's single take 50.290. The owner confirms at acceptance."
-        }
-      ],
+      "uncertainty": [],
       "chart_evidence": [
         {
           "message_id": 8841,
-          "photo_id": 5855,
-          "lines": "green 50.290 (the plan's single take); purple 38.620 (entry); red 27.130 (stop); the 38.642 box is the current-price marker",
+          "photo_id": 5854,
+          "lines": "green 386.70 (the plan's single take); purple 310.19 (entry); red 234.50 (stop); the 329.28 box is the current-price marker",
           "hand_verified": true
         },
         {
           "message_id": 8843,
           "photo_id": 5856,
-          "lines": "green 386.70; purple 310.19; the 365.38 box is the current-price marker — a scale incompatible with the announce chart",
+          "lines": "green 386.70 (the take, reached); purple 310.19; the 365.38 box is the current-price marker — the announce chart's own scale",
           "hand_verified": true
         }
       ],
       "rulings": [
-        "O8",
-        "O24"
+        "O8"
       ],
       "rules": [
         "FACT-3",
@@ -6450,10 +6541,12 @@
         "NOSIG-5",
         "RES-4",
         "RES-5",
-        "UNC-4",
-        "UNC-5"
+        "RES-6"
       ],
-      "status": "proposed"
+      "status": "proposed",
+      "notes": [
+        "Correction to the first proposal: the levels were read off photo 5855, the chart of message 8842 (#hype_l_9, HYPE), not of the announce 8841. The announce's own chart, photo 5854, shows entry 310.19, take 386.70 and stop 234.50 — the same scale the chart attached to 8843 re-draws — so the earlier `chart_doubt` (a 38–50 scale 'incompatible' with 8843's chart) compared zec_l_11 with another deal and is withdrawn."
+      ]
     },
     {
       "id": "exit-8794",

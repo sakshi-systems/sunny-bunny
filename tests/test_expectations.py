@@ -332,13 +332,24 @@ def test_every_rule_and_ruling_reference_is_governed(corpus: Corpus) -> None:
         assert not unknown_rulings, f"case {case.id} cites unindexed rulings {sorted(unknown_rulings)}"
 
 
-def test_every_marker_is_documented_by_the_contract(corpus: Corpus) -> None:
-    contract = CONTRACT.read_text(encoding="utf-8")
+def undocumented_vocabulary(corpus: Corpus, contract: str) -> set[str]:
+    """Markers, wire notes, divergences and uncertainty kinds the corpus uses but the contract does not name."""
     used: set[str] = {marker for result in corpus.results() for marker in result.markers}
     used |= {note for result in corpus.results() for note in result.wire_notes}
     used |= {d.marker for result in corpus.results() for d in result.divergences}
-    undocumented = {name for name in used if f"`{name}`" not in contract}
-    assert not undocumented, f"markers absent from the contract: {sorted(undocumented)}"
+    used |= {entry.kind for case in corpus.cases for entry in case.uncertainty}
+    return {name for name in used if f"`{name}`" not in contract}
+
+
+def test_every_marker_is_documented_by_the_contract(corpus: Corpus) -> None:
+    undocumented = undocumented_vocabulary(corpus, CONTRACT.read_text(encoding="utf-8"))
+    assert not undocumented, f"markers and uncertainty kinds absent from the contract: {sorted(undocumented)}"
+
+
+def test_an_undocumented_uncertainty_kind_is_caught(corpus: Corpus) -> None:
+    # The contract without the backticked name of one uncertainty kind: the guard must name it.
+    contract = CONTRACT.read_text(encoding="utf-8").replace("`panel_mapping_unsettled`", "panel_mapping_unsettled")
+    assert undocumented_vocabulary(corpus, contract) == {"panel_mapping_unsettled"}
 
 
 def test_cases_are_ordered_and_consistent(corpus: Corpus) -> None:

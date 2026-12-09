@@ -13,7 +13,7 @@ This document governs the planning contracts of [Telegram signal extraction](tel
 - **OBS-3** A delete is a tombstone observation: same id, the delete time as observed time, no content. What a deleted deal message means for the engine is an open ruling (see [Open points](#open-points)); until it is given, a tombstone yields a no-signal that says it is a delete, never an exit.
 - **OBS-4** Observations are processed in original order — by observed time, ties by message id — and the engine never looks ahead (O26). A result is emitted at its message's own time and is never backdated or retro-patched (O26, RES-10).
 - **OBS-5** Times are carried in UTC. The saved export shows `UTC+06:00` and is converted. Joined blocks carry their own time in this export; where a source gives a joined block no time of its own, interpolating between block-head timestamps is acceptable (O6) and the observation is marked `time_interpolated`.
-- **OBS-6** Media are references on the observation. An album is several photo references under one observation (8866, 8897, 8910 and 9009 carry two photos each). A voice message is an observation without text (O11); a file, a video or a poll is an observation whose media kind is recorded. Date separators and pin notices are service blocks, not observations.
+- **OBS-6** Media are references on the observation. An album is several photo references under one observation; this export holds none — a repeated post (8866 after 8865, 8897 after 8896, 8910 after 8909, 9009 after 9008) carries one photo reference, to the same file as the first post, and is a duplicate (NOSIG-4). A voice message is an observation without text (O11); a file, a video or a poll is an observation whose media kind is recorded. Date separators and pin notices are service blocks, not observations.
 - **OBS-7** The replied-to message id is carried even when the target lies outside the window (8702 replies to 8682, 8774 to 8683). A reply into a pre-window message is the source's own evidence that the deal began before the window (LEDGER-8).
 
 ## 2. Interpreted facts — the profile's output and the engine's only input
@@ -106,6 +106,7 @@ Uncertainty is carried explicitly — on the fact (FACT-19), on the result (RES-
 - **UNC-4** `level_count_never_pick`: when the stated count disagrees with the chart's candidates, nothing is picked for takes and stops (O24: cancelled lines stay drawn — 8776's chart still shows the take it cancelled — and OCR leaked timer texts into the candidates). The chart arbitrates the count only for the «по … линиям» zone family, where the text delegates to the drawn set (O18); text outweighs the chart for cancellations («эти уровни отменил» — the text says what is cancelled; O24).
 - **UNC-5** `chart_doubt`: the extraction doubts a line it read. Doubts are folded per result into one note that carries the count of doubted facts (`chart_doubt_count`, O20), so the stream stays clean and the fold stays honest.
 - **UNC-6** `reading_contested`: the message's own text supports more than one reading and the pinned one is the reading the cited ruling decides (9274: «вышла в ноль» with both takes «актуальны»; 8833/8835: «Открыл» without «С текущих»). The corpus carries the alternative as an explicit uncertainty entry; the owner confirms the reading at acceptance (N2). The companion entry `entry_kind_not_stated` marks an announce whose entry word is absent (FACT-14).
+- **UNC-7** `panel_mapping_unsettled`: one message carries several chart panels and names several deals without saying which panel is whose (8833: three hedge shorts, three panels, no symbol drawn on the chart). The mapping pinned in the corpus rests on the text's order, the panels' handwritten numerals and the magnitude of each price scale; it is carried as an explicit uncertainty entry and the owner confirms the mapping at acceptance (N2). The chart is still the only source of each panel's levels (O8); only the assignment panel → deal is unsettled.
 
 ### 6.3 The marker vocabulary
 
@@ -139,6 +140,7 @@ Markers are closed; the corpus schema enumerates them and the test keeps the two
 | `bulk_targets_outside_ledger` | A bulk instruction's targets lie partly outside the ledger's knowledge (LEDGER-12). |
 | `manual_activation` | A pending was activated by hand (8755). |
 | `reading_contested` | The message supports more than one reading (UNC-6). |
+| `panel_mapping_unsettled` | Several chart panels are mapped to the named deals without the chart naming them (UNC-7). |
 | `time_interpolated` | A joined block's time was interpolated between block heads (OBS-5, O6). |
 
 | Wire note | The limit it names |
@@ -209,4 +211,4 @@ Each ruling of [owner-answers.md](../../reference/telegram-signals/owner-answers
 Questions only the repository owner can settle are raised on the board and recorded here until ruled; none of them blocks the rules above.
 
 - The meaning of a deleted deal message (OBS-3) — the relay reports tombstones, the engine interprets nothing until a ruling is given.
-- The readings marked `reading_contested` or `entry_kind_not_stated` in the corpus (9274, 8833, 8835, 8808, 8809) and the chart doubts of 8843 and 9113 — confirmed or corrected at the owner's acceptance of the corpus (N2).
+- The readings marked `reading_contested` or `entry_kind_not_stated` in the corpus (9274, 8833, 8835, 8808, 8809) — confirmed or corrected at the owner's acceptance of the corpus (N2).
