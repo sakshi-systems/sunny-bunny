@@ -22,7 +22,7 @@ from mozart_support import (
 )
 
 from analyst.domain.channel import Commentary, DealAnnounce, Unhandled
-from analyst.profiles.mozart import MozartProfile
+from analyst.profiles.mozart import MozartProfile, announces
 
 PROFILE = MozartProfile()
 
@@ -83,6 +83,42 @@ def test_8720_8722_single_and_double_letter_tickers_with_the_risk_flag(message_i
     """«С текущих, но это рисковая сделка» (O1: H and AT are tickers; FACT-16: the risk flag)."""
     fact = announced(message_id)
     expect(fact, deal=deal, symbol=symbol, quote="USDT", timeframe="4H", entry_kind="market", flags=("risk",), levels=[ENTRY, TAKE], stop={**CC_STOP, "timeframe": "4H"})
+
+
+# The announces whose every word the tables read: nothing was dropped, so the marker «prose was dropped»
+# must be absent (FACT-18, O5). «попробую» and «перезайду» are the brief's own «С текущих» variants.
+FULLY_PARSED = [8700, 8704, 8720, 8742, 8769, 8777, 8778, 8795, 8821, 8822, 8934, 8767, 8745, 8753, 8984, 9224, 8833, 8835, 8808, 8809, 9287, 9288, 9292]
+# The announces that carry prose beyond their instruction: dropped from the facts, and marked so.
+PROSE_DROPPED = [8721, 8722, 8790, 9041, 9202, 9294]
+
+
+@pytest.mark.parametrize("message_id", FULLY_PARSED)
+def test_a_fully_parsed_announce_carries_no_ignored_extra_text(message_id: int) -> None:
+    for fact in read(message_id):
+        assert "ignored_extra_text" not in fact.markers, (message_id, fact.markers)
+
+
+@pytest.mark.parametrize("message_id", PROSE_DROPPED)
+def test_an_announce_that_drops_prose_is_marked(message_id: int) -> None:
+    expect(announced(message_id), markers_in=("ignored_extra_text",))
+
+
+def test_punctuation_and_the_pending_verb_are_not_prose() -> None:
+    """«Отложка, на 2 СП»: the comma's token is empty once stripped — not prose; «Поставил новую отложку» is
+    the deferred word of FACT-14 with its verb, not a remark beside it."""
+    assert announces.drops_prose("Отложка, на 2 СП") is False
+    assert announces.drops_prose("С текущих. На 3 СП") is False
+    assert announces.drops_prose("Поставил новую отложку по дневке") is False
+    assert announces.drops_prose("С текущих, перезайду") is False
+    assert announces.drops_prose("С текущих, но с быстрым выходом если сразу не пойдет куда нужно") is True
+
+
+def test_8777_and_8821_table_rows() -> None:
+    """The two rows the review named: «Отложка, на 2 СП» (8777) and «С текущих. На 3 СП» (8821)."""
+    expect(announced(8777), markers_in=(), size_sp=Fraction(2))
+    expect(announced(8821), markers_in=(), size_sp=Fraction(3), commodity=True)
+    assert announced(8777).markers == ("level_unresolved_chart",)
+    assert announced(8821).markers == ("level_unresolved_chart",)
 
 
 def test_8722_trailing_commentary_is_dropped_and_marked() -> None:

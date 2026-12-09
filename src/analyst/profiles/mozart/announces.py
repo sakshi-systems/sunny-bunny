@@ -48,9 +48,16 @@ SHORT_ITEM = re.compile(rf"^(?P<n>\d)\)\s*(?P<symbol>[A-Z0-9]+)\s*-\s*на\s+(?P
 """``1) BTC - на 3 СП``: one instrument of the list, with its own size."""
 
 MARKET_WORDS = (re.compile(r"\bс\s+текущ\w*", flags=re.IGNORECASE),)
-"""«С текущих», «С текущих, попробую», «С текущих, перезайду», «С текущих (перезайду еще раз)» (FACT-14)."""
-DEFERRED_WORDS = (re.compile(r"\b(?:нов\w+\s+)?отложк\w*", flags=re.IGNORECASE),)
-"""«Отложка», «Новая отложка на 3 СП», «поставил новую отложку» (FACT-14)."""
+"""«С текущих» (FACT-14)."""
+MARKET_VARIANTS = (re.compile(r"\b(?:попробую|перезайду(?:\s+ещ[её]\s+раз)?)\b", flags=re.IGNORECASE),)
+"""The market word's own variants — «С текущих, попробую» (8745, 8753), «С текущих, перезайду» (8984), «С текущих
+(перезайду еще раз)» (9224): part of the instruction, not prose beside it."""
+DEFERRED_WORDS = (
+    re.compile(r"\bпоставил\w*\s+(?:нов\w+\s+)?отложк\w*", flags=re.IGNORECASE),
+    re.compile(r"\b(?:нов\w+\s+)?отложк\w*", flags=re.IGNORECASE),
+)
+"""«Отложка», «Новая отложка на 3 СП», and the verb with it, «поставил новую отложку» (8767, 8790) — the whole
+phrase is the deferred word (FACT-14), the longer first so the removal takes it whole."""
 HEDGE_WORDS = (re.compile(r"хэдж-шорт\w*", flags=re.IGNORECASE),)
 """«Хэдж-шорт»: the hedge flag; the side is the tag's (O5). Hedge prose elsewhere is ignored (O5)."""
 RISK_WORDS = (
@@ -82,7 +89,7 @@ CONNECTIVES = frozenset({"но", "это", "тоже", "пока", "что", "н
 
 EntryKind = Literal["market", "deferred"]
 
-_PHRASES = (*MARKET_WORDS, *DEFERRED_WORDS, *HEDGE_WORDS, *RISK_WORDS, *TAKE_DEFERRED_WORDS, SIZE_WORDS, ZONE_WORDS, TIMEFRAME_IN_WORDS)
+_PHRASES = (*MARKET_WORDS, *MARKET_VARIANTS, *DEFERRED_WORDS, *HEDGE_WORDS, *RISK_WORDS, *TAKE_DEFERRED_WORDS, SIZE_WORDS, ZONE_WORDS, TIMEFRAME_IN_WORDS)
 
 
 @dataclass(frozen=True)
@@ -137,13 +144,13 @@ def read_zone(text: str) -> Zone | None:
     return Zone(color=color, plural=plural and match.group("number").lower() == "ям")
 
 
-def _extra_text(body: str) -> bool:
+def drops_prose(body: str) -> bool:
     rest = body
     for pattern in _PHRASES:
         for match in reversed(list(pattern.finditer(rest))):
             rest = rest[: match.start()] + " " + rest[match.end() :]
     words = (word.strip(".,!?:;()•-") for word in rest.split())
-    return any(word.lower() not in CONNECTIVES for word in words)
+    return any(word and word.lower() not in CONNECTIVES for word in words)  # a punctuation-only token is not prose
 
 
 def read_body(body: str) -> BodyReading | None:
@@ -167,7 +174,7 @@ def read_body(body: str) -> BodyReading | None:
         size_sp=size(size_match.group("num")) if size_match else None,
         zone=read_zone(body),
         timeframe=timeframe_word(tf_match.group("word")) if tf_match else None,
-        extra_text=_extra_text(body),
+        extra_text=drops_prose(body),
     )
 
 
@@ -251,6 +258,7 @@ __all__ = [
     "DEFERRED_WORDS",
     "HEDGE_WORDS",
     "Instrument",
+    "MARKET_VARIANTS",
     "MARKET_WORDS",
     "RISK_WORDS",
     "SIZE_WORDS",
@@ -260,5 +268,6 @@ __all__ = [
     "Zone",
     "read_announce",
     "read_body",
+    "drops_prose",
     "read_zone",
 ]
