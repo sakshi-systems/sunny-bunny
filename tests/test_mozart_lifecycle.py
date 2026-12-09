@@ -31,11 +31,12 @@ from analyst.domain.channel import (
     EntryChange,
     EntryFill,
     MessageDeleted,
+    Take,
+    TakePlanChange,
     Unhandled,
     Voice,
 )
 
-PENDING = "position_grammar_pending"
 UNRESOLVED = ("level_unresolved_chart",)
 ENTRY = unresolved("entry", "purple")
 CANCELLED_ENTRY = {**unresolved("entry", "purple"), "status": "cancelled"}
@@ -90,9 +91,9 @@ def test_8774_pomenyal_parametry_dobora_with_the_size() -> None:
 
 def test_8794_pomenyayu_otlozhku_is_future_intent_and_creates_no_change() -> None:
     """«Поменяю отложку, учитывая …» (8794) is future intent: no entry change (FACT-18); the exit before it
-    is Phase 4b's grammar."""
-    (fact,) = read(8794)
-    assert isinstance(fact, Unhandled) and fact.notes[0] == PENDING
+    is the position grammar's (Phase 4b, ``test_mozart_positions``)."""
+    facts = read(8794)
+    assert kinds(facts) == ["EXIT"] and not any(isinstance(fact, EntryChange) for fact in facts)
 
 
 # ---- cancels (O17, O22) ----------------------------------------------------------------------------------------------
@@ -160,14 +161,14 @@ def test_8752_the_timeframe_change_rides_on_the_market_entry() -> None:
     assert isinstance(fill, EntryFill) and fill.timeframe == "4H"
 
 
-def test_8752_the_take_plan_beside_the_market_entry_is_a_pending_note() -> None:
+def test_8752_the_take_plan_beside_the_market_entry_is_a_plan_change() -> None:
     """«поменял ТФ на 4H, параметры сделки и вошел по текущим (на равных 2 тейка)»: the cancel and the market
-    entry, and the take plan as an UNHANDLED note ``position_grammar_pending`` — the 8843 rule for the
-    remaining clauses (FACT-17; corpus ``cancel-fill-plan-8752``: a plan change of two equal takes)."""
+    entry, then the take plan as a plan change of two equal takes (FACT-17; corpus ``cancel-fill-plan-8752``)."""
     facts = read(8752)
-    assert kinds(facts) == ["ENTRY_CANCEL", "ENTRY_FILL", "UNHANDLED"]
-    assert facts[2].deal == "chz_l_4" and facts[2].notes[0] == PENDING
-    assert "на равных 2 тейка" in facts[2].notes[1]
+    assert kinds(facts) == ["ENTRY_CANCEL", "ENTRY_FILL", "TAKE_PLAN_CHANGE"]
+    plan = facts[2]
+    assert isinstance(plan, TakePlanChange) and plan.deal == "chz_l_4" and plan.change == "equal"
+    assert [level_dict(level) for level in plan.levels] == [unresolved("take", "green")] * 2
     assert "ignored_extra_text" not in facts[0].markers and "ignored_extra_text" not in facts[1].markers
 
 
@@ -190,13 +191,14 @@ def test_otkupilsya_is_a_reported_fill(message_id: int, deal: str) -> None:
     assert [level_dict(level) for level in fill.levels] == [ENTRY]
 
 
-def test_8843_the_take_beside_the_fill_is_a_pending_note() -> None:
-    """«откупился и быстро закрыл тейк»: the entry fact and an UNHANDLED note ``position_grammar_pending``
-    for the remaining clause; «Готов ✔️» is praise, dropped (NOSIG-5)."""
+def test_8843_the_take_beside_the_fill_is_a_take() -> None:
+    """«откупился и быстро закрыл тейк»: the entry fact, then the take at the plan's level (O8); «Готов ✔️» is
+    praise beside the action — a note on the result, never a second close (O16, NOSIG-5)."""
     facts = read(8843)
-    assert kinds(facts) == ["ENTRY_FILL", "UNHANDLED"]
-    assert facts[1].notes[0] == PENDING and "закрыл тейк" in facts[1].notes[1]
-    assert "ignored_extra_text" in facts[0].markers and "ignored_extra_text" not in facts[1].markers
+    assert kinds(facts) == ["ENTRY_FILL", "TAKE"]
+    take = facts[1]
+    assert isinstance(take, Take) and take.deal == "zec_l_11" and [level_dict(level) for level in take.levels] == [unresolved("take", "green")]
+    assert any("O16" in note for note in take.notes) and "ignored_extra_text" in facts[0].markers
 
 
 def test_9165_otkupayu_vse_obratno_is_not_a_fill() -> None:
@@ -297,11 +299,11 @@ def test_8806_hedge_prose_under_a_tag_is_a_remark_not_a_deal() -> None:
 
 
 def test_8723_a_new_pending_inside_an_update_is_an_announce_beside_the_update() -> None:
-    """«#xmr_l_2 - выбил остатки в БУ / Поставил новую отложку по дневке / #xmr_l_3»: the stop-out is Phase 4b's
-    (a pending note for xmr_l_2), the new pending a deferred announce of xmr_l_3 on 1D, in the text's order."""
+    """«#xmr_l_2 - выбил остатки в БУ / Поставил новую отложку по дневке / #xmr_l_3»: the stop-out of xmr_l_2
+    (O15), the new pending a deferred announce of xmr_l_3 on 1D, in the text's order."""
     facts = read(8723)
-    assert kinds(facts) == ["UNHANDLED", "DEAL_ANNOUNCE"]
-    assert facts[0].deal == "xmr_l_2" and facts[0].notes[0] == PENDING
+    assert kinds(facts) == ["STOP_OUT", "DEAL_ANNOUNCE"]
+    assert facts[0].deal == "xmr_l_2"
     announce = facts[1]
     assert isinstance(announce, DealAnnounce)
     assert (announce.deal, announce.entry_kind, announce.timeframe, announce.symbol, announce.quote) == ("xmr_l_3", "deferred", "1D", "XMR", None)
@@ -344,28 +346,26 @@ def test_8996_zatsepio_is_unhandled_under_its_tag() -> None:
     """«зацепило )»: slang the standard dictionary does not parse — UNHANDLED under the tag, nothing guessed
     from it (O4, NOSIG-2)."""
     (fact,) = read(8996)
-    assert isinstance(fact, Unhandled) and fact.deal == "xag_l_2" and fact.notes[0] == PENDING
+    assert isinstance(fact, Unhandled) and fact.deal == "xag_l_2" and fact.notes[0] == "not in the standard dictionary; not processed (O4)"
 
 
 @pytest.mark.parametrize("message_id", [8713, 8743, 8925, 9066, 8776, 9274, 9090, 9014])
-def test_position_grammar_only_is_a_pending_note_and_never_an_entry_fact(message_id: int) -> None:
-    """Takes, stops, exits, stop-outs — Phase 4b's grammar: UNHANDLED with ``position_grammar_pending``; no
-    entry change, no cancel, no fill."""
+def test_position_grammar_only_is_never_an_entry_fact(message_id: int) -> None:
+    """Takes, stops, exits, stop-outs — the position grammar alone: no entry change, no cancel, no fill, no
+    announce (the task's negative case for the entry families)."""
     facts = read(message_id)
-    assert facts and all(isinstance(fact, Unhandled) for fact in facts), kinds(facts)
-    assert all(fact.notes[0] == PENDING for fact in facts)
+    assert facts and not any(isinstance(fact, (EntryChange, EntryCancel, EntryFill, Add, DealAnnounce)) for fact in facts), kinds(facts)
 
 
 def test_8925_bez_bu_creates_no_entry_change() -> None:
-    """«закрыл треть / Стоп в БУ пока что НЕ перевожу»: a take and the BU withheld — nothing of the entry
+    """«закрыл треть / Стоп в БУ пока что НЕ перевожу»: a take and the BU withheld (O3) — nothing of the entry
     lifecycle (the task's negative case)."""
-    (fact,) = read(8925)
-    assert isinstance(fact, Unhandled) and fact.notes[0] == PENDING
+    facts = read(8925)
+    assert kinds(facts) == ["TAKE", "STOP_SUPPRESS"]
 
 
 def test_9191_bez_bu_creates_no_entry_change() -> None:
-    (fact,) = read(9191)
-    assert isinstance(fact, Unhandled)
+    assert kinds(read(9191)) == ["TAKE", "STOP_SUPPRESS"]
 
 
 def test_a_tag_list_without_an_instruction_is_commentary() -> None:

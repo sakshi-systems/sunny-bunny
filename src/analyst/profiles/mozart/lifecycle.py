@@ -2,9 +2,8 @@
 
 Every family is a table of patterns; ``scan`` finds them all in a clause, keeps the best reading
 where patterns overlap (a cancel-and-enter beats the plain cancel it contains) and leaves the rest
-of the clause as leftover text. Phase 4b's position grammar — takes, stops, exits — is not parsed
-here: a clause that carries it is an ``UNHANDLED`` note ``position_grammar_pending`` beside whatever
-entry facts the same message states (8843: «откупился и быстро закрыл тейк»).
+of the clause as leftover text. The position lifecycle — takes, stops, exits — is ``positions.py``'s
+(Phase 4b); the profile composes the two grammars over each clause.
 """
 
 from __future__ import annotations
@@ -15,7 +14,7 @@ from decimal import Decimal
 from fractions import Fraction
 from typing import Literal
 
-from analyst.profiles.mozart.announces import TAKE_DEFERRED_WORDS, ZONE_FORMS, Zone
+from analyst.profiles.mozart.announces import ZONE_FORMS, Zone
 from analyst.profiles.mozart.text import price, size, timeframe, timeframe_word
 
 _NUMBER = r"\d+(?:[.,]\d+)?"
@@ -80,27 +79,6 @@ COMMODITY_EXCLUSION = (re.compile(r"\bкроме\s+товарки\b", flags=re.I
 
 # ---- what a clause without an entry family is -----------------------------------------------------------------
 
-POSITION_GRAMMAR = (
-    re.compile(r"\bзакры\w*", flags=re.IGNORECASE),
-    re.compile(r"\bвы[шж]ел\w*|\bвышл\w*|\bвыход\w*|\bвыйти\b|\bвыхожу\b|\bвыходить\b|\bпересиживать\b", flags=re.IGNORECASE),
-    re.compile(r"\bвылетел\w*|\bвыбил\w*|\bвыбило\b", flags=re.IGNORECASE),
-    re.compile(r"\bзацепил\w*|\bзацепило\b", flags=re.IGNORECASE),
-    re.compile(r"\bударил\w*|\bпрошил\w*|\bотскочил\w*", flags=re.IGNORECASE),
-    re.compile(r"\bзафиксировал\w*", flags=re.IGNORECASE),
-    re.compile(r"\bтейк\w*|\bТП\w*", flags=re.IGNORECASE),
-    re.compile(r"\bстоп\w*|\bСЛ\b|\bСТ\b|\bБУ\b|\bГП\b", flags=re.IGNORECASE),
-    re.compile(r"\bпрофит\w*|\bубыт\w*|\bминус\b|\bноль\b|\bнол\w*", flags=re.IGNORECASE),
-    re.compile(r"\bпоз[аыу]\w*", flags=re.IGNORECASE),
-    re.compile(r"\bостат\w*", flags=re.IGNORECASE),
-    re.compile(r"\bполовин\w*|\bтреть\b|\bтрети\b|\bтретью\b|\bдолю\b", flags=re.IGNORECASE),
-    re.compile(r"\b\d+\s*/\s*\d+\b"),
-    re.compile(r"\bраздел\w*|\bразбил\w*", flags=re.IGNORECASE),
-    re.compile(r"\bравн\w*\s+тейк\w*|\bподнял\w*", flags=re.IGNORECASE),
-    re.compile(r"\bлимитк\w*", flags=re.IGNORECASE),
-    *TAKE_DEFERRED_WORDS,
-)
-"""Phase 4b's vocabulary — takes, stops, exits, shares: recognized here only to tell a position
-message from a remark. Such a clause is ``UNHANDLED`` with the note ``position_grammar_pending``."""
 PRAISE = (
     re.compile(r"\bготово\b|\bготов\b", flags=re.IGNORECASE),
     re.compile(r"\bсделка\s+(?:полностью\s+)?закрыт\w*", flags=re.IGNORECASE),
@@ -114,30 +92,6 @@ UNHANDLED_INSTRUCTIONS = (
 )
 """«Отмена, откупаю все это обратно» (9165, 9166; O7): outside the standard set — ignored with the
 note that the message was not processed (NOSIG-2), never guessed into a re-entry."""
-REMARKS = (
-    re.compile(r"\bсредн\w*\s+(?:ТВХ|вход\w*|цен\w*)", flags=re.IGNORECASE),
-    re.compile(r"\bоживает\b|\bоживать\b|\bактуальны\b", flags=re.IGNORECASE),
-    re.compile(r"\bпо\s+товарке\b", flags=re.IGNORECASE),
-)
-"""Status remarks under a tag — the author's average entry (8806, O10), «монеро оживает» (9185), «BNB тоже
-начинает оживать» (9190), the review's «По товарке - #xaut_l_2 и #xag_l_3» (9173): information, no
-instruction (FACT-9, NOSIG-1). A tagged clause of no family and
-none of these is an instruction the dictionary does not hold: UNHANDLED, kept in the note (O4, scope 6)."""
-ACTION_OPENERS = (re.compile(r"^\s*(?:закрыл\w*|вы[шж]ел\w*|купил\w*|продал\w*|откупил\w*|поставил\w*|снял\w*|убрал\w*|зашел\w*|вошел\w*)\b", flags=re.IGNORECASE),)
-"""A clause that opens with a first-person deal verb and names no tag (9277: «Закрыл все оставшиеся
-лонги, КРОМЕ …»): an instruction of Phase 4b's — carried as pending, never read as a market remark."""
-
-ACTION_REPORTS = (
-    re.compile(r"\bзакрыл\w*|закрылс\w*|вы[шж]ел\w*|вылетел\w*|выбил\w*|выбило\b|зацепил\w*|зацепило\b|ударил\w*|прошил\w*|зафиксировал\w*|закрываю\b|выхожу\b|разделил\w*|разбил\w*", flags=re.IGNORECASE),
-)
-"""A leftover that reports a deal event in the first person — «закрыл тейк», «вышел около ноля» —
-is Phase 4b's position grammar pending beside the entry fact; a remark in the conditional or the
-future («будет с быстрым выходом») is prose and is dropped (FACT-18)."""
-PLAN_REPORTS = (
-    re.compile(r"\bтейк\w*|\bТП\w*|\bподнял\w*", flags=re.IGNORECASE),
-)
-"""A leftover that states a take plan — «(на равных 2 тейка)» (8752), «На остаток поднял тейк» (FACT-5) —
-is Phase 4b's too: pending beside the entry fact, never dropped as prose (the 8843 rule, FACT-17)."""
 
 _PRIORITY: dict[str, int] = {
     "cancel_market": 6, "add": 5, "fill": 5, "new_pending": 5, "cancel_bound": 5, "change": 4, "cancel": 4, "market_entry": 1, "bulk_cancel": 5,
@@ -227,10 +181,6 @@ def scan(clause: str) -> Scan:
     return Scan(readings=tuple(chosen), leftovers=tuple(leftovers))
 
 
-def has_position_grammar(text: str) -> bool:
-    return any(pattern.search(text) for pattern in POSITION_GRAMMAR)
-
-
 def is_praise(text: str) -> bool:
     """A remark of praise or completion only (O16): nothing of it is an instruction."""
     words = [word for word in re.split(r"[\s,.!?:;()•-]+", text) if word]
@@ -246,14 +196,6 @@ def is_unhandled_instruction(text: str) -> bool:
     return any(pattern.search(text) for pattern in UNHANDLED_INSTRUCTIONS)
 
 
-def is_remark(text: str) -> bool:
-    return any(pattern.search(text) for pattern in REMARKS)
-
-
-def opens_with_action(text: str) -> bool:
-    return any(pattern.search(text) for pattern in ACTION_OPENERS)
-
-
 def without_praise(text: str) -> str:
     """The text with its praise and completion phrases removed (NOSIG-5: they are notes, not actions)."""
     bare = text
@@ -261,15 +203,6 @@ def without_praise(text: str) -> str:
         bare = pattern.sub(" ", bare)
     return re.sub(r"[ \t]{2,}", " ", bare)
 
-
-def reports_action(text: str) -> bool:
-    """Whether a leftover reports a deal event or a take plan (Phase 4b's grammar) rather than a remark."""
-    return any(pattern.search(text) for pattern in (*ACTION_REPORTS, *PLAN_REPORTS))
-
-
-def reports_plan(text: str) -> bool:
-    """Whether a leftover states a take plan (Phase 4b's FACT-5 grammar)."""
-    return any(pattern.search(text) for pattern in PLAN_REPORTS)
 
 
 
@@ -284,18 +217,12 @@ __all__ = [
     "FILL",
     "MARKET_ENTRY",
     "NEW_PENDING",
-    "POSITION_GRAMMAR",
     "PRAISE",
     "Reading",
     "Scan",
     "UNHANDLED_INSTRUCTIONS",
-    "has_position_grammar",
     "is_praise",
-    "is_remark",
     "is_unhandled_instruction",
-    "opens_with_action",
-    "reports_action",
-    "reports_plan",
     "without_praise",
     "scan",
     "starts_with_praise",

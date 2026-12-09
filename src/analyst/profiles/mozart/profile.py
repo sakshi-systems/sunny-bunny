@@ -6,20 +6,27 @@ I/O — so the same stream read twice yields the same facts. Order of reading:
 1. A delete is a tombstone: ``MESSAGE_DELETED`` verbatim, nothing interpreted (OBS-3, FACT-20).
 2. A voice message is ``VOICE``: not a trigger, accompanying information ignored (O11, NOSIG-3).
 3. A 📌 message of an announce shape is one ``DEAL_ANNOUNCE`` per instrument (FACT-2).
-4. Otherwise the message is split into its instruction segments (``text.structure``) and each
-   clause is scanned for the entry-lifecycle families (``lifecycle.scan``); a clause under a tag
-   that states none of them is a remark (``COMMENTARY``) or Phase 4b's position grammar
-   (``UNHANDLED`` with the note ``position_grammar_pending``).
+4. Otherwise the message is split into its instruction segments (``text.structure``); each clause is
+   scanned for the entry-lifecycle families (``lifecycle.scan``) and for the position families
+   (``positions.scan``: takes, exits, stop-outs, take-plan changes, stops, BU suppression —
+   Phase 4b). A clause that states none of them is a remark (``COMMENTARY``) or ``UNHANDLED``.
+
+Within a segment the facts keep the text's reading: the entry first, then the closes, the plan
+changes, the stops and the suppressions (scope item 7 — 8702, 8936, 9113). A take, an exit or a
+stop-out is carried under the segment's tags, or under the one deal the replied-to message fed when
+the text names none (8703 fixes the BU of 8702). The grammatical subject decides a stop-out from a
+manual close (O15, O21); retrospective praise is commentary (O16).
 
 Levels the text does not price are carried unresolved for the image phase (O8, UNC-1) — a cancelled
 pending excepted: a cancel has no price to read (O30). A repeated announce is emitted as the same
-announce again — the engine resolves the duplicate against the live deal (NOSIG-4). Nothing is guessed:
-what the grammar does not recognize is ``UNHANDLED`` with the message kept in the note, and an exception
-inside the profile becomes one too (scope item 6).
+announce again — the engine resolves the duplicate against the live deal (NOSIG-4). Nothing is
+guessed: what the grammar does not recognize is ``UNHANDLED`` with the message kept in the note, and
+an exception inside the profile becomes one too (scope item 8).
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Literal, cast
 
 from analyst.domain.channel import (
@@ -29,29 +36,37 @@ from analyst.domain.channel import (
     EntryCancel,
     EntryChange,
     EntryFill,
+    Exit,
     Fact,
     FactBase,
     Level,
     MessageDeleted,
+    Retraction,
     Scope,
     SourceObservation,
     SourceReference,
     Stop,
+    StopOut,
+    StopSet,
+    StopSuppress,
+    Take,
+    TakePlanChange,
     Uncertainty,
     Unhandled,
     Voice,
     ZoneRequest,
 )
-from analyst.domain.signals.vocabulary import LevelColor, Marker
+from analyst.domain.signals.vocabulary import LevelColor, Marker, Side
 from analyst.ports.profile import ChannelProfileProtocol, InterpretationContext
-from analyst.profiles.mozart import announces, lifecycle
+from analyst.profiles.mozart import announces, lifecycle, positions
 from analyst.profiles.mozart.announces import AnnounceReading, Instrument, read_announce
 from analyst.profiles.mozart.lifecycle import Reading
-from analyst.profiles.mozart.tags import Tag
+from analyst.profiles.mozart.positions import PositionReading, Scan
+from analyst.profiles.mozart.tags import Tag, parse_tag, tag_token
 from analyst.profiles.mozart.text import Segment, structure
 
-POSITION_GRAMMAR_PENDING = "position_grammar_pending"
-"""The note a fact carries beside an entry fact when the rest of the message is Phase 4b's grammar."""
+PRAISE_NOTE = "praise or completion remark beside the action; commentary, never a second close (O16)"
+BARE_BU_NOTE = "«без БУ» with no take in the message: nothing is suppressed, the message is not processed (O3)"
 CHART_NOTE = "the price is on the message's chart and was not read (O8, UNC-1)"
 ENTRY_KIND_NOT_STATED = (
     "The text names neither «С текущих» nor «Отложка»; the market kind is the reading FACT-14 pins "
@@ -61,11 +76,33 @@ PANEL_MAPPING = (
     "One message names several deals over a chart of several panels without saying which panel is whose; "
     "the text's order is carried for the image phase to confirm (UNC-7)."
 )
+CONTESTED_NOTE = (
+    "«вышла в ноль» is read as the BU stop firing (O15: the position is the subject). The same message says "
+    "the previously set takes remain actual, which a closed position contradicts (UNC-6)."
+)
+SCOPE_NOTE = "Resolved against the ledger's latest state per deal (O7)."
 NOTE_TEXT_LIMIT = 300
 _PLACEHOLDER_ID = "x:0#0"
 """A fact's id before the message's facts are numbered (FACT-1); replaced once they are in order."""
 
 Role = Literal["entry", "zone", "take", "stop"]
+Rank = Literal[0, 1, 2, 3, 4]
+"""Where a family stands in a segment's reading order when positions tie: the entry the message reports
+(0 — a fill precedes the close taken after it, 9056), the closes (1), the plan and an inline announce (2),
+the stop (3), the suppression (4)."""
+
+_CLOSES = (Take, Exit, StopOut)
+"""The families that close a share of a position: praise and the closing markers attach to them alone."""
+
+_RANK: dict[str, Rank] = {
+    "entry": 0,
+    "take": 1,
+    "exit": 1,
+    "stop_out": 1,
+    "plan": 2,
+    "stop_set": 3,
+    "stop_suppress": 4,
+}
 
 
 class _Numbered:
@@ -80,13 +117,14 @@ class _Numbered:
             sent_at=observation.sent_at,
             reply_to=observation.reply_to,
         )
-        self._drafts: list[tuple[tuple[int, int, int, int], FactBase]] = []
+        self._drafts: list[tuple[tuple[int, int, int, int, int], FactBase]] = []
         self._sequence = 0
 
-    def add(self, order: tuple[int, int], fact: FactBase, *, sub: int = 0) -> None:
-        """Place a fact by its segment and its position in the clause; ``sub`` orders facts that
-        share a position (the cancel before the market entry it precedes)."""
-        self._drafts.append(((*order, sub, self._sequence), fact))
+    def add(self, order: tuple[int, int], fact: FactBase, *, sub: int = 0, rank: Rank = 0) -> None:
+        """Place a fact by its segment and its family's rank — the entry the message reports, the closes, the
+        plan and an inline announce, the stop, the suppression — then by its position in the clause; ``sub``
+        orders facts that share both (the cancel before the market entry it precedes)."""
+        self._drafts.append(((order[0], rank, order[1], sub, self._sequence), fact))
         self._sequence += 1
 
     @property
@@ -94,26 +132,14 @@ class _Numbered:
         return len(self._drafts)
 
     def collapse(self) -> None:
-        """A message that is one remark over several segments, or one piece of Phase 4b's grammar over
-        several, is one fact: the segments are the channel's layout, not several instructions."""
+        """A message that is one remark over several segments is one fact: the segments are the
+        channel's layout, not several instructions."""
         facts = [fact for _, fact in self._drafts]
-        if len(facts) < 2:
+        if len(facts) < 2 or not all(isinstance(fact, Commentary) for fact in facts):
             return
-        deal = facts[0].deal if all(fact.deal == facts[0].deal for fact in facts) else None
-        if all(isinstance(fact, Commentary) for fact in facts):
-            first = facts[0]
-            assert isinstance(first, Commentary)
-            merged: FactBase = first.model_copy(update={"deal": deal})
-        elif all(isinstance(fact, Unhandled) and fact.notes[:1] == (POSITION_GRAMMAR_PENDING,) for fact in facts):
-            merged = Unhandled(
-                id=_PLACEHOLDER_ID,
-                source=self.source,
-                deal=deal,
-                markers=tuple(dict.fromkeys(marker for fact in facts for marker in fact.markers)),
-                notes=(POSITION_GRAMMAR_PENDING, " | ".join(fact.notes[1] for fact in facts if fact.notes[1:])[:NOTE_TEXT_LIMIT]),
-            )
-        else:
-            return
+        first = facts[0]
+        deal = first.deal if all(fact.deal == first.deal for fact in facts) else None
+        merged: FactBase = first.model_copy(update={"deal": deal})
         self._drafts = [(self._drafts[0][0], merged)]
 
     def facts(self) -> tuple[Fact, ...]:
@@ -122,13 +148,24 @@ class _Numbered:
         return tuple(cast(Fact, fact.model_copy(update={"id": f"{prefix}{index}"})) for index, fact in enumerate(ordered))
 
 
+@dataclass(frozen=True)
+class _Target:
+    """The deal a position fact acts on: its tag as the segment states it, or as the replied-to
+    message fed it — the deal id with the side and the symbol its tag spells."""
+
+    deal: str
+    side: Side
+    symbol: str
+
+
 class MozartProfile(ChannelProfileProtocol):
-    """The profile of «Traders team by Mozart»: tags, announcements and the entry lifecycle."""
+    """The profile of «Traders team by Mozart»: tags, announcements, the entry lifecycle and the
+    position lifecycle."""
 
     def interpret(self, observation: SourceObservation, context: InterpretationContext) -> tuple[Fact, ...]:
         try:
             return self._read(observation, context)
-        except Exception as error:  # noqa: BLE001 — the profile never throws on arbitrary text (scope 6)
+        except Exception as error:  # noqa: BLE001 — the profile never throws on arbitrary text (scope 8)
             text = observation.text.strip()
             return (
                 Unhandled(
@@ -237,22 +274,28 @@ class MozartProfile(ChannelProfileProtocol):
             stop=Stop(kind="candle_close", price=None, timeframe=reading.timeframe, origin="chart"),
         )
 
-    # ---- the entry lifecycle under a tag (FACT-3, FACT-4) ---------------------------------------------
+    # ---- one instruction segment: the entry lifecycle and the position lifecycle -----------------------
 
     def _segment(self, numbered: _Numbered, index: int, segment: Segment, context: InterpretationContext) -> None:
         clause = segment.clause
-        scan = lifecycle.scan(clause) if clause else lifecycle.Scan(readings=(), leftovers=())
-        tags = segment.all_tags
-        own = segment.tags[0].deal if len(segment.tags) == 1 else None  # the clause's own tag (8723: the listed one is the announce's)
-        extra_text = bool(segment.prose)
-        if not scan.readings:
-            self._no_family(numbered, index, segment)
+        entry = lifecycle.scan(clause) if clause else lifecycle.Scan(readings=(), leftovers=())
+        pos = positions.scan(clause) if clause else Scan()
+        tagged = bool(segment.tags)
+        correction = positions.retraction(clause) if clause and not segment.all_tags else None
+        scope = next((reading for reading in pos.readings if reading.family == "bulk_exit"), None)
+        inherited = None if tagged else self._inherited(segment, pos, numbered.observation, context)
+        bare_suppression = pos.suppress_only and len(pos.readings) == 1
+        if not entry.readings and not (tagged and pos.readings and not bare_suppression) and scope is None and correction is None and inherited is None:
+            self._no_family(numbered, index, segment, pos)
             return
-        deals_facts: list[tuple[int, int, FactBase]] = []
-        for reading in scan.readings:
+        spans = [(reading.start, reading.end) for reading in (*entry.readings, *pos.readings)]
+        dropped = positions.dropped_prose(clause, spans) if clause else ""
+        extra_text = bool(segment.prose) or positions.has_content(dropped)
+        drafts: list[tuple[Rank, int, int, FactBase]] = []
+        for reading in entry.readings:
             if reading.family == "bulk_cancel":
                 excludes = ("commodities",) if any(pattern.search(clause) for pattern in lifecycle.COMMODITY_EXCLUSION) else ()
-                numbered.add((index, reading.start), self._bulk_cancel(numbered, excludes))
+                drafts.append((0, reading.start, 0, self._bulk_cancel(numbered, excludes)))
                 continue
             targets = segment.listed if reading.targets == "listed" and segment.listed else segment.tags
             if not targets:
@@ -260,48 +303,82 @@ class MozartProfile(ChannelProfileProtocol):
                 continue
             for tag in targets:
                 for sub, fact in enumerate(self._reading(numbered, tag, reading, context, clause)):
-                    deals_facts.append((reading.start, sub, fact))
-        for position, piece in scan.leftovers:
-            if any(pattern.fullmatch(piece.strip(" ,.;:()")) for pattern in announces.TAKE_DEFERRED_WORDS):
-                continue  # «Без тейка» on its own line: read on the add or the announce, not pending (O3)
-            bare = lifecycle.without_praise(piece).strip()
-            if bare != piece.strip():
-                extra_text = True  # «Готово ✔️» beside an action: a note on the result, dropped from the facts (NOSIG-5)
-            if tags and lifecycle.reports_action(bare):
-                numbered.add((index, position), self._unhandled(numbered, own, (POSITION_GRAMMAR_PENDING, bare[:NOTE_TEXT_LIMIT])))
-            elif bare:
-                extra_text = True
-        for start, sub, fact in deals_facts:
+                    drafts.append((2 if reading.family == "new_pending" else 0, reading.start, sub, fact))
+        if scope is not None:
+            drafts.append((1, scope.start, 0, self._bulk_exit(numbered, scope, segment, context)))
+        targets = [_Target(tag.deal, tag.side, tag.symbol) for tag in segment.tags] if tagged else [inherited] if inherited is not None else []
+        for reading in pos.readings:
+            if reading.family == "bulk_exit":
+                continue
+            for target in targets:
+                drafts.append((_RANK[reading.family], reading.start, 0, self._position_fact(numbered, target, reading)))
+        if correction is not None:
+            retractions = self._retraction(numbered, correction, context, clause)
+            drafts.append((1, 0, 0, retractions))
+        praised = tuple(pos.praise) if any(isinstance(fact, _CLOSES) for _, _, _, fact in drafts) else ()
+        first_close = True
+        for rank, position, sub, fact in drafts:
+            markers: list[Marker] = [cast(Marker, marker) for marker in pos.markers if marker not in pos.closing_markers]
+            if isinstance(fact, _CLOSES):
+                markers.extend(cast(Marker, marker) for marker in pos.closing_markers)
+                if praised and first_close:
+                    fact = fact.model_copy(update={"notes": (*fact.notes, f"{PRAISE_NOTE}: «{' », «'.join(praised)}»")})
+                    first_close = False
             if extra_text:
-                fact = _with_marker(fact, "ignored_extra_text")
-            numbered.add((index, start), fact, sub=sub)
+                markers.append("ignored_extra_text")
+            numbered.add((index, position), _with_markers(fact, *markers), sub=sub, rank=rank)
 
-    def _no_family(self, numbered: _Numbered, index: int, segment: Segment) -> None:
-        """A clause under a tag that states no entry family: a remark, or Phase 4b's grammar pending, or an
-        instruction the dictionary does not hold — never a guess (FACT-9, O4)."""
+    def _no_family(self, numbered: _Numbered, index: int, segment: Segment, pos: Scan) -> None:
+        """A clause that states no family: a remark, or an instruction the dictionary does not hold —
+        never a guess (FACT-9, O4, O7)."""
         clause = segment.clause
         tagged = bool(segment.all_tags)
         deal = segment.all_tags[0].deal if len(segment.all_tags) == 1 else None
         own = segment.tags[0].deal if len(segment.tags) == 1 else None
+        markers = _markers(numbered.observation, unresolved=False, extra_text=False)
         if not clause:
-            numbered.add((index, 0), Commentary(id=_PLACEHOLDER_ID, source=numbered.source, deal=deal, markers=_markers(numbered.observation, unresolved=False, extra_text=False), notes=("tag list without an instruction",)))
-        elif lifecycle.is_praise(clause) or tagged and lifecycle.starts_with_praise(clause):
-            numbered.add((index, 0), Commentary(id=_PLACEHOLDER_ID, source=numbered.source, deal=deal, markers=_markers(numbered.observation, unresolved=False, extra_text=False), notes=("praise or completion remark; no deal action (O16)",)))
-        elif tagged and lifecycle.has_position_grammar(clause) or not tagged and lifecycle.opens_with_action(clause):
-            numbered.add((index, 0), self._unhandled(numbered, own if own is not None else deal, (POSITION_GRAMMAR_PENDING, clause[:NOTE_TEXT_LIMIT])))
+            numbered.add((index, 0), Commentary(id=_PLACEHOLDER_ID, source=numbered.source, deal=deal, markers=markers, notes=("tag list without an instruction",)))
+        elif lifecycle.is_praise(clause) or tagged and lifecycle.starts_with_praise(clause) or (pos.praise and not positions.has_content(positions.dropped_prose(clause, ()))):
+            numbered.add((index, 0), Commentary(id=_PLACEHOLDER_ID, source=numbered.source, deal=deal, markers=markers, notes=("praise or completion remark; no deal action (O16)",)))
+        elif positions.is_result_figure(clause):
+            numbered.add((index, 0), Commentary(id=_PLACEHOLDER_ID, source=numbered.source, deal=deal, markers=markers, notes=("a result stated as a figure; commentary, never a close (O16, RES-11)",)))
+        elif tagged and pos.suppress_only:
+            numbered.add((index, 0), self._unhandled(numbered, own if own is not None else deal, (BARE_BU_NOTE, clause[:NOTE_TEXT_LIMIT])))
+        elif positions.is_remark(clause):
+            numbered.add((index, 0), Commentary(id=_PLACEHOLDER_ID, source=numbered.source, deal=deal, markers=markers, notes=("status remark; no deal instruction (O10)",)))
+        elif tagged and pos.unparsed:
+            numbered.add((index, 0), self._unhandled(numbered, own if own is not None else deal, ("not in the standard dictionary; not processed (O4)", clause[:NOTE_TEXT_LIMIT])))
         elif not tagged and lifecycle.is_unhandled_instruction(clause):
             numbered.add((index, 0), self._unhandled(numbered, None, ("outside the standard set; not processed (O7)", clause[:NOTE_TEXT_LIMIT])))
-        elif tagged and not lifecycle.is_remark(clause):
+        elif tagged:
             numbered.add((index, 0), self._unhandled(numbered, deal, ("not in the standard dictionary; not processed (O4)", clause[:NOTE_TEXT_LIMIT])))
         else:
             note = "📌 message of no announce shape (a pinned post, or no tag line matching the header); no instruction" if clause.startswith("📌") else "no deal instruction"
-            numbered.add((index, 0), Commentary(id=_PLACEHOLDER_ID, source=numbered.source, deal=deal, markers=_markers(numbered.observation, unresolved=False, extra_text=False), notes=(note,)))
+            numbered.add((index, 0), Commentary(id=_PLACEHOLDER_ID, source=numbered.source, deal=deal, markers=markers, notes=(note,)))
+
+    def _inherited(self, segment: Segment, pos: Scan, observation: SourceObservation, context: InterpretationContext) -> _Target | None:
+        """The deal an untagged position instruction acts on: the one deal the replied-to message's
+        facts named (8703 → 8702, both btc_l_22) — read off the journal, not the ledger, since the deal
+        may never have been born (O32). No reply, or a reply that named several deals or none: nothing."""
+        if observation.reply_to is None or segment.listed or not pos.readings:
+            return None
+        clause = segment.clause
+        assert clause is not None
+        if pos.suppress_only and not clause.lower().startswith(("без б", "пока", "стоп в бу")):
+            return None  # «по #neo_l_3 сделка открыта, там пока без фиксаций и без БУ» (8921): a status remark, O10
+        named = list(dict.fromkeys(fact.deal for fact in context.facts_of(observation.reply_to) if fact.deal is not None))
+        if len(named) != 1:
+            return None
+        tag = parse_tag(f"#{named[0]}")
+        return None if tag is None else _Target(tag.deal, tag.side, tag.symbol)
+
+    # ---- the entry families (FACT-3, FACT-4) ---------------------------------------------------------
 
     def _reading(self, numbered: _Numbered, tag: Tag, reading: Reading, context: InterpretationContext, clause: str) -> list[FactBase]:
-        """The facts one family states for one tag, in the text's order."""
+        """The facts one entry family states for one tag, in the text's order."""
         family = reading.family
         if family == "cancel_market":
-            return [self._cancel(numbered, tag), self._fill(numbered, tag, reading, manual=True)]
+            return [self._cancel(numbered, tag, timeframe=reading.timeframe), self._fill(numbered, tag, reading, manual=True)]
         if family in ("cancel", "cancel_bound"):
             return [self._cancel(numbered, tag)]
         if family == "fill":
@@ -338,17 +415,20 @@ class MozartProfile(ChannelProfileProtocol):
             zone_request=zone_request,
         )
 
-    def _cancel(self, numbered: _Numbered, tag: Tag) -> EntryCancel:
+    def _cancel(self, numbered: _Numbered, tag: Tag, *, timeframe: str | None = None) -> EntryCancel:
         """A cancelled pending carries no price and the chart is never asked for one (O30): a
         cancellation of a limit order has none. The level is carried cancelled, with no price and no
         unresolved-chart marker — the marker on the corpus's accepted cancel records is kept there as
-        accepted, not raised by the profile."""
+        accepted, not raised by the profile. The cancel of a «поменял ТФ на 4H … и вошел по текущим» carries
+        the text's timeframe: the message changes the deal's, and the engine says so on the cancel too (O34,
+        8752)."""
         return EntryCancel(
             id=_PLACEHOLDER_ID,
             source=numbered.source,
             deal=tag.deal,
             side=tag.side,
             symbol=tag.symbol,
+            timeframe=timeframe,
             markers=_markers(numbered.observation, unresolved=False, extra_text=False),
             levels=(_unresolved_level("entry", "purple", status="cancelled"),),
         )
@@ -401,10 +481,161 @@ class MozartProfile(ChannelProfileProtocol):
             zone_request=ZoneRequest(color=reading.zone.color, plural=reading.zone.plural, size_sp=reading.size_sp),
         )
 
+    # ---- the position families (FACT-5, FACT-6, FACT-7, FACT-8) ------------------------------------
+
+    def _position_fact(self, numbered: _Numbered, target: _Target, reading: PositionReading) -> FactBase:
+        """One position family for one deal. A share closed at its level is a take — at the text's price
+        when it names one, else the plan's level; a close by hand, by its result, or of all that
+        remains is an exit at market (O9, O21); the position as the subject of «в БУ» / «в ноль» is a
+        stop-out (O15). A level the text leaves to the chart is carried unresolved (O8)."""
+        observation = numbered.observation
+        own_markers = _markers(observation, unresolved=False, extra_text=False) + reading.markers
+        family = reading.family
+        if family == "take":
+            priced = reading.price if not reading.manual else None
+            unresolved = priced is None and not reading.manual
+            level = Level(role="take", price=priced, share=None, origin="text") if priced is not None else _unresolved_level("take", "green")
+            return Take(
+                id=_PLACEHOLDER_ID,
+                source=numbered.source,
+                deal=target.deal,
+                side=target.side,
+                symbol=target.symbol,
+                markers=_markers(observation, unresolved=unresolved, extra_text=False) + reading.markers,
+                uncertainties=() if not unresolved else (_unresolved("take"),),
+                levels=(level,),
+                share=reading.share,
+                manual=reading.manual,
+                take_index=reading.index,
+                reference_price=reading.price if reading.manual else None,
+                notes=reading.notes,
+            )
+        if family == "exit":
+            return Exit(
+                id=_PLACEHOLDER_ID,
+                source=numbered.source,
+                deal=target.deal,
+                side=target.side,
+                symbol=target.symbol,
+                markers=own_markers,
+                share=reading.share,
+                reference_price=reading.price,
+                notes=reading.notes,
+            )
+        if family == "stop_out":
+            contested = positions.contested(observation.text)
+            return StopOut(
+                id=_PLACEHOLDER_ID,
+                source=numbered.source,
+                deal=target.deal,
+                side=target.side,
+                symbol=target.symbol,
+                markers=own_markers + (("reading_contested",) if contested else ()),
+                uncertainties=(Uncertainty(kind="reading_contested", detail=CONTESTED_NOTE),) if contested else (),
+                share=reading.share,
+                notes=reading.notes,
+            )
+        if family == "plan":
+            assert reading.change is not None, "a plan reading names its change"
+            unresolved = reading.price is None
+            levels: tuple[Level, ...] = (
+                tuple(_unresolved_level("take", "green") for _ in range(reading.count)) if unresolved else (Level(role="take", price=reading.price, share=None, origin="text"),)
+            )
+            return TakePlanChange(
+                id=_PLACEHOLDER_ID,
+                source=numbered.source,
+                deal=target.deal,
+                side=target.side,
+                symbol=target.symbol,
+                markers=_markers(observation, unresolved=unresolved, extra_text=False) + reading.markers,
+                uncertainties=(_unresolved("take"),) if unresolved else (),
+                change=reading.change,
+                levels=levels,
+                notes=reading.notes,
+            )
+        if family == "stop_set":
+            # «Стоп в БУ» is fixed at breakeven; «Стоп в БУ, на 64330$» and «БУ на 86230 имеется ввиду» state
+            # that breakeven's price (FACT-15) — the basis stays breakeven, the origin the text.
+            fixed = reading.price is not None
+            return StopSet(
+                id=_PLACEHOLDER_ID,
+                source=numbered.source,
+                deal=target.deal,
+                side=target.side,
+                symbol=target.symbol,
+                markers=own_markers,
+                stop=Stop(kind="fixed", basis="breakeven", price=reading.price, timeframe=None, origin="text" if fixed else None),
+                notes=reading.notes,
+            )
+        assert family == "stop_suppress", family
+        return StopSuppress(id=_PLACEHOLDER_ID, source=numbered.source, deal=target.deal, side=target.side, symbol=target.symbol, markers=own_markers, notes=reading.notes)
+
+    def _bulk_exit(self, numbered: _Numbered, scope: PositionReading, segment: Segment, context: InterpretationContext) -> Exit:
+        """«Вышел из всех лонгов, кроме:» — every open long except the listed tags; «КРОМЕ: BTC, ETH, …»
+        — except the latest open deal of each bare ticker (O7), the mapping recorded on the fact."""
+        assert scope.side is not None, "a bulk exit names its side"
+        side = scope.side
+        excludes: tuple[str, ...] = ()
+        notes: tuple[str, ...] = ()
+        if scope.scope_listed:
+            excludes = tuple(tag.deal for tag in segment.listed)
+        else:
+            for name in scope.excludes:
+                deal = _latest_open(name, context)
+                excludes += (deal,) if deal is not None else (name,)
+                notes += (f"Bare ticker {name} → the latest open deal the ledger holds under it: {deal} (O7)." if deal is not None else f"Bare ticker {name}: the ledger holds no open deal under it; the name is kept as written and excludes nothing (O7, O32).",)
+        return Exit(
+            id=_PLACEHOLDER_ID,
+            source=numbered.source,
+            side=side,
+            markers=_markers(numbered.observation, unresolved=False, extra_text=False) + scope.markers,
+            share=None,
+            scope=Scope(kind="all_open_longs", excludes=excludes, note=SCOPE_NOTE),
+            notes=notes,
+        )
+
+    def _retraction(self, numbered: _Numbered, correction: tuple[str, str], context: InterpretationContext, clause: str) -> FactBase:
+        """«извиняюсь, это #new, а не #old»: the replied-to message's facts under the old tag are
+        withdrawn and re-issued under the new one (FACT-8). A correction the ledger cannot back — no
+        reply, or no fact of that message under the old tag — is not processed (O4)."""
+        new, old = parse_tag(correction[0]), parse_tag(correction[1])
+        reply_to = numbered.observation.reply_to
+        withdrawn = () if new is None or old is None or reply_to is None else tuple(fact for fact in context.facts_of(reply_to) if fact.deal == old.deal)
+        if new is None or old is None or reply_to is None or not withdrawn:
+            return self._unhandled(numbered, new.deal if new is not None else None, ("a correction the ledger cannot back: no fact of the replied-to message under the tag it withdraws; not processed (O4)", clause[:NOTE_TEXT_LIMIT]))
+        replacements = tuple(fact.model_copy(update={"deal": new.deal, "side": new.side, "symbol": new.symbol}) for fact in withdrawn)
+        return Retraction(
+            id=_PLACEHOLDER_ID,
+            source=numbered.source,
+            deal=new.deal,
+            side=new.side,
+            symbol=new.symbol,
+            markers=_markers(numbered.observation, unresolved=False, extra_text=False),
+            withdraws_message_id=reply_to,
+            withdraws_deal=old.deal,
+            replacements=replacements,
+        )
+
     # ---- no deal action (FACT-9) ----------------------------------------------------------------------
 
     def _unhandled(self, numbered: _Numbered, deal: str | None, notes: tuple[str, ...]) -> Unhandled:
         return Unhandled(id=_PLACEHOLDER_ID, source=numbered.source, deal=deal, markers=_markers(numbered.observation, unresolved=False, extra_text=False), notes=notes)
+
+
+def _latest_open(name: str, context: InterpretationContext) -> str | None:
+    """The latest open deal the ledger holds under a bare ticker — the one fed last (O7); nothing
+    when the ledger holds none, the name then excluding nothing (O32)."""
+    token = tag_token(name)
+    latest: str | None = None
+    latest_fed = -1
+    for deal, held in context.deals.items():
+        parts = deal.split("_")
+        if len(parts) != 3 or parts[0] != token or held.status != "open":
+            continue
+        fed = max(held.fed_by, default=-1)
+        if fed > latest_fed:
+            latest, latest_fed = deal, fed
+    return latest
 
 
 # ---- the unresolved chart evidence ------------------------------------------------------------------------
@@ -429,8 +660,8 @@ def _markers(observation: SourceObservation, *, unresolved: bool, extra_text: bo
     return tuple(dict.fromkeys(markers))
 
 
-def _with_marker(fact: FactBase, marker: Marker) -> FactBase:
-    return fact.model_copy(update={"markers": tuple(dict.fromkeys((*fact.markers, marker)))})
+def _with_markers(fact: FactBase, *markers: Marker) -> FactBase:
+    return fact.model_copy(update={"markers": tuple(dict.fromkeys((*fact.markers, *markers)))})
 
 
 def _extends(tag: Tag, observation: SourceObservation, context: InterpretationContext) -> str | None:
@@ -444,4 +675,4 @@ def _extends(tag: Tag, observation: SourceObservation, context: InterpretationCo
     return alive[0] if len(alive) == 1 else None
 
 
-__all__ = ["MozartProfile", "POSITION_GRAMMAR_PENDING"]
+__all__ = ["MozartProfile"]

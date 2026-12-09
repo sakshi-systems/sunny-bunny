@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol, Self
 
-from analyst.domain.channel import Deal, Fact, SourceObservation
+from analyst.domain.channel import Deal, Fact, Retraction, SourceObservation
 from analyst.domain.signals.vocabulary import DealStatus
 
 _FACT_MESSAGE = re.compile(r"^[a-z]+:(\d+)#")
@@ -44,9 +44,14 @@ class LedgerDeal:
 @dataclass(frozen=True)
 class InterpretationContext:
     """The ledger's answer to «which deal?»: every deal the ledger holds, by tag, in the order it
-    first saw them. Empty when nothing is known — a window read without context, a fresh stream."""
+    first saw them, and the facts it applied per message — what only the ledger can tell when the
+    text alone leaves it open. Empty when nothing is known — a window read without context, a fresh
+    stream."""
 
     deals: Mapping[str, LedgerDeal] = field(default_factory=dict[str, LedgerDeal])
+    facts: Mapping[int, tuple[Fact, ...]] = field(default_factory=dict[int, tuple[Fact, ...]])
+    """The deal facts the engine applied for each message id: what a correction re-issues under the
+    right tag (FACT-8: 8920 withdraws 8915's facts and carries them under ``vet_l_5``)."""
 
     def status(self, tag: str) -> DealStatus | None:
         """The life state of the tag's deal, or ``None`` when the ledger holds no such deal."""
@@ -57,14 +62,23 @@ class InterpretationContext:
         """The deals whose facts came from the message, in the ledger's order."""
         return tuple(tag for tag, deal in self.deals.items() if message_id in deal.fed_by)
 
+    def facts_of(self, message_id: int) -> tuple[Fact, ...]:
+        """The facts the engine applied for the message, in application order; empty when the ledger
+        saw none — the message lies before what the engine observed (O32)."""
+        return self.facts.get(message_id, ())
+
     @classmethod
     def empty(cls) -> Self:
         return cls()
 
     @classmethod
-    def from_ledger(cls, deals: Mapping[str, Deal]) -> Self:
-        """Build the context from the engine's public ledger snapshot: each deal's state and the
-        message ids behind its applied facts (``export:8742#0`` → 8742)."""
+    def from_ledger(cls, deals: Mapping[str, Deal], journal: Sequence[Fact] = ()) -> Self:
+        """Build the context from the engine's public ledger snapshot and journal: each deal's state,
+        the message ids behind its applied facts (``export:8742#0`` → 8742), and the facts per message."""
+        facts: dict[int, list[Fact]] = {}
+        for fact in journal:
+            if not isinstance(fact, Retraction):
+                facts.setdefault(fact.source.message_id, []).append(fact)
         return cls(
             {
                 tag: LedgerDeal(
@@ -72,7 +86,8 @@ class InterpretationContext:
                     fed_by=tuple(dict.fromkeys(int(match.group(1)) for match in map(_FACT_MESSAGE.match, deal.fact_ids) if match)),
                 )
                 for tag, deal in deals.items()
-            }
+            },
+            {message_id: tuple(applied) for message_id, applied in facts.items()},
         )
 
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import random
 import string
 from datetime import UTC, datetime, timedelta
+from fractions import Fraction
 
 from mozart_support import EMPTY, PROFILE, T0, corpus, message, tombstone
 
@@ -12,9 +13,11 @@ from analyst.domain.channel import (
     Commentary,
     MessageDeleted,
     SourceObservation,
+    Take,
     Unhandled,
     Voice,
 )
+from analyst.domain.signals.values import ShareOfOriginal
 from analyst.ports import ChannelProfileProtocol, InterpretationContext, LedgerDeal
 from analyst.profiles.mozart import MozartProfile
 
@@ -141,14 +144,15 @@ def test_a_voice_message_with_text_is_still_voice_o11() -> None:
     assert isinstance(fact, Voice)
 
 
-def test_a_pending_note_merged_over_several_segments_keeps_the_text_limit() -> None:
-    """Several clauses of Phase 4b's grammar under different tags collapse into one note; the joined text is
-    capped like any note's, the tag ``position_grammar_pending`` stays first."""
+def test_a_position_instruction_under_several_tags_is_one_fact_per_tag_and_never_throws() -> None:
+    """«закрыл треть» under six tags: six takes, each under its own tag, each with the share the text states —
+    the long prose beside the verb is dropped and marked, and nothing is capped into a pending note (Phase 4b)."""
     clause = "закрыл треть " + "очень длинное пояснение " * 12
     text = "\n".join(f"#{name}_l_1 - {clause.strip()}" for name in ("zen", "dash", "hype", "near", "algo", "ordi"))
-    (fact,) = PROFILE.interpret(message(text), EMPTY)
-    assert isinstance(fact, Unhandled) and fact.deal is None
-    assert fact.notes[0] == "position_grammar_pending" and len(fact.notes[1]) <= 300 and " | " not in fact.notes[1][-12:]
+    facts = PROFILE.interpret(message(text), EMPTY)
+    assert len(facts) == 6 and all(isinstance(fact, Take) and fact.share == ShareOfOriginal(fraction=Fraction(1, 3)) for fact in facts)
+    assert all("ignored_extra_text" in fact.markers for fact in facts)
+    assert [fact.deal for fact in facts] == ["zen_l_1", "dash_l_1", "hype_l_1", "near_l_1", "algo_l_1", "ordi_l_1"]
 
 
 def test_every_fact_of_the_export_names_its_source() -> None:

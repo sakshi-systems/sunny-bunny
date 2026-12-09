@@ -860,6 +860,8 @@ class DealEngine:
             replaced = self._find_take(lead, [fact.replaces.price] if fact.replaces is not None else [], fact.take_index, anywhere=True)
             if replaced is None and fact.replaces is None and fact.take_index is None and len(actives) == 1:
                 replaced = actives[0]
+            elif replaced is None and fact.replaces is None and fact.take_index is None and len(lead.takes) == 1:
+                replaced = lead.takes[0]  # the plan's one take, just filled by the same message (9068: «поднял тейк» after 80%)
         problem: str | None = None
         cancelled_levels: list[Level] = []
         levels: list[Level] = []
@@ -1057,6 +1059,11 @@ class DealEngine:
             return [self._unborn(fact)]
         lead = self._lead(deal)
         plan_take = self._find_take(lead, [level.price for level in fact.levels if level.role == "take"], fact.take_index)
+        if plan_take is None and fact.take_index is not None:
+            # The plan's numbering counts the takes already filled: «закрыл второй тейк» after the first is the
+            # plan's second — the one take still active (9175).
+            named = self._find_take(lead, [], fact.take_index, anywhere=True)
+            plan_take = named if named is not None and named.state == "active" else None
         if plan_take is None and fact.take_index is None and len(lead.active_takes) == 1:
             # A take the plan does not price-match still closes the plan's one take (9056: the message's
             # chart is drawn on another scale than the announce's); the level stays the message's.

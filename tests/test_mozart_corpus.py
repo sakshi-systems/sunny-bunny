@@ -8,6 +8,7 @@ own observations, beside the family tests of ``test_mozart_announces`` and ``tes
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from collections.abc import Iterator
 from typing import Any
@@ -20,7 +21,6 @@ from analyst.adapters.telegram.export import ExportReader
 from analyst.domain.channel import DealAnnounce, DealEngine, Fact, SourceObservation
 from analyst.domain.signals.results import NoSignal, Result
 from analyst.ports import InterpretationContext
-from analyst.profiles.mozart import lifecycle
 
 EXPORT = ROOT / "reference" / "telegram-signals" / "ChatExport_2026-11-02_sample"
 
@@ -36,7 +36,7 @@ def stream() -> Stream:
     engine = DealEngine()
     out: Stream = []
     for observation in ExportReader(EXPORT).observations():
-        facts = PROFILE.interpret(observation, InterpretationContext.from_ledger(engine.deals))
+        facts = PROFILE.interpret(observation, InterpretationContext.from_ledger(engine.deals, engine.journal))
         results = tuple(result for fact in facts for result in engine.apply(fact))
         out.append((observation, facts, results))
     return out
@@ -68,9 +68,25 @@ def test_every_fact_yields_at_least_one_result_through_the_engine_ledger10(strea
 
 
 def test_the_facts_never_carry_a_price_the_text_did_not_state(stream: Stream) -> None:
-    """O8: all price information is on the chart; the text states a price only for the hand activation of 8755."""
-    priced = [(fact.source.message_id, level.price) for _, facts, _ in stream for fact in facts for level in getattr(fact, "levels", ()) if level.price is not None]
-    assert [message_id for message_id, _ in priced] == [8755]
+    """O8: a price is carried only when the text states it — the hand activation of 8755, the closes and the stops
+    Phase 4b reads with their figures (8702 «по 97000$ … тейк на 103890$», 8936 «77690$ … БУ, на 64330$», …). Every
+    priced level's figure is literally in its message; the exact list is pinned so a drift is seen."""
+    def priced(fact: Fact) -> list[str]:
+        figures = [str(level.price) for level in getattr(fact, "levels", ()) if level.price is not None]
+        stop = getattr(fact, "stop", None)
+        reference = getattr(fact, "reference_price", None)
+        return figures + ([str(stop.price)] if stop is not None and stop.price is not None else []) + ([str(reference)] if reference is not None else [])
+
+    carried = sorted({(fact.source.message_id, figure) for _, facts, _ in stream for fact in facts for figure in priced(fact)})
+    assert carried == [
+        (8702, "103890"), (8702, "97000"), (8703, "86230"), (8741, "87900"), (8743, "0.0197"), (8746, "0.515"),
+        (8755, "0.4515"), (8794, "2375"), (8831, "73"), (8832, "4540"), (8834, "4700"), (8936, "64330"),
+        (8936, "77690"), (9047, "81240"), (9048, "2.73"), (9050, "0.145"), (9052, "0.1264"), (9053, "3.89"),
+        (9054, "79.9"), (9055, "4733"),
+    ]
+    by_id = {observation.id: observation.text for observation, _, _ in stream}
+    for message_id, figure in carried:
+        assert figure in by_id[message_id], (message_id, figure)
 
 
 # ---- the pinned counts, each with its tolerance -----------------------------------------------------------------------
@@ -152,23 +168,6 @@ def test_9001_and_9046_through_the_engine_are_scoped_records(stream: Stream) -> 
         assert all(project(result)["action"] == "entry_cancel" for result in results[1:]), "one concrete cancel per deal the ledger holds"
 
 
-def remainder_after_entry_families(text: str) -> str:
-    """The clause text no entry family covers, for the sweep: the segments' clauses minus their readings —
-    and minus «Без тейка» on its own line, which the add or the announce reads (O3), not drops."""
-    from analyst.profiles.mozart.announces import TAKE_DEFERRED_WORDS
-    from analyst.profiles.mozart.lifecycle import scan
-    from analyst.profiles.mozart.text import structure
-
-    pieces: list[str] = []
-    for segment in structure(text):
-        if not segment.tags or not segment.clause:
-            continue
-        found = scan(segment.clause)
-        if found.readings:
-            pieces.extend(piece for _, piece in found.leftovers if not any(pattern.fullmatch(piece.strip(" ,.;:()")) for pattern in TAKE_DEFERRED_WORDS))
-    return " | ".join(pieces)
-
-
 # ---- the messages the task names, asserted from the reader ----------------------------------------------------------
 
 EXPECTED_KINDS: dict[int, list[str]] = {
@@ -180,7 +179,7 @@ EXPECTED_KINDS: dict[int, list[str]] = {
     8701: ["ENTRY_CHANGE"], 8768: ["ENTRY_CHANGE"], 8732: ["ENTRY_CHANGE"], 8774: ["ENTRY_CHANGE"],
     8706: ["ENTRY_CANCEL"], 8716: ["ENTRY_CANCEL"], 8782: ["ENTRY_CANCEL"], 8786: ["ENTRY_CANCEL"], 8788: ["ENTRY_CANCEL"], 9200: ["ENTRY_CANCEL"],
     8803: ["ENTRY_FILL", "ENTRY_CANCEL", "ENTRY_CANCEL"], 9001: ["ENTRY_CANCEL"], 9046: ["ENTRY_CANCEL"],
-    8804: ["ADD"], 8755: ["ENTRY_CANCEL", "ENTRY_FILL"], 8752: ["ENTRY_CANCEL", "ENTRY_FILL", "UNHANDLED"],
+    8804: ["ADD"], 8755: ["ENTRY_CANCEL", "ENTRY_FILL"], 8752: ["ENTRY_CANCEL", "ENTRY_FILL", "TAKE_PLAN_CHANGE"],
     8908: ["ENTRY_CANCEL", "ENTRY_FILL"], 8918: ["ENTRY_CANCEL", "ENTRY_FILL"], 8926: ["ENTRY_CANCEL", "ENTRY_FILL"],
     8943: ["ENTRY_CANCEL", "ENTRY_FILL"], 8950: ["ENTRY_CANCEL", "ENTRY_FILL"], 8999: ["ENTRY_CANCEL", "ENTRY_FILL"],
     9000: ["ENTRY_CANCEL", "ENTRY_FILL"], 9143: ["ENTRY_CANCEL", "ENTRY_FILL"],
@@ -197,51 +196,85 @@ def test_the_named_messages_from_the_reader(stream: Stream, message_id: int) -> 
 
 
 def test_the_action_mix_over_the_export(stream: Stream) -> None:
-    """The reading over the whole channel, for the record: 188 announces (186 messages), 100 changes, 22
-    cancels (20 bound to a deal, 2 bulk), 21 fills, 2 adds, 210 unhandled notes (207 of Phase 4b's position
-    grammar, 3 of the O7 re-buy family), 57 remarks and 2 voice messages."""
+    """The reading over the whole channel, for the record (Phase 4b included): 188 announces (186 messages), 100
+    changes, 22 cancels (20 bound to a deal, 2 bulk), 21 fills, 2 adds; 126 takes, 16 plan changes, 52 stop
+    messages, 43 suppressions, 113 exits (67 messages — the bulk exits one fact per target) and 4 stop-outs; one
+    retraction (8920); 56 remarks, 2 voice messages and 4 unhandled messages (8824, 8996, 9165, 9166) — the
+    non-standard texts alone (O4, O7). Pinned so a drift is seen."""
     counter = Counter(fact.kind for _, facts, _ in stream for fact in facts)
     assert counter == {
         "DEAL_ANNOUNCE": 188, "ENTRY_CHANGE": 100, "ENTRY_CANCEL": 22, "ENTRY_FILL": 21, "ADD": 2,
-        "UNHANDLED": 210, "COMMENTARY": 57, "VOICE": 2,
+        "TAKE": 126, "TAKE_PLAN_CHANGE": 16, "STOP_SET": 52, "STOP_SUPPRESS": 43, "EXIT": 113, "STOP_OUT": 4,
+        "RETRACTION": 1, "UNHANDLED": 4, "COMMENTARY": 56, "VOICE": 2,
     }
 
 
-def test_no_entry_fact_drops_text_that_reports_a_deal_event_or_a_take_plan(stream: Stream) -> None:
-    """The sweep behind the 8843 rule: a message with an entry fact — or an inline announce — whose clause
-    still reports a deal event or a take plan (Phase 4b's vocabulary) carries the pending note for it; the
-    text is never dropped as prose. Over the export the messages with such a remainder are exactly these."""
-    with_note: list[int] = []
-    for observation, facts, _ in stream:
-        if not any(fact.kind in ("ENTRY_CHANGE", "ENTRY_CANCEL", "ENTRY_FILL", "ADD", "DEAL_ANNOUNCE") for fact in facts):
+ACTION_LINE = re.compile(
+    r"^(?:снова\s+|тоже\s+|также\s+|и\s+)?(?:по\s+[\d.,]+\s*\$\s+)?(?:закрыл|закрылся|зафиксировал|вышел|выбил|выбило|вылетел|улетел|ударил|прошил|зацепил)\b",
+    flags=re.IGNORECASE,
+)
+"""A line that opens with the trader's close verbs: an action, never prose (RETROSPECTIVE lines excepted)."""
+
+
+def action_lines_dropped(text: str) -> list[str]:
+    """The tagged segments' action lines that no take, exit or stop-out reading covers — what the profile would
+    have dropped as prose. «Учитывая профит … закрыл около ноля» (9103) sums up and is not an action line."""
+    from analyst.profiles.mozart import positions
+    from analyst.profiles.mozart.text import structure
+
+    dropped: list[str] = []
+    for segment in structure(text):
+        if not segment.tags or not segment.clause:
             continue
-        remainder = remainder_after_entry_families(observation.text)
-        if lifecycle.reports_action(remainder) or lifecycle.reports_plan(remainder):
-            with_note.append(observation.id)
-            assert any(fact.kind == "UNHANDLED" and fact.notes[0] == "position_grammar_pending" for fact in facts), observation.id
-    assert with_note == [8723, 8735, 8752, 8766, 8785, 8843, 8885, 9056, 9113, 9116, 9172]
+        covered = [(reading.start, reading.end) for reading in positions.scan(segment.clause).readings if reading.family in ("take", "exit", "stop_out")]
+        offset = 0
+        for line in segment.clause.split("\n"):
+            stripped = line.lstrip("⚠️ ,.;:()–—")
+            base = offset + (len(line) - len(line.lstrip()))
+            if ACTION_LINE.match(stripped) and not any(pattern.search(stripped) for pattern in positions.RETROSPECTIVE):
+                start, end = base + (len(line) - len(line.lstrip())) - (len(line) - len(line.lstrip())) + (len(line.lstrip()) - len(stripped)) + 0, base + len(line)
+                if not any(start < cover_end and end > cover_start for cover_start, cover_end in covered):
+                    dropped.append(stripped)
+            offset += len(line) + 1
+    return dropped
 
 
-def test_the_position_grammar_notes_are_all_pending_phase_4b(stream: Stream) -> None:
-    """Every UNHANDLED under a tag is Phase 4b's grammar or the O7 family — never an entry family misread."""
-    for observation, facts, _ in stream:
-        for fact in facts:
-            if fact.kind == "UNHANDLED":
-                assert fact.notes[0] in ("position_grammar_pending", "outside the standard set; not processed (O7)", "not in the standard dictionary; not processed (O4)"), (observation.id, fact.notes)
+def test_no_action_line_is_dropped_as_prose(stream: Stream) -> None:
+    """The sweep behind the 8843 rule, Phase 4b's version: under a tag, a line that opens with a close verb is
+    read into a take, an exit or a stop-out — never dropped as the channel's prose. Over the export none is."""
+    dropped = [(observation.id, lines) for observation, _, _ in stream if (lines := action_lines_dropped(observation.text))]
+    assert dropped == []
+
+
+def test_the_unhandled_messages_are_the_non_standard_texts_alone(stream: Stream) -> None:
+    """O4, O7: over the export the UNHANDLED messages are exactly the non-standard ones — 8824 «Отмена 🤪» (a
+    cancel of nothing named), 8996 «зацепило )» under its tag, and the re-buy family 9165/9166 «откупаю все это
+    обратно». Every other message read into a fact or a remark. The list is the evidence; a drift is seen."""
+    unhandled = sorted({observation.id for observation, facts, _ in stream if any(fact.kind == "UNHANDLED" for fact in facts)})
+    assert unhandled == [8824, 8996, 9165, 9166]
+    notes = {(fact.source.message_id, fact.notes[0]) for _, facts, _ in stream for fact in facts if fact.kind == "UNHANDLED"}
+    assert notes == {
+        (8824, "outside the standard set; not processed (O7)"),
+        (8996, "not in the standard dictionary; not processed (O4)"),
+        (9165, "outside the standard set; not processed (O7)"),
+        (9166, "outside the standard set; not processed (O7)"),
+    }
 
 
 def test_no_entry_fact_is_emitted_for_a_message_without_an_entry_family(stream: Stream) -> None:
-    """The hedge prose of 8804 and the tag lists of the bulk exits create no deal facts (O5, O7)."""
-    for message_id in (8712, 8734, 8760, 8811, 8870, 8957, 8958, 8978, 9023, 9119, 9130, 9164, 9171, 9173, 9277):
+    """The tag lists of the bulk exits carry exits alone — never an entry family (O5, O7)."""
+    for message_id in (8712, 8734, 8760, 8811, 8870, 8957, 8958, 8978, 9023, 9119, 9130, 9164, 9171, 9277):
         _, facts, _ = next(entry for entry in stream if entry[0].id == message_id)
-        assert all(fact.kind in ("UNHANDLED", "COMMENTARY") for fact in facts), (message_id, kinds(facts))
+        assert facts and all(fact.kind in ("EXIT", "COMMENTARY") for fact in facts), (message_id, kinds(facts))
+    _, facts, _ = next(entry for entry in stream if entry[0].id == 9173)
+    assert kinds(facts) == ["COMMENTARY"]
 
 
 def test_reading_the_export_twice_yields_the_same_facts() -> None:
     def once() -> Iterator[str]:
         engine = DealEngine()
         for observation in ExportReader(EXPORT).observations():
-            for fact in PROFILE.interpret(observation, InterpretationContext.from_ledger(engine.deals)):
+            for fact in PROFILE.interpret(observation, InterpretationContext.from_ledger(engine.deals, engine.journal)):
                 yield fact.model_dump_json()
                 engine.apply(fact)
 

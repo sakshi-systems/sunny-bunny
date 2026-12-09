@@ -21,7 +21,7 @@ from mozart_support import (
     unresolved,
 )
 
-from analyst.domain.channel import Commentary, DealAnnounce, Unhandled
+from analyst.domain.channel import Commentary, DealAnnounce, Exit, Unhandled
 from analyst.profiles.mozart import MozartProfile, announces
 
 PROFILE = MozartProfile()
@@ -285,10 +285,11 @@ def test_9280_the_rules_post_is_commentary_and_info_is_not_a_deal() -> None:
 
 
 def test_8712_a_tag_list_inside_a_bulk_exit_is_not_an_announcement() -> None:
-    """«Вышел из всех лонгов, кроме: #bnb_l_19 #btc_l_22 …» names tags in an exception list: Phase 4b's bulk
-    exit, carried as pending — never an announce for any listed tag (O5)."""
+    """«Вышел из всех лонгов, кроме: #bnb_l_19 #btc_l_22 …» names tags in an exception list: one scoped exit
+    over every open long except them (O7) — never an announce for any listed tag (O5)."""
     (fact,) = read(8712)
-    assert isinstance(fact, Unhandled) and fact.deal is None and fact.notes[0] == "position_grammar_pending"
+    assert isinstance(fact, Exit) and fact.deal is None and fact.side == "long" and fact.scope is not None
+    assert fact.scope.kind == "all_open_longs" and fact.scope.excludes == ("bnb_l_19", "btc_l_22", "eth_l_19", "sol_l_23", "zen_l_1", "dash_l_5", "xmr_l_2")
 
 
 def test_9173_a_status_review_that_names_tags_is_commentary() -> None:
