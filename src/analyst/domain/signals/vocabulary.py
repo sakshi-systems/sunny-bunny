@@ -2,9 +2,10 @@
 
 Every name the engine may emit is one of these literals: the action classes (RES-2), the execution
 types (RES-4), the support marks and wire notes (RES-7, READY-n), the divergence markers with their
-predictions (RES-9), the ledger states, the provenance and uncertainty markers (§6.3) and the
-uncertainty kinds (§6.2). The vocabulary is closed: a name outside it is drift, and the tests keep
-this module, the contract's table and the corpus schema one list.
+predictions (RES-9), the ledger states, the importance a record is logged with (RES-8, LEDGER-12),
+the provenance and uncertainty markers (§6.3) and the uncertainty kinds (§6.2). The vocabulary is
+closed: a name outside it is drift, and the tests keep this module, the contract's table and the
+corpus schema one list.
 """
 
 from typing import Literal, get_args
@@ -26,13 +27,24 @@ SignalAction = Literal[
     "exit",
     "stop_out",
 ]
-NoSignalKind = Literal["commentary", "unhandled", "voice_not_signal", "duplicate_announcement", "message_deleted"]
+NoSignalKind = Literal[
+    "commentary",
+    "unhandled",
+    "voice_not_signal",
+    "duplicate_announcement",
+    "message_deleted",
+    "unborn_deal",
+]
+"""``unborn_deal``: an action under a tag whose announce the engine never observed (NOSIG-8, LEDGER-8, O32)."""
 RecordAction = SignalAction | Literal["retraction"]
 ResultAction = SignalAction | NoSignalKind | Literal["retraction"]
 
 ExecutionType = Literal["market", "limit", "unsettled"]
 SupportMark = Literal["supported", "informational", "unsupported"]
 LedgerState = Literal["open", "announced", "withdrawn", "closed", "unknown"]
+Importance = Literal["important"]
+"""The importance a record is logged with when the engine could not make an instruction concrete
+(O33): ``important`` is the owner's «в лог как важное»; ``None`` is every other record (RES-8)."""
 
 # The deal's life (LEDGER-1) and the states of its entries and takes.
 DealStatus = Literal["announced", "open", "closed", "withdrawn"]
@@ -49,7 +61,9 @@ LevelStatus = Literal["active", "cancelled"]
 ShareBasis = Literal["original", "remainder"]
 StopKind = Literal["fixed", "candle_close"]
 StopBasis = Literal["breakeven", "price"]
-ScopeKind = Literal["all_open_pendings", "all_open_longs", "listed_tags"]
+ScopeKind = Literal["all_open_pendings", "all_open_longs", "listed_tags", "unclear"]
+"""``unclear``: the text is a bulk instruction whose scope it leaves unclear (O33); the engine resolves
+no target and logs the instruction as important."""
 
 UncertaintyKind = Literal[
     "level_unresolved_chart",
@@ -118,6 +132,8 @@ SIGNAL_ACTIONS: tuple[SignalAction, ...] = get_args(SignalAction)
 NO_SIGNAL_KINDS: tuple[NoSignalKind, ...] = get_args(NoSignalKind)
 DIVERGENCE_MARKERS: tuple[DivergenceMarker, ...] = get_args(DivergenceMarker)
 UNCERTAINTY_KINDS: tuple[UncertaintyKind, ...] = get_args(UncertaintyKind)
+IMPORTANCES: tuple[Importance, ...] = get_args(Importance)
+IMPORTANT: Importance = "important"
 
 # The divergence predictions (RES-9): the engine mirrors the channel and names where the broker's
 # law will differ; a default is never filled in by the engine (O19).

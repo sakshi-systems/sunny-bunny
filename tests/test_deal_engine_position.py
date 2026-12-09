@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from fractions import Fraction
 
 from fact_builder import (
+    T0,
     Facts,
     bu,
     cc,
     fixed,
     fnum,
     half,
+    no_signal,
     percent,
     run,
     signal,
@@ -25,6 +28,7 @@ from analyst.domain.channel import (
     ShareOfRemainder,
     WholeRemainder,
 )
+from analyst.domain.signals.results import NoSignal, SignalResult
 
 
 def two_thirds() -> ShareOfOriginal:
@@ -53,8 +57,8 @@ def test_add_under_reused_tag_counts_toward_the_position_o14() -> None:
     f = Facts()
     engine = btc_series(f)
     add = engine.deals["btc_l_22"]
-    assert add.status == "closed", "the tag's own life stays closed; the add extends the open position (LEDGER-5)"
     assert add.extends_deal == "btc_l_23" and engine.deals["btc_l_23"].allocated == 6, "3 + 3 = 6 СП (O14)"
+    assert not add.announced and add.context_before_window, "under O32 the tag was never born in the engine (8702–8741 yield the unborn record): the add made it a member of the position, its own life closed or not (LEDGER-8)"
     results = run(
         engine,
         f.exit(8936, "btc_l_22", share=percent("80"), minutes=200, side="long", symbol="BTC", quote="USDT", timeframe="1D"),
@@ -65,11 +69,42 @@ def test_add_under_reused_tag_counts_toward_the_position_o14() -> None:
     projected = wire(results)
     assert exit_result.deal == "btc_l_22" and exit_result.size_sp == 6 and exit_result.position_size_sp == Fraction(6, 5), "4.8 СП close, 1.2 remain"
     assert exit_result.share is not None and exit_result.share.of_original == Fraction(4, 5) and exit_result.share.of_free_remaining == Fraction(4, 5)
-    assert exit_result.ledger_state == "announced" and {"tag_of_closed_deal", "ledger_no_open_position", "context_before_window"} <= set(exit_result.markers)
+    assert exit_result.ledger_state == "announced" and {"ledger_no_open_position", "context_before_window"} <= set(exit_result.markers)
+    assert "tag_of_closed_deal" not in exit_result.markers, "the tag has no life of its own in the engine: never born, not closed"
     assert projected[0]["execution"] == "market" and projected[0]["support"] == "supported"
     assert plan.ledger_state == "open" and plan.levels[0].share == Fraction(1, 5), "the take takes all that remains (0.2)"
     assert stop.ledger_state == "open" and stop.stop is not None and fnum(stop.stop.price) == 64330
     assert engine.deals["btc_l_23"].status == "open" and engine.deals["btc_l_23"].remaining == Fraction(1, 5)
+
+
+def test_an_add_extending_a_position_that_was_never_born_yields_the_unborn_record_o32() -> None:
+    """The add's claim to extend a position is worth nothing when that position was never born in the engine either."""
+    f = Facts()
+    (result,) = run(DealEngine(), f.add(8804, "btc_l_22", zones=["64330", "50890"], extends="btc_l_23", size=3, side="long", symbol="BTC", quote="USDT", timeframe="1D"))
+    assert isinstance(result, NoSignal) and result.kind == "unborn_deal" and result.deal == "btc_l_22"
+
+
+def test_an_add_under_a_never_born_tag_extending_a_born_position_lets_later_facts_through_o32() -> None:
+    """Once the add has joined the never-born tag to a born position, a cancel or a close under the tag acts on that
+    position, and the ledger reports the position's state for it; a tombstone for the add finds the position."""
+    f = Facts()
+    engine = DealEngine()
+    announce, add = signals(
+        run(
+            engine,
+            f.announce(8742, "btc_l_23", zones=["84090", "71560"], size=3, take_deferred=True, side="long", symbol="BTC", quote="USDT", timeframe="1D"),
+            f.add(8804, "btc_l_22", zones=["64330", "50890"], extends="btc_l_23", size=3, minutes=10, side="long", symbol="BTC", quote="USDT", timeframe="1D"),
+        )
+    )
+    assert announce.ledger_state == "announced" and add.ledger_state == "announced" and "tag_of_closed_deal" not in add.markers
+    cancelled = signal(run(engine, f.cancel(8810, "btc_l_22", minutes=20)))
+    assert cancelled.ledger_state == "announced" and cancelled.size_sp == 6 and "withdrawn" not in cancelled.markers, "the position's state and size, and the member's own cancel withdraws nothing"
+    assert [(level.role, level.price, level.status) for level in cancelled.levels] == [("zone", None, "cancelled"), ("zone", None, "cancelled")], "the member's own pendings, cancelled and unpriced (O30)"
+    assert engine.deals["btc_l_23"].status == "announced" and engine.deals["btc_l_23"].open_pendings, "the blue zones stay pending"
+    logged = no_signal(run(engine, f.deleted(8804, at=T0 + timedelta(minutes=30))))
+    assert logged.kind == "message_deleted" and logged.deal == "btc_l_22" and logged.ledger_state == "announced", "the tombstone names the tag and reports the position's state"
+    announced = signal(run(engine, f.announce(8820, "btc_l_22", entry_price="1", takes=["2"], stop=cc("0.9"), minutes=40)))
+    assert "context_before_window" not in announced.markers and engine.deals["btc_l_22"].announced and engine.deals["btc_l_22"].extends_deal is None, "an announce under the tag births it as its own deal"
 
 
 def test_an_add_result_reports_the_accumulated_position_and_the_markers_of_both_deals() -> None:
@@ -214,7 +249,7 @@ def test_a_withdrawn_deal_closed_by_a_message_is_marked_and_then_tracked_open_le
     result = signal(run(engine, f.stop_out(9274, "ada_l_18", minutes=2)))
     assert result.ledger_state == "withdrawn" and "ledger_no_open_position" in result.markers and result.closes_deal
     assert result.share is not None and result.share.of_original == 1 and result.share.of_free_remaining == 1
-    assert result.stop is not None and result.stop.kind == "fixed" and result.stop.basis == "breakeven" and fnum(result.stop.price) == 0.2715
+    assert result.stop is None, "no БУ was ever stated for the deal and the message draws none: none is presumed (O31; 9274 in the corpus)"
     assert wire([result])[0]["support"] == "informational" and engine.deals["ada_l_18"].status == "closed"
 
 
@@ -309,16 +344,19 @@ def test_a_chart_default_take_no_plan_level_matches_closes_nothing_and_says_so()
 # ---- the stop (FACT-6, FACT-15; LEDGER-11; O3, O15, O19; READY-5, READY-6) ------------------------------
 
 
-def test_a_bu_stop_whose_entry_is_unknown_is_unresolved_until_the_source_fixes_it_8702_8703() -> None:
+def test_a_bu_stop_whose_entry_price_is_unread_is_unresolved_until_the_source_fixes_it_fact15() -> None:
+    """8702 → 8703's shape on a deal the engine saw born with its entry price left unread (the corpus's own 8702
+    and 8703 are unborn records under O32): a stated БУ resolves at the entry, or is carried unresolved until a
+    follow-up fixes the price."""
     f = Facts()
     engine = DealEngine()
+    run(engine, f.announce(8700, "wlfi_l_1", entry_price=None, takes=["1.5"], stop=cc("0.8"), symbol="WLFI"))
     results = run(
         engine,
-        f.take(8702, "btc_l_22", price="97000", share=two_thirds(), side="long", symbol="BTC", quote="USDT", origin="text"),
-        f.stop_set(8702, "btc_l_22", stop=bu(), markers=("context_before_window",)),
-        f.stop_set(8703, "btc_l_22", stop=fixed("86230").model_copy(update={"basis": "breakeven"}), minutes=30),
+        f.stop_set(8702, "wlfi_l_1", stop=bu(), minutes=1),
+        f.stop_set(8703, "wlfi_l_1", stop=fixed("86230").model_copy(update={"basis": "breakeven"}), minutes=30),
     )
-    unresolved, resolved = signals(results)[1:]
+    unresolved, resolved = signals(results)
     assert unresolved.stop is not None and unresolved.stop.price is None and "stop_price_unresolved" in unresolved.markers
     assert wire([unresolved])[0]["wire_notes"] == ["stop_price_unresolved"] and wire([unresolved])[0]["support"] == "unsupported"
     assert resolved.stop is not None and fnum(resolved.stop.price) == 86230 and wire([resolved])[0]["support"] == "supported"
@@ -350,21 +388,39 @@ def test_stop_suppress_carries_the_stop_reference_and_the_o19a_divergence() -> N
     assert suppress.stop is not None and fnum(suppress.stop.price) == 0.3513 and suppress.stop.kind == "candle_close"
     assert "auto_bu_suppressed" in suppress.markers and projected[1]["wire_notes"] == ["auto_bu_suppression_not_carryable"]
     assert [d.marker for d in suppress.divergences] == ["auto_bu_will_be_applied_by_broker"]
-    assert take_result.stop is not None and fnum(take_result.stop.price) == 0.3513, "a take carries the position's stop as a reference (RES-7)"
+    assert take_result.stop is not None and fnum(take_result.stop.price) == 0.3513, "a take carries the position's stop as the channel last drew it (RES-6, O31)"
     assert projected[1]["support"] == "unsupported" and projected[0]["support"] == "supported"
-    assert engine.deals["rune_l_11"].auto_bu is None and engine.deals["rune_l_11"].auto_bu_suppressed
+    assert engine.deals["rune_l_11"].auto_bu_suppressed and engine.deals["rune_l_11"].stop is not None and fnum(engine.deals["rune_l_11"].stop.price) == 0.3513, "the suppression moves nothing: the stop stays the channel's"
 
 
-def test_the_ledger_records_the_automatic_bu_after_a_first_take_and_emits_nothing_ledger11() -> None:
+def test_a_take_presumes_no_bu_and_a_stop_out_carries_the_stated_bu_or_none_o31() -> None:
+    """«странный вопрос. Нет.»: the broker's automatic move to БУ after a first take is not the channel's statement,
+    and the engine records none of it. A stop-out carries the БУ its message states or draws, else the one the
+    channel last stated, else none — never one presumed (LEDGER-11, O31)."""
     f = Facts()
     engine = DealEngine()
     run(engine, f.announce(9006, "rsr_l_7", entry_price="1.0", takes=["1.5", "2.0"], stop=cc("0.8"), kind="market", symbol="RSR", timeframe="4H"))
     results = run(engine, f.take(9010, "rsr_l_7", price="1.5", minutes=1))
     assert len(results) == 1, "silence after a first take produces no stop fact (LEDGER-11)"
     deal = engine.deals["rsr_l_7"]
-    assert deal.auto_bu is not None and fnum(deal.auto_bu.price) == 1.0 and deal.stop is not None and fnum(deal.stop.price) == 0.8
+    assert deal.stop is not None and fnum(deal.stop.price) == 0.8 and deal.stop.kind == "candle_close", "the ledger keeps the channel's stop as it was: no БУ is presumed"
+    taken = results[0]
+    assert isinstance(taken, SignalResult) and taken.stop is not None and fnum(taken.stop.price) == 0.8, "the take carries the stop in force at its instant"
     out = signal(run(engine, f.stop_out(9020, "rsr_l_7", minutes=2)))
-    assert out.stop is not None and fnum(out.stop.price) == 1.0 and out.stop.kind == "fixed", "the stop-out carries the БУ that fired (O15)"
+    assert out.stop is None, "no БУ was stated and the message draws none: the stop-out carries none"
+    assert wire([out])[0]["support"] == "informational" and "stop_price_unresolved" not in wire([out])[0]["wire_notes"]
+
+    stated = DealEngine()
+    run(stated, f.announce(9006, "inj_l_5", entry_price="3.604", takes=["4.329"], stop=cc("2.858", "4H"), kind="market", symbol="INJ", timeframe="4H", minutes=3))
+    run(stated, f.take(9050, "inj_l_5", price="4.329", share=third(), minutes=4), f.stop_set(9066, "inj_l_5", stop=bu(), minutes=5))
+    out = signal(run(stated, f.stop_out(9070, "inj_l_5", minutes=6)))
+    assert out.stop is not None and out.stop.kind == "fixed" and fnum(out.stop.price) == 3.604, "the БУ the channel last stated (9066)"
+
+    drawn = DealEngine()
+    run(drawn, f.announce(9006, "fil_l_3", entry_price="1.067", takes=["1.289", "1.4"], stop=cc("0.844", "4H"), kind="market", symbol="FIL", timeframe="4H", minutes=3))
+    run(drawn, f.take(9050, "fil_l_3", price="1.289", share=third(), minutes=4))
+    out = signal(run(drawn, f.stop_out(9070, "fil_l_3", minutes=6, stop=fixed("1.1").model_copy(update={"basis": "breakeven", "origin": "chart"}))))
+    assert out.stop is not None and fnum(out.stop.price) == 1.1, "the БУ the message itself draws outranks the last stated one"
 
 
 # ---- exits and stop-outs (FACT-7; LEDGER-6, LEDGER-13; O15, O16, O21; RES-5) ---------------------------
@@ -381,11 +437,16 @@ def test_exit_at_market_closes_all_that_remains_o21() -> None:
 
 
 def test_exit_of_the_remaining_third_by_hand_carries_the_reference_price_8741() -> None:
+    """8741's shape on a deal the engine saw born (the corpus's own 8741 is an unborn record under O32)."""
     f = Facts()
     engine = DealEngine()
-    run(engine, f.take(8702, "btc_l_22", price="97000", share=two_thirds(), side="long", symbol="BTC", quote="USDT", origin="text"))
+    run(
+        engine,
+        f.announce(8700, "btc_l_22", entry_price="90000", takes=["103890"], stop=cc("80000"), kind="market"),
+        f.take(8702, "btc_l_22", price="97000", share=two_thirds(), minutes=1),
+    )
 
-    result = signal(run(engine, f.exit(8741, "btc_l_22", share=ShareOfRemainder(fraction=Fraction(1)), minutes=1, reference="87900", markers=("reference_price_approximate",))))
+    result = signal(run(engine, f.exit(8741, "btc_l_22", share=ShareOfRemainder(fraction=Fraction(1)), minutes=2, reference="87900", markers=("reference_price_approximate",))))
     projected = wire([result])[0]
     assert result.share is not None and result.share.basis == "remainder" and fnum(result.share.of_original) == 1 / 3 and result.share.of_free_remaining == 1
     assert projected["representative_price"] == 87900 and "reference_price_approximate" in result.markers and result.closes_deal
@@ -468,20 +529,30 @@ def test_an_add_under_a_closed_tag_without_an_extension_sizes_the_new_life_once_
     assert filled.size_sp == 2 and filled.position_size_sp == 2 and filled.ledger_state == "open"
 
 
-def test_an_add_with_a_candle_close_stop_carries_no_candle_close_note_as_the_corpus_pins_it_res7() -> None:
-    """RES-7 says the candle-close note attaches to results that «enter/add to a position»; the corpus's
-    ``add-8779`` carries a candle-close stop without the note. The engine follows the corpus — pinned
-    here, and named to the owner as a contract sentence at odds with both."""
+def test_an_add_that_only_redraws_the_positions_stop_carries_no_candle_close_note_and_one_that_moves_it_does_o36() -> None:
+    """RES-7 under O36: the candle-close wire note attaches to the results that enter a position or place or
+    change a stop. An add carries the stop its message draws as a reference when it is the position's own, and
+    takes no note; an add whose chart draws another stop moves it, carries the new stop among its levels and
+    takes the note. After O32 no corpus case shows an add with a stop (``add-8779`` is an unborn record), so the
+    rule is pinned here on a unit fact."""
     f = Facts()
-    added = signal(run(DealEngine(), f.add(8779, "bnb_l_19", zones=["706.70", "510.80"], size=2, take_deferred=True, stop=cc("715.10"), side="long", symbol="BNB", quote="USDT", markers=("context_before_window",))))
-    record = wire([added])[0]
-    assert added.stop is not None and added.stop.kind == "candle_close" and "candle_close_stop_not_carryable" not in record["wire_notes"]
+    engine = DealEngine()
+    run(engine, f.announce(8770, "bnb_l_19", entry_price="950.80", takes=["1200"], stop=cc("715.10", "4H"), kind="market", symbol="BNB", timeframe="4H"))
+    redrawn = signal(run(engine, f.add(8779, "bnb_l_19", zones=["706.70", "510.80"], size=2, take_deferred=True, stop=cc("715.10", "4H"), minutes=10)))
+    record = wire([redrawn])[0]
+    assert redrawn.stop is not None and redrawn.stop.kind == "candle_close" and fnum(redrawn.stop.price) == 715.1
+    assert "candle_close_stop_not_carryable" not in record["wire_notes"] and all(level.role != "stop" for level in redrawn.levels)
+    moved = signal(run(engine, f.add(8790, "bnb_l_19", zones=["600"], size=1, stop=cc("700", "4H"), minutes=20)))
+    record = wire([moved])[0]
+    assert moved.stop is not None and fnum(moved.stop.price) == 700 and [level.role for level in moved.levels] == ["zone", "stop"]
+    assert "candle_close_stop_not_carryable" in record["wire_notes"] and record["support"] == "unsupported"
+    assert fnum(engine.deals["bnb_l_19"].stop.price if engine.deals["bnb_l_19"].stop else None) == 700
 
 
 def test_a_stop_set_after_a_first_take_is_supported_as_the_corpus_pins_it_ready6() -> None:
-    """A stated «Стоп в БУ» after the first take matches what the broker would do by itself (LEDGER-11),
-    yet the corpus pins ``supported`` on every such record (8713, 8843, 8915, 9066, 9068, 9175, 8776):
-    the engine follows the corpus — pinned here, and named to the owner as a brief-vs-corpus difference."""
+    """A stated «Стоп в БУ» after the first take matches what the broker would do by itself, yet the channel said
+    it and the engine knows nothing of the broker's capabilities: the result is ``supported`` on every such corpus
+    record (8713, 8843, 8915, 9066, 9068, 9175, 8776) — the owner's O35, settling the Phase 3 brief's sentence."""
     engine = DealEngine()
     f = Facts()
     run(engine, f.announce(9034, "inj_l_5", entry_price="3.604", takes=["4.329"], stop=cc("2.858", "4H"), kind="market", symbol="INJ", timeframe="4H"), f.take(9050, "inj_l_5", price="4.329", share=third(), minutes=1))

@@ -1,12 +1,14 @@
-"""The ledger's rules for messages under tags it knows partly: bulk scopes, tag reuse, relative deals (LEDGER-5, LEDGER-8, LEDGER-10, LEDGER-12; RES-1, RES-12; O7, O14, O16, O22, O23)."""
+"""The ledger's rules for messages under tags it knows partly: bulk scopes, tag reuse, unborn deals (LEDGER-5, LEDGER-8, LEDGER-10, LEDGER-12; RES-1, RES-12; NOSIG-8; O7, O14, O16, O22, O23, O32, O33)."""
 
 from __future__ import annotations
 
 from fractions import Fraction
 
-from fact_builder import Facts, cc, half, run, signal, signals, wire
+from fact_builder import Facts, cc, half, no_signal, run, signal, signals, wire
 
-from analyst.domain.channel import DealEngine, Stop
+from analyst.domain.channel import DealEngine, Scope, Stop
+from analyst.domain.signals.results import NoSignal, SignalResult
+from analyst.domain.signals.vocabulary import IMPORTANT
 
 
 def fixed_bu() -> Stop:
@@ -33,6 +35,7 @@ def test_all_open_pendings_except_commodities_resolve_against_the_ledger_o23_900
     assert record.action == "entry_cancel" and record.deal is None and record.scope is not None
     assert record.scope.kind == "all_open_pendings" and record.scope.excludes == ("commodities",)
     assert record.ledger_state == "unknown" and record.execution is None and projected[0]["wire_notes"] == ["cancel_not_carryable"]
+    assert record.quote == "USDT" and record.importance is None, "the ledger learned the channel's quote and every target was concrete (O33)"
     assert [cancel.deal for cancel in cancels] == ["enj_l_3", "theta_l_5"], "every pending the ledger holds open, minus the commodity deal (LEDGER-12, O23)"
     assert all("withdrawn" in cancel.markers and cancel.ledger_state == "announced" for cancel in cancels)
     assert engine.deals["xag_l_2"].status == "announced" and engine.deals["enj_l_3"].status == "withdrawn"
@@ -74,6 +77,7 @@ def test_all_open_longs_except_the_listed_tags_exits_the_rest_o7_8712() -> None:
     assert record.deal is None and record.side == "long" and record.execution == "market" and record.closes_deal and record.ledger_state == "unknown"
     assert record.scope is not None and record.scope.excludes == ("bnb_l_19", "zen_l_1")
     assert "bulk_targets_outside_ledger" in record.markers, "bnb_l_19 was never announced in the observations: flagged, never invented (LEDGER-12)"
+    assert record.importance == IMPORTANT and projected[0]["importance"] == "important", "a named tag the engine never saw born: logged as important (O33)"
     assert [exit_.deal for exit_ in exits] == ["dash_l_5"] and exits[0].closes_deal and projected[0]["support"] == "supported"
     assert engine.deals["zen_l_1"].status == "open" and engine.deals["dash_l_5"].status == "closed"
 
@@ -85,6 +89,7 @@ def test_a_bulk_exit_whose_open_longs_are_all_excepted_yields_the_scoped_record_
     results = run(engine, f.exit(8712, side="long", scope=f.scope("all_open_longs", excludes=("zen_l_1",)), minutes=10))
     (record,) = signals(results)
     assert record.event_id == "export:8712#0" and record.scope is not None and engine.deals["zen_l_1"].status == "open"
+    assert record.importance == IMPORTANT and "bulk_targets_outside_ledger" not in record.markers, "the ledger holds none of the targets: logged as important (O33)"
 
 
 def test_listed_tags_exit_each_tag_with_the_ledgers_state_of_it_9164() -> None:
@@ -112,6 +117,67 @@ def test_a_bulk_instruction_that_resolves_to_no_deal_still_yields_its_scoped_rec
     results = run(engine, f.cancel(9001, scope=f.scope("all_open_pendings", excludes=("commodities",))))
     (record,) = signals(results)
     assert record.event_id == "export:9001#0" and record.deal is None and record.ledger_state == "unknown"
+    assert record.importance == IMPORTANT and record.quote is None, "no target to process and no announce to learn a quote from (O33)"
+
+
+# ---- bulk instructions under O33: the learned quote and the important log ------------------------------------------------
+
+
+def test_a_scoped_record_carries_the_quote_the_ledger_learned_from_the_announces_it_saw_o33() -> None:
+    """RES-12 under O33: the corpus's scoped records stand at USDT — the quote the ledger learned from the
+    announces it has seen (FACT-13); none when none names a quote or they disagree. A scope invents none."""
+    engine = DealEngine()
+    f = Facts()
+    three_pendings(f, engine)
+    (record, *_) = signals(run(engine, f.cancel(9046, scope=f.scope("all_open_pendings"))))
+    assert record.quote == "USDT", "enj and theta name USDT; the commodity's missing quote does not count against it"
+    only_commodities = DealEngine()
+    run(only_commodities, f.announce(8987, "xag_l_2", entry_price="30", stop=cc("25"), symbol="XAG", commodity=True, timeframe="4H", minutes=1))
+    (record, *_) = signals(run(only_commodities, f.cancel(9046, scope=f.scope("all_open_pendings"), minutes=10)))
+    assert record.quote is None, "nothing to learn from: no announce named a quote"
+    disagreeing = DealEngine()
+    run(
+        disagreeing,
+        f.announce(8987, "btc_l_9", entry_price="30", stop=cc("25"), symbol="BTC", quote="USDT", minutes=1),
+        f.announce(8988, "eth_l_9", entry_price="30", stop=cc("25"), symbol="ETH", quote="BTC", minutes=2),
+    )
+    (record, *_) = signals(run(disagreeing, f.cancel(9046, scope=f.scope("all_open_pendings"), minutes=10)))
+    assert record.quote is None, "two quotes, no single one to carry"
+
+
+def test_a_bulk_scope_the_text_leaves_unclear_resolves_nothing_and_is_logged_as_important_o33() -> None:
+    """«если не понятно - идёт в лог как важное»: a scope of kind ``unclear`` yields its record alone,
+    marked important — visible in the stream and countable — and no per-deal result; nothing is dropped."""
+    engine = DealEngine()
+    f = Facts()
+    three_pendings(f, engine)
+    unclear = Scope(kind="unclear", note="A bulk cancel whose pendings the text does not say.")
+    results = run(engine, f.cancel(9001, scope=unclear, minutes=10))
+    (record,) = signals(results)
+    projected = wire(results)[0]
+    assert record.action == "entry_cancel" and record.scope is not None and record.scope.kind == "unclear"
+    assert record.importance == IMPORTANT and projected["importance"] == "important"
+    assert all(deal.status == "announced" for deal in engine.deals.values()), "no target was resolved, so nothing was cancelled"
+    (exit_record,) = signals(run(engine, f.exit(9002, side="long", scope=unclear, minutes=11)))
+    assert exit_record.importance == IMPORTANT and engine.deals["enj_l_3"].status == "announced"
+    assert "importance" not in wire(signals(run(engine, f.cancel(9003, "enj_l_3", minutes=12))))[0], "an ordinary record carries no importance"
+
+
+def test_a_bulk_instruction_with_a_named_tag_never_born_processes_the_born_ones_and_logs_the_rest_o33() -> None:
+    """With concrete tags everything the ledger holds is processed; a named tag never born gets its unborn-deal
+    record, and the scoped record is logged as important with ``bulk_targets_outside_ledger``."""
+    engine = DealEngine()
+    f = Facts()
+    run(engine, f.announce(8704, "zen_l_1", entry_price="12.160", takes=["16.380"], stop=cc("7.93"), kind="market", symbol="ZEN", minutes=1))
+    results = run(engine, f.exit(8734, scope=f.scope("listed_tags", tags=("zen_l_1", "dash_l_5", "h_l_1")), minutes=2))
+    record, zen, *rest = results
+    assert isinstance(record, SignalResult) and isinstance(zen, SignalResult)
+    assert record.action == "exit" and record.importance == IMPORTANT and "bulk_targets_outside_ledger" in record.markers
+    assert zen.action == "exit" and zen.deal == "zen_l_1" and zen.closes_deal
+    assert all(isinstance(r, NoSignal) for r in rest)
+    assert [(r.kind, r.deal) for r in rest if isinstance(r, NoSignal)] == [("unborn_deal", "dash_l_5"), ("unborn_deal", "h_l_1")], "one unborn record per named tag never born (NOSIG-8)"
+    assert all("context_before_window" in r.markers and r.ledger_state == "unknown" for r in rest if isinstance(r, NoSignal))
+    assert [r.event_id for r in results] == ["export:8734#0/1", "export:8734#0/2", "export:8734#0/3", "export:8734#0/4"]
 
 
 def test_a_message_under_a_closed_tag_is_never_forbidden_and_is_flagged_ledger5() -> None:
@@ -128,31 +194,36 @@ def test_a_message_under_a_closed_tag_is_never_forbidden_and_is_flagged_ledger5(
     assert "ledger_redundant_close" in exit_again.markers and "tag_of_closed_deal" not in exit_again.markers, "a close on the closed deal itself is the redundant close (LEDGER-6)"
 
 
-def test_never_announced_deal_is_carried_and_the_first_close_marks_the_ledger_ledger8() -> None:
+def test_an_action_under_a_never_announced_tag_is_the_unborn_record_naming_the_cause_o32() -> None:
+    """«Позиция может вестись только если она с первого сообщения существует»: an action under a tag never born
+    in the engine reconstructs no position — one record names the tag, the message and the cause (NOSIG-8)."""
     engine = DealEngine()
     f = Facts()
-    result = signal(run(engine, f.exit(8712, "sol_l_23", markers=("never_announced_deal",), side="long", symbol="SOL")))
+    result = no_signal(run(engine, f.exit(8712, "sol_l_23", markers=("never_announced_deal",), side="long", symbol="SOL")))
+    assert result.kind == "unborn_deal" and result.deal == "sol_l_23" and result.ledger_state == "unknown"
     assert "never_announced_deal" in result.markers and "context_before_window" not in result.markers
-    assert result.ledger_state == "announced" and "ledger_no_open_position" in result.markers and result.size_sp is None
-    assert engine.deals["sol_l_23"].never_announced and not engine.deals["sol_l_23"].context_before_window
+    assert result.event_id == "export:8712#0" and "EXIT under sol_l_23" in result.notes[0] and "O32" in result.notes[0]
+    assert "sol_l_23" not in engine.deals, "nothing is reconstructed under the tag: no deal, no size, no share"
 
 
-def test_context_before_window_is_derived_when_the_first_fact_evidences_a_live_deal_ledger8() -> None:
+def test_a_take_under_a_tag_never_announced_yields_the_unborn_record_and_no_position_o32() -> None:
     engine = DealEngine()
     f = Facts()
-    take_result = signal(run(engine, f.take(8702, "btc_l_22", price="97000", share=half(), side="long", symbol="BTC", quote="USDT", origin="text")))
-    assert "context_before_window" in take_result.markers and take_result.ledger_state == "open" and take_result.size_sp is None
-    assert take_result.position_size_sp is None and "ledger_no_open_position" not in take_result.markers
-    assert engine.deals["btc_l_22"].remaining == Fraction(1, 2) and engine.deals["btc_l_22"].allocated is None, "a relative 1.0 of an unknown position"
+    take_result = no_signal(run(engine, f.take(8702, "btc_l_22", price="97000", share=half(), side="long", symbol="BTC", quote="USDT", origin="text")))
+    assert "context_before_window" in take_result.markers, "an action under an unknown tag evidences a deal whose announce lies before the window"
+    assert take_result.kind == "unborn_deal" and engine.deals == {}
+    stop = no_signal(run(engine, f.stop_set(8702, "btc_l_22", stop=Stop(kind="fixed", basis="breakeven", origin="text"))))
+    assert stop.kind == "unborn_deal" and stop.event_id == "export:8702#1" and engine.deals == {}, "each fact of the message gets its record; no БУ is resolved"
+    assert wire([take_result])[0].get("size_sp") is None and wire([take_result])[0].get("stop") is None
 
 
-def test_a_change_under_a_relative_deal_evidences_a_position_when_its_levels_are_zones_8774() -> None:
+def test_a_change_under_a_tag_never_born_is_not_processed_o32_8774() -> None:
     engine = DealEngine()
     f = Facts()
-    result = signal(run(engine, f.change(8774, "eth_l_19", prices=["2385", "1771"], roles="zone", size=3, side="long", symbol="ETH", quote="USDT", markers=("context_before_window",))))
-    assert result.ledger_state == "open" and "context_before_window" in result.markers and "no_stop_in_channel" not in result.markers
-    assert "broker_requires_stop" not in [d.marker for d in result.divergences], "an unknown stop is not a missing one (READY-7)"
-    assert result.size_sp == 3 and [level.share for level in result.levels] == [Fraction(1, 2), Fraction(1, 2)]
+    result = no_signal(run(engine, f.change(8774, "eth_l_19", prices=["2385", "1771"], roles="zone", size=3, side="long", symbol="ETH", quote="USDT", markers=("context_before_window",))))
+    assert result.kind == "unborn_deal" and tuple(result.markers) == ("context_before_window",) and engine.deals == {}
+    record = wire([result])[0]
+    assert "divergences" in record and record["divergences"] == [] and "support" not in record, "no entry change, so no stop is asked of the channel (READY-7 does not arise)"
 
 
 def test_the_ledger_records_the_facts_applied_per_deal_and_the_messages_that_fed_them() -> None:
@@ -171,22 +242,23 @@ def test_the_ledger_records_the_facts_applied_per_deal_and_the_messages_that_fed
     assert engine.deals["pepe_l_25"].entries[0].state == "cancelled", "a snapshot is a copy, not the ledger"
 
 
-def test_an_announce_under_a_relatively_tracked_tag_clears_the_standing_markers_ledger8() -> None:
-    """A tag tracked relatively until an announce arrives under it is announced from there on: neither
-    standing marker of LEDGER-8 describes the deal any more — least of all on the announce itself."""
+def test_an_announce_under_a_tag_never_born_births_it_and_the_earlier_unborn_records_stand_ledger8() -> None:
+    """A tag first met through an action is unborn until an announce arrives under it; from there on it is
+    born and neither standing marker describes it — least of all on the announce itself. The unborn
+    records already emitted stand (RES-10); nothing is reprocessed."""
     engine = DealEngine()
     f = Facts()
-    cancelled = signal(run(engine, f.cancel(8706, "wlfi_l_1", prices=[None], side="long", symbol="WLFI", quote="USDT", markers=("level_unresolved_chart",))))
-    assert "context_before_window" in cancelled.markers and engine.deals["wlfi_l_1"].context_before_window
-    never = signal(run(engine, f.exit(8712, "sol_l_23", markers=("never_announced_deal",), side="long", symbol="SOL")))
+    cancelled = no_signal(run(engine, f.cancel(8706, "wlfi_l_1", prices=[None], side="long", symbol="WLFI", quote="USDT", markers=("level_unresolved_chart",))))
+    assert cancelled.kind == "unborn_deal" and "context_before_window" in cancelled.markers and "wlfi_l_1" not in engine.deals
+    never = no_signal(run(engine, f.exit(8712, "sol_l_23", markers=("never_announced_deal",), side="long", symbol="SOL")))
     assert "never_announced_deal" in never.markers
     announced = signal(run(engine, f.announce(8800, "wlfi_l_1", entry_price="0.2", takes=["0.3"], stop=cc("0.15"), symbol="WLFI", minutes=1)))
-    assert "context_before_window" not in announced.markers and "reactivated" in announced.markers
+    assert "context_before_window" not in announced.markers and "reactivated" not in announced.markers, "born, not re-activated"
     announced_sol = signal(run(engine, f.announce(8801, "sol_l_23", entry_price="120", takes=["140"], stop=cc("90"), symbol="SOL", minutes=2)))
     assert "never_announced_deal" not in announced_sol.markers and announced_sol.size_sp == 1
-    assert not engine.deals["wlfi_l_1"].context_before_window and not engine.deals["sol_l_23"].never_announced
     after = signal(run(engine, f.cancel(8802, "wlfi_l_1", minutes=3)))
-    assert "context_before_window" not in after.markers, "nor on the results that follow"
+    assert "context_before_window" not in after.markers and "withdrawn" in after.markers, "nor on the results that follow"
+    assert set(engine.deals) == {"wlfi_l_1", "sol_l_23"}
 
 
 def test_an_entry_change_under_a_withdrawn_deal_reactivates_it_ledger1() -> None:

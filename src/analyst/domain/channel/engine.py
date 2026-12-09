@@ -6,21 +6,29 @@ facts and nothing else, holds no clock and does no I/O; a result is emitted at i
 time and never backdated (O26, RES-10); event ids derive from the fact's id (RES-1), so the same
 fact sequence applied to a fresh engine yields identical results.
 
-The state is the ledger: one ``Deal`` per tag, the message that fed each one (so a tombstone finds
-the deals its message fed, LEDGER-14) and the delete log. The ledger is rebuilt from its journal of
-applied facts — a ``RETRACTION`` drops the withdrawn message's facts and replays the rest before the
-replacements are applied (FACT-8); results already emitted stand.
+The state is the ledger: one ``Deal`` per tag born from an announce the engine saw, the message that
+fed each one (so a tombstone finds the deals its message fed, LEDGER-14) and the delete log. The
+ledger is rebuilt from its journal of applied facts — a ``RETRACTION`` drops the withdrawn message's
+facts and replays the rest before the replacements are applied (FACT-8); results already emitted
+stand.
 
 Readings where the contract leaves room, taken closest to the cited rule and recorded in the
 review comment:
 
 - ``ledger_state`` is the state a close or a cancel finds, and the state an entry or a fill
-  establishes (the corpus's convention).
+  establishes (the corpus's convention); under a tag that is only a member of a position, it is the
+  position's.
 - ``no_stop_in_channel`` (READY-7) is raised only when the ledger saw the announce and the deal
-  has no stop; a deal tracked relatively (LEDGER-8) has an unknown stop, not none.
-- A take carries the position's stop as a reference (RES-7); an exit carries none; a stop-out
-  carries the БУ that fired — the deal's when it is a fixed breakeven, else the ledger's automatic
-  БУ (LEDGER-11), else one at the entry.
+  has no stop; a deal the engine never saw born gets no position result at all (LEDGER-8, O32).
+- An action under a tag whose announce the engine never observed yields the ``unborn_deal`` record
+  and touches no position — no size, no share, no state is reconstructed; an add that extends a
+  born position is processed on it and registers its tag as a member of that position (O32).
+- A take carries the position's stop as the channel last stated or drew it at the take's instant,
+  never one presumed from the broker's law; a stop-out carries the БУ its message states or draws,
+  else the one the channel last stated, else none (RES-6, O31).
+- A cancelled pending carries no price, whatever the ledger holds (RES-3, O30).
+- A bulk instruction's scoped record carries the quote the ledger learned from the announces it
+  has seen, and is logged as important when its targets could not be made concrete (RES-12, O33).
 - A second announce under a live tag with the same content is a ``duplicate_announcement``
   (NOSIG-4); the engine compares content, not minutes.
 - A close whose share of the free remaining exceeds 1 closes the deal and is flagged
@@ -82,12 +90,14 @@ from analyst.domain.signals.values import (
 from analyst.domain.signals.vocabulary import (
     AUTO_BU_WILL_BE_APPLIED_BY_BROKER,
     BROKER_REQUIRES_STOP,
+    IMPORTANT,
     PREDICT_AUTO_BU_WILL_BE_APPLIED_BY_BROKER,
     PREDICT_BROKER_REQUIRES_STOP,
     DealStatus,
     EntryState,
     ExecutionType,
     FillProvenance,
+    Importance,
     LedgerState,
     Marker,
     NoSignalKind,
@@ -102,6 +112,10 @@ DUPLICATE_NOTE = "The same announce under a live deal posted again: the first po
 UNRESOLVED_TAKE_SHARE = "The take's share is unresolved: no take of the plan matches the message (FACT-12); nothing is closed."
 UNRESOLVED_SPLIT = "The take to split, raise or cancel is not found in the plan; the plan is left as it is."
 MESSAGE_NOT_PROCESSED = "message not processed"
+UNBORN_NOTE = (
+    "The {kind} under {tag} is not processed as a position result: the engine never observed this deal's announce "
+    "— its first message — so the ledger holds no position under the tag (LEDGER-8, O32)."
+)
 Closing = Literal["take", "exit", "stop_out"]
 
 
@@ -123,7 +137,8 @@ class DealEngine:
 
     @property
     def deals(self) -> dict[str, Deal]:
-        """A snapshot of the ledger: every deal the engine knows, in the order it first saw them."""
+        """A snapshot of the ledger: every deal the engine saw born, in the order it first saw them —
+        a tag joined to a position by an add included, as a member with no life of its own (O32)."""
         return {tag: deal.snapshot() for tag, deal in self._deals.items()}
 
     @property
@@ -187,37 +202,73 @@ class DealEngine:
 
     # ---- the ledger -----------------------------------------------------------------------------------
 
-    def _deal(self, fact: FactBase, status: DealStatus, *, tag: str | None = None, relative: bool = True) -> Deal:
-        """The deal a fact names, created relatively when the ledger never saw its announce (LEDGER-8):
-        an action under an unknown tag evidences a deal already alive before the window — or, when
-        the fact says nothing evidences a life, a deal never announced. An announce creates the deal
-        outright (``relative=False``): its life begins here."""
-        name = tag if tag is not None else fact.deal
-        if name is None:
+    @staticmethod
+    def _named(fact: FactBase) -> str:
+        if fact.deal is None:
             raise ValueError(f"fact {fact.id} names no deal")
-        deal = self._deals.get(name)
-        if deal is None:
-            never = relative and "never_announced_deal" in fact.markers
-            deal = Deal(
-                tag=name,
-                status=status,
-                side=fact.side,
-                symbol=fact.symbol,
-                quote=fact.quote,
-                timeframe=fact.timeframe,
-                commodity=fact.commodity,
-                flags=fact.flags,
-                context_before_window=relative and not never,
-                never_announced=never,
-                first_message_id=fact.source.message_id,
-            )
-            self._deals[name] = deal
+        return fact.deal
+
+    def _deal(self, fact: FactBase) -> Deal | None:
+        """The deal a fact names when the ledger holds it — born from an announce the engine saw
+        (LEDGER-8, O32), or joined to a born position by an add. ``None`` when the tag was never born
+        here: the fact then yields the unborn-deal record, and no position is reconstructed for it."""
+        return self._deals.get(self._named(fact))
+
+    def _unborn(self, fact: Fact) -> NoSignal:
+        """The record of an action under a tag whose announce the engine never observed (NOSIG-8, O32):
+        it names the tag, the message and the cause — ``never_announced_deal`` when the fact says no
+        announce exists anywhere, else ``context_before_window`` — and is the log of the action that
+        found no position to act on."""
+        tag = self._named(fact)
+        markers: list[Marker] = list(fact.markers)
+        markers.append("never_announced_deal" if "never_announced_deal" in fact.markers else "context_before_window")
+        return NoSignal(
+            event_id="",
+            kind="unborn_deal",
+            source=fact.source,
+            deal=tag,
+            markers=tuple(_unique(markers)),
+            ledger_state="unknown",
+            uncertainties=fact.uncertainties,
+            notes=(UNBORN_NOTE.format(kind=fact.kind, tag=tag),) + fact.notes,
+        )
+
+    def _join(self, fact: Add, lead: Deal) -> Deal:
+        """An add under a tag the engine never saw born, extending a born position (8804 under
+        ``btc_l_22`` → ``btc_l_23``): the tag becomes a member of the position with no life of its own
+        — the standing marker says it was never born, and its results act on the lead (O14, O32)."""
+        tag = self._named(fact)
+        never = "never_announced_deal" in fact.markers
+        deal = Deal(
+            tag=tag,
+            status="announced",
+            side=fact.side,
+            symbol=fact.symbol,
+            quote=fact.quote,
+            timeframe=fact.timeframe,
+            commodity=fact.commodity,
+            flags=fact.flags,
+            context_before_window=not never,
+            never_announced=never,
+            extends_deal=lead.tag,
+            first_message_id=fact.source.message_id,
+        )
+        self._deals[tag] = deal
         return deal
 
-    def _relative_status(self, fact: FactBase, alive: DealStatus) -> DealStatus:
-        """A deal first met through an action: alive (a deal already alive, LEDGER-8) — unless nothing
-        evidences a life (``never_announced_deal``), when the ledger holds no position (LEDGER-13)."""
-        return "announced" if "never_announced_deal" in fact.markers else alive
+    def _lead(self, deal: Deal) -> Deal:
+        """The deal whose position this deal's actions act on: itself, or the position it extends (O14)."""
+        hop = deal
+        seen = {deal.tag}
+        while hop.extends_deal is not None and hop.extends_deal in self._deals and hop.extends_deal not in seen:
+            seen.add(hop.extends_deal)
+            hop = self._deals[hop.extends_deal]
+        return hop
+
+    def _state_of(self, deal: Deal) -> DealStatus:
+        """The life state the ledger reports for a result under the tag: the position's when the tag is
+        only a member of a group, else the deal's own."""
+        return self._lead(deal).status
 
     @staticmethod
     def _identify(deal: Deal, fact: FactBase) -> list[Marker]:
@@ -241,15 +292,6 @@ class DealEngine:
         deal.flags = tuple(dict.fromkeys(deal.flags + fact.flags))
         return markers
 
-    def _lead(self, deal: Deal) -> Deal:
-        """The deal whose position this deal's actions act on: itself, or the position it extends (O14)."""
-        hop = deal
-        seen = {deal.tag}
-        while hop.extends_deal is not None and hop.extends_deal in self._deals and hop.extends_deal not in seen:
-            seen.add(hop.extends_deal)
-            hop = self._deals[hop.extends_deal]
-        return hop
-
     def _touch(self, deal: Deal, fact: FactBase) -> None:
         """Record that the message fed this deal: the ledger of applied facts per deal and the
         message → deal trace a tombstone follows (LEDGER-14). A fact touches a deal once."""
@@ -258,7 +300,7 @@ class DealEngine:
         self._fed_by.setdefault(fact.source.message_id, {})[deal.tag] = None
 
     def _markers(self, fact: FactBase, deal: Deal | None) -> list[Marker]:
-        """The fact's markers and the deal's standing ones (context before the window, LEDGER-8)."""
+        """The fact's markers and the deal's standing ones (a tag never born here, LEDGER-8)."""
         markers: list[Marker] = list(fact.markers)
         if deal is not None:
             if deal.context_before_window:
@@ -328,32 +370,15 @@ class DealEngine:
             weighted += price * weight
         return Stop(kind="fixed", basis="breakeven", price=weighted / total, timeframe=None, origin=candidates[0].level.origin)
 
-    def _record_auto_bu(self, lead: Deal) -> None:
-        """After a take the broker moves the stop to BU unless the channel said otherwise; the ledger
-        records it so later results reference it, and emits nothing (LEDGER-11)."""
-        if lead.auto_bu_suppressed:
-            return
+    def _bu_stop(self, lead: Deal, fact: StopOut) -> tuple[Stop | None, list[Marker]]:
+        """The БУ a stop-out carries (RES-6, O31): the one its own message states or draws, else the
+        fixed breakeven the channel last stated, else none — never one presumed from the broker's law."""
+        if fact.stop is not None:
+            return self._resolve_stop(fact.stop, lead, lead)
         stop = lead.stop
         if stop is not None and stop.kind == "fixed" and stop.basis == "breakeven":
-            lead.auto_bu = None
-            return
-        lead.auto_bu = self._entry_average(lead)
-
-    def _bu_stop(self, lead: Deal) -> tuple[Stop, list[Marker]]:
-        """The stop a stop-out carries: the deal's fixed breakeven, else the automatic БУ, else one at
-        the entry — unresolved when the entry is unknown."""
-        stop = lead.stop
-        if stop is not None and stop.kind == "fixed" and stop.basis == "breakeven" and stop.price is not None:
             return stop, []
-        if lead.auto_bu is not None:
-            return lead.auto_bu, []
-        entry = self._entry_average(lead)
-        if entry is not None:
-            return entry, []
-        return (
-            Stop(kind="fixed", basis="breakeven", price=None, timeframe=None, origin=stop.origin if stop else None),
-            ["stop_price_unresolved"],
-        )
+        return None, []
 
     def _resolve_stop(self, stop: Stop | None, deal: Deal, lead: Deal) -> tuple[Stop | None, list[Marker]]:
         """A candle-close stop needs its timeframe (FACT-15): the fact's, the deal's, or unresolved (UNC-2)."""
@@ -446,7 +471,7 @@ class DealEngine:
 
     def _position_after(self, lead: Deal, action: RecordAction, *, always: bool = False) -> Fraction | None:
         """The accumulated position the ledger holds after the result (RES-11): null while the deal is
-        only announced — nothing is held — and whenever the ledger tracks relatively."""
+        only announced — nothing is held."""
         if always or lead.status in ("open", "closed"):
             return lead.position_sp
         return None
@@ -479,11 +504,14 @@ class DealEngine:
             ]
             return duplicates
         reactivated = deal is not None and deal.status in ("withdrawn", "closed")
-        deal = self._deal(fact, "announced", relative=False)
+        if deal is None:
+            # The announce is the only way a deal is born (O32).
+            deal = Deal(tag=self._named(fact), status="announced", first_message_id=fact.source.message_id)
+            self._deals[deal.tag] = deal
         market = fact.entry_kind == "market"
         # The announce fixes the deal's identity (FACT-2); what it leaves out stays as the ledger had it.
-        # A deal tracked relatively until now is announced from here on: neither standing marker of
-        # LEDGER-8 describes it any more, on this result or the next (the earlier results keep theirs).
+        # A tag the engine never saw born until now is born from here on: neither standing marker of
+        # LEDGER-8 describes it any more, on this result or the next (the earlier records keep theirs).
         deal.context_before_window = False
         deal.never_announced = False
         if fact.side is not None:
@@ -505,7 +533,6 @@ class DealEngine:
         deal.extends_deal = None
         deal.contributes = None
         deal.stop = None
-        deal.auto_bu = None
         deal.auto_bu_suppressed = False
         deal.announce_fingerprint = fingerprint
         entries = [level for level in fact.levels if level.role in ("entry", "zone")]
@@ -543,9 +570,9 @@ class DealEngine:
         ]
 
     def _entry_change(self, fact: EntryChange) -> list[Result]:
-        new = [level for level in fact.levels if level.role in ("entry", "zone")]
-        alive: DealStatus = "open" if any(level.role == "zone" for level in new) else "announced"
-        deal = self._deal(fact, self._relative_status(fact, alive))
+        deal = self._deal(fact)
+        if deal is None:
+            return [self._unborn(fact)]
         lead = self._lead(deal)
         markers = self._markers(fact, deal)
         if deal.status == "closed":
@@ -560,6 +587,7 @@ class DealEngine:
         replaced = deal.open_pendings
         for entry in replaced:
             entry.state = "cancelled"
+        new = [level for level in fact.levels if level.role in ("entry", "zone")]
         shares = self._equal_shares(new)
         deal.entries.extend(self._placed(new, shares, fact.id, state="pending", provenance=None))
         if fact.size_sp is not None and deal is lead and deal.allocated is not None and fact.size_sp != deal.allocated:
@@ -612,11 +640,15 @@ class DealEngine:
     def _entry_cancel(self, fact: EntryCancel) -> list[Result]:
         if fact.scope is not None:
             return self._scoped_cancel(fact)
-        return self._cancel_deal(fact, self._deal(fact, self._relative_status(fact, "announced")))
+        deal = self._deal(fact)
+        if deal is None:
+            # A cancel of a pending the engine never saw is an action under a tag never born (O32).
+            return [self._unborn(fact)]
+        return self._cancel_deal(fact, deal)
 
     def _cancel_deal(self, fact: EntryCancel, deal: Deal) -> list[Result]:
         lead = self._lead(deal)
-        before = deal.status
+        before = deal.status if deal is lead else lead.status
         markers = self._markers(fact, deal)
         if deal.status == "closed":
             markers.append("tag_of_closed_deal")
@@ -628,14 +660,17 @@ class DealEngine:
         for entry in replaced:
             entry.state = "cancelled"
         if replaced:
-            levels: list[Level] = [entry.level.model_copy(update={"status": "cancelled"}) for entry in replaced]
+            # A cancelled pending stands for no price, whatever the ledger holds: a cancellation of a limit
+            # order has none (O30). The chart is never asked for it.
+            levels: list[Level] = [entry.level.model_copy(update={"status": "cancelled", "price": None}) for entry in replaced]
         else:
             levels = [level.model_copy(update={"status": "cancelled"}) for level in fact.levels]
-        if deal.status == "announced" and not deal.open_pendings and not any(entry.state == "filled" for entry in deal.entries):
+        if deal is lead and deal.status == "announced" and not deal.open_pendings and not any(entry.state == "filled" for entry in deal.entries):
             deal.status = "withdrawn"
             markers.append("withdrawn")
         # The pendings go; the plan the channel last drew stays known, so a later close under the tag
         # still names the take it closed (9255: a withdrawn deal's first take closes half).
+        sized = deal if deal is lead else lead
         return [
             self._record(
                 fact, deal, lead,
@@ -643,13 +678,15 @@ class DealEngine:
                 ledger_state=before,
                 markers=markers,
                 levels=levels,
-                size_sp=deal.allocated,
-                position_size_sp=self._position_after(deal, "entry_cancel"),
+                size_sp=sized.allocated,
+                position_size_sp=self._position_after(sized, "entry_cancel"),
             )
         ]
 
     def _entry_fill(self, fact: EntryFill) -> list[Result]:
-        deal = self._deal(fact, self._relative_status(fact, "announced"))
+        deal = self._deal(fact)
+        if deal is None:
+            return [self._unborn(fact)]
         lead = self._lead(deal)
         markers = self._markers(fact, deal)
         if deal.status == "closed":
@@ -701,17 +738,25 @@ class DealEngine:
 
     def _add(self, fact: Add) -> list[Result]:
         size = fact.size_sp if fact.size_sp is not None else ONE
-        deal = self._deal(fact, self._relative_status(fact, "open"))
-        markers = self._markers(fact, deal)
-        markers.extend(self._identify(deal, fact))
+        deal = self._deal(fact)
         if fact.extends_deal is not None:
-            # The add joins the deal to the open position it extends (O14): the tag's own life stands.
-            lead = self._deal(fact, "open", tag=fact.extends_deal)
+            # The add joins the deal to the open position it extends (O14): the tag's own life stands. A
+            # tag the engine never saw born becomes a member of the position (O32); a position it claims
+            # to extend that was never born gives the add nothing to act on.
+            lead = self._deals.get(fact.extends_deal)
+            if lead is None:
+                return [self._unborn(fact)]
+            if deal is None:
+                deal = self._join(fact, lead)
             deal.extends_deal = lead.tag
             deal.contributes = size
+            markers = self._markers(fact, deal)
             if deal.status == "closed":
                 markers.append("tag_of_closed_deal")
         else:
+            if deal is None:
+                return [self._unborn(fact)]
+            markers = self._markers(fact, deal)
             deal.contributes = size
             if deal.status == "closed":
                 # The tag starts a new life at this add: nothing is held, and the add is its whole size
@@ -722,7 +767,6 @@ class DealEngine:
                 deal.entries = []
                 deal.takes = []
                 deal.stop = None
-                deal.auto_bu = None
                 deal.auto_bu_suppressed = False
                 deal.extends_deal = None
                 deal.contributes = None
@@ -731,22 +775,32 @@ class DealEngine:
             lead = self._lead(deal)
             if lead is deal:
                 deal.contributes = size
+        markers.extend(self._identify(deal, fact))
         new = [level for level in fact.levels if level.role in ("entry", "zone")]
         deal.entries.extend(self._placed(new, self._equal_shares(new), fact.id, state="pending", provenance=None))
         self._grow(lead, size)
         if fact.take_deferred:
             deal.take_deferred = True
             lead.take_deferred = True
+        stop_level: Level | None = None
         if fact.stop is not None:
             stop, stop_markers = self._resolve_stop(fact.stop, deal, lead)
+            # An add that draws another stop than the position's places or changes it, and its result carries
+            # the new stop among its levels (RES-7, O36); one that only re-draws the position's stop
+            # carries it as a reference and takes no wire note.
+            moves = lead.stop is None or stop != lead.stop
             lead.stop = stop
             markers.extend(stop_markers)
+            if moves:
+                stop_level = self._stop_level(stop)
         divergences: list[Divergence] = []
         self._no_stop(lead, markers, divergences)
         self._touch(deal, fact)
         self._touch(lead, fact)
         levels = [entry.level for entry in deal.entries if entry.fact_id == fact.id]
         levels += self._replan(lead, fact)
+        if stop_level is not None:
+            levels.append(stop_level)
         return [
             self._record(
                 fact, deal, lead,
@@ -787,7 +841,9 @@ class DealEngine:
         return None
 
     def _plan_change(self, fact: TakePlanChange) -> list[Result]:
-        deal = self._deal(fact, self._relative_status(fact, "announced"))
+        deal = self._deal(fact)
+        if deal is None:
+            return [self._unborn(fact)]
         lead = self._lead(deal)
         markers = self._markers(fact, deal)
         if deal.status == "closed":
@@ -856,7 +912,9 @@ class DealEngine:
         ]
 
     def _stop_set(self, fact: StopSet) -> list[Result]:
-        deal = self._deal(fact, self._relative_status(fact, "open"))
+        deal = self._deal(fact)
+        if deal is None:
+            return [self._unborn(fact)]
         lead = self._lead(deal)
         markers = self._markers(fact, deal)
         if deal.status == "closed":
@@ -874,7 +932,6 @@ class DealEngine:
         stop, stop_markers = self._resolve_stop(stop, deal, lead)
         assert stop is not None
         lead.stop = stop
-        lead.auto_bu = None
         markers.extend(stop_markers)
         return [
             self._record(
@@ -889,7 +946,9 @@ class DealEngine:
         ]
 
     def _stop_suppress(self, fact: StopSuppress) -> list[Result]:
-        deal = self._deal(fact, self._relative_status(fact, "open"))
+        deal = self._deal(fact)
+        if deal is None:
+            return [self._unborn(fact)]
         lead = self._lead(deal)
         markers = self._markers(fact, deal)
         if deal.status == "closed":
@@ -897,7 +956,6 @@ class DealEngine:
         markers.extend(self._identify(deal, fact))
         self._touch(deal, fact)
         self._touch(lead, fact)
-        lead.auto_bu = None
         lead.auto_bu_suppressed = True
         reference: Stop | None = fact.stop if fact.stop is not None else lead.stop
         reference, stop_markers = self._resolve_stop(reference, deal, lead)
@@ -918,8 +976,8 @@ class DealEngine:
 
     # ---- closes ---------------------------------------------------------------------------------------
 
-    def _closing_deal(self, fact: FactBase) -> Deal:
-        return self._deal(fact, self._relative_status(fact, "open"))
+    def _closing_deal(self, fact: FactBase) -> Deal | None:
+        return self._deal(fact)
 
     def _resolve_share(self, share: Share | None, lead: Deal, plan_take: TakeLevel | None) -> tuple[ShareFields, str | None]:
         """The share fields (RES-5): the source share of the original and the same close as a share of
@@ -961,9 +1019,9 @@ class DealEngine:
         if problem is None:
             if not redundant and before in ("announced", "withdrawn"):
                 self._infer_fill(lead)
-            if action == "stop_out":
-                # The БУ that fired is read off the position as the ledger now holds it (O15).
-                stop, stop_markers = self._bu_stop(lead)
+            if action == "stop_out" and isinstance(fact, StopOut):
+                # The БУ that fired is the one the channel stated, never one presumed (O31).
+                stop, stop_markers = self._bu_stop(lead, fact)
                 markers.extend(stop_markers)
             closes, position = self._apply_close(lead, fields.of_original)
         else:
@@ -989,12 +1047,12 @@ class DealEngine:
             reference_price=reference_price,
             notes=notes,
         )
-        if action == "take" and not closes and not redundant and problem is None:
-            self._record_auto_bu(lead)
         return [result]
 
     def _take(self, fact: Take) -> list[Result]:
         deal = self._closing_deal(fact)
+        if deal is None:
+            return [self._unborn(fact)]
         lead = self._lead(deal)
         plan_take = self._find_take(lead, [level.price for level in fact.levels if level.role == "take"], fact.take_index)
         if plan_take is None and fact.take_index is None and len(lead.active_takes) == 1:
@@ -1003,6 +1061,10 @@ class DealEngine:
             plan_take = lead.active_takes[0]
         share: Share | None = fact.share if fact.share is not None else ShareChartDefault()
         levels = [level.model_copy(update={"status": "cancelled"}) if fact.manual else level for level in fact.levels]
+        # The take carries the position's stop as the channel last stated or drew it at this instant — the
+        # same message's «без БУ» reference, an earlier STOP_SET, or the announce's while nothing replaced
+        # it; never one presumed from the broker's law (RES-6, O31). Where the same message sets the stop,
+        # that new stop lives on its own result and reaches the results that follow.
         return self._closing(
             fact, deal, "take",
             share=share, plan_take=plan_take, levels=levels,
@@ -1011,12 +1073,18 @@ class DealEngine:
         )
 
     def _stop_out(self, fact: StopOut) -> list[Result]:
-        return self._closing(fact, self._closing_deal(fact), "stop_out", share=fact.share, plan_take=None, levels=(), execution="market", stop=None)
+        deal = self._closing_deal(fact)
+        if deal is None:
+            return [self._unborn(fact)]
+        return self._closing(fact, deal, "stop_out", share=fact.share, plan_take=None, levels=(), execution="market", stop=None)
 
     def _exit(self, fact: Exit) -> list[Result]:
         if fact.scope is not None:
             return self._scoped_exit(fact)
-        return self._exit_deal(fact, self._closing_deal(fact))
+        deal = self._closing_deal(fact)
+        if deal is None:
+            return [self._unborn(fact)]
+        return self._exit_deal(fact, deal)
 
     def _exit_deal(self, fact: Exit, deal: Deal) -> list[Result]:
         return self._closing(
@@ -1027,7 +1095,14 @@ class DealEngine:
 
     # ---- bulk scopes ----------------------------------------------------------------------------------
 
+    def _learned_quote(self) -> str | None:
+        """The quote the ledger has learned from the announces it has seen (FACT-13) when they name one
+        and agree on it — USDT in this channel; none when none names a quote or they disagree (RES-12, O33)."""
+        quotes = {deal.quote for deal in self._deals.values() if deal.announced and deal.quote is not None}
+        return quotes.pop() if len(quotes) == 1 else None
+
     def _scope_markers(self, fact: FactBase, scope: Scope) -> list[Marker]:
+        """The named tags the ledger does not hold were never born (O32): flagged, never invented."""
         markers: list[Marker] = list(fact.markers)
         unknown = [tag for tag in scope.excludes if tag != "commodities" and tag not in self._deals]
         unknown += [tag for tag in scope.tags if tag not in self._deals]
@@ -1035,13 +1110,34 @@ class DealEngine:
             markers.append("bulk_targets_outside_ledger")
         return _unique(markers)
 
-    def _scoped_record(self, fact: FactBase, scope: Scope, *, action: RecordAction, side: Side | None, execution: ExecutionType | None, closes_deal: bool, markers: Sequence[Marker]) -> SignalResult:
+    @staticmethod
+    def _importance(scope: Scope, targets: Sequence[Deal], markers: Sequence[Marker]) -> Importance | None:
+        """A bulk instruction is logged as important when its targets could not be made concrete (O33):
+        the text leaves the scope unclear, a named tag was never born in the ledger, or the ledger holds
+        none of the targets."""
+        if scope.kind == "unclear" or not targets or "bulk_targets_outside_ledger" in markers:
+            return IMPORTANT
+        return None
+
+    def _scoped_record(
+        self,
+        fact: FactBase,
+        scope: Scope,
+        *,
+        action: RecordAction,
+        side: Side | None,
+        execution: ExecutionType | None,
+        closes_deal: bool,
+        markers: Sequence[Marker],
+        importance: Importance | None,
+    ) -> SignalResult:
         return SignalResult(
             event_id="",
             action=action,
             source=fact.source,
             deal=None,
             side=side,
+            quote=self._learned_quote(),
             levels=(),
             execution=execution,
             share=ShareFields(basis="original", of_original=None, of_free_remaining=None),
@@ -1050,6 +1146,7 @@ class DealEngine:
             scope=scope,
             markers=tuple(markers),
             ledger_state="unknown",
+            importance=importance,
             uncertainties=fact.uncertainties,
             notes=fact.notes,
         )
@@ -1057,25 +1154,35 @@ class DealEngine:
     def _scoped_cancel(self, fact: EntryCancel) -> list[Result]:
         scope = fact.scope
         assert scope is not None
+        markers = self._scope_markers(fact, scope)
+        if scope.kind == "unclear":
+            # The text leaves the scope unclear: no target is resolved, the instruction is logged as important (O33).
+            return [self._scoped_record(fact, scope, action="entry_cancel", side=None, execution=None, closes_deal=False, markers=markers, importance=IMPORTANT)]
         if scope.kind == "listed_tags":
-            targets = [self._deals[tag] for tag in scope.tags if tag in self._deals]
+            born = [self._deals[tag] for tag in scope.tags if tag in self._deals]
+            unborn = [self._unborn(fact.model_copy(update={"deal": tag})) for tag in scope.tags if tag not in self._deals]
         else:
-            targets = [
+            born = [
                 deal
                 for deal in self._deals.values()
                 if deal.open_pendings and deal.tag not in scope.excludes and not ("commodities" in scope.excludes and deal.commodity)
             ]
-        record = self._scoped_record(fact, scope, action="entry_cancel", side=None, execution=None, closes_deal=False, markers=self._scope_markers(fact, scope))
-        return [record] + [result for deal in targets for result in self._cancel_deal(fact, deal)]
+            unborn = []
+        record = self._scoped_record(fact, scope, action="entry_cancel", side=None, execution=None, closes_deal=False, markers=markers, importance=self._importance(scope, born, markers))
+        return [record] + [result for deal in born for result in self._cancel_deal(fact, deal)] + unborn
 
     def _scoped_exit(self, fact: Exit) -> list[Result]:
         scope = fact.scope
         assert scope is not None
         side: Side | None = fact.side if fact.side is not None else ("long" if scope.kind == "all_open_longs" else None)
+        markers = self._scope_markers(fact, scope)
+        if scope.kind == "unclear":
+            return [self._scoped_record(fact, scope, action="exit", side=side, execution="market", closes_deal=True, markers=markers, importance=IMPORTANT)]
         if scope.kind == "listed_tags":
-            targets = [self._deals[tag] for tag in scope.tags if tag in self._deals]
+            born = [self._deals[tag] for tag in scope.tags if tag in self._deals]
+            unborn = [self._unborn(fact.model_copy(update={"deal": tag})) for tag in scope.tags if tag not in self._deals]
         else:
-            targets = [
+            born = [
                 deal
                 for deal in self._deals.values()
                 if deal.extends_deal is None
@@ -1084,8 +1191,9 @@ class DealEngine:
                 and (deal.side or side) == side
                 and deal.tag not in scope.excludes
             ]
-        record = self._scoped_record(fact, scope, action="exit", side=side, execution="market", closes_deal=True, markers=self._scope_markers(fact, scope))
-        return [record] + [result for deal in targets for result in self._exit_deal(fact, deal)]
+            unborn = []
+        record = self._scoped_record(fact, scope, action="exit", side=side, execution="market", closes_deal=True, markers=markers, importance=self._importance(scope, born, markers))
+        return [record] + [result for deal in born for result in self._exit_deal(fact, deal)] + unborn
 
     # ---- tombstones, retractions, no-signals ---------------------------------------------------------
 
@@ -1129,7 +1237,7 @@ class DealEngine:
                 source=fact.source,
                 deal=tags[0] if tags else None,
                 markers=tuple(self._markers(fact, deal)),
-                ledger_state=deal.status if deal is not None else None,
+                ledger_state=self._state_of(deal) if deal is not None else None,
                 notes=fact.notes,
             )
         ]
@@ -1140,7 +1248,8 @@ class DealEngine:
 
         The replacements take the withdrawn message's place in the journal, so the rebuild is «as if the
         corrected message had been posted»: the facts that came between it and the retraction replay on
-        top of the replacements, not under them. The replacement results keep the retraction's own time."""
+        top of the replacements, not under them. The replacement results keep the retraction's own time —
+        every result a replacement yields, the unborn-deal record of one under a tag never born included."""
         withdrawn = [
             index
             for index, entry in enumerate(self._journal)
@@ -1183,7 +1292,7 @@ class DealEngine:
             retraction=RetractionRecord(
                 withdraws_message_id=fact.withdraws_message_id,
                 withdraws_deal=fact.withdraws_deal,
-                replacement_results=tuple(result for result in tail if isinstance(result, SignalResult)),
+                replacement_results=tuple(tail),
             ),
         )
         return self._numbered(fact, [record])
@@ -1210,11 +1319,12 @@ class DealEngine:
                 source=fact.source,
                 deal=fact.deal,
                 markers=tuple(_unique(markers)),
-                ledger_state=deal.status if deal is not None else None,
+                ledger_state=self._state_of(deal) if deal is not None else None,
                 uncertainties=fact.uncertainties,
                 notes=tuple(notes),
             )
         ]
         return records
+
 
 __all__ = ["DealEngine"]

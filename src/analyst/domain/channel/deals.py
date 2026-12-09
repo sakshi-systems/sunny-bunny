@@ -4,13 +4,17 @@ One tag is one deal life (LEDGER-1): ``announced`` → ``open`` → ``closed``, 
 every pending was cancelled before any fill. The deal carries what the channel stated and what the
 ledger inferred, kept apart: the entries with their state and fill provenance (reported or inferred,
 LEDGER-2/LEDGER-13), the take plan with exact shares, the stop as the channel last stated or drew it
-and the broker's automatic БУ the ledger records after a first take (LEDGER-11), the size allocated
-in СП and the remaining fraction of the original position. A deal the ledger never saw announced is
-tracked relatively (LEDGER-8): size, entry and timeframe unknown, the remaining fraction relative.
+(O31: never one presumed from the broker's law), the size allocated in СП and the remaining fraction
+of the original position. A deal is born only from its announce (LEDGER-8, O32): a tag first met
+through an action gets no ``Deal`` at all — the engine emits the unborn-deal record for the action.
 
 A position group (O14, LEDGER-3) is formed when an add names the open position it extends: the
 member's ``extends_deal`` points at the lead, the lead's ``allocated`` is the group's accumulated
 size and its ``remaining`` the fraction of it that is free. Position arithmetic acts on the lead.
+A member whose own tag was never born in the engine (8804 under ``btc_l_22``, whose announce lies
+before the window) carries the standing marker that says so (``context_before_window`` or
+``never_announced_deal``) and a placeholder life state: the group's life is the lead's, and the
+engine reports the lead's state for every result under the member's tag.
 
 These dataclasses are the engine's in-memory state, mutable by the engine alone; ``snapshot`` gives
 a copy for inspection. Shares and sizes are ``Fraction``, prices ``Decimal`` — never floats.
@@ -91,14 +95,21 @@ class Deal:
     flags: tuple[Flag, ...] = ()
     take_deferred: bool = False
     announced: bool = False
+    """True once the engine saw the deal's announce — the only way a deal is born (O32)."""
+
     context_before_window: bool = False
+    """The tag's announce lies before the first observation the engine saw, so the tag was never born
+    here: raised on the unborn-deal record of an action under it, and on the results an add that
+    extends a born position lets through under the tag (LEDGER-8)."""
+
     never_announced: bool = False
+    """As ``context_before_window``, for a tag with no announce anywhere in the observations."""
     allocated: Fraction | None = None
     remaining: Fraction = ONE
     entries: list[Entry] = field(default_factory=list[Entry])
     takes: list[TakeLevel] = field(default_factory=list[TakeLevel])
     stop: Stop | None = None
-    auto_bu: Stop | None = None
+    """The stop as the channel last stated or drew it (RES-6, O31); none when the channel gave none."""
     auto_bu_suppressed: bool = False
     extends_deal: str | None = None
     contributes: Fraction | None = None
@@ -117,8 +128,8 @@ class Deal:
 
     @property
     def position_sp(self) -> Fraction | None:
-        """The position the ledger holds, in СП — ``None`` while the deal is tracked relatively, except
-        that nothing remaining is a position of zero whatever the size was (RES-11)."""
+        """The position the ledger holds, in СП — ``None`` while nothing is allocated, except that
+        nothing remaining is a position of zero whatever the size was (RES-11)."""
         if self.remaining == 0:
             return Fraction(0)
         if self.allocated is None:

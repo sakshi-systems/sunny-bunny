@@ -104,11 +104,13 @@ def test_8794_pomenyayu_otlozhku_is_future_intent_and_creates_no_change() -> Non
 )
 def test_cancel_only_variants(message_id: int, deal: str) -> None:
     """«снял эту отложку», «снял отложку», «эту отложку снял», «эту отложку тоже снял», «убрал отложку»: cancel
-    only, nothing re-placed (O17, READY-2); cancelling limit orders is a plain cancel (O22, O23)."""
+    only, nothing re-placed (O17, READY-2); cancelling limit orders is a plain cancel (O22, O23). A cancelled
+    pending carries no price and the chart is never asked for one (O30): no unresolved-chart marker, no entry
+    to resolve — the corpus's accepted cancel records keep their marker as accepted, not from the profile."""
     fact = one(message_id, EntryCancel)
     assert (fact.deal, fact.scope, fact.side) == (deal, None, "long")
     assert [level_dict(level) for level in fact.levels] == [CANCELLED_ENTRY]
-    assert "level_unresolved_chart" in fact.markers
+    assert "level_unresolved_chart" not in fact.markers and fact.uncertainties == ()
 
 
 def test_8803_a_fill_and_two_bound_cancels() -> None:
@@ -259,6 +261,15 @@ def test_8804_without_a_closed_tag_the_add_names_no_deal_to_extend() -> None:
 def test_8804_an_open_tag_does_not_extend() -> None:
     (fact,) = read(8804, ledger({"btc_l_22": "open", "btc_l_23": "announced"}))
     assert isinstance(fact, Add) and fact.extends_deal is None
+
+
+def test_8804_under_a_tag_never_born_extends_the_replied_to_deal_o32() -> None:
+    """Under O32 the ledger holds no deal for btc_l_22 (its announce lies before what the engine saw, and 8702–8741
+    yield the unborn record): a tag that is not alive — closed or never born — extends the replied-to live deal."""
+    (fact,) = read(8804, ledger({"btc_l_23": ("announced", (8742, 8768))}))
+    assert isinstance(fact, Add) and (fact.deal, fact.extends_deal) == ("btc_l_22", "btc_l_23")
+    (fact,) = read(8804, ledger({"btc_l_22": "withdrawn", "btc_l_23": ("announced", (8742, 8768))}))
+    assert isinstance(fact, Add) and fact.extends_deal == "btc_l_23", "a withdrawn tag is not alive either"
 
 
 def test_8804_an_ambiguous_reply_names_no_deal() -> None:

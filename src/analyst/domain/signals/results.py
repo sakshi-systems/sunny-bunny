@@ -11,7 +11,11 @@ what today's wire can carry — the representative price (RES-3), the support ma
 that ends or withdraws the deal is emitted in the state it found (``open``, ``announced``,
 ``withdrawn``) and the ledger shows the deal ``closed`` or ``withdrawn`` from that result on; a
 result that establishes the state (an entry, a fill) carries the state it establishes. ``unknown``
-is the bulk instruction's scoped record and the retraction.
+is the bulk instruction's scoped record, the retraction and the unborn-deal record: each acts on no
+one deal the ledger holds.
+
+``importance`` is set only on a record the engine logs as important — a bulk instruction whose targets
+it could not make concrete (RES-12, O33); every other record carries none (RES-8).
 
 Shares are ``Fraction`` and prices ``Decimal``; strict validation refuses a float.
 """
@@ -28,6 +32,7 @@ from analyst.domain.signals.vocabulary import (
     DivergenceMarker,
     ExecutionType,
     Flag,
+    Importance,
     LedgerState,
     Marker,
     NoSignalKind,
@@ -63,11 +68,12 @@ class ShareFields(_Record):
 
 class Retraction(_Record):
     """The retraction record (FACT-8, RES-2): the message and deal it withdraws and the replacement
-    results at the retraction's own time."""
+    results at the retraction's own time — signal records, and the no-signal of a replacement that
+    falls under a deal the engine never saw born (NOSIG-8): nothing a replacement yields is dropped."""
 
     withdraws_message_id: int
     withdraws_deal: str
-    replacement_results: tuple[SignalResult, ...]
+    replacement_results: tuple[SignalResult | NoSignal, ...]
 
 
 class SignalResult(_Record):
@@ -101,6 +107,7 @@ class SignalResult(_Record):
     markers: tuple[Marker, ...] = ()
     divergences: tuple[Divergence, ...] = ()
     ledger_state: LedgerState
+    importance: Importance | None = None
     uncertainties: tuple[Uncertainty, ...] = ()
     notes: tuple[str, ...] = ()
     retraction: Retraction | None = None
@@ -125,7 +132,8 @@ class SignalResult(_Record):
 
 class NoSignal(_Record):
     """The record of a fact that yields no signal (§6.1): the kind, the deal it names when it names
-    one, and the ledger's state of that deal when the ledger knows it."""
+    one, and the ledger's state of that deal when the ledger knows it. The ``unborn_deal`` record names
+    the tag and says ``unknown``: the ledger holds no deal under it to have a state (NOSIG-8)."""
 
     event_id: str
     kind: NoSignalKind
@@ -133,6 +141,7 @@ class NoSignal(_Record):
     deal: str | None = None
     markers: tuple[Marker, ...] = ()
     ledger_state: LedgerState | None = None
+    importance: Importance | None = None
     uncertainties: tuple[Uncertainty, ...] = ()
     notes: tuple[str, ...] = ()
 

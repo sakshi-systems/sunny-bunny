@@ -100,11 +100,10 @@ def test_a_delete_of_a_message_whose_deals_are_partly_closed_closes_only_the_ope
     f = Facts()
     run(
         engine,
-        f.announce(8734, "zen_l_1", entry_price="12.160", takes=["16.380"], stop=cc("7.93"), kind="market", symbol="ZEN"),
-        f.exit(8734, "dash_l_5", minutes=1),
+        f.announce(8705, "dash_l_5", entry_price="84.40", takes=["117.30"], stop=cc("51.29"), kind="market", symbol="DASH", minutes=1),
+        f.announce(8734, "zen_l_1", entry_price="12.160", takes=["16.380"], stop=cc("7.93"), kind="market", symbol="ZEN", minutes=2),
+        f.exit(8734, "dash_l_5", minutes=2),
     )
-    run(engine, f.announce(8735, "dash_l_5", entry_price="84.40", takes=["117.30"], stop=cc("51.29"), kind="market", symbol="DASH", minutes=1))
-    run(engine, f.exit(8740, "dash_l_5", minutes=2))
     assert engine.deals["dash_l_5"].status == "closed" and engine.deals["zen_l_1"].status == "open"
     results = run(engine, f.deleted(8734, at=T0 + timedelta(hours=1)))
     closes = signals(results)
@@ -190,10 +189,12 @@ def test_a_retraction_drops_the_earlier_messages_facts_and_applies_the_replaceme
     assert record.action == "retraction" and record.ledger_state == "unknown" and wire(results)[0]["support"] == "informational"
     assert record.retraction is not None and record.retraction.withdraws_message_id == 8915 and record.retraction.withdraws_deal == "neo_l_3"
     replacements = record.retraction.replacement_results
-    assert [r.action for r in replacements] == ["take", "stop_set"] and all(r.deal == "vet_l_5" for r in replacements)
-    assert replacements[0].ledger_state == "announced" and "ledger_no_open_position" in replacements[0].markers, "vet_l_5's deferred was never reported filled"
-    assert replacements[1].ledger_state == "open" and replacements[1].stop is not None and float(replacements[1].stop.price or 0) == 0.006809
-    assert [r.event_id for r in replacements] == ["export:8920#0.1", "export:8920#0.2"]
+    signals_only = signals(replacements)
+    assert len(replacements) == 2 and len(signals_only) == 2, "both replacements are position results"
+    assert [r.action for r in signals_only] == ["take", "stop_set"] and all(r.deal == "vet_l_5" for r in signals_only)
+    assert signals_only[0].ledger_state == "announced" and "ledger_no_open_position" in signals_only[0].markers, "vet_l_5's deferred was never reported filled"
+    assert signals_only[1].ledger_state == "open" and signals_only[1].stop is not None and float(signals_only[1].stop.price or 0) == 0.006809
+    assert [r.event_id for r in signals_only] == ["export:8920#0.1", "export:8920#0.2"]
     assert engine.deals["neo_l_3"].remaining == 1 and engine.deals["neo_l_3"].status == "open", "8915's facts are gone from the ledger"
     assert engine.deals["vet_l_5"].remaining == Fraction(1, 2) and engine.deals["vet_l_5"].status == "open"
     assert [fact.id for fact in engine.journal][: len(emitted_before) - 2] == emitted_before[: len(emitted_before) - 2]
@@ -228,7 +229,8 @@ def test_a_retraction_keeps_the_facts_that_came_between_the_withdrawn_message_an
     assert [take.level.price for take in deal.takes] == [Decimal("13")] and deal.stop is not None and deal.stop.price == Decimal("8"), "the corrected plan and stop"
     assert [fact.id for fact in engine.journal][:2] == ["export:3#0.1", "export:2#0"], "the replacement sits where the withdrawn announce sat"
     assert record.retraction is not None
-    (replacement,) = record.retraction.replacement_results
+    (replacement,) = signals(record.retraction.replacement_results)
+    assert len(record.retraction.replacement_results) == 1
     assert replacement.action == "entry_deferred" and replacement.source.observed_at == T0 + timedelta(minutes=2), "the replacement result keeps the retraction's own time"
     later = signal(run(engine, f.take(4, "x_l_1", price="13", minutes=3)))
     assert later.ledger_state == "open" and "ledger_no_open_position" not in later.markers and later.closes_deal
@@ -254,6 +256,26 @@ def test_a_retraction_of_a_message_that_fed_nothing_leaves_the_ledger_as_it_is()
     record = signal(run(engine, f.retract(9000, withdraws=8710, withdraws_deal="zen_l_1", deal="zen_l_1", minutes=1, replacements=(f.stop_set(9000, "zen_l_1", stop=bu(), minutes=1),))))
     assert record.retraction is not None and len(record.retraction.replacement_results) == 1
     assert engine.deals["zen_l_1"].status == "open" and engine.deals["zen_l_1"].remaining == 1
+
+
+def test_a_retraction_whose_replacement_falls_under_a_tag_never_born_carries_the_unborn_record_o32() -> None:
+    """LEDGER-10 across a retraction: a replacement under a tag the engine never saw born yields its unborn-deal
+    record, and the retraction carries it — nothing a replacement yields is dropped (FACT-8, NOSIG-8)."""
+    engine = DealEngine()
+    f = Facts()
+    run(engine, f.announce(8840, "neo_l_3", entry_price="0.006809", takes=["0.007848"], kind="market", symbol="NEO", timeframe="4H"), f.take(8915, "neo_l_3", price="0.007848", share=half(), minutes=1))
+    record = signal(
+        run(
+            engine,
+            f.retract(8920, withdraws=8915, withdraws_deal="neo_l_3", deal="vet_l_5", minutes=2, reply_to=8915, replacements=(f.take(8920, "vet_l_5", price="0.007848", share=half(), minutes=2),)),
+        )
+    )
+    assert record.retraction is not None and len(record.retraction.replacement_results) == 1
+    (replacement,) = record.retraction.replacement_results
+    assert isinstance(replacement, NoSignal) and replacement.kind == "unborn_deal" and replacement.deal == "vet_l_5" and "context_before_window" in replacement.markers
+    projected = wire([record])[0]
+    assert projected["retraction"]["replacement_results"][0]["action"] == "unborn_deal" and projected["retraction"]["replacement_results"][0]["ledger_state"] == "unknown"
+    assert engine.deals["neo_l_3"].remaining == 1 and "vet_l_5" not in engine.deals
 
 
 def test_a_tombstone_after_a_retraction_follows_the_rebuilt_ledger() -> None:

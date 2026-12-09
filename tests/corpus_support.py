@@ -47,6 +47,7 @@ PINNED = (
     "scope",
     "support",
     "ledger_state",
+    "importance",
 )
 UNORDERED = ("markers", "wire_notes")
 SCOPED_RECORD_ONLY = {"bulk-cancel-9001", "bulk-cancel-9046"}

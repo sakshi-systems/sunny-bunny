@@ -3,9 +3,10 @@
 ``project`` serializes one result of the engine into a dict of plain values — lists, strings,
 numbers, ``None`` — that ``json`` accepts, and in doing so projects it onto today's wire: it applies
 the representative single-price-slot rule (RES-3, READY-8), derives the support mark and the wire
-notes (RES-7, READY-1…READY-9), and leaves every other value as the engine gave it. The result's
-meaning is never narrowed to the wire: a second level is never dropped, an unsettled execution is
-not settled, a size override is not normalized. No transport: the dict is the boundary.
+notes (RES-7, READY-1…READY-9), carries the importance the engine logged a record with (RES-8, O33)
+and leaves every other value as the engine gave it. The result's meaning is never narrowed to the
+wire: a second level is never dropped, an unsettled execution is not settled, a size override is not
+normalized. No transport: the dict is the boundary.
 
 Exact values leave exactly as far as JSON can carry them: prices are emitted as the shortest float
 that round-trips the decimal, shares and sizes as decimal numbers rounded to six places (RES-5).
@@ -34,9 +35,10 @@ _SIX_PLACES = Decimal("0.000001")
 # The actions whose result places no order for the wire: it records what the channel reported or
 # withdraws and replaces earlier results (RES-7).
 _INFORMATIONAL = frozenset({"entry_filled", "stop_out", "retraction"})
-# The actions that place or change a stop or enter a position: the candle-close wire note attaches
-# to these (RES-7, READY-6). A stop carried only as a reference — on a take, an exit, a fill report,
-# a suppression — does not make the result unsupported.
+# The actions that place or change a stop or enter a position: the candle-close wire note attaches to
+# these (RES-7, READY-6), and to an add that moves the stop — its result carries the new stop among its
+# levels (O36). A stop carried only as a reference — on a take, an exit, a fill report, a suppression,
+# an add that only re-draws the position's stop — does not make the result unsupported.
 _PLACES_STOP = frozenset({"entry_market", "entry_deferred", "entry_change", "stop_set"})
 # The actions that allocate a size: an explicit N ≠ 1 СП is a size override the wire cannot request (READY-4).
 _ALLOCATES = frozenset({"entry_market", "entry_deferred", "entry_change", "add"})
@@ -115,7 +117,8 @@ def scope_dict(scope: Scope) -> dict[str, Any]:
 
 
 def concerned_levels(result: SignalResult) -> list[Level]:
-    """The levels of the role the action concerns (RES-3), active first; a cancel has only cancelled ones."""
+    """The levels of the role the action concerns (RES-3), active first; a cancel has only cancelled ones
+    — and a cancelled pending carries no price (O30), so a cancel's representative price is null."""
     roles = _CONCERNED_ROLES.get(result.action, frozenset())
     levels = [level for level in result.levels if level.role in roles]
     active = [level for level in levels if level.status == "active" and level.price is not None]
@@ -150,7 +153,8 @@ def wire_notes(result: SignalResult) -> tuple[WireNote, ...]:
     if result.action == "entry_cancel":
         notes.append("cancel_not_carryable")
     stop = result.stop
-    if stop is not None and stop.kind == "candle_close" and result.action in _PLACES_STOP:
+    places_stop = result.action in _PLACES_STOP or any(level.role == "stop" for level in result.levels)
+    if stop is not None and stop.kind == "candle_close" and places_stop:
         notes.append("candle_close_stop_not_carryable")
     if "auto_bu_suppressed" in markers:
         notes.append("auto_bu_suppression_not_carryable")
@@ -194,6 +198,10 @@ def _common(result: Result) -> dict[str, Any]:
         "uncertainties": [{"kind": entry.kind, "detail": entry.detail} for entry in result.uncertainties],
         "notes": list(result.notes),
     }
+    if result.importance is not None:
+        # A record the engine logs as important — a bulk instruction whose targets it could not make
+        # concrete (O33) — says so; every other record carries no importance (RES-8).
+        record["importance"] = result.importance
     return record
 
 

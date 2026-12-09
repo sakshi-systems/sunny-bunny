@@ -172,7 +172,8 @@ def cancel_case(tag: str, announce_id: int, cancel_id: int, entry_price: str, sy
         f = Facts()
         engine = DealEngine()
         run(engine, f.announce(announce_id, tag, entry_price=entry_price, takes=["2.0"], stop=cc("1.0"), symbol=symbol, timeframe="1D"))
-        return play(engine, f.cancel(cancel_id, tag, minutes=1))
+        # The corpus's accepted cancel records carry ``level_unresolved_chart`` (kept there as accepted, O30): the fact carries it.
+        return play(engine, f.cancel(cancel_id, tag, minutes=1, markers=("level_unresolved_chart",)))
 
     return build
 
@@ -216,7 +217,13 @@ def bulk_cancel_9001() -> list[Result]:
 def bulk_cancel_9046() -> list[Result]:
     f = Facts()
     engine = DealEngine()
-    run(engine, f.announce(8987, "xag_l_2", entry_price="30", stop=cc("25"), symbol="XAG", commodity=True, timeframe="4H"))
+    # The corpus's own trace of the ledger at 9046 (sushi_l_4, zec_l_13, dash_l_8, rsr_l_8, ordi_l_5 beside the commodities):
+    # one quoted pending of it is played, so the ledger has learned the channel's quote (RES-12, O33).
+    run(
+        engine,
+        f.announce(8987, "xag_l_2", entry_price="30", stop=cc("25"), symbol="XAG", commodity=True, timeframe="4H"),
+        f.announce(9026, "sushi_l_4", entry_price="1.0", stop=cc("0.8"), symbol="SUSHI", timeframe="4H"),
+    )
     scope = f.scope("all_open_pendings").model_copy(update={"note": "Every pending the ledger holds open at this message; the ledger cannot know which pendings filled without a message."})
     return play(engine, f.cancel(9046, scope=scope, minutes=10))
 
@@ -713,13 +720,19 @@ def delete_open_8704() -> list[Result]:
     return play(engine, f.deleted(8704, at=tombstone_time("delete-open-8704")))
 
 
-def delete_no_open_8706() -> list[Result]:
+def delete_no_open_8716() -> list[Result]:
+    """The no-open delete case, re-pinned under O32 on 8716 after its own cancel: dusk_l_4 was announced at 8711 — the
+    engine saw it — and the cancel withdraws it; nothing under the tag follows before 8732, three days later."""
     from corpus_support import tombstone_time
 
     f = Facts()
     engine = DealEngine()
-    run(engine, f.cancel(8706, "wlfi_l_1", prices=[None], side="long", symbol="WLFI", quote="USDT", markers=("level_unresolved_chart",)))
-    return play(engine, f.deleted(8706, at=tombstone_time("delete-no-open-8706")))
+    run(
+        engine,
+        f.announce(8711, "dusk_l_4", entry_price="0.15", takes=["0.21"], stop=cc("0.08"), symbol="DUSK", timeframe="1D"),
+        f.cancel(8716, "dusk_l_4", minutes=1, markers=("level_unresolved_chart",)),
+    )
+    return play(engine, f.deleted(8716, at=tombstone_time("delete-no-open-8716")))
 
 
 def delete_multi_8833() -> list[Result]:
@@ -820,6 +833,6 @@ BUILDERS: dict[str, Callable[[], list[Result]]] = {
     "commentary-8800": no_signal_case("commentary", 8800, None),
     "commentary-8806": no_signal_case("commentary", 8806, None),
     "delete-open-8704": delete_open_8704,
-    "delete-no-open-8706": delete_no_open_8706,
+    "delete-no-open-8716": delete_no_open_8716,
     "delete-multi-8833": delete_multi_8833,
 }

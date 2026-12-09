@@ -11,6 +11,7 @@ from fact_builder import (
     cc,
     entry,
     fnum,
+    half,
     no_signal,
     percent,
     run,
@@ -79,11 +80,14 @@ def test_two_takes_close_half_each_and_three_a_third_fact12() -> None:
 
 def test_a_candle_close_stop_without_a_timeframe_is_carried_unresolved_unc2() -> None:
     f = Facts()
-    # 8779: an add under a deal announced before the window — the ledger knows no timeframe, the chart gives none.
-    result = signal(run(DealEngine(), f.add(8779, "bnb_l_19", zones=["706.70", "510.80"], size=2, stop=cc("715.10"), take_deferred=True, side="long", symbol="BNB")))
+    # 8779's shape on a deal the engine saw born: the ledger knows no timeframe (the announce gives none) and the
+    # add's chart gives none — under O32 the corpus's own 8779 is an unborn-deal record, its tag never born.
+    engine = DealEngine()
+    run(engine, f.announce(8770, "bnb_l_19", entry_price="950.80", takes=["1200"], kind="market", symbol="BNB", timeframe=None))
+    result = signal(run(engine, f.add(8779, "bnb_l_19", zones=["706.70", "510.80"], size=2, stop=cc("715.10"), take_deferred=True, minutes=1)))
     assert result.stop is not None and result.stop.kind == "candle_close" and result.stop.timeframe is None
-    assert "timeframe_unresolved" in result.markers and "context_before_window" in result.markers
-    assert result.ledger_state == "open", "an add evidences a deal already alive (LEDGER-8)"
+    assert "timeframe_unresolved" in result.markers and "context_before_window" not in result.markers
+    assert result.ledger_state == "open", "the add grows a position the engine saw born (LEDGER-3)"
 
 
 def test_a_stated_size_is_kept_as_a_fraction_fact11() -> None:
@@ -128,19 +132,38 @@ def test_entry_cancel_is_cancel_only_and_withdraws_a_deal_never_filled_o17_o22_l
     result = signal(run(engine, f.cancel(8716, "dusk_l_4", minutes=10)))
     projected = wire([result])[0]
     assert result.action == "entry_cancel" and result.execution is None
-    assert [level.status for level in result.levels] == ["cancelled"] and projected["representative_price"] == 0.15
+    assert [level.status for level in result.levels] == ["cancelled"] and projected["representative_price"] is None
     assert set(projected["wire_notes"]) == {"cancel_not_carryable"}, "nothing is re-placed (READY-2)"
     assert "withdrawn" in result.markers and result.ledger_state == "announced"
     assert engine.deals["dusk_l_4"].status == "withdrawn", "a pending is a blueprint; cancelling it cancels the deal (O22)"
 
 
-def test_a_cancel_under_a_tag_announced_before_the_window_is_tracked_relatively_ledger8() -> None:
+def test_a_cancel_puts_no_price_on_the_cancelled_pending_whatever_the_ledger_holds_o30() -> None:
+    """«У отмены лимитного ордера не может быть цены»: the cancelled level keeps its role, share and origin and
+    carries no price — whether the ledger holds one or the fact names it; the chart is never asked (O30)."""
     engine = DealEngine()
     f = Facts()
-    result = signal(run(engine, f.cancel(8706, "wlfi_l_1", prices=[None], side="long", symbol="WLFI", quote="USDT", markers=("level_unresolved_chart",))))
-    assert {"context_before_window", "withdrawn", "level_unresolved_chart"} <= set(result.markers)
-    assert result.levels[0].price is None and result.ledger_state == "announced" and result.size_sp is None
-    assert wire([result])[0]["representative_price"] is None and engine.deals["wlfi_l_1"].never_announced is False
+    run(engine, f.announce(8711, "dusk_l_4", entry_price="0.15", takes=["0.21"], stop=cc("0.08")))
+    result = signal(run(engine, f.cancel(8716, "dusk_l_4", minutes=10, prices=["0.15"])))
+    (level, *_) = result.levels
+    assert (level.role, level.price, level.share, level.origin, level.status) == ("entry", None, Fraction(1), "chart", "cancelled")
+    assert wire([result])[0]["representative_price"] is None
+    assert "level_unresolved_chart" not in result.markers, "the null price is the ruling, not an unread chart (UNC-1)"
+    # the cancel half of a cancel-and-enter too (8755): the pending is cancelled, not priced
+    run(engine, f.announce(8748, "jto_l_3", entry_price="0.451", takes=["0.5054"], stop=cc("0.3517", "4H"), timeframe="4H", minutes=1))
+    cancel, filled = signals(run(engine, f.cancel(8755, "jto_l_3", minutes=2), f.fill(8755, "jto_l_3", price="0.4515", manual=True, origin="text", minutes=2)))
+    assert cancel.levels[0].price is None and wire([cancel])[0]["representative_price"] is None and fnum(filled.levels[0].price) == 0.4515
+
+
+def test_a_cancel_of_a_pending_the_engine_never_saw_is_the_unborn_record_o32() -> None:
+    """A cancel under a tag never born in the engine: the blueprint is not in its ledger, so there is nothing to
+    cancel — one record names the tag and the cause (O30's deleted blueprint is one the engine holds)."""
+    engine = DealEngine()
+    f = Facts()
+    result = no_signal(run(engine, f.cancel(8706, "wlfi_l_1", prices=[None], side="long", symbol="WLFI", quote="USDT", markers=("level_unresolved_chart",))))
+    assert {"context_before_window", "level_unresolved_chart"} <= set(result.markers)
+    assert result.kind == "unborn_deal" and result.deal == "wlfi_l_1" and result.ledger_state == "unknown"
+    assert wire([result])[0].get("levels") == [] and "wlfi_l_1" not in engine.deals and engine.delete_log == ()
 
 
 def test_cancelling_one_of_two_zones_leaves_the_deal_announced() -> None:
@@ -203,7 +226,7 @@ def test_a_manual_activation_is_a_market_fill_with_its_marker_8755_res4() -> Non
     assert cancel.action == "entry_cancel" and filled.action == "entry_filled"
     assert filled.execution == "market" and "manual_activation" in filled.markers and filled.ledger_state == "open"
     assert fnum(filled.levels[0].price) == 0.4515 and filled.levels[0].origin == "text"
-    assert wire(results)[0]["representative_price"] == 0.451, "a cancel's representative is the cancelled level (RES-3)"
+    assert cancel.levels[0].price is None and wire(results)[0]["representative_price"] is None, "a cancelled pending carries no price (O30)"
 
 
 def test_cancel_and_market_entry_in_one_message_keep_the_order_cancel_entry_plan_8752() -> None:
@@ -224,6 +247,26 @@ def test_cancel_and_market_entry_in_one_message_keep_the_order_cancel_entry_plan
     plan = signals(results)[2]
     assert [level.share for level in plan.levels] == [Fraction(1, 2), Fraction(1, 2)]
     assert set(projected[2]["wire_notes"]) == {"level_change_cancel_place", "multi_level_single_price_slot"}
+
+
+def test_a_message_whose_facts_state_another_timeframe_marks_every_result_of_it_o34() -> None:
+    """O34: the timeframe change is the channel's engine's — a message whose facts are drawn on another
+    timeframe than the announce's changes the deal's, and every result of the message carries
+    ``timeframe_changed``, a late fill report and its take included (9056: 4H against the announce's 24H)."""
+    engine = DealEngine()
+    f = Facts()
+    run(engine, f.announce(9050, "xcu_l_1", entry_price="5.7971", takes=["6.0838"], stop=cc("5.5106", "24H"), timeframe="24H"))
+    results = run(
+        engine,
+        f.fill(9056, "xcu_l_1", price="5.7971", minutes=60, stop=cc("5.5106", "4H"), timeframe="4H"),
+        f.take(9056, "xcu_l_1", price="6.0838", share=half(), minutes=60, timeframe="4H"),
+    )
+    records = signals(results)
+    assert [record.action for record in records] == ["entry_filled", "take"]
+    assert all("timeframe_changed" in record.markers and record.timeframe == "4H" for record in records), "every result of the message says so"
+    assert engine.deals["xcu_l_1"].timeframe == "4H"
+    later = signal(run(engine, f.exit(9060, "xcu_l_1", minutes=90)))
+    assert "timeframe_changed" not in later.markers and later.timeframe == "4H", "the marker belongs to the message that changed it"
 
 
 # ---- duplicates and no-signals (NOSIG-1…4; LEDGER-10) -------------------------------------------------------
@@ -275,10 +318,11 @@ def test_every_fact_of_a_message_leaves_at_least_one_record_ledger10() -> None:
 
 
 def test_fact_markers_and_uncertainties_are_carried_onto_the_results_of_the_fact_fact19() -> None:
+    engine = DealEngine()
     f = Facts()
     result = signal(
         run(
-            DealEngine(),
+            engine,
             f.announce(
                 8808,
                 "hype_s_1",
@@ -294,7 +338,8 @@ def test_fact_markers_and_uncertainties_are_carried_onto_the_results_of_the_fact
         )
     )
     assert result.uncertainties[0].kind == "entry_kind_not_stated" and result.flags == ("hedge",)
-    take_result = signal(run(DealEngine(), f.take(9087, "x_l_1", price="1.0", share=percent("50"), side="long", symbol="X")))
+    run(engine, f.announce(9086, "x_l_1", entry_price="1.0", takes=["1.5"], stop=cc("0.9"), kind="market", symbol="X"))
+    take_result = signal(run(engine, f.take(9087, "x_l_1", price="1.5", share=percent("50"), minutes=1)))
     assert take_result.share is not None and take_result.share.of_original == Fraction(1, 2), "«50%» is an explicit share of the original (FACT-12)"
 
 

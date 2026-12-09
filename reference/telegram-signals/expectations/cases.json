@@ -574,7 +574,7 @@
         "btc_l_22",
         "btc_l_23"
       ],
-      "scenario": "«по желтым линиям доберу BTC еще на 3 СП» under the tag of the closed btc_l_22: an add of 3 СП on two yellow zones that extends the open btc_l_23 position.",
+      "scenario": "«по желтым линиям доберу BTC еще на 3 СП» under the tag btc_l_22, never born in the engine: an add of 3 СП on two yellow zones that extends the btc_l_23 position.",
       "expected": [
         {
           "action": "add",
@@ -619,10 +619,9 @@
             "stop_required_by_wire_input"
           ],
           "markers": [
+            "ignored_extra_text",
             "context_before_window",
-            "tag_of_closed_deal",
-            "no_stop_in_channel",
-            "ignored_extra_text"
+            "no_stop_in_channel"
           ],
           "divergences": [
             {
@@ -633,7 +632,8 @@
           "ledger_state": "announced",
           "notes": [
             "«если даст» and «возможно захэджируюсь шортом» are extra prose and are ignored (O5).",
-            "The 3 СП is the add's size; the accumulated position is 6 СП (O14). The timeframe is the extended deal's (btc_l_23, 1D)."
+            "The 3 СП is the add's size; the accumulated position is 6 СП (O14). The timeframe is the extended deal's (btc_l_23, 1D).",
+            "Under O32 the tag btc_l_22 was never born in the engine (8702, 8703 and 8741 yield the unborn-deal record): the add is processed on the position it extends, btc_l_23, and carries context_before_window — not tag_of_closed_deal — to say its own tag was never born here. Re-marked on 2026-12-09; the owner did not check this case (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -645,8 +645,8 @@
               "rule:FACT-12",
               "rule:FACT-18",
               "rule:LEDGER-3",
-              "rule:LEDGER-5",
-              "rule:LEDGER-8"
+              "rule:LEDGER-8",
+              "ruling:O32"
             ]
           }
         }
@@ -666,7 +666,8 @@
         "O16",
         "O18",
         "O19",
-        "O25"
+        "O25",
+        "O32"
       ],
       "rules": [
         "FACT-4",
@@ -675,7 +676,6 @@
         "FACT-12",
         "FACT-18",
         "LEDGER-3",
-        "LEDGER-5",
         "LEDGER-8",
         "RES-3",
         "RES-7",
@@ -693,63 +693,29 @@
       "deals": [
         "eth_l_19"
       ],
-      "scenario": "«поменял параметры добора и увеличил объем добора до 3 СП»: the pending adds of a deal announced before the window are replaced.",
+      "scenario": "«поменял параметры добора и увеличил объем добора до 3 СП» under a deal announced before the window: nothing was born in the engine, so the change is logged as the unborn-deal record.",
       "expected": [
         {
-          "action": "entry_change",
+          "action": "unborn_deal",
           "message_id": 8774,
           "deal": "eth_l_19",
-          "quote": "USDT",
-          "side": "long",
-          "symbol": "ETH",
-          "size_sp": 3,
-          "levels": [
-            {
-              "role": "zone",
-              "price": 2385,
-              "share": 0.5,
-              "origin": "chart",
-              "color": "blue"
-            },
-            {
-              "role": "zone",
-              "price": 1771,
-              "share": 0.5,
-              "origin": "chart",
-              "color": "blue"
-            }
-          ],
-          "representative_price": 1771,
-          "execution": "limit",
-          "share": {
-            "basis": "original",
-            "of_original": null,
-            "of_free_remaining": null
-          },
-          "closes_deal": false,
-          "stop": null,
-          "support": "unsupported",
-          "wire_notes": [
-            "level_change_cancel_place",
-            "multi_level_single_price_slot",
-            "source_relative_size_override_not_carryable"
-          ],
+          "levels": [],
+          "wire_notes": [],
           "markers": [
             "context_before_window"
           ],
           "divergences": [],
-          "ledger_state": "open",
+          "ledger_state": "unknown",
           "notes": [
-            "The message replies to 8683, a message before the export window: the deal's announce is outside the window and the ledger tracks the position relatively. Two zones on the chart split the 3 СП equally (chart grammar)."
+            "«поменял параметры добора и увеличил объем добора до 3 СП» is not processed as a position result: the engine never observed eth_l_19's announce, so the ledger holds no pending to replace and no position to add to (O32, LEDGER-8, NOSIG-8)."
           ],
           "provenance": {
             "kind": "derived",
             "derived_from": [
-              "ruling:O17",
-              "rule:FACT-12",
+              "ruling:O32",
               "rule:LEDGER-8",
-              "rule:RES-3",
-              "ledger_state"
+              "rule:LEDGER-10",
+              "rule:NOSIG-8"
             ]
           }
         }
@@ -763,23 +729,21 @@
         }
       ],
       "rulings": [
-        "O8",
-        "O14",
         "O17",
-        "O25"
+        "O32"
       ],
       "rules": [
         "OBS-7",
         "FACT-3",
-        "FACT-10",
-        "FACT-11",
         "LEDGER-8",
-        "RES-3",
-        "READY-1",
-        "READY-4",
-        "READY-8"
+        "LEDGER-10",
+        "NOSIG-8"
       ],
-      "status": "accepted"
+      "status": "accepted",
+      "notes": [
+        "The message replies to 8683, a message before the export window: the tag was never born in the engine (O32).",
+        "Re-derived on 2026-12-09 under O32: the earlier expectation replaced the pendings of a relatively tracked position and split 3 СП over two zones; the owner did not check this case (N2)."
+      ]
     },
     {
       "id": "fill-manual-8755",
@@ -803,14 +767,13 @@
           "levels": [
             {
               "role": "entry",
-              "price": 0.451,
+              "price": null,
               "share": 1,
               "origin": "chart",
               "color": "purple",
               "status": "cancelled"
             }
           ],
-          "representative_price": 0.451,
           "execution": null,
           "share": {
             "basis": "original",
@@ -827,13 +790,14 @@
           "divergences": [],
           "ledger_state": "announced",
           "notes": [
-            "The cancelled pending is the level set by the change 8754 (chart)."
+            "The cancelled pending is the level set by the change 8754 (chart); a cancelled pending carries no price (O30) — the cancel half of a cancel-and-enter too — so the level is named and not priced. Corrected on 2026-12-09 under O30 (the earlier record carried 0.451 and a representative price); the owner did not check this case (N2)."
           ],
           "provenance": {
             "kind": "derived",
             "derived_from": [
               "ruling:O17",
-              "ledger_state"
+              "ledger_state",
+              "ruling:O30"
             ]
           }
         },
@@ -900,7 +864,8 @@
         }
       ],
       "rulings": [
-        "O17"
+        "O17",
+        "O30"
       ],
       "rules": [
         "FACT-3",
@@ -909,7 +874,8 @@
         "RES-6",
         "RES-7",
         "READY-2",
-        "LEDGER-2"
+        "LEDGER-2",
+        "RES-3"
       ],
       "status": "accepted"
     },
@@ -1118,74 +1084,48 @@
       "deals": [
         "wlfi_l_1"
       ],
-      "scenario": "«снял отложку» of wlfi_l_1: a cancel-only result — nothing is re-placed.",
+      "scenario": "«снял отложку» of wlfi_l_1, a deal announced before the window: the engine never held the pending, so the cancel is logged as the unborn-deal record and nothing is cancelled.",
       "expected": [
         {
-          "action": "entry_cancel",
+          "action": "unborn_deal",
           "message_id": 8706,
           "deal": "wlfi_l_1",
-          "quote": "USDT",
-          "side": "long",
-          "symbol": "WLFI",
-          "levels": [
-            {
-              "role": "entry",
-              "price": null,
-              "share": 1,
-              "origin": "chart",
-              "color": "purple",
-              "status": "cancelled"
-            }
-          ],
-          "execution": null,
-          "share": {
-            "basis": "original",
-            "of_original": null,
-            "of_free_remaining": null
-          },
-          "closes_deal": false,
-          "stop": null,
-          "support": "unsupported",
-          "wire_notes": [
-            "cancel_not_carryable"
-          ],
+          "levels": [],
+          "wire_notes": [],
           "markers": [
-            "withdrawn",
             "level_unresolved_chart",
             "context_before_window"
           ],
           "divergences": [],
-          "ledger_state": "announced",
+          "ledger_state": "unknown",
           "notes": [
-            "The announce predates the export window (8706 replies to nothing in the window): the deal is tracked relatively and flagged context_before_window; after this cancel it is withdrawn.",
-            "The cancelled pending's price is not read for this case: null with level_unresolved_chart."
+            "«снял отложку» of a pending the engine never saw: the cancel is an action under a tag never born in the engine, so no pending is cancelled and no deal is withdrawn — the record is the log (O32, LEDGER-8, NOSIG-8)."
           ],
           "provenance": {
             "kind": "derived",
             "derived_from": [
-              "ruling:O17",
-              "ruling:O22",
-              "rule:LEDGER-1",
+              "ruling:O32",
               "rule:LEDGER-8",
-              "rule:UNC-1"
+              "rule:LEDGER-10",
+              "rule:NOSIG-8"
             ]
           }
         }
       ],
       "rulings": [
         "O17",
-        "O22"
+        "O22",
+        "O32"
       ],
       "rules": [
         "FACT-3",
-        "FACT-10",
-        "LEDGER-1",
-        "RES-7",
-        "READY-2",
-        "LEDGER-8"
+        "LEDGER-8",
+        "LEDGER-10",
+        "NOSIG-8"
       ],
       "notes": [
-        "The announce predates the export window (8706 replies to nothing in the window): the deal is tracked relatively and flagged context_before_window; after this cancel it is withdrawn."
+        "The announce predates the export window (8706 replies to nothing in the window): the tag was never born in the engine (O32).",
+        "Re-derived on 2026-12-09 under O32: the earlier expectation tracked the deal relatively and withdrew it at this cancel; the owner did not check this case (N2)."
       ],
       "status": "accepted"
     },
@@ -1814,7 +1754,8 @@
           "divergences": [],
           "ledger_state": "unknown",
           "notes": [
-            "The scoped instruction expands to one entry_cancel per resolved pending; each resolved deal with no fill becomes withdrawn."
+            "The scoped instruction expands to one entry_cancel per resolved pending; each resolved deal with no fill becomes withdrawn.",
+            "O33 settles it: with concrete targets the instruction is processed into one result per deal the ledger holds; what stays unclear is logged as important. The scoped record's quote is the one the ledger learned from the announces it has seen (RES-12) — USDT in this channel. The record stands as accepted on 2026-12-09."
           ],
           "provenance": {
             "kind": "derived",
@@ -1822,14 +1763,16 @@
               "ruling:O23",
               "rule:LEDGER-12",
               "rule:RES-12",
-              "bulk_trace"
+              "bulk_trace",
+              "ruling:O33"
             ]
           }
         }
       ],
       "rulings": [
         "O22",
-        "O23"
+        "O23",
+        "O33"
       ],
       "rules": [
         "FACT-3",
@@ -1878,7 +1821,8 @@
           "divergences": [],
           "ledger_state": "unknown",
           "notes": [
-            "xcu_l_1 is among the pendings the ledger cancels here; 9056 later reports that it had filled on 4 May, before this message."
+            "xcu_l_1 is among the pendings the ledger cancels here; 9056 later reports that it had filled on 4 May, before this message.",
+            "O33 settles it: with concrete targets the instruction is processed into one result per deal the ledger holds; what stays unclear is logged as important. The scoped record's quote is the one the ledger learned from the announces it has seen (RES-12) — USDT in this channel. The record stands as accepted on 2026-12-09."
           ],
           "provenance": {
             "kind": "derived",
@@ -1886,7 +1830,8 @@
               "ruling:O23",
               "rule:LEDGER-12",
               "rule:RES-12",
-              "bulk_trace"
+              "bulk_trace",
+              "ruling:O33"
             ]
           }
         }
@@ -1894,7 +1839,8 @@
       "rulings": [
         "O22",
         "O23",
-        "O26"
+        "O26",
+        "O33"
       ],
       "rules": [
         "FACT-3",
@@ -2492,70 +2438,29 @@
       "deals": [
         "bnb_l_19"
       ],
-      "scenario": "«по голубым линиям добавлюсь еще на 2 СП. Без тейка» on a deal announced before the window: two blue lines are two zones, 2 СП split 1 + 1.",
+      "scenario": "«по голубым линиям добавлюсь еще на 2 СП. Без тейка» on a deal announced before the window: no position was ever born in the engine, so the add is logged as the unborn-deal record.",
       "expected": [
         {
-          "action": "add",
+          "action": "unborn_deal",
           "message_id": 8779,
           "deal": "bnb_l_19",
-          "quote": "USDT",
-          "side": "long",
-          "symbol": "BNB",
-          "size_sp": 2,
-          "take_deferred": true,
-          "levels": [
-            {
-              "role": "zone",
-              "price": 706.7,
-              "share": 0.5,
-              "origin": "chart",
-              "color": "blue"
-            },
-            {
-              "role": "zone",
-              "price": 510.8,
-              "share": 0.5,
-              "origin": "chart",
-              "color": "blue"
-            }
-          ],
-          "representative_price": 510.8,
-          "execution": "limit",
-          "share": {
-            "basis": "original",
-            "of_original": null,
-            "of_free_remaining": null
-          },
-          "closes_deal": false,
-          "stop": {
-            "kind": "candle_close",
-            "basis": null,
-            "price": 715.1,
-            "timeframe": null,
-            "origin": "chart"
-          },
-          "support": "unsupported",
-          "wire_notes": [
-            "multi_level_single_price_slot",
-            "source_relative_size_override_not_carryable"
-          ],
+          "levels": [],
+          "wire_notes": [],
           "markers": [
-            "context_before_window",
-            "timeframe_unresolved"
+            "context_before_window"
           ],
           "divergences": [],
-          "ledger_state": "open",
+          "ledger_state": "unknown",
           "notes": [
-            "«по голубым линиям» (plural) with two blue lines on the chart: both are zones and the 2 СП splits 1 + 1 (O18). The deal's stop (red 715.10) is the reference; its timeframe is not stated in the window."
+            "«по голубым линиям добавлюсь еще на 2 СП. Без тейка» is not processed as a position result: the engine never observed bnb_l_19's announce, so the ledger holds no position to add to (O32, LEDGER-8, NOSIG-8)."
           ],
           "provenance": {
             "kind": "derived",
             "derived_from": [
-              "ruling:O18",
-              "rule:FACT-12",
+              "ruling:O32",
               "rule:LEDGER-8",
-              "rule:UNC-2",
-              "ledger_state"
+              "rule:LEDGER-10",
+              "rule:NOSIG-8"
             ]
           }
         }
@@ -2569,24 +2474,18 @@
         }
       ],
       "rulings": [
-        "O3",
-        "O18"
+        "O32"
       ],
       "rules": [
         "FACT-4",
-        "FACT-10",
-        "FACT-11",
-        "FACT-12",
-        "FACT-16",
         "LEDGER-8",
-        "RES-3",
-        "RES-6",
-        "RES-7",
-        "READY-4",
-        "READY-8",
-        "UNC-2"
+        "LEDGER-10",
+        "NOSIG-8"
       ],
-      "status": "accepted"
+      "status": "accepted",
+      "notes": [
+        "Re-derived on 2026-12-09 under O32: the earlier expectation was an add of 2 СП over two blue zones carrying the deal's stop 715.10 as a reference and no candle-close note; the owner did not check this case (N2). After this re-derivation no corpus case shows an add with a stop; RES-7's rule for one (O36) is pinned by a unit test instead."
+      ]
     },
     {
       "id": "announce-short-8808",
@@ -2847,201 +2746,119 @@
       "deals": [
         "btc_l_22"
       ],
-      "scenario": "Under a tag announced before the window: 2/3 closed at a named price, a take set on the remainder, the stop to BU — and a follow-up that fixes the BU's price.",
+      "scenario": "Under a tag announced before the window (8702 replies to 8682): 2/3 closed at a named price, a take set on the remainder, the stop to BU, a follow-up fixing the BU's price — none of it processed as a position result, because the deal was never born in the engine: each fact yields the unborn-deal record.",
       "expected": [
         {
-          "action": "take",
+          "action": "unborn_deal",
           "message_id": 8702,
           "deal": "btc_l_22",
-          "quote": "USDT",
-          "side": "long",
-          "symbol": "BTC",
-          "levels": [
-            {
-              "role": "take",
-              "price": 97000,
-              "share": 0.666667,
-              "origin": "text"
-            }
-          ],
-          "representative_price": 97000,
-          "execution": "limit",
-          "share": {
-            "basis": "original",
-            "of_original": 0.666667,
-            "of_free_remaining": 0.666667
-          },
-          "closes_deal": false,
-          "stop": null,
-          "support": "supported",
+          "levels": [],
           "wire_notes": [],
           "markers": [
             "context_before_window"
           ],
           "divergences": [],
-          "ledger_state": "open",
+          "ledger_state": "unknown",
+          "notes": [
+            "The take of 2/3 at 97000$ is not processed as a position result: the engine never observed btc_l_22's announce, so the ledger holds no position under the tag (O32, LEDGER-8, NOSIG-8)."
+          ],
           "provenance": {
             "kind": "derived",
             "derived_from": [
+              "ruling:O32",
               "rule:LEDGER-8",
-              "rule:RES-4",
-              "ledger_state"
+              "rule:LEDGER-10",
+              "rule:NOSIG-8"
             ]
           }
         },
         {
-          "action": "take_plan_change",
+          "action": "unborn_deal",
           "message_id": 8702,
           "deal": "btc_l_22",
-          "quote": "USDT",
-          "side": "long",
-          "symbol": "BTC",
-          "levels": [
-            {
-              "role": "take",
-              "price": 103890,
-              "share": 0.333333,
-              "origin": "text"
-            }
-          ],
-          "representative_price": 103890,
-          "execution": "limit",
-          "share": {
-            "basis": "original",
-            "of_original": null,
-            "of_free_remaining": null
-          },
-          "closes_deal": false,
-          "stop": null,
-          "support": "unsupported",
-          "wire_notes": [
-            "level_change_cancel_place"
-          ],
+          "levels": [],
+          "wire_notes": [],
           "markers": [
             "context_before_window"
           ],
           "divergences": [],
-          "ledger_state": "open",
+          "ledger_state": "unknown",
           "notes": [
-            "All that remains (1/3) is the take's share of the original position."
+            "The take set on the remainder (103890$) is not processed as a position result for the same reason (O32): no position was born, so there is nothing to plan."
           ],
           "provenance": {
             "kind": "derived",
             "derived_from": [
-              "rule:FACT-12",
+              "ruling:O32",
               "rule:LEDGER-8",
-              "ledger_state"
+              "rule:LEDGER-10",
+              "rule:NOSIG-8"
             ]
           }
         },
         {
-          "action": "stop_set",
+          "action": "unborn_deal",
           "message_id": 8702,
           "deal": "btc_l_22",
-          "quote": "USDT",
-          "side": "long",
-          "symbol": "BTC",
           "levels": [],
-          "execution": null,
-          "share": {
-            "basis": "original",
-            "of_original": null,
-            "of_free_remaining": null
-          },
-          "closes_deal": false,
-          "stop": {
-            "kind": "fixed",
-            "basis": "breakeven",
-            "price": null,
-            "timeframe": null,
-            "origin": "text"
-          },
-          "support": "unsupported",
-          "wire_notes": [
-            "stop_price_unresolved"
-          ],
+          "wire_notes": [],
           "markers": [
-            "context_before_window",
-            "stop_price_unresolved"
+            "context_before_window"
           ],
           "divergences": [],
-          "ledger_state": "open",
+          "ledger_state": "unknown",
           "notes": [
-            "The entry that BU refers to is outside the window: the price is unresolved until the follow-up."
+            "«Стоп в БУ» is not processed as a stop change for the same reason (O32): no БУ is resolved at an entry the ledger never saw."
           ],
           "provenance": {
             "kind": "derived",
             "derived_from": [
-              "ruling:O15",
-              "ruling:PIN-4",
-              "rule:FACT-15",
+              "ruling:O32",
               "rule:LEDGER-8",
-              "rule:RES-6",
-              "ledger_state"
+              "rule:LEDGER-10",
+              "rule:NOSIG-8"
             ]
           }
         },
         {
-          "action": "stop_set",
+          "action": "unborn_deal",
           "message_id": 8703,
           "deal": "btc_l_22",
-          "quote": "USDT",
-          "side": "long",
-          "symbol": "BTC",
           "levels": [],
-          "execution": null,
-          "share": {
-            "basis": "original",
-            "of_original": null,
-            "of_free_remaining": null
-          },
-          "closes_deal": false,
-          "stop": {
-            "kind": "fixed",
-            "basis": "breakeven",
-            "price": 86230,
-            "timeframe": null,
-            "origin": "text"
-          },
-          "support": "supported",
           "wire_notes": [],
           "markers": [
             "context_before_window"
           ],
           "divergences": [],
-          "ledger_state": "open",
+          "ledger_state": "unknown",
           "notes": [
-            "«БУ на 86230 имеется ввиду» fixes the price of the BU set at 8702."
+            "«БУ на 86230 имеется ввиду» is not processed for the same reason (O32)."
           ],
           "provenance": {
             "kind": "derived",
             "derived_from": [
+              "ruling:O32",
               "rule:LEDGER-8",
-              "ledger_state"
+              "rule:LEDGER-10",
+              "rule:NOSIG-8"
             ]
           }
         }
       ],
       "rulings": [
-        "O2",
-        "O15",
-        "PIN-4"
+        "O32"
       ],
       "rules": [
         "OBS-7",
         "FACT-5",
         "FACT-6",
-        "FACT-12",
-        "FACT-15",
         "LEDGER-8",
-        "LEDGER-11",
-        "RES-4",
-        "RES-5",
-        "RES-7",
-        "RES-10"
+        "LEDGER-10",
+        "NOSIG-8"
       ],
       "notes": [
-        "8702 replies to 8682, a message before the export window. The size is unknown: the ledger tracks the deal relatively (1.0 at the first close)."
+        "8702 replies to 8682, a message before the export window: the engine never observed btc_l_22's announce, so the tag was never born in it (O32). Each fact of 8702 and of 8703 yields the unborn-deal record; no size, share, stop or state is reconstructed for the deal.",
+        "Re-derived on 2026-12-09 under O32 from the earlier expected results (a take of 2/3 of a relative 1.0, a plan change on the remainder, a BU stop unresolved and then fixed); the owner did not check this case (N2)."
       ],
       "status": "accepted"
     },
@@ -3053,60 +2870,48 @@
       "deals": [
         "btc_l_22"
       ],
-      "scenario": "«закрыл оставшуюся 1/3 лонга … по текущей цене»: a manual market close of all that remains; the deal closes.",
+      "scenario": "«закрыл оставшуюся 1/3 лонга … по текущей цене» under a tag announced before the window: no position was ever born in the engine, so the close is logged as the unborn-deal record and nothing is closed.",
       "expected": [
         {
-          "action": "exit",
+          "action": "unborn_deal",
           "message_id": 8741,
           "deal": "btc_l_22",
-          "quote": "USDT",
-          "side": "long",
-          "symbol": "BTC",
           "levels": [],
-          "representative_price": 87900,
-          "execution": "market",
-          "share": {
-            "basis": "remainder",
-            "of_original": 0.333333,
-            "of_free_remaining": 1.0
-          },
-          "closes_deal": true,
-          "stop": null,
-          "support": "supported",
           "wire_notes": [],
           "markers": [
-            "context_before_window",
-            "reference_price_approximate"
+            "reference_price_approximate",
+            "context_before_window"
           ],
           "divergences": [],
-          "ledger_state": "open",
+          "ledger_state": "unknown",
           "notes": [
-            "«(~87900$)» is an approximate reference price from the text; the share is explicitly of the remainder (O2)."
+            "«закрыл оставшуюся 1/3 лонга … по текущей цене» is not processed as a position result: the engine never observed btc_l_22's announce (its messages begin before the export window), so the ledger holds no position under the tag — nothing to close (O32, LEDGER-8, NOSIG-8). The approximate reference price (~87900$) travels on the record as the fact states it."
           ],
           "provenance": {
             "kind": "derived",
             "derived_from": [
-              "ruling:O2",
+              "ruling:O32",
               "rule:LEDGER-8",
-              "rule:RES-3",
-              "ledger_state"
+              "rule:LEDGER-10",
+              "rule:NOSIG-8"
             ]
           }
         }
       ],
       "rulings": [
-        "O2",
-        "O21"
+        "O21",
+        "O32"
       ],
       "rules": [
         "FACT-7",
-        "FACT-12",
-        "LEDGER-1",
         "LEDGER-8",
-        "RES-4",
-        "RES-5"
+        "LEDGER-10",
+        "NOSIG-8"
       ],
-      "status": "accepted"
+      "status": "accepted",
+      "notes": [
+        "Re-derived on 2026-12-09 under O32: the earlier expectation closed a relative 1/3 of an unknown position at the reference price ~87900$; the owner did not check this case (N2)."
+      ]
     },
     {
       "id": "take-8713",
@@ -3269,14 +3074,21 @@
             "of_free_remaining": 0.5
           },
           "closes_deal": false,
-          "stop": null,
+          "stop": {
+            "kind": "candle_close",
+            "basis": null,
+            "price": 0.1204,
+            "timeframe": "4H",
+            "origin": "chart"
+          },
           "support": "supported",
           "wire_notes": [],
           "markers": [],
           "divergences": [],
           "ledger_state": "open",
           "notes": [
-            "O9: the take's price is cancelled and the take is executed at market instead. Two take levels close half each."
+            "O9: the take's price is cancelled and the take is executed at market instead. Two take levels close half each.",
+            "The take carries the position's stop as the channel last drew it at this instant — the announce's red 0.12040 — and not the БУ the same message sets: that lives on the stop_set result (O31). Corrected on 2026-12-09 under O31 (the earlier record carried none); the owner did not check this case (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -3284,7 +3096,9 @@
               "ruling:O9",
               "rule:FACT-12",
               "ledger_state",
-              "default"
+              "default",
+              "ruling:O31",
+              "rule:RES-6"
             ]
           }
         },
@@ -3345,7 +3159,8 @@
       "rulings": [
         "O9",
         "O15",
-        "PIN-4"
+        "PIN-4",
+        "O31"
       ],
       "rules": [
         "FACT-5",
@@ -4547,14 +4362,21 @@
             "of_free_remaining": 0.8
           },
           "closes_deal": false,
-          "stop": null,
+          "stop": {
+            "kind": "candle_close",
+            "basis": null,
+            "price": 0.844,
+            "timeframe": "4H",
+            "origin": "chart"
+          },
           "support": "supported",
           "wire_notes": [],
           "markers": [],
           "divergences": [],
           "ledger_state": "open",
           "notes": [
-            "The plan's single take (1.289) is the level; the explicit 80% overrides the chart default."
+            "The plan's single take (1.289) is the level; the explicit 80% overrides the chart default.",
+            "The take carries the position's stop as the channel last drew it at this instant — the announce's red 0.844 — and not the БУ the same message sets: that lives on the stop_set result (O31). Corrected on 2026-12-09 under O31 (the earlier record carried none); the owner did not check this case (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -4562,7 +4384,9 @@
               "rule:RES-4",
               "rule:RES-5",
               "rule:RES-11",
-              "ledger_state"
+              "ledger_state",
+              "ruling:O31",
+              "rule:RES-6"
             ]
           }
         },
@@ -4600,7 +4424,13 @@
             "of_free_remaining": null
           },
           "closes_deal": false,
-          "stop": null,
+          "stop": {
+            "kind": "candle_close",
+            "basis": null,
+            "price": 0.844,
+            "timeframe": "4H",
+            "origin": "chart"
+          },
           "support": "unsupported",
           "wire_notes": [
             "level_change_cancel_place"
@@ -4609,14 +4439,17 @@
           "divergences": [],
           "ledger_state": "open",
           "notes": [
-            "The raised take takes all that remains (0.2 of the original)."
+            "The raised take takes all that remains (0.2 of the original).",
+            "The plan change carries the position's stop as the channel last drew it at this instant — the announce's red 0.844 — as the plan change of 8752 does; not the БУ the same message sets, which lives on the stop_set result (O31). Corrected on 2026-12-09 under O31 (the earlier record carried none); the owner did not check this case (N2)."
           ],
           "provenance": {
             "kind": "derived",
             "derived_from": [
               "rule:FACT-12",
               "rule:RES-4",
-              "ledger_state"
+              "ledger_state",
+              "rule:RES-6",
+              "ruling:O31"
             ]
           }
         },
@@ -4677,7 +4510,8 @@
       "rulings": [
         "O8",
         "O15",
-        "PIN-4"
+        "PIN-4",
+        "O31"
       ],
       "rules": [
         "FACT-5",
@@ -4779,7 +4613,13 @@
             "of_free_remaining": 0.333333
           },
           "closes_deal": false,
-          "stop": null,
+          "stop": {
+            "kind": "candle_close",
+            "basis": null,
+            "price": 72.96,
+            "timeframe": "4H",
+            "origin": "chart"
+          },
           "support": "supported",
           "wire_notes": [],
           "markers": [],
@@ -4789,9 +4629,14 @@
             "kind": "derived",
             "derived_from": [
               "rule:RES-4",
-              "ledger_state"
+              "ledger_state",
+              "ruling:O31",
+              "rule:RES-6"
             ]
-          }
+          },
+          "notes": [
+            "The take carries the stop the same message's «Без БУ» refers to — the announce's red 72.96 — as 8925, 8991, 9032 and 9255 do (O31). Corrected on 2026-12-09 under O31 (the earlier record carried none); the owner did not check this case (N2)."
+          ]
         },
         {
           "action": "stop_suppress",
@@ -4864,7 +4709,8 @@
       "rulings": [
         "O3",
         "O8",
-        "O19"
+        "O19",
+        "O31"
       ],
       "rules": [
         "FACT-3",
@@ -5271,25 +5117,26 @@
           "support": "supported",
           "wire_notes": [],
           "markers": [
-            "tag_of_closed_deal",
+            "context_before_window",
             "ledger_no_open_position"
           ],
           "divergences": [],
           "ledger_state": "announced",
           "notes": [
             "80% of the whole position: btc_l_23's 3 СП plus the 8804 add's 3 СП = 6 СП (O14); 4.8 СП close, 1.2 СП remain.",
-            "The channel announced no fill for the blue or the yellow zones; the ledger infers the position from this close and says so."
+            "The channel announced no fill for the blue or the yellow zones; the ledger infers the position from this close and says so.",
+            "Under O32 the tag btc_l_22 was never born in the engine: the message acts on the position the add 8804 extended, and its results carry context_before_window — not tag_of_closed_deal — to say the tag was never born here. Re-marked on 2026-12-09; the owner did not check this case (N2)."
           ],
           "provenance": {
             "kind": "derived",
             "derived_from": [
               "ruling:O14",
               "rule:LEDGER-3",
-              "rule:LEDGER-5",
               "rule:LEDGER-13",
               "rule:RES-5",
               "rule:RES-11",
-              "ledger_state"
+              "ledger_state",
+              "ruling:O32"
             ]
           }
         },
@@ -5324,7 +5171,7 @@
             "level_change_cancel_place"
           ],
           "markers": [
-            "tag_of_closed_deal"
+            "context_before_window"
           ],
           "divergences": [],
           "ledger_state": "open",
@@ -5336,9 +5183,9 @@
             "derived_from": [
               "ruling:O14",
               "rule:FACT-12",
-              "rule:LEDGER-5",
               "rule:RES-4",
-              "ledger_state"
+              "ledger_state",
+              "ruling:O32"
             ]
           }
         },
@@ -5369,7 +5216,7 @@
           "support": "supported",
           "wire_notes": [],
           "markers": [
-            "tag_of_closed_deal"
+            "context_before_window"
           ],
           "divergences": [],
           "ledger_state": "open",
@@ -5378,8 +5225,8 @@
             "derived_from": [
               "ruling:O15",
               "rule:FACT-15",
-              "rule:LEDGER-5",
-              "ledger_state"
+              "ledger_state",
+              "ruling:O32"
             ]
           }
         }
@@ -5396,7 +5243,8 @@
         "O14",
         "O15",
         "O16",
-        "O24"
+        "O24",
+        "O32"
       ],
       "rules": [
         "FACT-5",
@@ -5404,7 +5252,6 @@
         "FACT-7",
         "LEDGER-3",
         "LEDGER-4",
-        "LEDGER-5",
         "LEDGER-11",
         "LEDGER-13",
         "RES-4",
@@ -5415,7 +5262,7 @@
         "UNC-4"
       ],
       "notes": [
-        "The message arrives under the tag of the closed btc_l_22 and acts on the position the add extended; the facts are produced and flagged, never forbidden (O16)."
+        "The message arrives under the tag btc_l_22, never born in the engine, and acts on the position the add extended; the facts are produced and flagged, never forbidden (O16)."
       ],
       "status": "accepted"
     },
@@ -5465,12 +5312,14 @@
           "support": "informational",
           "wire_notes": [],
           "markers": [
-            "late_report"
+            "late_report",
+            "timeframe_changed"
           ],
           "divergences": [],
           "ledger_state": "open",
           "notes": [
-            "«Откупилось 4 мая»: the fill is reported late, in the same message as the take, and is emitted at 9056's own time (FACT-3, RES-10, O26). The ledger had cancelled this pending at 9046 and showed the deal withdrawn; the explicit report teaches it the fill (LEDGER-2), so the deal is open from this result on — at 9056's time, not backdated to 4 May. The entry and the stop are the plan's lines on the message's own chart (photo 6035)."
+            "«Откупилось 4 мая»: the fill is reported late, in the same message as the take, and is emitted at 9056's own time (FACT-3, RES-10, O26). The ledger had cancelled this pending at 9046 and showed the deal withdrawn; the explicit report teaches it the fill (LEDGER-2), so the deal is open from this result on — at 9056's time, not backdated to 4 May. The entry and the stop are the plan's lines on the message's own chart (photo 6035).",
+            "The message's chart is drawn on 4H against the announce's 24H: the channel's engine changed the deal's timeframe, and every result of the message carries timeframe_changed (O34). Corrected on 2026-12-09; the owner did not check this case (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -5480,7 +5329,8 @@
               "rule:FACT-13",
               "rule:LEDGER-2",
               "rule:RES-10",
-              "ledger_state"
+              "ledger_state",
+              "ruling:O34"
             ]
           }
         },
@@ -5510,16 +5360,24 @@
             "of_free_remaining": 1.0
           },
           "closes_deal": true,
-          "stop": null,
+          "stop": {
+            "kind": "candle_close",
+            "basis": null,
+            "price": 5.5106,
+            "timeframe": "4H",
+            "origin": "chart"
+          },
           "support": "supported",
           "wire_notes": [],
           "markers": [
-            "late_report"
+            "late_report",
+            "timeframe_changed"
           ],
           "divergences": [],
           "ledger_state": "open",
           "notes": [
-            "Reported on 7 May: filled on 4 May and the single take closed the day before; nothing is backdated (O26). The ledger had cancelled this pending at 9046 and showed the deal withdrawn; the fill report of this same message (the entry_filled emitted before this result) teaches it the fill (LEDGER-2), so the ledger holds the position when this close is emitted and no ledger_no_open_position is raised."
+            "Reported on 7 May: filled on 4 May and the single take closed the day before; nothing is backdated (O26). The ledger had cancelled this pending at 9046 and showed the deal withdrawn; the fill report of this same message (the entry_filled emitted before this result) teaches it the fill (LEDGER-2), so the ledger holds the position when this close is emitted and no ledger_no_open_position is raised.",
+            "The take carries the position's stop as the channel last drew it at this instant — the 4H red 5.51060 the fill of the same message reported, which replaced the announce's 24H stop (O31); and timeframe_changed, like every result of the message (O34). Corrected on 2026-12-09 (the earlier record carried neither); the owner did not check this case (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -5530,7 +5388,10 @@
               "rule:RES-4",
               "rule:RES-10",
               "ledger_state",
-              "default"
+              "default",
+              "ruling:O31",
+              "ruling:O34",
+              "rule:RES-6"
             ]
           }
         }
@@ -5545,7 +5406,9 @@
       ],
       "rulings": [
         "O26",
-        "O23"
+        "O23",
+        "O31",
+        "O34"
       ],
       "rules": [
         "OBS-4",
@@ -5557,7 +5420,8 @@
         "RES-6",
         "RES-7",
         "RES-10",
-        "UNC-6"
+        "UNC-6",
+        "RES-8"
       ],
       "notes": [
         "The plan has one take, so the take closes the deal. The symbol is the tag's token (XCU); the announce names «Медь (XCUUSD)» without a USDT quote."
@@ -5672,13 +5536,7 @@
             "of_free_remaining": 1.0
           },
           "closes_deal": true,
-          "stop": {
-            "kind": "fixed",
-            "basis": "breakeven",
-            "price": 0.2715,
-            "timeframe": null,
-            "origin": "chart"
-          },
+          "stop": null,
           "support": "informational",
           "wire_notes": [],
           "markers": [
@@ -5688,7 +5546,8 @@
           "divergences": [],
           "ledger_state": "withdrawn",
           "notes": [
-            "The deferred 8777 was never reported filled and its pending was cancelled at 9001 (24 April), so the ledger shows the deal withdrawn when this close arrives (LEDGER-1, LEDGER-13); the ledger infers the position from this close."
+            "The deferred 8777 was never reported filled and its pending was cancelled at 9001 (24 April), so the ledger shows the deal withdrawn when this close arrives (LEDGER-1, LEDGER-13); the ledger infers the position from this close.",
+            "No stop-to-BU message for ada_l_18 exists in the export and the message draws none: the stop-out carries no stop — the engine presumes none from the broker's law (O31). Corrected on 2026-12-09 under O31 (the earlier record carried a БУ at the entry 0.2715); the owner did not check this case (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -5699,7 +5558,8 @@
               "rule:LEDGER-13",
               "rule:UNC-6",
               "ledger_state",
-              "contested_reading"
+              "contested_reading",
+              "ruling:O31"
             ]
           }
         }
@@ -5720,7 +5580,8 @@
       ],
       "rulings": [
         "O15",
-        "O21"
+        "O21",
+        "O31"
       ],
       "rules": [
         "FACT-7",
@@ -6126,8 +5987,11 @@
           ],
           "divergences": [],
           "ledger_state": "unknown",
+          "importance": "important",
           "notes": [
-            "Within the ledger at 8712 every open long it knows is among the seven exceptions (zen_l_1, dash_l_5, btc_l_22); the other targets are positions opened before the window, which the ledger cannot enumerate and does not invent."
+            "Within the ledger at 8712 every open long it holds is among the seven exceptions (zen_l_1, dash_l_5); the other targets are positions whose announces the engine never saw, which it cannot enumerate and does not invent.",
+            "O33 settles it: with concrete targets the instruction is processed into one result per deal the ledger holds; what stays unclear is logged as important. The scoped record's quote is the one the ledger learned from the announces it has seen (RES-12) — USDT in this channel. The record stands as accepted on 2026-12-09.",
+            "Under O33 the instruction is logged as important: after its exceptions the ledger holds none of the open longs the scope leaves — the other targets were never born in the engine (O32) — so no per-deal result is produced and the scoped record is the important log. Re-marked on 2026-12-09; the owner did not check this case (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -6136,13 +6000,15 @@
               "rule:LEDGER-8",
               "rule:LEDGER-12",
               "rule:RES-12",
-              "bulk_trace"
+              "bulk_trace",
+              "ruling:O33"
             ]
           }
         }
       ],
       "rulings": [
-        "O7"
+        "O7",
+        "O33"
       ],
       "rules": [
         "FACT-7",
@@ -7699,62 +7565,49 @@
       "deals": [
         "eth_l_19"
       ],
-      "scenario": "«здесь вышел по 2375$, около ноля»: a manual market close of a position announced before the window; the pending change is future intent.",
+      "scenario": "«здесь вышел по 2375$, около ноля» under a deal announced before the window: nothing was born in the engine, so the exit is logged as the unborn-deal record and nothing is closed.",
       "expected": [
         {
-          "action": "exit",
+          "action": "unborn_deal",
           "message_id": 8794,
           "deal": "eth_l_19",
-          "quote": "USDT",
-          "side": "long",
-          "symbol": "ETH",
-          "position_size_sp": 0,
           "levels": [],
-          "representative_price": 2375,
-          "execution": "market",
-          "share": {
-            "basis": "original",
-            "of_original": 1.0,
-            "of_free_remaining": 1.0
-          },
-          "closes_deal": true,
-          "stop": null,
-          "support": "supported",
           "wire_notes": [],
           "markers": [
             "context_before_window"
           ],
           "divergences": [],
-          "ledger_state": "open",
+          "ledger_state": "unknown",
           "notes": [
-            "«Поменяю отложку, учитывая уже набранный объем позы» is future intent, not a change fact: no levels are given and no entry_change is produced. The deal's pending adds stay in the ledger."
+            "«здесь вышел по 2375$, около ноля» is not processed as a position result: the engine never observed eth_l_19's announce, so the ledger holds no position under the tag — nothing to close (O32, LEDGER-8, NOSIG-8)."
           ],
           "provenance": {
             "kind": "derived",
             "derived_from": [
-              "ruling:O21",
-              "rule:FACT-18",
+              "ruling:O32",
               "rule:LEDGER-8",
-              "rule:RES-3",
-              "ledger_state"
+              "rule:LEDGER-10",
+              "rule:NOSIG-8"
             ]
           }
         }
       ],
       "rulings": [
-        "O14",
         "O21",
-        "O5"
+        "O32"
       ],
       "rules": [
         "FACT-7",
         "FACT-18",
-        "LEDGER-5",
         "LEDGER-8",
-        "RES-4",
-        "RES-5"
+        "LEDGER-10",
+        "NOSIG-8"
       ],
-      "status": "accepted"
+      "status": "accepted",
+      "notes": [
+        "«Поменяю отложку, учитывая уже набранный объем позы» is future intent, not a change fact (FACT-18).",
+        "Re-derived on 2026-12-09 under O32: the earlier expectation closed a relatively tracked position at the reference price 2375; the owner did not check this case (N2)."
+      ]
     },
     {
       "id": "shorts-8833",
@@ -8490,7 +8343,13 @@
                   "of_free_remaining": 0.5
                 },
                 "closes_deal": false,
-                "stop": null,
+                "stop": {
+                  "kind": "candle_close",
+                  "basis": null,
+                  "price": 0.005,
+                  "timeframe": "4H",
+                  "origin": "chart"
+                },
                 "support": "supported",
                 "wire_notes": [],
                 "markers": [
@@ -8499,7 +8358,8 @@
                 "divergences": [],
                 "ledger_state": "announced",
                 "notes": [
-                  "The levels are those of the chart attached to 8915; the deferred 8854 was never reported filled, so the ledger infers the position from this close."
+                  "The levels are those of the chart attached to 8915; the deferred 8854 was never reported filled, so the ledger infers the position from this close.",
+                  "The replacement take carries the position's stop as the channel last drew it — vet_l_5's announce red 0.005 (8854) — and not the БУ the replacement sets (O31). Corrected on 2026-12-09 under O31 (the earlier record carried none); the owner did not check this case (N2)."
                 ],
                 "provenance": {
                   "kind": "derived",
@@ -8507,7 +8367,9 @@
                     "rule:FACT-8",
                     "rule:LEDGER-13",
                     "rule:RES-4",
-                    "ledger_state"
+                    "ledger_state",
+                    "ruling:O31",
+                    "rule:RES-6"
                   ]
                 }
               },
@@ -8580,7 +8442,8 @@
         }
       ],
       "rulings": [
-        "O15"
+        "O15",
+        "O31"
       ],
       "rules": [
         "OBS-7",
@@ -9442,35 +9305,35 @@
       "status": "accepted"
     },
     {
-      "id": "delete-no-open-8706",
+      "id": "delete-no-open-8716",
       "message_ids": [
-        8706,
-        8706
+        8716,
+        8716
       ],
-      "after": "cancel-8706",
+      "after": "cancel-8716",
       "synthetic_observations": [
         {
           "kind": "delete",
-          "message_id": 8706,
-          "observed_at": "2026-01-15T21:26:54Z"
+          "message_id": 8716,
+          "observed_at": "2026-01-19T10:58:21Z"
         }
       ],
       "deals": [
-        "wlfi_l_1"
+        "dusk_l_4"
       ],
-      "scenario": "The tombstone of the cancel-only 8706, one hour after it was posted: wlfi_l_1 is withdrawn — no pending, no position — so the delete is logged and nothing is closed.",
+      "scenario": "The tombstone of the cancel-only 8716, one hour after it was posted: dusk_l_4 is withdrawn — no pending, no position — so the delete is logged and nothing is closed.",
       "expected": [
         {
           "action": "message_deleted",
-          "message_id": 8706,
-          "deal": "wlfi_l_1",
+          "message_id": 8716,
+          "deal": "dusk_l_4",
           "levels": [],
           "wire_notes": [],
           "markers": [],
           "divergences": [],
           "ledger_state": "withdrawn",
           "notes": [
-            "Logged: the deleted message fed the cancel that withdrew wlfi_l_1; the deal holds no open position, so nothing is closed (LEDGER-14, NOSIG-7).",
+            "Logged: the deleted message fed the cancel that withdrew dusk_l_4; the deal holds no open position, so nothing is closed (LEDGER-14, NOSIG-7).",
             "Nothing is restored: the cancelled pending is not revived (OBS-2, RES-10)."
           ],
           "provenance": {
@@ -9480,13 +9343,15 @@
               "rule:LEDGER-14",
               "rule:NOSIG-7",
               "ledger_state",
-              "synthetic"
+              "synthetic",
+              "ruling:O32"
             ]
           }
         }
       ],
       "rulings": [
-        "O29"
+        "O29",
+        "O32"
       ],
       "rules": [
         "OBS-3",
@@ -9494,14 +9359,15 @@
         "NOSIG-7"
       ],
       "notes": [
-        "8700 after cancel-8706 was the first choice of subject; it does not hold: cancel-8706 withdraws wlfi_l_1, not 8700's 1000pepe_l_25, and after entry-change-8701 the pepe deal still holds a live pending — the pending case LEDGER-14 leaves open. The subject is therefore 8706 itself, after its own cancel: the engine starts from the end state of cancel-8706, where wlfi_l_1 is withdrawn, and nothing under the tag follows in the export — an unambiguous no-open state.",
-        "8706 was posted at 16.01.2026 02:26:54 UTC+06:00 (2026-01-15 20:26:54 UTC); the delete is observed one hour later, 2026-01-15 21:26:54 UTC."
+        "Re-pinned on 2026-12-09 under O32. The first subject, 8706 after cancel-8706, no longer holds: wlfi_l_1's announce lies before the export window, so under O32 the cancel 8706 is an action under a tag never born in the engine — it leaves no deal in the ledger for a tombstone to name. The subject is now 8716 after its own cancel: the engine saw dusk_l_4's announce (8711), the cancel withdraws it, and nothing under the tag follows in the export before 8732 re-activates it three days later — an unambiguous no-open state at the tombstone. (The earlier first choice, 8700 after cancel-8706, does not hold either: that cancel is wlfi_l_1's, not 8700's 1000pepe_l_25, whose pending is still live after entry-change-8701.) The owner did not check this case (N2).",
+        "8716 was posted at 19.01.2026 15:58:21 UTC+06:00 (2026-01-19 09:58:21 UTC); the delete is observed one hour later, 2026-01-19 10:58:21 UTC."
       ],
       "provenance": {
         "kind": "derived",
         "derived_from": [
           "ruling:O29",
-          "synthetic"
+          "synthetic",
+          "ruling:O32"
         ]
       },
       "status": "accepted"

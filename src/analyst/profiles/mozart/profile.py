@@ -11,10 +11,11 @@ I/O — so the same stream read twice yields the same facts. Order of reading:
    that states none of them is a remark (``COMMENTARY``) or Phase 4b's position grammar
    (``UNHANDLED`` with the note ``position_grammar_pending``).
 
-Levels the text does not price are carried unresolved for the image phase (O8, UNC-1). A repeated
-announce is emitted as the same announce again — the engine resolves the duplicate against the live
-deal (NOSIG-4). Nothing is guessed: what the grammar does not recognize is ``UNHANDLED`` with the
-message kept in the note, and an exception inside the profile becomes one too (scope item 6).
+Levels the text does not price are carried unresolved for the image phase (O8, UNC-1) — a cancelled
+pending excepted: a cancel has no price to read (O30). A repeated announce is emitted as the same
+announce again — the engine resolves the duplicate against the live deal (NOSIG-4). Nothing is guessed:
+what the grammar does not recognize is ``UNHANDLED`` with the message kept in the note, and an exception
+inside the profile becomes one too (scope item 6).
 """
 
 from __future__ import annotations
@@ -338,14 +339,17 @@ class MozartProfile(ChannelProfileProtocol):
         )
 
     def _cancel(self, numbered: _Numbered, tag: Tag) -> EntryCancel:
+        """A cancelled pending carries no price and the chart is never asked for one (O30): a
+        cancellation of a limit order has none. The level is carried cancelled, with no price and no
+        unresolved-chart marker — the marker on the corpus's accepted cancel records is kept there as
+        accepted, not raised by the profile."""
         return EntryCancel(
             id=_PLACEHOLDER_ID,
             source=numbered.source,
             deal=tag.deal,
             side=tag.side,
             symbol=tag.symbol,
-            markers=_markers(numbered.observation, unresolved=True, extra_text=False),
-            uncertainties=(_unresolved("entry"),),
+            markers=_markers(numbered.observation, unresolved=False, extra_text=False),
             levels=(_unresolved_level("entry", "purple", status="cancelled"),),
         )
 
@@ -430,9 +434,10 @@ def _with_marker(fact: FactBase, marker: Marker) -> FactBase:
 
 
 def _extends(tag: Tag, observation: SourceObservation, context: InterpretationContext) -> str | None:
-    """The open position an add extends (O14): when the tag's own deal is closed in the ledger and
-    the message replies to one that fed a single deal still alive, that deal's tag; else nothing."""
-    if observation.reply_to is None or context.status(tag.deal) != "closed":
+    """The open position an add extends (O14): when the tag's own deal is not alive in the ledger —
+    closed, or never born there because its announce lies before what the engine saw (O32) — and the
+    message replies to one that fed a single deal still alive, that deal's tag; else nothing."""
+    if observation.reply_to is None or context.status(tag.deal) in ("open", "announced"):
         return None
     alive = [deal for deal in context.fed_by(observation.reply_to) if context.status(deal) not in (None, "closed")]
     return alive[0] if len(alive) == 1 else None

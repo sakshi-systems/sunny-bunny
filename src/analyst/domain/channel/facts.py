@@ -18,7 +18,12 @@ for the engine to resolve at the entry (FACT-15). Prices are ``Decimal`` and sha
 float reaches the ledger (strict validation refuses one).
 
 Bulk instructions (LEDGER-12, RES-12) are a scope instead of a deal: ``ENTRY_CANCEL`` and ``EXIT``
-carry ``scope`` and ``deal=None``; the ledger resolves the targets.
+carry ``scope`` and ``deal=None``; the ledger resolves the targets among the deals it saw born, and a
+scope the text leaves unclear is said so on the fact (``Scope`` of kind ``unclear``, O33).
+
+A fact under a tag whose announce the engine never observed is not processed as a position result: the
+engine emits the ``unborn_deal`` record for it (NOSIG-8, LEDGER-8, O32). What the profile can do to
+prevent that is to deliver the announce — a live start leads no deal whose announce it did not receive.
 
 Image evidence stays explicit (Phase 4a): a level the text does not price is carried unresolved with
 the marker ``level_unresolved_chart`` (UNC-1, O8), and a text that delegates its zones to the chart's
@@ -105,7 +110,8 @@ class EntryChange(FactBase):
 
 class EntryCancel(FactBase):
     """Cancel only, nothing re-placed (FACT-3, O17). ``levels`` name the cancelled pendings when the
-    ledger holds none (a deal announced before the window); a scope makes it a bulk cancel."""
+    ledger holds none; a cancelled level carries no price — a cancellation of a limit order has none
+    (O30) — and the chart is never asked for one. A scope makes it a bulk cancel."""
 
     kind: Literal["ENTRY_CANCEL"] = "ENTRY_CANCEL"
     levels: tuple[Level, ...] = ()
@@ -185,10 +191,13 @@ class Exit(FactBase):
 
 
 class StopOut(FactBase):
-    """A stop closed the remainder («вышла в БУ» — O15). The share defaults to all that remains."""
+    """A stop closed the remainder («вышла в БУ» — O15). The share defaults to all that remains.
+    ``stop`` is the БУ the message itself states or draws, when it does; otherwise the engine carries
+    the one the channel last stated, or none — never one presumed from the broker's law (O31)."""
 
     kind: Literal["STOP_OUT"] = "STOP_OUT"
     share: Share | None = None
+    stop: Stop | None = None
 
 
 class Retraction(FactBase):

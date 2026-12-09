@@ -6,7 +6,7 @@ This file records the questions an earlier run put to the owner about the channe
 
 Two agents of one system, a manager (Hermes) and an implementer (Musafir), built the first workload on a branch of this repository, `hermes/build`, which stays frozen at the tag `hermes-final`. The manager talked with the owner in a Telegram chat. It put its questions in its own messages; the owner answered by pasting the questions, copied from its memory files, into his own message and writing his answer under each, or by answering in a free message. This file is rebuilt from that chat, so the answers are his own messages, copied unchanged, typos included. The chat's times are as the chat export shows them, six hours ahead of the UTC times of the frozen branch's commits (the owner's local time); "chat message N" is the id of the message in the chat export, not a message of the channel.
 
-Hermes also wrote his answers down in `hermes/ORACLE.md` of the frozen branch as the rulings `O1`..`O28`; the numbers below follow it up to `O29`, which a later run added from the owner's answer on an acceptance card (2026-12-09), and each entry names where the ruling was recorded. What is copied here is the chat, not ORACLE's wording.
+Hermes also wrote his answers down in `hermes/ORACLE.md` of the frozen branch as the rulings `O1`..`O28`; the numbers below follow it up to `O36`: `O29` a later run added from the owner's answer on an acceptance card (2026-12-09), and `O30`..`O36` from his answers to the seven readings of the Phase 3 review, relayed by the board the same day. Each entry names where the ruling was recorded. What is copied here is the chat, not ORACLE's wording.
 
 ## How to read an entry
 
@@ -146,6 +146,8 @@ Recorded as O7 in `hermes/ORACLE.md` on 2026-11-29 15:59 UTC (commit a0f15f1 of 
 **The owner's answer, verbatim:**
 
 > массовый выход - да, по последним состояниям. «откупаю все это обратно» - это выпадает из стандартного набора сообщений, которые мы парсим, такие инструкции игнорятся с указанием что данное сообщение не было обработано.
+
+*Cross-reference:* O33 (2026-12-09) — a bulk instruction whose targets cannot be made concrete goes to the log as important; see «Answers to the Phase 3 readings».
 
 ### O8 — Prices
 
@@ -369,6 +371,8 @@ Recorded as O15 in `hermes/ORACLE.md` on 2026-11-30 05:07 UTC (commit 8fb3193 of
 
 > это обычно значит - сработал БУ - zero loss.  Если стоп был переставлен на точку входа - это срабатывает само по идее и от апи ни какого действия не требуется. А бу всегда выставляется автоматически после первого тэйка, если в канале не сказано другого "тэйк без бу пока что" типа такого там сообщения встречаются.
 
+*Cross-reference:* O31 (2026-12-09) — the engine reflects the stop the channel states, never the broker's automatic БУ; see «Answers to the Phase 3 readings».
+
 ### O16 — redundant closes (2026-11-30, point 4)
 
 Recorded as O16 in `hermes/ORACLE.md` on 2026-11-30 05:20 UTC (commit 3f92267 of the frozen run branch). Label(s) in the run: reading point 4.
@@ -503,6 +507,8 @@ Recorded as O18 in `hermes/ORACLE.md` on 2026-11-30 05:40 UTC (commit 5ba588a of
 
 > да, согласен. И можно даже проще сделать - если есть скрин, он является более надёжным источником истины. Если там две голубых линии - это две отложки и вход делится по ровну. Размер из сообщения 2сп или 1сп по дефолту, если ничего не указано
 
+*Cross-reference:* O36 (2026-12-09) — the candle-close wire note an add with a stop takes; see «Answers to the Phase 3 readings».
+
 ### O19 — stop price 715.1 of message 9227 (2026-11-30, point 7)
 
 Recorded as O19 in `hermes/ORACLE.md` on 2026-11-30 06:29 UTC (commit 2283083 of the frozen run branch). Label(s) in the run: reading point 7.
@@ -565,6 +571,8 @@ Recorded as O19 in `hermes/ORACLE.md` on 2026-11-30 06:29 UTC (commit 2283083 of
 **The owner, verbatim, to the proposal above** (chat message 694124, 30 November 2026, 12:29:06):
 
 > согласен
+
+*Cross-reference:* O35 (2026-12-09) — the engine knows nothing of the broker's capabilities; a stated stop move is reflected; see «Answers to the Phase 3 readings».
 
 ### O20 — chart-doubt notes, per event or per fact (2026-11-30, point 8)
 
@@ -677,6 +685,8 @@ Recorded as O22 in `hermes/ORACLE.md` on 2026-11-30 16:26 UTC (commit f516c4b of
 
 > отложка - это лимитный ордер. Ещё не позиция, но он уже существует, как blueprint сделки. "вот эти 2 лимитки снял" - движку это сложно распарсить как отмену , да?  Ведь по сути это отмена лимиток, не вижу, что тут должно повиснуть?
 
+*Cross-reference:* O30 (2026-12-09) — a cancelled pending carries no price, whatever the ledger holds; see «Answers to the Phase 3 readings».
+
 ### O23 — bulk pending cancels (2026-11-30, Q16)
 
 Recorded as O23 in `hermes/ORACLE.md` on 2026-11-30 16:28 UTC (commit 23ea6b9 of the frozen run branch). Label(s) in the run: Q16.
@@ -695,6 +705,8 @@ Recorded as O23 in `hermes/ORACLE.md` on 2026-11-30 16:28 UTC (commit 23ea6b9 of
 **The owner's answer, verbatim:**
 
 > предыдущий вывод даёт ответ и на этот вопрос - все блюпринты снимаются.
+
+*Cross-reference:* O33 (2026-12-09) — with concrete tags everything is processed; what stays unclear goes to the log as important; see «Answers to the Phase 3 readings».
 
 ### O24 — how far the chart arbitrates level counts (2026-11-30, Q17)
 
@@ -937,6 +949,146 @@ The card offered three readings to choose from — reported and never acted on (
 > когда удаляется сообщение - если находится открытая сделка, она закрывается и лог. Если такой сделки нет - лог.
 
 The team's translation, not his words: "When a message is deleted: if an open trade is found, it is closed, and logged. If there is no such trade: logged."
+
+## Answers to the Phase 3 readings (O30–O36, 2026-12-09)
+
+When the deal engine's phase closed (the task MUSA-4), the reviewer put seven readings to the owner on a question card: five where the engine departs from the accepted corpus, two where a brief or a contract sentence disagrees with the corpus the engine follows. The card asked him to select the readings he confirmed as the engine's and to leave unselected the ones where the corpus or the contract sentence should stand. It expired unanswered when MUSA-4 closed. He answered afterwards in the chat with the board, and the board relayed his answers as a comment on MUSA-1 (2026-12-09, 15:18 UTC), one answer per reading — «his words verbatim, per reading as Khamul named them» — closing with «Route what these change as you see fit.» The card's option under each entry is the team's wording, copied as the team wrote it; the answer is his own message as the board relayed it, copied unchanged, typos included. The number each answer gets is the team's.
+
+**The team put the question** (the card on MUSA-4, 2026-12-09, 14:44 UTC):
+
+> Phase 3's deal engine differs from the accepted corpus (items 1–5) or from a brief/contract sentence (items 6–7) on seven readings. Each is declared in tests/test_corpus_cases.py (KNOWN) or pinned by a test, and named in the MUSA-4 review comments. Select the readings you confirm as the engine's; leave unselected the ones where the corpus or the contract sentence should stand — a follow-up task will then realign the other side.
+
+### O30 — the price of a cancelled pending (2026-12-09)
+
+Recorded here on 2026-12-09 by the later run, from the board's relay on MUSA-1; the frozen branch's `hermes/ORACLE.md` stops at O28. Label(s) in the run: the card's option `cancel-price`.
+
+**The card's option:**
+
+> A cancel keeps the ledger's price on the cancelled pending
+>
+> Corpus: price unread + level_unresolved_chart (cancel-8716/8782/8786/8788/9200, fill-and-cancels-8803, cancel-fill-plan-8752). Engine: the announce's price on the cancelled level, the marker kept (RES-3, LEDGER-1).
+
+**Rests on** messages 8716, 8782, 8786, 8788, 9200, 8803, 8752 of the export.
+
+**The owner's answer, verbatim** (relayed by the board on MUSA-1, 2026-12-09, 15:18 UTC):
+
+> ни какой? Блюпринт удаляется.
+>
+> отложка - это лимитный ордер. У отмены лимитного ордера не может быть цены. Это отмена.
+
+The team's translation, not his words: "None at all? The blueprint is deleted." / "A pending is a limit order. A cancellation of a limit order cannot have a price. It is a cancellation."
+
+### O31 — the stop a take carries (2026-12-09)
+
+Recorded here on 2026-12-09 by the later run, from the board's relay on MUSA-1. Label(s) in the run: the card's option `stop-on-take`.
+
+**The card's option:**
+
+> A take carries the position's stop as the channel last drew it
+>
+> Corpus: null on 8776, 9068, 9113, 9056 and on 8920's replacement take; carried on six other takes. Engine: always carried as a reference (RES-6); it does not make the take unsupported (RES-7).
+
+**Rests on** messages 8776, 9068, 9113, 9056, 8920, 8925, 8991, 9032, 9255, 8713, 8702, 8915, 9066, 9067, 9175, 8843, 9274 of the export.
+
+**The owner's answer, verbatim** (relayed by the board on MUSA-1, 2026-12-09, 15:18 UTC):
+
+> странный вопрос. Нет. Брокер построен так, что после тэйка автоматически переносит стоп в безубыток - бу. Но этот канал иногда вообще не выставляет стоп, иногда после тэйка его не двигает. Это право канала так работать и движок обязан это отражать. Как это потом подружится с брокером - проблемы адаптера. Тестовый тз этого не строит.
+>
+> …как это будт обрабатывать - ответственность адаптера и мы его не строим. Начало этого сообщения верное - движок должен отражать что канал делает.
+
+The team's translation, not his words: "Strange question. No. The broker is built so that after a take it moves the stop to breakeven — BU — automatically. But this channel sometimes does not set a stop at all, sometimes does not move it after a take. That is the channel's right to work that way, and the engine is obliged to reflect it. How that is then reconciled with the broker is the adapter's problem. The test specification does not build it." / "… how this will be handled is the adapter's responsibility, and we do not build it. The beginning of this message is correct — the engine must reflect what the channel does."
+
+### O32 — a position is born only from its first message (2026-12-09)
+
+Recorded here on 2026-12-09 by the later run, from the board's relay on MUSA-1. Label(s) in the run: the card's option `context-marker`.
+
+**The card's option:**
+
+> context_before_window on every result of a deal first met through an action
+>
+> Corpus: omitted on exit-8936's three records and on delete-no-open-8706's no-signal, carried on the same deal's 8702 records. Engine: a standing marker on every result under the tag (LEDGER-8).
+
+**Rests on** messages 8702, 8703, 8741, 8706, 8774, 8779, 8794, 8804, 8936, 8712 of the export, and the delete case of 8716.
+
+**The owner's answer, verbatim** (relayed by the board on MUSA-1, 2026-12-09, 15:18 UTC):
+
+> ну у неё ж нет позиции. Несчем работать. Если юзер закроет руками позицию, а в канале начнут по ней апдэйты прилетать - ситуация почти такая же. Там конеш есть история и проще принять решение, но когда позиции нет - и делать нечего. Позиция может вестись только если она с первого сообщения существует. Родилась легально. Другого способа родиться - нет.
+
+The team's translation, not his words: "Well, it has no position. There is nothing to work with. If the user closes a position by hand and updates about it start arriving in the channel — the situation is almost the same. There, of course, there is a history and it is easier to make a decision, but when there is no position — there is nothing to do. A position can be led only if it exists from the first message. It was born legally. There is no other way to be born."
+
+### O33 — bulk instructions (2026-12-09)
+
+Recorded here on 2026-12-09 by the later run, from the board's relay on MUSA-1. Label(s) in the run: the card's option `bulk-quote`.
+
+**The card's option:**
+
+> A bulk scoped record leaves quote null
+>
+> Corpus: USDT on bulk-cancel-9001, bulk-cancel-9046 and bulk-exit-8712. Engine: null — the scope names no quote (FACT-13, RES-12).
+
+**Rests on** messages 9001, 9046, 8712 of the export.
+
+**The owner's answer, verbatim** (relayed by the board on MUSA-1, 2026-12-09, 15:18 UTC):
+
+> если есть конкретные тэги, коотрые закрываются - всё обрабатывается, если не понятно - идёт в лог как важное.
+
+The team's translation, not his words: "If there are concrete tags that are being closed — everything is processed; if it is unclear — it goes to the log as important."
+
+### O34 — the timeframe change is the channel's (2026-12-09)
+
+Recorded here on 2026-12-09 by the later run, from the board's relay on MUSA-1. Label(s) in the run: the card's option `timeframe-changed`.
+
+**The card's option:**
+
+> timeframe_changed on every result of a message whose fact states another timeframe
+>
+> Corpus: omitted on late-report-9056's fill and take (the message's chart is 4H against the announce's 24H); carried on 8752's three results. Engine: derived on both, by 8752's rule.
+
+**Rests on** messages 8752, 9056 of the export.
+
+**The owner's answer, verbatim** (relayed by the board on MUSA-1, 2026-12-09, 15:18 UTC):
+
+> как возможность движка канала - видимо да, раз он так делает. С точки зрения брокера - опять же нет такой возможности. Но я понимаю для чего тг канал это использует - это делается для триггерных стопов, когда стоп срабатывает на закрытие свечи ниже уровня стопа. Многие торговые движки это поддерживают.
+
+The team's translation, not his words: "As a capability of the channel's engine — apparently yes, since it does so. From the broker's point of view — again, there is no such capability. But I understand what the TG channel uses it for — it is done for trigger stops, when the stop fires on the close of a candle below the stop level. Many trading engines support this."
+
+### O35 — no knowledge of the broker (2026-12-09)
+
+Recorded here on 2026-12-09 by the later run, from the board's relay on MUSA-1. Label(s) in the run: the card's option `stop-set-supported`.
+
+**The card's option:**
+
+> A STOP_SET after the first take is `supported`, not `informational`
+>
+> Brief: informational when it matches the broker's automatic BU. Corpus: `supported` on all seven such records (8713, 8776, 8843, 8915, 9066, 9068, 9175). Engine follows the corpus.
+
+**Rests on** messages 8713, 8776, 8843, 8915, 9066, 9068, 9175 of the export.
+
+**The owner's answer, verbatim** (relayed by the board on MUSA-1, 2026-12-09, 15:18 UTC):
+
+> да ненужно движку канала ничего знать о возможностях брокера, канал сказал - подвинул стоп, это отразилось.
+
+The team's translation, not his words: "Yes — the channel engine needs to know nothing about the broker's capabilities; the channel said it moved the stop — that is reflected."
+
+### O36 — an update is shown when parsed (2026-12-09)
+
+Recorded here on 2026-12-09 by the later run, from the board's relay on MUSA-1. Label(s) in the run: the card's option `add-candle-close-note`.
+
+**The card's option:**
+
+> An add with a candle-close stop carries no candle_close_stop_not_carryable
+>
+> Contract RES-7: the note attaches to results that enter/add to a position. Corpus add-8779: no note. Engine follows the corpus.
+
+**Rests on** message 8779 of the export.
+
+**The owner's answer, verbatim** (relayed by the board on MUSA-1, 2026-12-09, 15:18 UTC):
+
+> если он меняется?
+>
+> свечной стоп - это триггерный? если есть апдэйт, движок канала должен его показать если получилось распарсить.
+
+The team's translation, not his words: "If it changes?" / "A candle stop is a trigger one? If there is an update, the channel engine must show it if it managed to parse it."
 
 ## Answers no ruling captured
 

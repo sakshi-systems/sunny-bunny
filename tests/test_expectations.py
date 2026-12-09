@@ -31,11 +31,12 @@ SIGNAL_ACTIONS = (
     "entry_market", "entry_deferred", "entry_change", "entry_cancel", "entry_filled",
     "add", "take", "take_plan_change", "stop_set", "stop_suppress", "exit", "stop_out",
 )
-NO_SIGNAL_ACTIONS = ("commentary", "unhandled", "voice_not_signal", "duplicate_announcement", "message_deleted")
+NO_SIGNAL_ACTIONS = ("commentary", "unhandled", "voice_not_signal", "duplicate_announcement", "message_deleted", "unborn_deal")
 ACTION = Literal[
     "entry_market", "entry_deferred", "entry_change", "entry_cancel", "entry_filled",
     "add", "take", "take_plan_change", "stop_set", "stop_suppress", "exit", "stop_out",
     "commentary", "unhandled", "voice_not_signal", "duplicate_announcement", "message_deleted",
+    "unborn_deal",
     "retraction",
 ]
 MARKER = Literal[
@@ -63,9 +64,33 @@ UNCERTAINTY = Literal[
     "panel_mapping_unsettled", "entry_kind_not_stated",
 ]
 RULE_PREFIX = r"(?:OBS|FACT|LEDGER|RES|READY|NOSIG|UNC)"
-RULINGS = tuple(f"O{n}" for n in range(1, 30)) + ("O13a", "N1", "N2", "N3", "N4")
-RULING_ID = r"(?:O(?:[1-9]|1[0-9]|2[0-9])|O13a|N[1-4]|PIN-[1-8])"
-DELETE_CASES = ("delete-open-8704", "delete-no-open-8706", "delete-multi-8833")
+RULINGS = tuple(f"O{n}" for n in range(1, 37)) + ("O13a", "N1", "N2", "N3", "N4")
+RULING_ID = r"(?:O(?:[1-9]|[1-3][0-9])|O13a|N[1-4]|PIN-[1-8])"
+DELETE_CASES = ("delete-open-8704", "delete-no-open-8716", "delete-multi-8833")
+# The records re-derived or re-marked under the owner's answers of 2026-12-09, by the ruling each names in its
+# provenance (O30–O36): the case id, the ruling, and the indices of its expected records (every one when omitted);
+# the README's section of the same name lists what changed case by case.
+REDERIVED_UNDER: tuple[tuple[str, str, tuple[int, ...]], ...] = (
+    ("take-plan-stop-8702-8703", "O32", ()),
+    ("exit-remainder-8741", "O32", ()),
+    ("cancel-8706", "O32", ()),
+    ("entry-change-8774", "O32", ()),
+    ("add-8779", "O32", ()),
+    ("exit-8794", "O32", ()),
+    ("add-8804", "O32", ()),
+    ("exit-8936", "O32", ()),
+    ("delete-no-open-8716", "O32", ()),
+    ("fill-manual-8755", "O30", (0,)),
+    ("take-manual-8776", "O31", (0,)),
+    ("take-9068", "O31", (0, 1)),
+    ("fill-take-no-bu-9113", "O31", (1,)),
+    ("stop-out-9274", "O31", (0,)),
+    ("late-report-9056", "O34", (0, 1)),
+    ("bulk-cancel-9001", "O33", (0,)),
+    ("bulk-cancel-9046", "O33", (0,)),
+    ("bulk-exit-8712", "O33", (0,)),
+)
+UNBORN_CASES = ("take-plan-stop-8702-8703", "exit-remainder-8741", "cancel-8706", "entry-change-8774", "add-8779", "exit-8794")
 
 # The provenance vocabulary: where a derived value comes from (the corpus README defines each kind).
 PROVENANCE_SOURCE_KIND = ("ledger_state", "default", "contested_reading", "bulk_trace", "synthetic")
@@ -136,7 +161,7 @@ class Stop(BaseModel):
 class Scope(BaseModel):
     model_config = {"populate_by_name": True}
 
-    kind: Literal["all_open_pendings", "all_open_longs", "listed_tags"]
+    kind: Literal["all_open_pendings", "all_open_longs", "listed_tags", "unclear"]
     except_: list[str] | None = Field(default=None, alias="except")
     tags: list[str] | None = None
     note: str | None = None
@@ -174,6 +199,7 @@ class ExpectedResult(BaseModel):
     markers: list[MARKER]
     divergences: list[Divergence]
     ledger_state: LEDGER_STATE | None = None
+    importance: Literal["important"] | None = None
     notes: list[str] | None = None
     provenance: Provenance
 
@@ -188,6 +214,15 @@ class ExpectedResult(BaseModel):
             missing = {"retraction", "support", "ledger_state"} - self.model_fields_set
             if missing:
                 raise ValueError(f"retraction result of message {self.message_id} lacks {sorted(missing)}")
+        if self.action == "unborn_deal":
+            # NOSIG-8: the record names the tag, the message and the cause, carries no position value, and the
+            # ledger holds no state for the tag.
+            if self.deal is None or self.ledger_state != "unknown":
+                raise ValueError(f"unborn-deal record of message {self.message_id} names no deal or a ledger state")
+            if not {"context_before_window", "never_announced_deal"} & set(self.markers):
+                raise ValueError(f"unborn-deal record of message {self.message_id} names no cause")
+            if self.levels or self.support is not None or self.wire_notes:
+                raise ValueError(f"unborn-deal record of message {self.message_id} carries signal fields")
         if self.support == "unsupported" and not self.wire_notes:
             raise ValueError(f"unsupported result of message {self.message_id} names no wire note")
         if self.support == "supported" and self.wire_notes:
@@ -490,10 +525,10 @@ def test_every_delete_case_pins_the_delete_ruling(corpus: Corpus) -> None:
     assert close.share is not None and close.share.of_free_remaining == 1.0, "the share is all that remains"
     assert close.ledger_state == "open", "the close is emitted while the deal is open; the ledger shows it closed after"
 
-    no_open = by_id["delete-no-open-8706"]
-    assert no_open.after == "cancel-8706"
+    no_open = by_id["delete-no-open-8716"]
+    assert no_open.after == "cancel-8716"
     (logged,) = no_open.expected
-    assert logged.action == "message_deleted" and logged.deal == "wlfi_l_1"
+    assert logged.action == "message_deleted" and logged.deal == "dusk_l_4"
     assert logged.ledger_state == "withdrawn", "the tombstone finds a withdrawn deal: logged, nothing closed"
 
     multi = by_id["delete-multi-8833"]
@@ -501,6 +536,66 @@ def test_every_delete_case_pins_the_delete_ruling(corpus: Corpus) -> None:
     assert [result.deal for result in multi.expected] == ["btc_s_6", "eth_s_5", "xrp_s_2"]
     assert all(result.closes_deal and "source_message_deleted" in result.markers for result in multi.expected)
     assert [result.size_sp for result in multi.expected] == [3, 3, 1]
+
+
+def test_the_records_rederived_under_the_rulings_of_2026_12_09_name_their_ruling(corpus: Corpus) -> None:
+    """O30–O36: every expected result the team re-derived or re-marked under the owner's answers names the
+    ruling in its provenance, so a later correction finds it (N2); the unborn-deal records are exactly the
+    six cases whose tag was never born in the engine, one record per fact of the message."""
+    by_id = {case.id: case for case in corpus.cases}
+    for case_id, ruling, indices in REDERIVED_UNDER:
+        records = list(Corpus.walk(by_id[case_id].expected)) if not indices else [by_id[case_id].expected[index] for index in indices]
+        assert records, case_id
+        for result in records:
+            assert f"ruling:{ruling}" in result.provenance.derived_from, (case_id, result.message_id)
+        assert ruling in by_id[case_id].rulings, f"case {case_id} does not cite {ruling}"
+    # 9056's two records also carry O31 (the take's stop) and O34 (the timeframe); 8920's re-marked record is its nested replacement take.
+    assert "ruling:O31" in by_id["late-report-9056"].expected[1].provenance.derived_from
+    replacement = by_id["retraction-8920"].expected[0].retraction
+    assert replacement is not None and "ruling:O31" in replacement.replacement_results[0].provenance.derived_from and "O31" in by_id["retraction-8920"].rulings
+    unborn_cases = [case.id for case in corpus.cases if any(result.action == "unborn_deal" for result in case.expected)]
+    assert set(unborn_cases) == set(UNBORN_CASES)
+    for case_id in UNBORN_CASES:
+        case = by_id[case_id]
+        assert all(result.action == "unborn_deal" for result in case.expected), case_id
+        assert all(result.message_id in case.message_ids and result.deal in case.deals for result in case.expected)
+    rulings_of_the_day = {f"O{n}" for n in range(30, 37)}
+    claimed_elsewhere = [
+        (case.id, source)
+        for case in corpus.cases
+        if case.id not in {case_id for case_id, _, _ in REDERIVED_UNDER} | {"retraction-8920"}
+        for result in case.expected
+        for source in result.provenance.derived_from
+        if source.startswith("ruling:") and source[7:] in rulings_of_the_day
+    ]
+    assert claimed_elsewhere == [], "no other record claims a ruling of 2026-12-09"
+    counts = {case_id: len(by_id[case_id].expected) for case_id in UNBORN_CASES}
+    assert counts == {
+        "take-plan-stop-8702-8703": 4, "exit-remainder-8741": 1, "cancel-8706": 1,
+        "entry-change-8774": 1, "add-8779": 1, "exit-8794": 1,
+    }
+    # 8755's cancel half and the three bulk records: corrected values under O30 and O33, not unborn records.
+    assert by_id["fill-manual-8755"].expected[0].levels[0].price is None
+    assert all(by_id[case_id].expected[0].quote == "USDT" for case_id in ("bulk-cancel-9001", "bulk-cancel-9046", "bulk-exit-8712"))
+    assert by_id["bulk-exit-8712"].expected[0].importance == "important"
+    assert all(by_id[case_id].expected[0].importance is None for case_id in ("bulk-cancel-9001", "bulk-cancel-9046"))
+
+
+def test_an_unborn_record_without_a_cause_or_with_signal_fields_is_caught(corpus_document: dict[str, Any]) -> None:
+    broken = json.loads(json.dumps(corpus_document))
+    case = next(case for case in broken["cases"] if case["id"] == UNBORN_CASES[1])
+    case["expected"][0]["markers"] = []
+    with pytest.raises(ValidationError, match="no cause"):
+        Corpus.model_validate(broken)
+    broken = json.loads(json.dumps(corpus_document))
+    case = next(case for case in broken["cases"] if case["id"] == UNBORN_CASES[1])
+    case["expected"][0]["support"] = "supported"
+    with pytest.raises(ValidationError, match="signal fields"):
+        Corpus.model_validate(broken)
+    broken = json.loads(json.dumps(corpus_document))
+    case = next(case for case in broken["cases"] if case["id"] == UNBORN_CASES[1])
+    case["expected"][0]["size"] = 1
+    assert schema_errors(json.loads((EXPECTATIONS / "schema.json").read_text(encoding="utf-8")), broken), "an unknown field is the schema's to refuse"
 
 
 def test_a_tombstone_for_an_unknown_message_is_caught(corpus: Corpus) -> None:

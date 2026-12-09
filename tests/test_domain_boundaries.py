@@ -12,6 +12,8 @@ from typing import get_args
 
 from analyst.domain.signals.vocabulary import (
     DIVERGENCE_MARKERS,
+    IMPORTANCES,
+    IMPORTANT,
     MARKERS,
     NO_SIGNAL_KINDS,
     SIGNAL_ACTIONS,
@@ -20,6 +22,7 @@ from analyst.domain.signals.vocabulary import (
     DivergenceMarker,
     Marker,
     NoSignalKind,
+    ScopeKind,
     SignalAction,
     UncertaintyKind,
     WireNote,
@@ -139,6 +142,8 @@ def test_the_marker_vocabulary_is_the_contracts_table_and_the_schemas_enum() -> 
     assert SIGNAL_ACTIONS == get_args(SignalAction) and NO_SIGNAL_KINDS == get_args(NoSignalKind)
     assert tuple(schema["uncertaintyKind"]["enum"]) == UNCERTAINTY_KINDS == get_args(UncertaintyKind)
     assert tuple(schema["ledgerState"]["enum"]) == ("open", "announced", "withdrawn", "closed", "unknown")
+    assert tuple(schema["result"]["properties"]["importance"]["enum"]) == IMPORTANCES == (IMPORTANT,) == ("important",) and "`important`" in contract  # O33
+    assert tuple(schema["scope"]["properties"]["kind"]["enum"]) == get_args(ScopeKind)
     for action in SIGNAL_ACTIONS + NO_SIGNAL_KINDS + ("retraction",):
         assert f"`{action}`" in contract, action
 
