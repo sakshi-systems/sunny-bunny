@@ -456,6 +456,12 @@ def test_a_derived_source_must_be_governed(corpus: Corpus) -> None:
         test_every_result_carries_its_provenance(broken)
 
 
+def test_every_case_is_accepted_by_the_owner(corpus: Corpus) -> None:
+    """N2: the owner accepted the corpus as it stands. A case may not silently regress to `proposed`."""
+    proposed = [case.id for case in corpus.cases if case.status != "accepted"]
+    assert proposed == [], f"cases not accepted: {proposed}"
+
+
 def test_every_delete_case_pins_the_delete_ruling(corpus: Corpus) -> None:
     delete_cases = [case for case in corpus.cases if case.synthetic_observations]
     assert tuple(case.id for case in delete_cases) == DELETE_CASES

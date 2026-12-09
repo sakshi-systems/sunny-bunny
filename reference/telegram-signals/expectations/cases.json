@@ -9429,7 +9429,7 @@
         "RES-10"
       ],
       "notes": [
-        "The export holds no deletions, so the tombstone is synthetic: 8704 was posted at 15.01.2026 00:55:03 UTC+06:00 (2026-01-14 18:55:03 UTC) and the delete is observed one hour later, 2026-01-14 19:55:03 UTC. The engine starts from the end state of announce-market-8704: zen_l_1 holds an open market position of 1 СП with the take 16.38 and the candle-close stop 7.93; nothing under the tag follows before the bulk exit 8734, so the state at the delete time is unambiguous.",
+        "The export holds no deletions, so the tombstone is synthetic: 8704 was posted at 15.01.2026 00:55:03 UTC+06:00 (2026-01-14 18:55:03 UTC) and the delete is observed one hour later, 2026-01-14 19:55:03 UTC. The engine starts from the end state of announce-market-8704: zen_l_1 holds an open market position of 1 СП with the take 16.38 and the candle-close stop 7.93; nothing under the tag closes or changes it before the delete: the bulk exit 8712 names `zen_l_1` among its exceptions and leaves it open, and the bulk exit 8734 comes later, so the state at the delete time is unambiguous.",
         "message_ids lists the subject message and, again, its tombstone; the expected result's message_id is the deleted id."
       ],
       "provenance": {
@@ -9536,9 +9536,6 @@
           "symbol": "BTC",
           "timeframe": "1D",
           "size_sp": 3,
-          "flags": [
-            "hedge"
-          ],
           "position_size_sp": 0,
           "levels": [],
           "execution": "unsettled",
@@ -9567,6 +9564,7 @@
               "ruling:O29",
               "rule:LEDGER-14",
               "rule:RES-4",
+              "ledger_state",
               "synthetic"
             ]
           }
@@ -9580,9 +9578,6 @@
           "symbol": "ETH",
           "timeframe": "1D",
           "size_sp": 3,
-          "flags": [
-            "hedge"
-          ],
           "position_size_sp": 0,
           "levels": [],
           "execution": "unsettled",
@@ -9608,6 +9603,7 @@
               "ruling:O29",
               "rule:LEDGER-14",
               "rule:RES-4",
+              "ledger_state",
               "synthetic"
             ]
           }
@@ -9621,9 +9617,6 @@
           "symbol": "XRP",
           "timeframe": "1D",
           "size_sp": 1,
-          "flags": [
-            "hedge"
-          ],
           "position_size_sp": 0,
           "levels": [],
           "execution": "unsettled",
@@ -9649,6 +9642,7 @@
               "ruling:O29",
               "rule:LEDGER-14",
               "rule:RES-4",
+              "ledger_state",
               "synthetic"
             ]
           }
