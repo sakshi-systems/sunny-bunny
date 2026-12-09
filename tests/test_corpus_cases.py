@@ -29,6 +29,11 @@ KNOWN: dict[str, dict[int, set[str]]] = {
     # record of the fill omits; the cancel half records the withdrawal it causes at that instant.
     "cancel-fill-plan-8752": {0: WITHDRAWN_AT_THAT_INSTANT, 1: {"markers"}},
     "fill-manual-8755": {0: WITHDRAWN_AT_THAT_INSTANT},
+    # The corpus's cancel-8706 record keeps ``level_unresolved_chart`` on the unborn-deal record ("carried
+    # from the fact", expectations/README.md) as it did on the cancel record before O32; the profile's cancel
+    # fact carries none since O30, and the unborn record carries no level for the marker to be true of
+    # (NOSIG-8), so the engine drops it.
+    "cancel-8706": {0: {"markers"}},
 }
 
 

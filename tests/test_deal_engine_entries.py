@@ -165,11 +165,12 @@ def test_a_cancel_puts_no_price_on_the_cancelled_pending_whatever_the_ledger_hol
 
 def test_a_cancel_of_a_pending_the_engine_never_saw_is_the_unborn_record_o32() -> None:
     """A cancel under a tag never born in the engine: the blueprint is not in its ledger, so there is nothing to
-    cancel — one record names the tag and the cause (O30's deleted blueprint is one the engine holds)."""
+    cancel — one record names the tag and the cause (O30's deleted blueprint is one the engine holds). The record
+    carries no position value, so a level marker the fact raised stays with the fact (NOSIG-8)."""
     engine = DealEngine()
     f = Facts()
-    result = no_signal(run(engine, f.cancel(8706, "wlfi_l_1", prices=[None], side="long", symbol="WLFI", quote="USDT", markers=("level_unresolved_chart",))))
-    assert {"context_before_window", "level_unresolved_chart"} <= set(result.markers)
+    result = no_signal(run(engine, f.cancel(8706, "wlfi_l_1", prices=[None], side="long", symbol="WLFI", quote="USDT", markers=("level_unresolved_chart", "reference_price_approximate"))))
+    assert set(result.markers) == {"context_before_window", "reference_price_approximate"}, "the level marker goes; a marker about the text's own price stays"
     assert result.kind == "unborn_deal" and result.deal == "wlfi_l_1" and result.ledger_state == "unknown"
     assert wire([result])[0].get("levels") == [] and "wlfi_l_1" not in engine.deals and engine.delete_log == ()
 
@@ -235,6 +236,30 @@ def test_a_manual_activation_is_a_market_fill_with_its_marker_8755_res4() -> Non
     assert filled.execution == "market" and "manual_activation" in filled.markers and filled.ledger_state == "open"
     assert fnum(filled.levels[0].price) == 0.4515 and filled.levels[0].origin == "text"
     assert cancel.levels[0].price is None and wire(results)[0]["representative_price"] is None, "a cancelled pending carries no price (O30)"
+
+
+def test_a_fill_that_names_no_price_is_the_pendings_fill_at_the_ledger_s_level_8803_res4() -> None:
+    """«этот откупился» (8803) carries no chart to read: the fill is limit at the pending's level as the
+    ledger holds it (RES-4) — every pending of the position, with its share — and the unresolved level,
+    its marker and its uncertainty entry give way to it: nothing on the result says a price was not read."""
+    engine = DealEngine()
+    f = Facts()
+    run(engine, f.announce(8797, "link_l_11", entry_price="8.526", takes=["12.34"], stop=cc("4.677"), size=2))
+    result = signal(
+        run(
+            engine,
+            f.fill(8803, "link_l_11", price=None, minutes=5, markers=("level_unresolved_chart",), uncertainties=(Uncertainty(kind="level_unresolved_chart", detail="entry: not read"),)),
+        )
+    )
+    projected = wire([result])[0]
+    assert result.execution == "limit" and projected["support"] == "informational" and projected["representative_price"] == 8.526
+    assert [(level["price"], level["share"], level["origin"]) for level in projected["levels"]] == [(8.526, 1.0, "chart")]
+    assert "level_unresolved_chart" not in result.markers and result.uncertainties == ()
+    deal = engine.deals["link_l_11"]
+    assert deal.status == "open" and deal.entries[0].state == "filled" and deal.entries[0].fill_provenance == "reported"
+    run(engine, f.announce(8742, "btc_l_23", zones=["84090", "71560"], size=3, take_deferred=True, minutes=6))
+    two = signal(run(engine, f.fill(8743, "btc_l_23", price=None, minutes=7)))
+    assert [(level["price"], level["share"]) for level in wire([two])[0]["levels"]] == [(84090, 0.5), (71560, 0.5)], "every pending the fill filled, with its share of the size"
 
 
 def test_cancel_and_market_entry_in_one_message_keep_the_order_cancel_entry_plan_8752() -> None:

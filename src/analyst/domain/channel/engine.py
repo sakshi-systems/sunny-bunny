@@ -85,6 +85,7 @@ from analyst.domain.signals.values import (
     ShareOfOriginal,
     ShareOfRemainder,
     Stop,
+    Uncertainty,
     WholeRemainder,
 )
 from analyst.domain.signals.vocabulary import (
@@ -116,6 +117,20 @@ UNBORN_NOTE = (
     "The {kind} under {tag} is not processed as a position result: the engine never observed this deal's announce "
     "— its first message — so the ledger holds no position under the tag (LEDGER-8, O32)."
 )
+_NO_POSITION_MARKERS: tuple[Marker, ...] = (
+    "level_unresolved_chart",
+    "timeframe_unresolved",
+    "candidates_not_picked",
+    "level_count_never_pick",
+    "chart_doubt",
+    "price_from_text_overrides_chart",
+    "panel_mapping_by_order",
+    "stop_price_unresolved",
+)
+"""The markers that describe a level or a stop of the fact: an unborn-deal record carries neither, so
+they stay with the fact (NOSIG-8)."""
+_NO_POSITION_UNCERTAINTY_KINDS = ("level_unresolved_chart", "timeframe_unresolved", "candidates_not_picked", "level_count_never_pick", "chart_doubt")
+"""As the markers: the uncertainty entries about a level the record does not carry."""
 Closing = Literal["take", "exit", "stop_out"]
 
 
@@ -218,9 +233,11 @@ class DealEngine:
         """The record of an action under a tag whose announce the engine never observed (NOSIG-8, O32):
         it names the tag, the message and the cause — ``never_announced_deal`` when the fact says no
         announce exists anywhere, else ``context_before_window`` — and is the log of the action that
-        found no position to act on."""
+        found no position to act on. It carries no position value (no size, no share, no level, no
+        stop), so the markers and uncertainty entries that describe a level or a stop the fact read
+        stay with the fact: there is nothing on the record for them to be true of."""
         tag = self._named(fact)
-        markers: list[Marker] = list(fact.markers)
+        markers: list[Marker] = [marker for marker in fact.markers if marker not in _NO_POSITION_MARKERS]
         markers.append("never_announced_deal" if "never_announced_deal" in fact.markers else "context_before_window")
         return NoSignal(
             event_id="",
@@ -229,7 +246,7 @@ class DealEngine:
             deal=tag,
             markers=tuple(_unique(markers)),
             ledger_state="unknown",
-            uncertainties=fact.uncertainties,
+            uncertainties=tuple(entry for entry in fact.uncertainties if entry.kind not in _NO_POSITION_UNCERTAINTY_KINDS),
             notes=(UNBORN_NOTE.format(kind=fact.kind, tag=tag),) + fact.notes,
         )
 
@@ -439,6 +456,7 @@ class DealEngine:
         plan_change: TakePlanChangeKind | None = None,
         divergences: Sequence[Divergence] = (),
         notes: Sequence[str] = (),
+        uncertainties: Sequence[Uncertainty] | None = None,
     ) -> SignalResult:
         return SignalResult(
             event_id="",
@@ -465,7 +483,7 @@ class DealEngine:
             markers=tuple(_unique(markers)),
             divergences=tuple(divergences),
             ledger_state=ledger_state,
-            uncertainties=fact.uncertainties,
+            uncertainties=fact.uncertainties if uncertainties is None else tuple(uncertainties),
             notes=tuple(notes) + fact.notes,
         )
 
@@ -717,13 +735,26 @@ class DealEngine:
             lead.status = "open"
         self._touch(deal, fact)
         self._touch(lead, fact)
-        levels: list[Level] = [
-            level.model_copy(update={"role": "entry", "share": next((entry.level.share for entry in filled_now if entry.level.price == level.price), ONE) or ONE})
-            for level in fact.levels
-            if level.role in ("entry", "zone")
-        ]
-        if not levels:
+        priced = [level for level in fact.levels if level.role in ("entry", "zone") and level.price is not None]
+        resolved = fact.uncertainties
+        if priced:
+            levels: list[Level] = [
+                level.model_copy(update={"role": "entry", "share": next((entry.level.share for entry in filled_now if entry.level.price == level.price), ONE) or ONE})
+                for level in priced
+            ]
+        elif filled_now:
+            # A fill that names no price is the pending's fill at the ledger's level (RES-4: a pending's
+            # fill is limit at the pending level) — 8803's «этот откупился» carries no chart to read, and
+            # the pendings it filled are the ledger's own. The unresolved level gives way to them, and
+            # the marker and the entry that said a price was not read go with it.
             levels = [entry.level for entry in filled_now]
+            kept: list[Marker] = [marker for marker in markers if marker != "level_unresolved_chart"]
+            markers = kept
+            resolved = tuple(entry for entry in fact.uncertainties if entry.kind != "level_unresolved_chart")
+        else:
+            # The ledger names no pending the fill could be (a cancel-and-enter cancelled it first): the
+            # fact's level stands as it is — unresolved when no chart priced it.
+            levels = [level.model_copy(update={"role": "entry", "share": ONE}) for level in fact.levels if level.role in ("entry", "zone")]
         return [
             self._record(
                 fact, deal, lead,
@@ -735,6 +766,7 @@ class DealEngine:
                 size_sp=lead.allocated,
                 position_size_sp=self._position_after(lead, "entry_filled"),
                 stop=lead.stop,
+                uncertainties=resolved,
             )
         ]
 
@@ -882,7 +914,7 @@ class DealEngine:
                 cancelled_levels.append(replaced.level.model_copy(update={"status": "cancelled", "share": replaced.share}))
             if fact.change == "split":
                 assert replaced is not None
-                total: Fraction = replaced.share
+                total: Fraction = replaced.remaining_share
             else:
                 total = lead.remaining if fact.change in ("set", "raise") else ONE
             default = total / len(new) if new else ZERO
@@ -1000,7 +1032,7 @@ class DealEngine:
             return ShareFields(basis="original", of_original=remaining, of_free_remaining=ONE), None
         if plan_take is None:
             return ShareFields(basis="original", of_original=None, of_free_remaining=None), UNRESOLVED_TAKE_SHARE
-        return ShareFields(basis="original", of_original=plan_take.share, of_free_remaining=plan_take.share / remaining if remaining else None), None
+        return ShareFields(basis="original", of_original=plan_take.remaining_share, of_free_remaining=plan_take.remaining_share / remaining if remaining else None), None
 
     def _closing(self, fact: FactBase, deal: Deal, action: Closing, *, share: Share | None, plan_take: TakeLevel | None, levels: Sequence[Level], execution: ExecutionType, stop: Stop | None, reference_price: Decimal | None = None, extra_markers: Sequence[Marker] = (), extra_notes: Sequence[str] = ()) -> list[Result]:
         lead = self._lead(deal)
@@ -1033,7 +1065,14 @@ class DealEngine:
             position = self._position_after(lead, action)
             notes.append(problem)
         if action == "take" and plan_take is not None and problem is None:
-            plan_take.state = "cancelled" if isinstance(fact, Take) and fact.manual else "filled"
+            manual = isinstance(fact, Take) and fact.manual
+            if not manual and fields.of_original is not None and fields.of_original < plan_take.remaining_share:
+                # A close smaller than the take's share leaves the take active with its remainder: the
+                # channel keeps the line drawn and what remains of the level is still a take (9175 —
+                # «закрыл половину» at the plan's one take, then «закрыл второй тейк» at what is left).
+                plan_take.filled += fields.of_original
+            else:
+                plan_take.state = "cancelled" if manual else "filled"
         if action == "take" and fields.of_original is not None:
             levels = [level.model_copy(update={"share": fields.of_original}) for level in levels]
         result = self._record(
