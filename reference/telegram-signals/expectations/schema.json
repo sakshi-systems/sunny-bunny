@@ -49,7 +49,8 @@
         "chart_doubt", "message_not_processed",
         "ignored_extra_text", "size_note", "reconciliation_note",
         "reference_price_approximate", "bulk_targets_outside_ledger", "manual_activation",
-        "reading_contested", "time_interpolated"
+        "reading_contested", "panel_mapping_unsettled", "time_interpolated",
+        "edit_time_unknown", "photo_file_missing"
       ]
     },
     "wireNote": {

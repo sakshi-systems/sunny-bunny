@@ -175,7 +175,7 @@ def test_usage_errors_exit_2(capsys: pytest.CaptureFixture[str]) -> None:
         main([])
 
 
-def test_the_installed_console_script_prints_utf8_whatever_the_locale() -> None:
+def test_the_cli_main_prints_utf8_whatever_the_locale() -> None:
     environment = {name: value for name, value in os.environ.items() if name not in {"PYTHONUTF8", "PYTHONIOENCODING", "ANALYST_EXPORT_PATH"}}
     environment.update({"LC_ALL": "C", "LANG": "C"})
     completed = subprocess.run(

@@ -8,12 +8,12 @@ This document governs the planning contracts of [Telegram signal extraction](tel
 
 ## 1. Source observations (channel-independent)
 
-- **OBS-1** One observation is one revision of one message as the source shows it. Its fields: source name (`export` | `telegram`), message id, kind (`message` | `edit` | `delete`), original send time (UTC), observed time (the send time, or the edit/delete time), the replied-to message id if any, the text, and media references. An observation carries no interpretation: a photo is a reference, not a read level.
-- **OBS-2** An edit is a new observation with the same message id and a later observed time. The earlier revision stays in the stream; nothing is rewritten.
+- **OBS-1** One observation is one revision of one message as the source shows it. Its fields: source name (`export` | `telegram`), message id, kind (`message` | `edit` | `delete`), original send time (UTC), observed time (the send time, or the edit/delete time; where a source marks an edit without its time, the send time stands in and the observation is marked `edit_time_unknown` — OBS-2), the replied-to message id if any, the text, media references, and markers from the closed vocabulary of [section 6.3](#63-the-marker-vocabulary) — the ones a source observation carries are `time_interpolated`, `edit_time_unknown` and `photo_file_missing`. An observation carries no interpretation: a photo is a reference, not a read level.
+- **OBS-2** An edit is a new observation with the same message id and a later observed time. The earlier revision stays in the stream; nothing is rewritten. A source that shows an edit only as a mark on the one revision it holds — the saved export's `(edited)` — supplies that revision as a `message` with the edit flag set, the edit time unset and the marker `edit_time_unknown`, observed at its send time (OBS-1); no earlier revision is supplied because the source holds none, and the edit time is never invented.
 - **OBS-3** A delete is a tombstone observation: same id, the delete time as observed time, no content. What a deleted deal message means for the engine is an open ruling (see [Open points](#open-points)); until it is given, a tombstone yields a no-signal that says it is a delete, never an exit.
 - **OBS-4** Observations are processed in original order — by observed time, ties by message id — and the engine never looks ahead (O26). A result is emitted at its message's own time and is never backdated or retro-patched (O26, RES-10).
 - **OBS-5** Times are carried in UTC. The saved export shows `UTC+06:00` and is converted. Joined blocks carry their own time in this export; where a source gives a joined block no time of its own, interpolating between block-head timestamps is acceptable (O6) and the observation is marked `time_interpolated`.
-- **OBS-6** Media are references on the observation. An album is several photo references under one observation; this export holds none — a repeated post (8866 after 8865, 8897 after 8896, 8910 after 8909, 9009 after 9008) carries one photo reference, to the same file as the first post, and is a duplicate (NOSIG-4). A voice message is an observation without text (O11); a file, a video or a poll is an observation whose media kind is recorded. Date separators and pin notices are service blocks, not observations.
+- **OBS-6** Media are references on the observation. An album is several photo references under one observation; this export holds none — a repeated post (8866 after 8865, 8897 after 8896, 8910 after 8909, 9009 after 9008) carries one photo reference, to the same file as the first post, and is a duplicate (NOSIG-4). A photo whose file the source references but does not hold keeps its reference, with the marker `photo_file_missing`. A voice message is an observation without text (O11); a file, a video or a poll is an observation whose media kind is recorded. Date separators and pin notices are service blocks, not observations.
 - **OBS-7** The replied-to message id is carried even when the target lies outside the window (8702 replies to 8682, 8774 to 8683). A reply into a pre-window message is the source's own evidence that the deal began before the window (LEDGER-8).
 
 ## 2. Interpreted facts — the profile's output and the engine's only input
@@ -110,7 +110,7 @@ Uncertainty is carried explicitly — on the fact (FACT-19), on the result (RES-
 
 ### 6.3 The marker vocabulary
 
-Markers are closed; the corpus schema enumerates them and the test keeps the two lists equal.
+Markers are closed: this table is the whole vocabulary, the observation-level markers included; the corpus schema enumerates it and the test keeps the table, the schema and its own list equal.
 
 | Marker | Raised when |
 |---|---|
@@ -142,6 +142,8 @@ Markers are closed; the corpus schema enumerates them and the test keeps the two
 | `reading_contested` | The message supports more than one reading (UNC-6). |
 | `panel_mapping_unsettled` | Several chart panels are mapped to the named deals without the chart naming them (UNC-7). |
 | `time_interpolated` | A joined block's time was interpolated between block heads (OBS-5, O6). |
+| `edit_time_unknown` | The source marks an edit without its time; the revision is observed at its send time (OBS-1, OBS-2). |
+| `photo_file_missing` | A photo reference names a file the export does not hold; the reference stays (OBS-6). |
 
 | Wire note | The limit it names |
 |---|---|

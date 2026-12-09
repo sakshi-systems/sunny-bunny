@@ -46,7 +46,10 @@ def register(subparsers: Any) -> None:
         action="append",
         default=None,
         metavar="ID",
-        help="print only the observations with these message ids, in original order; --since/--until do not apply",
+        help=(
+            "print only the observations with these message ids, in original order; "
+            "cannot be combined with --since or --until"
+        ),
     )
     parser.add_argument(
         "--since",

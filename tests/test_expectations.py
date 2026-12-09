@@ -41,7 +41,8 @@ MARKER = Literal[
     "timeframe_unresolved", "candidates_not_picked", "level_count_never_pick",
     "chart_doubt", "message_not_processed", "ignored_extra_text", "size_note",
     "reconciliation_note", "reference_price_approximate", "bulk_targets_outside_ledger",
-    "manual_activation", "reading_contested", "time_interpolated",
+    "manual_activation", "reading_contested", "panel_mapping_unsettled", "time_interpolated",
+    "edit_time_unknown", "photo_file_missing",
 ]
 WIRE_NOTE = Literal[
     "level_change_cancel_place", "cancel_not_carryable", "candle_close_stop_not_carryable",
@@ -297,6 +298,19 @@ def test_every_action_is_a_contract_action_class(schema: dict[str, Any]) -> None
     contract = CONTRACT.read_text(encoding="utf-8")
     for action in SIGNAL_ACTIONS + NO_SIGNAL_ACTIONS + ("retraction",):
         assert f"`{action}`" in contract, f"{action} is not governed by the contract"
+
+
+def test_every_marker_is_a_contract_marker(schema: dict[str, Any]) -> None:
+    """§6.3 is the whole vocabulary: its table, the schema enum and ``MARKER`` are one list, in one order.
+
+    The observation-level markers included — a marker the reader raises that is not in the table is
+    drift, whichever of the three lists it was added to first.
+    """
+    contract = CONTRACT.read_text(encoding="utf-8")
+    table = contract.split("### 6.3 The marker vocabulary", 1)[1].split("| Wire note |", 1)[0]
+    rows = re.findall(r"^\| `([a-z_]+)` \|", table, flags=re.MULTILINE)
+    assert tuple(rows) == get_args(MARKER)
+    assert tuple(schema["$defs"]["marker"]["enum"]) == get_args(MARKER)
 
 
 def test_every_cited_message_and_photo_exists_in_the_export(corpus: Corpus) -> None:
