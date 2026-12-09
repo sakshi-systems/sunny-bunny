@@ -1004,7 +1004,7 @@
             },
             {
               "role": "take",
-              "price": 0.0778,
+              "price": 0.0728,
               "share": 0.5,
               "origin": "chart",
               "color": "green"
@@ -1052,7 +1052,7 @@
         {
           "message_id": 8752,
           "photo_id": 5801,
-          "lines": "purple 0.05640 (entry = the current price, 0.05640 box); green 0.07780 and 0.06790 (two equal takes); red 0.03980",
+          "lines": "purple 0.05640 (entry = the current price, 0.05640 box); green 0.07280 and 0.06790 (two equal takes); red 0.03980",
           "hand_verified": true
         }
       ],
@@ -2349,7 +2349,7 @@
           "levels": [
             {
               "role": "entry",
-              "price": 0.14889,
+              "price": 0.14489,
               "share": 1,
               "origin": "chart",
               "color": "purple"
@@ -2369,7 +2369,7 @@
               "color": "red"
             }
           ],
-          "representative_price": 0.14889,
+          "representative_price": 0.14489,
           "execution": "limit",
           "share": {
             "basis": "original",
@@ -2413,7 +2413,7 @@
         {
           "message_id": 8732,
           "photo_id": 5785,
-          "lines": "purple 0.14889; green 0.20980; red 0.07888; the 0.19654 box is the current-price marker",
+          "lines": "purple 0.14489; green 0.20980; red 0.07888; the 0.19654 box is the current-price marker",
           "hand_verified": true
         }
       ],
@@ -5459,7 +5459,7 @@
           "stop": {
             "kind": "fixed",
             "basis": "breakeven",
-            "price": 0.13307,
+            "price": 0.13070,
             "timeframe": null,
             "origin": "chart"
           },
@@ -5469,7 +5469,7 @@
           "divergences": [],
           "ledger_state": "open",
           "notes": [
-            "The remaining third is all that is left (9050 and 9077 closed a third each); the BU was set at 9077 at the entry 0.13307.",
+            "The remaining third is all that is left (9050 and 9077 closed a third each); the BU was set at 9077 at the entry 0.13070.",
             "The channel closed in thirds although the chart shows two takes: explicit shares override the chart default."
           ],
           "provenance": {
@@ -5489,7 +5489,7 @@
         {
           "message_id": 9090,
           "photo_id": 6067,
-          "lines": "green 0.15090 and 0.14500 (two takes on the plan); purple 0.13307 (entry); the 0.13348 box is the current-price marker",
+          "lines": "green 0.15090 and 0.14500 (two takes on the plan); purple 0.13070 (entry); the 0.13348 box is the current-price marker",
           "hand_verified": true
         }
       ],
@@ -8346,7 +8346,7 @@
                 "stop": {
                   "kind": "candle_close",
                   "basis": null,
-                  "price": 0.005,
+                  "price": 0.005763,
                   "timeframe": "4H",
                   "origin": "chart"
                 },
@@ -8359,7 +8359,7 @@
                 "ledger_state": "announced",
                 "notes": [
                   "The levels are those of the chart attached to 8915; the deferred 8854 was never reported filled, so the ledger infers the position from this close.",
-                  "The replacement take carries the position's stop as the channel last drew it — vet_l_5's announce red 0.005 (8854) — and not the БУ the replacement sets (O31). Corrected on 2026-12-09 under O31 (the earlier record carried none); the owner did not check this case (N2)."
+                  "The replacement take carries the position's stop as the channel last drew it — vet_l_5's announce red 0.005763 (8854) — and not the БУ the replacement sets (O31). Corrected on 2026-12-09 under O31 (the earlier record carried none); the owner did not check this case (N2)."
                 ],
                 "provenance": {
                   "kind": "derived",

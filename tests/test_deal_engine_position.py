@@ -187,7 +187,7 @@ def test_take_with_an_explicit_fraction_or_percent_of_the_original_o2() -> None:
 def test_take_of_the_remainder_records_the_basis_o2() -> None:
     f = Facts()
     engine = DealEngine()
-    run(engine, f.announce(8948, "vet_l_5", entry_price="0.006809", takes=["0.007848", "0.009"], stop=cc("0.005"), kind="market", timeframe="4H"))
+    run(engine, f.announce(8948, "vet_l_5", entry_price="0.006809", takes=["0.007848", "0.009"], stop=cc("0.005763"), kind="market", timeframe="4H"))
     run(engine, f.take(8950, "vet_l_5", price="0.007848", minutes=1))
     half_left = signal(run(engine, f.take(8960, "vet_l_5", price="0.009", share=ShareOfRemainder(fraction=Fraction(1, 2)), minutes=2)))
     assert half_left.share is not None and half_left.share.basis == "remainder"
@@ -469,13 +469,13 @@ def test_stop_out_closes_the_remainder_at_the_bu_that_was_set_o15() -> None:
 def test_stop_out_with_an_explicit_share_of_the_original_9090() -> None:
     f = Facts()
     engine = DealEngine()
-    run(engine, f.announce(9030, "dusk_l_7", entry_price="0.13307", takes=["0.15090", "0.14500"], stop=cc("0.1"), kind="market", timeframe="4H", symbol="DUSK"))
+    run(engine, f.announce(9030, "dusk_l_7", entry_price="0.13070", takes=["0.15090", "0.14500"], stop=cc("0.1"), kind="market", timeframe="4H", symbol="DUSK"))
     run(engine, f.take(9050, "dusk_l_7", price="0.15090", share=third(), minutes=1))
     run(engine, f.take(9077, "dusk_l_7", price="0.14500", share=third(), minutes=2))
     run(engine, f.stop_set(9077, "dusk_l_7", stop=bu(), minutes=2))
     out = signal(run(engine, f.stop_out(9090, "dusk_l_7", share=third(), minutes=3)))
     assert out.share is not None and out.share.of_original == Fraction(1, 3) and out.share.of_free_remaining == 1 and out.closes_deal
-    assert out.position_size_sp == 0 and out.stop is not None and fnum(out.stop.price) == 0.13307
+    assert out.position_size_sp == 0 and out.stop is not None and fnum(out.stop.price) == 0.13070
 
 
 def test_a_close_on_a_closed_deal_is_emitted_and_annotated_never_suppressed_ledger6_o16() -> None:

@@ -111,7 +111,7 @@ def test_support_is_derived_not_chosen_res7() -> None:
     assert support_mark(result(action="stop_out", execution="market", ledger_state="open")) == "informational"
     f = Facts()
     engine = DealEngine()
-    run(engine, f.announce(8854, "vet_l_5", entry_price="0.006809", takes=["0.007848"], stop=cc("0.005"), symbol="VET", timeframe="4H"))
+    run(engine, f.announce(8854, "vet_l_5", entry_price="0.006809", takes=["0.007848"], stop=cc("0.005763"), symbol="VET", timeframe="4H"))
     record = signal(run(engine, f.retract(8920, withdraws=8915, withdraws_deal="neo_l_3", deal="vet_l_5", replacements=(f.take(8920, "vet_l_5", price="0.007848", share=half()),))))
     assert support_mark(record) == "informational"
 
@@ -216,7 +216,7 @@ def test_a_no_signal_is_projected_without_signal_fields() -> None:
 def test_a_retraction_projects_its_replacements_nested() -> None:
     f = Facts()
     engine = DealEngine()
-    run(engine, f.announce(8854, "vet_l_5", entry_price="0.006809", takes=["0.007848"], stop=cc("0.005"), symbol="VET", timeframe="4H"))
+    run(engine, f.announce(8854, "vet_l_5", entry_price="0.006809", takes=["0.007848"], stop=cc("0.005763"), symbol="VET", timeframe="4H"))
     record = signal(run(engine, f.retract(8920, withdraws=8915, withdraws_deal="neo_l_3", deal="vet_l_5", replacements=(f.take(8920, "vet_l_5", price="0.007848", share=half()),))))
     projected = project(record)
     assert projected["support"] == "informational" and projected["retraction"]["withdraws_message_id"] == 8915

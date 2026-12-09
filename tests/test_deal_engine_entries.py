@@ -191,7 +191,7 @@ def test_a_later_announce_under_the_tag_reactivates_a_withdrawn_deal_ledger1() -
         f.announce(8711, "dusk_l_4", entry_price="0.15", takes=["0.21"], stop=cc("0.08")),
         f.cancel(8716, "dusk_l_4", minutes=10),
     )
-    result = signal(run(engine, f.announce(8732, "dusk_l_4", entry_price="0.14889", takes=["0.2098"], stop=cc("0.07888"), minutes=20)))
+    result = signal(run(engine, f.announce(8732, "dusk_l_4", entry_price="0.14489", takes=["0.2098"], stop=cc("0.07888"), minutes=20)))
     assert "reactivated" in result.markers and result.ledger_state == "announced" and engine.deals["dusk_l_4"].status == "announced"
     assert result.size_sp == 1 and wire([result])[0]["wire_notes"] == ["candle_close_stop_not_carryable"]
 
@@ -245,7 +245,7 @@ def test_cancel_and_market_entry_in_one_message_keep_the_order_cancel_entry_plan
         engine,
         f.cancel(8752, "chz_l_4", prices=[None], minutes=1, timeframe="4H", markers=("level_unresolved_chart",)),
         f.fill(8752, "chz_l_4", price="0.0564", minutes=1, timeframe="4H"),
-        f.plan(8752, "chz_l_4", change="set", prices=["0.0679", "0.0778"], minutes=1, timeframe="4H"),
+        f.plan(8752, "chz_l_4", change="set", prices=["0.0679", "0.0728"], minutes=1, timeframe="4H"),
     )
     projected = wire(results)
     assert [record["action"] for record in projected] == ["entry_cancel", "entry_filled", "take_plan_change"]

@@ -188,7 +188,7 @@ The owner's answers to the seven readings of the engine's phase (O30–O36, [own
 | `fill-manual-8755` | O30 | The cancel half of the cancel-and-enter carried the ledger's price 0.451 and a representative price; a cancelled pending stands for no price on a cancel result, so the level is named and not priced. The cancel-only cases were already right and are unchanged. The replaced pendings of `entry-change-8701` and `entry-change-8768` keep the ledger's price — whether O30 extends to them is the contract's open point. |
 | `take-manual-8776` | O31 | The take carried no stop; it now carries the stop in force at its instant — the announce's red 0.12040 — and not the БУ the same message sets, which lives on its `stop_set` result. |
 | `take-9068` | O31 | The take and the plan change carried no stop; both now carry the announce's red 0.844; the БУ the message sets lives on its `stop_set` result. |
-| `retraction-8920` | O31 | The replacement take carried no stop; it now carries the announce's red 0.005 (8854), not the БУ the replacement sets. |
+| `retraction-8920` | O31 | The replacement take carried no stop; it now carries the announce's red 0.005763 (8854), not the БУ the replacement sets. |
 | `fill-take-no-bu-9113` | O31 | The take of a «Без БУ» message carried no stop while 8925, 8991, 9032 and 9255 carried theirs; it now carries the stop the «Без БУ» refers to, the announce's red 72.96. |
 | `stop-out-9274` | O31 | The stop-out carried a БУ at the entry 0.2715, presumed from the broker's law; no stop-to-BU message exists and the message draws none, so it carries none. |
 | `late-report-9056` | O31, O34 | The take carried neither stop nor timeframe marker; it now carries the 4H red 5.51060 the fill of the same message reported, and both results carry `timeframe_changed` — the message's chart is drawn on 4H against the announce's 24H. |
@@ -210,15 +210,20 @@ O35 and O36 changed no record: the corpus already carried `supported` on every `
 
 ## Chart expectations read by the extractor (Phase 5, MUSA-7)
 
-`charts.json` pins what the chart extractor — RapidOCR on CPU inside the service, no network, no system binary (N1) — must read off 38 photos of this export: 132 levels as `(panel, color, the label as drawn)`, each panel's current-price box, and nine charts that carry no level (the light theme, a phone locale, screenshots that are not the channel's charts) with the markers that say why. Every level was verified by viewing the photo at full size on 2026-12-09; the five digit strings the hand-read table and the extractor disagreed on were zoomed ×8–×10 and read glyph by glyph, and the table above was corrected to what the chart shows:
+`charts.json` pins what the chart extractor — RapidOCR on CPU inside the service, no network, no system binary (N1) — must read off 38 photos of this export: 132 levels as `(panel, color, the label as drawn)`, each panel's current-price box, and nine charts that carry no level (the light theme, a phone locale, screenshots that are not the channel's charts) with the markers that say why. Every level was verified by viewing the photo at full size on 2026-12-09; where the hand-read table and the extractor disagreed, the digit string was zoomed ×8–×10 and read glyph by glyph, and the table above was corrected to what the chart shows.
 
-| Photo | Was read by hand | The chart shows | Case |
+The corrections, record by record — each digit was re-read at ×8–×10 zoom after acceptance and is corrected everywhere the record lives: the record in `cases.json`, its `chart_evidence` lines and notes, the builders in `tests/corpus_facts.py`, the engine tests that mirror them (`tests/test_deal_engine_entries.py`, `tests/test_deal_engine_position.py`, `tests/test_deal_engine_deletes.py`, `tests/test_output_json.py`) and the hand-read table above.
+
+| Record | Was pinned | The chart shows | Where |
 |---|---|---|---|
-| 5785 | purple 0.14889 | purple 0.14489 | `reactivation-8732` |
-| 5801 | green 0.07780 | green 0.07280 | `cancel-fill-plan-8752` |
-| 5850 | panel 3 purple 1.3486 | panel 3 purple 1.3466 (also corrected in `cases.json`) | `shorts-8833` |
-| 6006 | purple 0.0636, green 0.0748 | 0.06360 and 0.07480 — the axis shows five decimals | `duplicate-9008-9009` |
-| 6067 | purple 0.13307 | purple 0.13070 | `stop-out-9090` |
+| `reactivation-8732` | entry purple 0.14889 (5785) | purple 0.14489 | record level and representative price, `chart_evidence` lines, builder |
+| `cancel-fill-plan-8752` | second take green 0.0778 (5801) | green 0.07280 | record level, `chart_evidence` lines, builder, engine test |
+| `shorts-8833` | panel 3 entry purple 1.3486 (5850) | purple 1.3466 | record level and representative price, `chart_evidence` lines, builders, delete test |
+| `stop-out-9090` | БУ at the entry 0.13307 (6067) | the entry is 0.13070 | the record's stop, its note, `chart_evidence` lines, the `dusk_l_7` announce in the builders, engine test |
+| `retraction-8920` | the announce 8854's red 0.005 (5867) | red 0.005763 | the O31 re-pin row above, the nested replacement record and its note, builders, engine tests |
+| `duplicate-9008-9009` | 0.0636 / 0.0748 (6006) | 0.06360 / 0.07480 — the axis shows five decimals | the hand-read table only; the record's prices were never pinned to the text |
+
+A sweep on 2026-12-09 compared every chart-origin price of the 90 cases — each expected record's levels and stops (a БУ stop read as the entry's purple), each `chart_evidence` line — with the extractor's reading of the 62 photos the corpus cites: after the corrections above, no record and no line disagrees with the chart. A price the corpus takes from a photo it does not cite (the builders' synthetic announces) is outside that sweep; `retraction-8920`'s 0.005 was one and is corrected.
 
 `tests/test_chart_extractor.py` runs the real extractor on these photos and asserts the levels with exact `Decimal` equality; no pinned chart is marked doubtful, the axis-consistency check holds on every one of them. Per-photo timing on this machine (CPU, 38 photos, measured by that test on 2026-12-09): 0.40 s (photo 5820) to 1.51 s (photo 5850, three panels), median 0.70 s; the first read of a process adds the model load (about half a second); the 38 photos together take 27 s. The whole suite runs in about 47 s.
 

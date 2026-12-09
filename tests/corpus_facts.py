@@ -163,7 +163,7 @@ def cancel_fill_plan_8752() -> list[Result]:
         engine,
         f.cancel(8752, "chz_l_4", minutes=1, timeframe="4H", symbol="CHZ", markers=("level_unresolved_chart",)),
         f.fill(8752, "chz_l_4", price="0.0564", manual=True, minutes=1, timeframe="4H", stop=cc("0.0398", "4H")),
-        f.plan(8752, "chz_l_4", change="set", prices=["0.0679", "0.0778"], minutes=1, timeframe="4H"),
+        f.plan(8752, "chz_l_4", change="set", prices=["0.0679", "0.0728"], minutes=1, timeframe="4H"),
     )
 
 
@@ -246,7 +246,7 @@ def reactivation_8732() -> list[Result]:
         f.announce(8711, "dusk_l_4", entry_price="0.15", takes=["0.21"], stop=cc("0.08"), symbol="DUSK"),
         f.cancel(8716, "dusk_l_4", minutes=1),
     )
-    return play(engine, f.announce(8732, "dusk_l_4", entry_price="0.14889", takes=["0.2098"], stop=cc("0.07888"), minutes=2, symbol="DUSK"))
+    return play(engine, f.announce(8732, "dusk_l_4", entry_price="0.14489", takes=["0.2098"], stop=cc("0.07888"), minutes=2, symbol="DUSK"))
 
 
 def add_8779() -> list[Result]:
@@ -465,7 +465,7 @@ def late_report_9056() -> list[Result]:
 def dusk_context(f: Facts, engine: DealEngine) -> None:
     run(
         engine,
-        f.announce(9030, "dusk_l_7", entry_price="0.13307", takes=["0.15090", "0.14500"], kind="market", symbol="DUSK", timeframe="4H"),
+        f.announce(9030, "dusk_l_7", entry_price="0.13070", takes=["0.15090", "0.14500"], kind="market", symbol="DUSK", timeframe="4H"),
         f.take(9050, "dusk_l_7", price="0.15090", share=THIRD, minutes=1),
         f.take(9077, "dusk_l_7", price="0.14500", share=THIRD, minutes=2),
         f.stop_set(9077, "dusk_l_7", stop=bu(), minutes=2),
@@ -663,7 +663,7 @@ def deferred_24h_8946() -> list[Result]:
 def neo_vet_context(f: Facts, engine: DealEngine) -> None:
     run(
         engine,
-        f.announce(8854, "vet_l_5", entry_price="0.006809", takes=["0.007848"], stop=cc("0.005", "4H"), symbol="VET", timeframe="4H"),
+        f.announce(8854, "vet_l_5", entry_price="0.006809", takes=["0.007848"], stop=cc("0.005763", "4H"), symbol="VET", timeframe="4H"),
         f.announce(8840, "neo_l_3", entry_price="0.006809", takes=["0.007848"], kind="market", symbol="NEO", timeframe="4H", minutes=1),
         f.take(8915, "neo_l_3", price="0.007848", share=HALF, minutes=2),
         f.stop_set(8915, "neo_l_3", stop=bu(), minutes=2),

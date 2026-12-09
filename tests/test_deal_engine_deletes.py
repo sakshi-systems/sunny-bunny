@@ -157,8 +157,8 @@ def test_the_close_of_a_tombstone_is_emitted_at_its_own_time_and_never_backdated
 def vet_neo(f: Facts, engine: DealEngine) -> None:
     run(
         engine,
-        f.announce(8854, "vet_l_5", entry_price="0.006809", takes=["0.007848"], stop=cc("0.005"), symbol="VET", timeframe="4H"),
-        f.announce(8840, "neo_l_3", entry_price="0.006809", takes=["0.007848"], stop=cc("0.005"), kind="market", symbol="NEO", timeframe="4H"),
+        f.announce(8854, "vet_l_5", entry_price="0.006809", takes=["0.007848"], stop=cc("0.005763"), symbol="VET", timeframe="4H"),
+        f.announce(8840, "neo_l_3", entry_price="0.006809", takes=["0.007848"], stop=cc("0.005763"), kind="market", symbol="NEO", timeframe="4H"),
         f.take(8915, "neo_l_3", price="0.007848", share=half(), minutes=1),
         f.stop_set(8915, "neo_l_3", stop=bu(), minutes=1),
     )
