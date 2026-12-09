@@ -4,11 +4,11 @@
 
 ## Status
 
-The typed Python scaffold has environment configuration and runnable development gates. The signal engine remains unbuilt. [Repository setup](README.md#repository-setup) covers installation, settings and the configured origin.
+The signal engine is built and composed end to end on the local path: the saved-export reader, the first channel's profile (text and chart evidence through in-process OCR), the temporal deal engine and the JSON output adapter are assembled by the composition root (`analyst.app.compose`), and `analyst run` prints the results over a saved export with a summary. The acceptance harness runs the composed pipeline over the export against the accepted corpus. Live Telegram receipt is a later phase. [Repository setup](README.md#repository-setup) covers installation, settings and the configured origin; [Running the engine](README.md#running-the-engine) the result CLI.
 
 ## Commands
 
-From the repository root, use `uv sync` for setup, `uv run pyright` for strict type checking, `uv run ruff check .` for lint and import ordering, and `uv run pytest` for the settings regression tests. Prerequisites and the setup procedure live in [Repository setup](README.md#repository-setup).
+From the repository root, use `uv sync` for setup, `uv run pyright` for strict type checking, `uv run ruff check .` for lint and import ordering, and `uv run pytest` for the test suite (the acceptance harness included), and `uv run analyst run --export DIR --summary` to run the engine over a saved export. Prerequisites and the setup procedure live in [Repository setup](README.md#repository-setup).
 
 ## Stack
 
