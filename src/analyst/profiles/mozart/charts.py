@@ -1,0 +1,375 @@
+"""Chart evidence in the Mozart profile: which roles the text asks of the chart, and how the candidates
+the chart shows are arbitrated into the fact's levels (Phase 5).
+
+The profile reads the text first and carries every level the text does not price as unresolved
+(FACT-10, O8). When a chart provider is composed with the profile, each such fact is then resolved
+against the evidence the provider reads off the message's chart — the roles the text asked for and
+no others (O31: no chart request a message family does not state):
+
+- an announce — 📌 or inline — asks for the entry prices (the purple lines, or the zones of the named
+  color), the takes (the green lines, unless «без тейка») and the stop (the red line, a candle-close
+  stop on the deal's timeframe, FACT-15);
+- «поменял отложку» asks for the entry prices of the deal's new pendings (purple, or the zones of the
+  named color); «откупился» / «активировал вручную» for the purple entry that filled;
+- an add and the «по … линиям» family ask for the zones of the named color, and for the stop the add's
+  chart draws (RES-7, O36);
+- a take at a level asks for the take the index names, nearest first; a take plan change for the
+  greens its count announces; «поднял тейк повыше» for the one raised take;
+- nothing else asks: a cancel's purple line is never read (O30), a stop-out's or an exit's chart is
+  not consulted (a red line cannot be told from the deal's stop, 9274), and a text price stands.
+
+The arbitration is the owner's (O18, O24). Count arbitration applies only to the «по … линиям» family:
+the plural asks for every zone of that color, the size split equally; the singular with several
+candidates is a never-pick that carries the candidates. For the take, the stop and every other role
+nothing is picked when the announced count and the candidate count disagree — cancelled lines stay
+drawn (8776), so the chart is never a count source for takes; and text outranks the chart for
+cancellations. A level the extraction doubts is never asserted (UNC-1): it is carried unresolved with
+the doubt, and the fact's doubts fold into ``chart_doubt`` with their count (UNC-5, O20).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Literal, cast
+
+from analyst.domain.channel import (
+    Add,
+    DealAnnounce,
+    EntryChange,
+    EntryFill,
+    Fact,
+    FactBase,
+    Level,
+    Stop,
+    Take,
+    TakePlanChange,
+    Uncertainty,
+)
+from analyst.domain.signals.vocabulary import LevelColor, Marker, Side
+from analyst.ports.extraction import CHART_DOUBT_COUNT, ChartEvidence, ChartLevel
+from analyst.ports.profile import InterpretationContext
+
+Role = Literal["entry", "zone", "take", "stop"]
+CHART_NOTE = "the price is on the message's chart and was not read (O8, UNC-1)"
+NO_CANDIDATE_NOTE = "no line of that color on the message's chart"
+UNCONFIRMED_NOTE = "the line was not found on the chart to confirm the label"
+ZONE_COLORS: tuple[LevelColor, ...] = ("blue", "yellow")
+ROLE_COLOR: dict[str, LevelColor] = {"entry": "purple", "take": "green", "stop": "red"}
+"""The color each role is drawn in (the channel's chart grammar)."""
+
+
+def unresolved(role: Role, note: str = CHART_NOTE) -> Uncertainty:
+    return Uncertainty(kind="level_unresolved_chart", detail=f"{role}: {note}")
+
+
+def needs_chart(fact: FactBase) -> bool:
+    """Whether the text left a level to the chart: an unresolved chart level, an unresolved chart stop,
+    or a zone request — the only things the image phase resolves — or a take the text priced, which the
+    chart's greens are compared against (``price_from_text_overrides_chart``). A manual take has no
+    price to read (O9) and asks nothing."""
+    if isinstance(fact, Take):
+        return not fact.manual
+    if any(level.price is None and level.origin == "chart" for level in getattr(fact, "levels", ())):
+        return True
+    stop: Stop | None = getattr(fact, "stop", None)
+    if stop is not None and stop.price is None and stop.origin == "chart":
+        return True
+    return getattr(fact, "zone_request", None) is not None
+
+
+def entry_color(context: InterpretationContext, deal: str | None) -> LevelColor | None:
+    """The color the deal's pendings are drawn in, read off its announce among the facts the ledger
+    applied: the zones' color for a deal announced on zones («поменял отложку» on 8768 re-places the
+    blue zones of 8742), ``None`` — purple — for a pending entry or a deal the ledger never saw announced."""
+    if deal is None:
+        return None
+    for applied in context.facts.values():
+        for fact in applied:
+            if isinstance(fact, DealAnnounce) and fact.deal == deal:
+                if fact.zone_request is not None:
+                    return fact.zone_request.color
+                zones: list[LevelColor] = [level.color for level in fact.levels if level.role == "zone" and level.color is not None]
+                if zones:
+                    return zones[0]
+                return None
+    return None
+
+
+# ---- candidates -------------------------------------------------------------------------------------------
+
+
+def clean(evidence: ChartEvidence, panel: int | None, color: LevelColor | None) -> tuple[ChartLevel, ...]:
+    """The candidates a fact may use: the levels of the color — both zone colors when none is named —
+    read without a doubt, in the panel the fact's deal is mapped to; none when no panel is."""
+    if panel is None:
+        return ()
+    colors: tuple[LevelColor, ...] = ZONE_COLORS if color is None else (color,)
+    return tuple(level for level in evidence.levels if level.panel == panel and level.color in colors and level.doubt is None and level.price is not None)
+
+
+def doubted(evidence: ChartEvidence, panel: int | None, color: LevelColor | None) -> tuple[ChartLevel, ...]:
+    """The levels of the color the extraction doubts, in the panel; they are never asserted."""
+    if panel is None:
+        return ()
+    colors: tuple[LevelColor, ...] = ZONE_COLORS if color is None else (color,)
+    return tuple(level for level in evidence.levels if level.panel == panel and level.color in colors and level.doubt is not None)
+
+
+def nearest_first(candidates: Sequence[ChartLevel], side: Side | None) -> list[ChartLevel]:
+    """The takes nearest the entry first: the lowest green for a long, the highest for a short."""
+    return sorted(candidates, key=lambda level: (level.price is None, level.price if side != "short" else -(level.price or 0)))
+
+
+def level_of(candidate: ChartLevel, role: Role) -> Level:
+    """A chart level as the fact carries it: the price as the label shows it, the chart's origin, and
+    a note when no line confirmed the label."""
+    return Level(role=role, price=candidate.price, share=None, origin="chart", color=candidate.color, note=None if candidate.confirmed else UNCONFIRMED_NOTE)
+
+
+def _priced(candidates: Sequence[ChartLevel]) -> str:
+    return ", ".join(f"{level.price} ({level.color}, {level.confidence:.2f})" for level in candidates)
+
+
+def _doubts(candidates: Sequence[ChartLevel]) -> tuple[Uncertainty, ...]:
+    return tuple(Uncertainty(kind="chart_doubt", detail=f"{level.color} {level.text or '?'}: {level.doubt}") for level in candidates)
+
+
+def _merge(fact: FactBase, *, levels: Sequence[Level], uncertainties: Sequence[Uncertainty], markers: Sequence[Marker], notes: Sequence[str] = ()) -> Fact:
+    """A fact with its chart evidence applied: the levels, the uncertainties rebuilt around what stays
+    unresolved, the ``level_unresolved_chart`` marker kept only while something is, the new markers and
+    the doubts' fold (O20)."""
+    kept = [entry for entry in fact.uncertainties if entry.kind != "level_unresolved_chart"]
+    doubts = [entry for entry in uncertainties if entry.kind == "chart_doubt"]
+    all_markers: list[Marker] = [marker for marker in fact.markers if marker != "level_unresolved_chart"]
+    unresolved_now = any(level.price is None for level in levels) or any(entry.kind == "level_unresolved_chart" for entry in uncertainties)
+    if unresolved_now:
+        all_markers.append("level_unresolved_chart")
+    for marker in markers:
+        if marker not in all_markers:
+            all_markers.append(marker)
+    if doubts:
+        all_markers.append("chart_doubt")
+    extra_notes = tuple(notes)
+    if doubts:
+        extra_notes += (f"{CHART_DOUBT_COUNT}: {len(doubts)}",)
+    return cast(Fact, fact.model_copy(
+        update={
+            "levels": tuple(levels),
+            "uncertainties": tuple(kept) + tuple(uncertainties),
+            "markers": tuple(dict.fromkeys(all_markers)),
+            "notes": tuple(fact.notes) + extra_notes,
+        }
+    ))
+
+
+# ---- the families ------------------------------------------------------------------------------------------
+
+
+def resolve(fact: Fact, evidence: ChartEvidence, panel: int | None, *, entry_color: LevelColor | None = None) -> Fact:
+    """One fact with its chart levels resolved against the evidence of the panel it is mapped to.
+    ``entry_color`` is the color the deal's pendings are drawn in when the text names none — the zones'
+    color for a deal announced on zones, purple for a pending entry (``None``: purple)."""
+    side = fact.side
+    if isinstance(fact, DealAnnounce):
+        return _announce(fact, evidence, panel, side)
+    if isinstance(fact, EntryChange):
+        return _change(fact, evidence, panel, entry_color)
+    if isinstance(fact, EntryFill):
+        return _fill(fact, evidence, panel)
+    if isinstance(fact, Add):
+        return _add(fact, evidence, panel)
+    if isinstance(fact, Take):
+        return _take(fact, evidence, panel, side)
+    if isinstance(fact, TakePlanChange):
+        return _plan(fact, evidence, panel, side)
+    return fact
+
+
+def _zones(
+    evidence: ChartEvidence,
+    panel: int | None,
+    color: LevelColor | None,
+    *,
+    plural: bool,
+    role: Literal["zone", "entry"] = "zone",
+) -> tuple[list[Level], list[Uncertainty], list[Marker]]:
+    """The zones of a color under O18: the plural asks for every zone of that color on the chart, the
+    size split equally among them; the singular asks for one, and several candidates are a never-pick
+    that carries them. A doubted candidate is never asserted."""
+    candidates = clean(evidence, panel, color)
+    doubts = doubted(evidence, panel, color)
+    uncertainties: list[Uncertainty] = list(_doubts(doubts))
+    markers: list[Marker] = []
+    if not candidates:
+        uncertainties.insert(0, unresolved(role, NO_CANDIDATE_NOTE if panel is not None else CHART_NOTE))
+        return [_placeholder(role, color)], uncertainties, markers
+    if plural or len(candidates) == 1:
+        ordered = sorted(candidates, key=lambda level: level.y)
+        return [level_of(candidate, role) for candidate in ordered], uncertainties, markers
+    uncertainties.insert(0, Uncertainty(kind="candidates_not_picked", detail=f"{role}: the text names one line, the chart shows {len(candidates)} — none picked: {_priced(candidates)}"))
+    markers.append("candidates_not_picked")
+    return [_placeholder(role, color)], uncertainties, markers
+
+
+def _placeholder(role: Role, color: LevelColor | None) -> Level:
+    return Level(role=role, price=None, share=None, origin="chart", color=color)
+
+
+def _entries_or_zones(fact: DealAnnounce | EntryChange | Add, evidence: ChartEvidence, panel: int | None, *, plural: bool, role: Literal["zone", "entry"], color: LevelColor | None = None) -> tuple[list[Level], list[Uncertainty], list[Marker]]:
+    """The entry levels of an announce or a change: the zones when the text names them by color — or
+    when the deal's pendings are zones of ``color`` and the text names none — else the purple entries,
+    every purple line being an entry point (the chart grammar: they may indicate the current price,
+    pending levels, or both)."""
+    request = fact.zone_request
+    if request is not None:
+        return _zones(evidence, panel, request.color, plural=request.plural or plural, role="zone")
+    if color in ZONE_COLORS:
+        return _zones(evidence, panel, color, plural=True, role="zone")
+    candidates = clean(evidence, panel, "purple")
+    doubts = doubted(evidence, panel, "purple")
+    uncertainties = list(_doubts(doubts))
+    if not candidates:
+        uncertainties.insert(0, unresolved("entry", NO_CANDIDATE_NOTE if panel is not None else CHART_NOTE))
+        return [_placeholder("entry", "purple")], uncertainties, []
+    return [level_of(candidate, "entry") for candidate in sorted(candidates, key=lambda level: level.y)], uncertainties, []
+
+
+def _stop(fact: FactBase, evidence: ChartEvidence, panel: int | None, timeframe: str | None) -> tuple[Stop | None, list[Uncertainty], list[Marker]]:
+    """The stop the chart draws: one red line is the candle-close stop on the deal's timeframe (FACT-15);
+    none means the channel drew no stop (READY-7, ``no_stop_in_channel`` is the engine's to raise);
+    several are a never-pick — cancelled lines stay drawn (O24)."""
+    candidates = clean(evidence, panel, "red")
+    doubts = doubted(evidence, panel, "red")
+    uncertainties = list(_doubts(doubts))
+    markers: list[Marker] = []
+    if len(candidates) == 1:
+        return Stop(kind="candle_close", price=candidates[0].price, timeframe=timeframe, origin="chart"), uncertainties, markers
+    if not candidates and not doubts and panel is not None:
+        return None, uncertainties, markers
+    if candidates:
+        uncertainties.insert(0, Uncertainty(kind="level_count_never_pick", detail=f"stop: one stop expected, the chart shows {len(candidates)} red lines — none picked: {_priced(candidates)}"))
+        markers.append("level_count_never_pick")
+    else:
+        uncertainties.insert(0, unresolved("stop", NO_CANDIDATE_NOTE if panel is not None else CHART_NOTE))
+    return Stop(kind="candle_close", price=None, timeframe=timeframe, origin="chart"), uncertainties, markers
+
+
+def _announce(fact: DealAnnounce, evidence: ChartEvidence, panel: int | None, side: Side | None) -> Fact:
+    levels, uncertainties, markers = _entries_or_zones(fact, evidence, panel, plural=False, role="zone")
+    if not fact.take_deferred:
+        greens = clean(evidence, panel, "green")
+        uncertainties += list(_doubts(doubted(evidence, panel, "green")))
+        if greens:
+            levels += [level_of(candidate, "take") for candidate in nearest_first(greens, side)]
+        else:
+            levels.append(_placeholder("take", "green"))
+            uncertainties.append(unresolved("take", NO_CANDIDATE_NOTE if panel is not None else CHART_NOTE))
+    stop, stop_uncertainties, stop_markers = _stop(fact, evidence, panel, fact.stop.timeframe if fact.stop is not None else fact.timeframe)
+    return _merge(fact, levels=levels, uncertainties=uncertainties + stop_uncertainties, markers=markers + stop_markers).model_copy(update={"stop": stop})
+
+
+def _change(fact: EntryChange, evidence: ChartEvidence, panel: int | None, entry_color: LevelColor | None) -> Fact:
+    """«поменял отложку»: the new pendings of the deal's entry kind — its zones' color when it was
+    announced on zones and the text names no color, else the purple entries."""
+    levels, uncertainties, markers = _entries_or_zones(fact, evidence, panel, plural=True, role="zone", color=entry_color)
+    return _merge(fact, levels=levels, uncertainties=uncertainties, markers=markers)
+
+
+def _fill(fact: EntryFill, evidence: ChartEvidence, panel: int | None) -> Fact:
+    """The purple entry that filled: one candidate names the price; several name none (which pending
+    filled is not the chart's to say)."""
+    candidates = clean(evidence, panel, "purple")
+    uncertainties = list(_doubts(doubted(evidence, panel, "purple")))
+    markers: list[Marker] = []
+    if len(candidates) == 1:
+        levels = [level_of(candidates[0], "entry")]
+    else:
+        levels = [_placeholder("entry", "purple")]
+        if candidates:
+            uncertainties.insert(0, Uncertainty(kind="candidates_not_picked", detail=f"entry: one fill, the chart shows {len(candidates)} purple lines — none picked: {_priced(candidates)}"))
+            markers.append("candidates_not_picked")
+        else:
+            uncertainties.insert(0, unresolved("entry", NO_CANDIDATE_NOTE if panel is not None else CHART_NOTE))
+    return _merge(fact, levels=levels, uncertainties=uncertainties, markers=markers)
+
+
+def _add(fact: Add, evidence: ChartEvidence, panel: int | None) -> Fact:
+    request = fact.zone_request
+    assert request is not None, "an add names its zones (FACT-4)"
+    levels, uncertainties, markers = _zones(evidence, panel, request.color, plural=request.plural, role="zone")
+    stop, stop_uncertainties, stop_markers = _stop(fact, evidence, panel, None)
+    return _merge(fact, levels=levels, uncertainties=uncertainties + stop_uncertainties, markers=markers + stop_markers).model_copy(update={"stop": stop})
+
+
+def _take(fact: Take, evidence: ChartEvidence, panel: int | None, side: Side | None) -> Fact:
+    """A take at a level: the take the index names, nearest first; without an index, one green line is
+    the take and several are a never-pick (O24: cancelled lines stay drawn, the chart is no count
+    source for takes). A manual take asks nothing of the chart (O9); a text price overrides the chart
+    and says so when no green line agrees."""
+    if fact.manual:
+        return fact
+    if fact.levels and fact.levels[0].price is not None:
+        return _text_price_over_chart(fact, evidence, panel)
+    greens = clean(evidence, panel, "green")
+    uncertainties = list(_doubts(doubted(evidence, panel, "green")))
+    markers: list[Marker] = []
+    ordered = nearest_first(greens, side)
+    if fact.take_index is not None and len(ordered) >= fact.take_index:
+        return _merge(fact, levels=[level_of(ordered[fact.take_index - 1], "take")], uncertainties=uncertainties, markers=markers)
+    if fact.take_index is None and len(ordered) == 1:
+        return _merge(fact, levels=[level_of(ordered[0], "take")], uncertainties=uncertainties, markers=markers)
+    level = fact.levels[0] if fact.levels else _placeholder("take", "green")
+    if ordered:
+        kind: Literal["candidates_not_picked", "level_count_never_pick"] = "level_count_never_pick" if fact.take_index is not None else "candidates_not_picked"
+        marker: Marker = kind
+        uncertainties.insert(0, Uncertainty(kind=kind, detail=f"take: the text names {fact.take_index or 1}, the chart shows {len(ordered)} green lines — none picked: {_priced(ordered)}"))
+        markers.append(marker)
+    else:
+        uncertainties.insert(0, unresolved("take", NO_CANDIDATE_NOTE if panel is not None else CHART_NOTE))
+    return _merge(fact, levels=[level], uncertainties=uncertainties, markers=markers)
+
+
+def _text_price_over_chart(fact: Take, evidence: ChartEvidence, panel: int | None) -> Fact:
+    """The text's price stands (origin text); when the chart's greens disagree, the level says so."""
+    greens = clean(evidence, panel, "green")
+    level = fact.levels[0] if fact.levels else None
+    if level is None or level.price is None or not greens or any(green.price == level.price for green in greens):
+        return fact
+    override = "price_from_text_overrides_chart"
+    return fact.model_copy(update={"levels": (level.model_copy(update={"note": f"{override}: the text's {level.price} over the chart's {_priced(greens)}"}),), "markers": (*fact.markers, override)})
+
+
+def _plan(fact: TakePlanChange, evidence: ChartEvidence, panel: int | None, side: Side | None) -> Fact:
+    """A take plan change: the new takes are the greens the chart shows when they are as many as the text
+    announces (two equal takes, a split in two); otherwise nothing is picked (O24). A raise with one
+    green is that take; a raise with several is a never-pick that carries them."""
+    if fact.levels and all(level.price is not None for level in fact.levels):
+        return fact
+    greens = clean(evidence, panel, "green")
+    doubts = doubted(evidence, panel, "green")
+    uncertainties = list(_doubts(doubts))
+    markers: list[Marker] = []
+    ordered = nearest_first(greens, side)
+    count = len(fact.levels) or 1
+    if fact.change in ("set", "split", "equal"):
+        if len(ordered) == count:
+            return _merge(fact, levels=[level_of(candidate, "take") for candidate in ordered], uncertainties=uncertainties, markers=markers)
+        placeholders = [_placeholder("take", "green") for _ in range(count)]
+        if ordered:
+            uncertainties.insert(0, Uncertainty(kind="level_count_never_pick", detail=f"take: the text announces {count}, the chart shows {len(ordered)} green lines — none picked: {_priced(ordered)}"))
+            markers.append("level_count_never_pick")
+        else:
+            uncertainties.insert(0, unresolved("take", NO_CANDIDATE_NOTE if panel is not None else CHART_NOTE))
+        return _merge(fact, levels=placeholders, uncertainties=uncertainties, markers=markers)
+    assert fact.change == "raise", fact.change
+    if len(ordered) == 1:
+        return _merge(fact, levels=[level_of(ordered[0], "take")], uncertainties=uncertainties, markers=markers)
+    if ordered:
+        uncertainties.insert(0, Uncertainty(kind="candidates_not_picked", detail=f"take: one raised take, the chart shows {len(ordered)} green lines — none picked: {_priced(ordered)}"))
+        markers.append("candidates_not_picked")
+    else:
+        uncertainties.insert(0, unresolved("take", NO_CANDIDATE_NOTE if panel is not None else CHART_NOTE))
+    return _merge(fact, levels=[_placeholder("take", "green")], uncertainties=uncertainties, markers=markers)
+
+
+__all__ = ["CHART_NOTE", "entry_color", "needs_chart", "resolve", "unresolved"]

@@ -145,6 +145,8 @@ Markers are closed: this table is the whole vocabulary, the observation-level ma
 | `manual_activation` | A pending was activated by hand (8755). |
 | `reading_contested` | The message supports more than one reading (UNC-6). |
 | `panel_mapping_unsettled` | Several chart panels are mapped to the named deals without the chart naming them (UNC-7). |
+| `panel_mapping_by_order` | The image phase mapped a multi-panel chart to the enumerated deals in the text's order, the panels' levels read per deal (UNC-7); the uncertainty entry stays. |
+| `price_from_text_overrides_chart` | The text states a level's price and no line of that role on the chart agrees: the text's price stands, the chart's candidates are named on the level (FACT-10, O8). |
 | `time_interpolated` | A joined block's time was interpolated between block heads (OBS-5, O6). |
 | `edit_time_unknown` | The source marks an edit without its time; the revision is observed at its send time (OBS-1, OBS-2). |
 | `photo_file_missing` | A photo reference names a file the export does not hold; the reference stays (OBS-6). |

@@ -70,13 +70,14 @@ TAKE_DEFERRED_WORDS = (re.compile(r"\b(?:пока\s+)?без\s+тейка", flag
 """«без тейка», «пока без тейка»: only the entry is placed, the take is announced later (O3, FACT-16)."""
 SIZE_WORDS = re.compile(rf"\bна\s+(?P<num>{_NUMBER})\s*СП\b", flags=re.IGNORECASE)
 """«на 2 СП», «на 3 СП», «на 1.5 СП» (FACT-11); absent, the engine applies the 1 СП default (O12, O18)."""
-ZONE_WORDS = re.compile(r"\bпо\s+(?P<adj>голубым|желтым|синим|голубой|желтой|синей)\s+лини(?P<number>ям|и)", flags=re.IGNORECASE)
-"""«по голубым линиям» (8742, 8779), «по желтым линиям» (8804), «по голубой линии» (singular) — O18."""
 ZONE_FORMS: dict[str, tuple[LevelColor, bool]] = {
-    "голубым": ("blue", True), "желтым": ("yellow", True), "синим": ("blue", True),
-    "голубой": ("blue", False), "желтой": ("yellow", False), "синей": ("blue", False),
+    "голубым": ("blue", True), "желтым": ("yellow", True), "жёлтым": ("yellow", True), "синим": ("blue", True),
+    "голубой": ("blue", False), "желтой": ("yellow", False), "жёлтой": ("yellow", False), "синей": ("blue", False),
 }
-"""The adjective's number decides: plural means all the lines of that color on the chart (O18)."""
+"""The adjective's number decides: plural means all the lines of that color on the chart (O18); the
+channel writes «желтым» and «жёлтым» alike (8804 without ё)."""
+ZONE_WORDS = re.compile(rf"\bпо\s+(?P<adj>{'|'.join(ZONE_FORMS)})\s+лини(?P<number>ям|и)", flags=re.IGNORECASE)
+"""«по голубым линиям» (8742, 8779), «по желтым линиям» (8804), «по голубой линии» (singular) — O18."""
 TIMEFRAME_IN_WORDS = re.compile(r"\bпо\s+(?P<word>[А-Яа-яЁё]+)\s*$", flags=re.IGNORECASE)
 """«поставил новую отложку по дневке» (8723): the timeframe in the channel's own words."""
 

@@ -1,7 +1,7 @@
 """``MozartProfile``: the first channel's reading of one observation into facts.
 
 The profile is a pure function of the observation and the ledger context — no state, no clock, no
-I/O — so the same stream read twice yields the same facts. Order of reading:
+I/O of its own — so the same stream read twice yields the same facts. Order of reading:
 
 1. A delete is a tombstone: ``MESSAGE_DELETED`` verbatim, nothing interpreted (OBS-3, FACT-20).
 2. A voice message is ``VOICE``: not a trigger, accompanying information ignored (O11, NOSIG-3).
@@ -10,6 +10,10 @@ I/O — so the same stream read twice yields the same facts. Order of reading:
    scanned for the entry-lifecycle families (``lifecycle.scan``) and for the position families
    (``positions.scan``: takes, exits, stop-outs, take-plan changes, stops, BU suppression —
    Phase 4b). A clause that states none of them is a remark (``COMMENTARY``) or ``UNHANDLED``.
+5. When a chart provider is composed with the profile (``MozartProfile(charts=…)``), every fact that
+   left a level to the chart is resolved against the evidence the provider reads off the message's
+   chart — the roles the text asked for, arbitrated under O18 and O24 (``charts.resolve``, Phase 5).
+   Without a provider the levels stay unresolved for a later reader, as in Phase 4a.
 
 Within a segment the facts keep the text's reading: the entry first, then the closes, the plan
 changes, the stops and the suppressions (scope item 7 — 8702, 8936, 9113). A take, an exit or a
@@ -57,9 +61,11 @@ from analyst.domain.channel import (
     ZoneRequest,
 )
 from analyst.domain.signals.vocabulary import LevelColor, Marker, Side
+from analyst.ports.extraction import SignalExtractionProtocol
 from analyst.ports.profile import ChannelProfileProtocol, InterpretationContext
-from analyst.profiles.mozart import announces, lifecycle, positions
+from analyst.profiles.mozart import announces, charts, lifecycle, positions
 from analyst.profiles.mozart.announces import AnnounceReading, Instrument, read_announce
+from analyst.profiles.mozart.charts import CHART_NOTE
 from analyst.profiles.mozart.lifecycle import Reading
 from analyst.profiles.mozart.positions import PositionReading, Scan
 from analyst.profiles.mozart.tags import Tag, parse_tag, tag_token
@@ -67,7 +73,8 @@ from analyst.profiles.mozart.text import Segment, structure
 
 PRAISE_NOTE = "praise or completion remark beside the action; commentary, never a second close (O16)"
 BARE_BU_NOTE = "«без БУ» with no take in the message: nothing is suppressed, the message is not processed (O3)"
-CHART_NOTE = "the price is on the message's chart and was not read (O8, UNC-1)"
+PANEL_MAPPING_BY_ORDER = "panel_mapping_by_order"
+"""The evidence marker of a multi-panel chart mapped to the enumerated deals in text order (UNC-7)."""
 ENTRY_KIND_NOT_STATED = (
     "The text names neither «С текущих» nor «Отложка»; the market kind is the reading FACT-14 pins "
     "and rests on the purple entry sitting at the chart's current price, which the image phase confirms (UNC-6)."
@@ -160,7 +167,12 @@ class _Target:
 
 class MozartProfile(ChannelProfileProtocol):
     """The profile of «Traders team by Mozart»: tags, announcements, the entry lifecycle and the
-    position lifecycle."""
+    position lifecycle. ``charts`` is the chart-evidence provider the composition selects — the one
+    place a provider is chosen (architecture: a source or provider choice is resolved once at
+    composition); ``None`` leaves every chart level unresolved, as a text-only composition does."""
+
+    def __init__(self, charts: SignalExtractionProtocol | None = None) -> None:
+        self._charts = charts
 
     def interpret(self, observation: SourceObservation, context: InterpretationContext) -> tuple[Fact, ...]:
         try:
@@ -197,13 +209,43 @@ class MozartProfile(ChannelProfileProtocol):
         if announce is not None:
             for instrument, tag in zip(announce.instruments, announce.tags, strict=True):
                 numbered.add((0, 0), self._announce_fact(numbered, announce, instrument, tag))
-            return numbered.facts()
-        for index, segment in enumerate(structure(text)):
-            self._segment(numbered, index, segment, context)
-        numbered.collapse()
-        if not numbered.count:
-            numbered.add((0, 0), Commentary(id=_PLACEHOLDER_ID, source=numbered.source, markers=_markers(observation, unresolved=False, extra_text=False)))
-        return numbered.facts()
+        else:
+            for index, segment in enumerate(structure(text)):
+                self._segment(numbered, index, segment, context)
+            numbered.collapse()
+            if not numbered.count:
+                numbered.add((0, 0), Commentary(id=_PLACEHOLDER_ID, source=numbered.source, markers=_markers(observation, unresolved=False, extra_text=False)))
+        return self._with_chart(observation, numbered.facts(), context)
+
+    # ---- the chart's evidence (Phase 5) -----------------------------------------------------------------
+
+    def _with_chart(self, observation: SourceObservation, facts: tuple[Fact, ...], context: InterpretationContext) -> tuple[Fact, ...]:
+        """Resolve the levels the text left to the chart against the provider's evidence of the
+        message's first photo — once per message, for the facts that ask. A chart of several panels is
+        mapped to the deals an announce enumerates, in the text's order, with the marker
+        ``panel_mapping_by_order`` beside the standing ``panel_mapping_unsettled`` (UNC-7); a fact
+        that cannot be mapped to a panel keeps its levels unresolved. No provider, no photo, or a
+        chart that read as nothing leaves the facts as the text alone produced them."""
+        if self._charts is None or not observation.photos:
+            return facts
+        if not any(charts.needs_chart(fact) for fact in facts):
+            return facts
+        evidence = self._charts.extract(observation.photos[0])
+        panels = len(evidence.panels)
+        announces_ = [fact for fact in facts if isinstance(fact, DealAnnounce)]
+        by_order = panels > 1 and len(announces_) == panels
+        resolved: list[Fact] = []
+        for fact in facts:
+            panel: int | None = 0 if panels == 1 else None
+            note: str | None = None
+            if by_order and isinstance(fact, DealAnnounce):
+                panel = announces_.index(fact)
+                note = f"{PANEL_MAPPING_BY_ORDER}: {panels} panels read on the chart; panel {panel + 1} of {panels} is {fact.deal} ({fact.symbol}), by the text's order (UNC-7)."
+            new_fact = charts.resolve(fact, evidence, panel, entry_color=charts.entry_color(context, fact.deal) if isinstance(fact, EntryChange) else None)
+            if note is not None:
+                new_fact = new_fact.model_copy(update={"notes": (*new_fact.notes, note), "markers": (*new_fact.markers, PANEL_MAPPING_BY_ORDER)})
+            resolved.append(new_fact)
+        return tuple(resolved)
 
     @staticmethod
     def _source(observation: SourceObservation) -> SourceReference:

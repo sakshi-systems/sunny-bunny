@@ -104,6 +104,8 @@ Marker = Literal[
     "manual_activation",
     "reading_contested",
     "panel_mapping_unsettled",
+    "panel_mapping_by_order",
+    "price_from_text_overrides_chart",
     "time_interpolated",
     "edit_time_unknown",
     "photo_file_missing",

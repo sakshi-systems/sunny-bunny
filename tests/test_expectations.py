@@ -47,7 +47,8 @@ MARKER = Literal[
     "timeframe_unresolved", "candidates_not_picked", "level_count_never_pick",
     "chart_doubt", "message_not_processed", "ignored_extra_text", "size_note",
     "reconciliation_note", "reference_price_approximate", "bulk_targets_outside_ledger",
-    "manual_activation", "reading_contested", "panel_mapping_unsettled", "time_interpolated",
+    "manual_activation", "reading_contested", "panel_mapping_unsettled",
+    "panel_mapping_by_order", "price_from_text_overrides_chart", "time_interpolated",
     "edit_time_unknown", "photo_file_missing", "source_message_deleted",
 ]
 WIRE_NOTE = Literal[

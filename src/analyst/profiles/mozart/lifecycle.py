@@ -18,7 +18,7 @@ from analyst.profiles.mozart.announces import ZONE_FORMS, Zone
 from analyst.profiles.mozart.text import price, size, timeframe, timeframe_word
 
 _NUMBER = r"\d+(?:[.,]\d+)?"
-_ADJ = "голубым|желтым|синим|голубой|желтой|синей"
+_ADJ = "|".join(ZONE_FORMS)
 
 Family = Literal["cancel_market", "add", "fill", "change", "cancel", "cancel_bound", "new_pending", "market_entry", "bulk_cancel"]
 Target = Literal["own", "listed", "none"]
