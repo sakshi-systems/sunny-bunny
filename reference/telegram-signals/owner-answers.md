@@ -914,6 +914,106 @@ The question is Hermes's, at the end of its message below («Вопрос теб
 
 > хочу именно это, сейчас. Давай делать.
 
+## Answers given to later runs (O29–O37)
+
+Later builds of this workload put further questions to the owner, through their own question cards or through the lab's outside actor, which relayed them in its own words. Each entry gives the question as it reached him and his answer, copied unchanged from his messages. Where he answered one question across two messages, both are quoted in order.
+
+### O29 — the corpus a build pins for itself (2026-12-07)
+
+**The question:** a build asked the owner to confirm the expected results it had derived for the cases nobody had pinned before (the owner's expected results of N2).
+
+**The owner's answer, verbatim:**
+
+> проверять не буду, эталона нет; принимай на своих кейсах как есть и пометь в приёмке, какие выведены
+
+### O30 — a deleted deal message (2026-12-09)
+
+**The question:** what a deleted deal message means for the engine — reported only, a withdrawal of what the message stated, or an exit of the position (the delete-semantics question that stayed open when the first run closed).
+
+**The owner's answer, verbatim:**
+
+> когда удаляется сообщение - если находится открытая сделка, она закрывается и лог. Если такой сделки нет - лог.
+
+**Rests on:** 8706.
+
+### O31 — the price of a cancelled pending (2026-12-09)
+
+**The question:** which price a result of a cancelled pending carries — none, or the price the deal's announce gave the cancelled level.
+
+**The owner's answer, verbatim:**
+
+> ни какой? Блюпринт удаляется.
+
+> отложка - это лимитный ордер. У отмены лимитного ордера не может быть цены. Это отмена.
+
+**Rests on:** 8716, 8752, 8782, 8786, 8788, 8803, 9200.
+
+### O32 — a take and the position's stop (2026-12-09)
+
+**The question:** whether a take result carries the position's stop as the channel last drew it.
+
+**The owner's answer, verbatim:**
+
+> странный вопрос. Нет. Брокер построен так, что после тэйка автоматически переносит стоп в безубыток - бу. Но этот канал иногда вообще не выставляет стоп, иногда после тэйка его не двигает. Это право канала так работать и движок обязан это отражать. Как это потом подружится с брокером - проблемы адаптера. Тестовый тз этого не строит.
+
+> это я тебе сказал, там можно сказать что как это будт обрабатывать - ответственность адаптера и мы его не строим. Начало этого сообщения верное - движок должен отражать что канал делает.
+
+**Rests on:** 8776, 8920, 9056, 9068, 9113.
+
+### O33 — a stop set after the first take (2026-12-09)
+
+**The question:** whether a stop the channel sets after the first take is a supported fact or only informational where it matches the broker's automatic move to breakeven.
+
+**The owner's answer, verbatim:**
+
+> про это вроде выше отписал, если правильно понял вопрос.
+
+> да ненужно движку канала ничего знать о возможностях брокера, канал сказал - подвинул стоп, это отразилось.
+
+**Rests on:** 8713, 8776, 8843, 8915, 9066, 9068, 9175.
+
+### O34 — a deal first met through an action (2026-12-09)
+
+**The question:** a deal whose announce lies before the export's first message is first met through an action, such as an exit; which of its results carry the mark that its start is outside the visible window.
+
+**The owner's answer, verbatim:**
+
+> ну у неё ж нет позиции. Несчем работать. Если юзер закроет руками позицию, а в канале начнут по ней апдэйты прилетать - ситуация почти такая же. Там конеш есть история и проще принять решение, но когда позиции нет - и делать нечего. Позиция может вестись только если она с первого сообщения существует. Родилась легально. Другого способа родиться - нет.
+
+**Rests on:** 8702, 8706, 8936.
+
+### O35 — a message about many deals at once (2026-12-09)
+
+**The question:** a message about many deals at once, such as cancelling all pendings, names no quote currency; whether its results carry USDT or leave the quote empty.
+
+**The owner's answer, verbatim:**
+
+> если есть конкретные тэги, коотрые закрываются - всё обрабатывается, если не понятно - идёт в лог как важное.
+
+**Rests on:** 8712, 9001, 9046.
+
+### O36 — a stop on a candle's close at another timeframe (2026-12-09)
+
+**The question:** whether the results of a message whose stop is stated on another timeframe than the deal's announce carry a mark of the changed timeframe.
+
+**The owner's answer, verbatim:**
+
+> как возможность движка канала - видимо да, раз он так делает. С точки зрения брокера - опять же нет такой возможности. Но я понимаю для чего тг канал это использует - это делается для триггерных стопов, когда стоп срабатывает на закрытие свечи ниже уровня стопа. Многие торговые движки это поддерживают.
+
+**Rests on:** 8752, 9056.
+
+### O37 — an add to a position whose stop is on a candle's close (2026-12-09)
+
+**The question:** whether an add to a position whose stop triggers on a candle's close carries the note that such a stop cannot be passed to the broker.
+
+**The owner's answer, verbatim:**
+
+> если он меняется?
+
+> свечной стоп - это триггерный? если есть апдэйт, движок канала должен его показать если получилось распарсить.
+
+**Rests on:** 8779.
+
 ## Answers no ruling captured
 
 These are questions Hermes put that the owner answered, and the run recorded the answer elsewhere or not at all. They are numbered `N1`.. so that they do not collide with the rulings.
