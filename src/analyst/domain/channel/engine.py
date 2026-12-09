@@ -1122,22 +1122,30 @@ class DealEngine:
         return logged
 
     def _retraction(self, fact: Retraction) -> tuple[Result, ...]:
-        """Drop the withdrawn message's facts, replay the ledger, apply the replacements (FACT-8)."""
-        kept = [entry for entry in self._journal if entry.source.message_id != fact.withdraws_message_id or entry.source.source != fact.source.source]
+        """Drop the withdrawn message's facts, replay the ledger, apply the replacements (FACT-8).
+
+        The replacements take the withdrawn message's place in the journal, so the rebuild is «as if the
+        corrected message had been posted»: the facts that came between it and the retraction replay on
+        top of the replacements, not under them. The replacement results keep the retraction's own time."""
+        withdrawn = [
+            index
+            for index, entry in enumerate(self._journal)
+            if entry.source.message_id == fact.withdraws_message_id and entry.source.source == fact.source.source
+        ]
+        at = withdrawn[0] if withdrawn else len(self._journal)
+        kept = [entry for index, entry in enumerate(self._journal) if index not in set(withdrawn)]
         replacements = [
             replacement.model_copy(update={"id": f"{fact.id}.{n}", "source": fact.source})
             for n, replacement in enumerate(fact.replacements, start=1)
         ]
-        self._journal = kept + replacements
+        self._journal = kept[:at] + replacements + kept[at:]
         self._deals = {}
         self._fed_by = {}
         self._deletes = []
-        replayed: list[Result] = []
-        for entry in self._journal:
-            replayed.extend(self._apply_one(entry))
-        # The replacements are the journal's last entries; their results, recomputed against the rebuilt
-        # ledger, are what the retraction carries (FACT-8). Everything replayed before them stands as emitted.
-        tail = replayed[-len(replacements):] if replacements else []
+        # The replacements' results, recomputed against the rebuilt ledger, are what the retraction
+        # carries (FACT-8). Everything replayed around them stands as it was emitted.
+        steps = [self._apply_one(entry) for entry in self._journal]
+        tail = [result for step in steps[at:at + len(replacements)] for result in step]
         first = next((result for result in tail if isinstance(result, SignalResult)), None)
         deal = self._deals.get(fact.deal) if fact.deal is not None else None
         if deal is None and first is not None and first.deal is not None:

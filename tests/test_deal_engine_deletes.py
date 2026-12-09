@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from fractions import Fraction
 
 from fact_builder import T0, Facts, bu, cc, half, no_signal, run, signal, signals, wire
@@ -175,6 +176,40 @@ def test_a_retraction_drops_the_earlier_messages_facts_and_applies_the_replaceme
     assert engine.deals["vet_l_5"].remaining == Fraction(1, 2) and engine.deals["vet_l_5"].status == "open"
     assert [fact.id for fact in engine.journal][: len(emitted_before) - 2] == emitted_before[: len(emitted_before) - 2]
     assert "export:8915#0" not in engine.deals["neo_l_3"].fact_ids and engine.deals["neo_l_3"].fact_ids == ["export:8840#0"]
+
+
+def test_a_retraction_keeps_the_facts_that_came_between_the_withdrawn_message_and_it_in_order_fact8() -> None:
+    """The replacements take the withdrawn message's place: the ledger is rebuilt «as if the corrected
+    message had been posted», and what the channel reported after it replays on top (the fill stands)."""
+    engine = DealEngine()
+    f = Facts()
+    run(engine, f.announce(1, "x_l_1", entry_price="10", takes=["12"], stop=cc("9", "1D"), symbol="X"))
+    filled = signal(run(engine, f.fill(2, "x_l_1", price="10", minutes=1)))
+    assert filled.ledger_state == "open" and engine.deals["x_l_1"].status == "open", "the fill report stands in the stream"
+    record = signal(
+        run(
+            engine,
+            f.retract(
+                3,
+                withdraws=1,
+                withdraws_deal="x_l_1",
+                deal="x_l_1",
+                minutes=2,
+                replacements=(f.announce(3, "x_l_1", entry_price="9.5", takes=["13"], stop=cc("8", "1D"), symbol="X", minutes=2),),
+            ),
+        )
+    )
+    deal = engine.deals["x_l_1"]
+    assert deal.status == "open" and deal.allocated == 1 and deal.position_sp == 1, "the fill the channel reported is not lost"
+    assert not deal.context_before_window and not deal.never_announced, "the corrected announce is the deal's first fact"
+    assert [entry.price for entry in deal.entries if entry.level.price is not None][0] == Decimal("9.5") and deal.entries[0].state == "filled", "the corrected entry, filled by the reported fill"
+    assert [take.level.price for take in deal.takes] == [Decimal("13")] and deal.stop is not None and deal.stop.price == Decimal("8"), "the corrected plan and stop"
+    assert [fact.id for fact in engine.journal][:2] == ["export:3#0.1", "export:2#0"], "the replacement sits where the withdrawn announce sat"
+    assert record.retraction is not None
+    (replacement,) = record.retraction.replacement_results
+    assert replacement.action == "entry_deferred" and replacement.source.observed_at == T0 + timedelta(minutes=2), "the replacement result keeps the retraction's own time"
+    later = signal(run(engine, f.take(4, "x_l_1", price="13", minutes=3)))
+    assert later.ledger_state == "open" and "ledger_no_open_position" not in later.markers and later.closes_deal
 
 
 def test_the_results_emitted_before_a_retraction_stand_res10() -> None:
