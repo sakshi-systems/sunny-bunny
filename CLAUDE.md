@@ -24,7 +24,7 @@ The product scaffold follows the Analyst's Python conventions, with Pydantic env
 |-----|----------------|
 | [Telegram signals](docs/workloads/telegram-signals.md) | Product boundary, first-channel chart grammar, source observations, contract readiness, corpus and the later adapter |
 | [Telegram signals contract](docs/workloads/telegram-signals-contract.md) | Source observations, interpreted facts, temporal ledger rules, the broker-shaped result, readiness marks, no-signal and uncertainty, and the rulings index |
-| [Acceptance corpus](reference/telegram-signals/expectations/README.md) | The proposed expected results or explicit uncertainty for a bounded set of channel messages |
+| [Acceptance corpus](reference/telegram-signals/expectations/README.md) | The accepted expected results — each marked read or derived — or explicit uncertainty for a bounded set of channel messages, and the cases that pin the delete semantics |
 | [Architecture](.ai-factory/ARCHITECTURE.md) | Variation axes, composition root, dependency rules and the module template |
 | [Product roadmap](.ai-factory/roadmaps/trickster77777.md) | The phases from input facts to accepted product behavior |
 | [Rules](.ai-factory/RULES.md) | Project-specific counter-default rules, none established |
