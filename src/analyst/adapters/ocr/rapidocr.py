@@ -16,6 +16,7 @@ crosses the port.
 
 from __future__ import annotations
 
+import gzip
 import json
 import threading
 from collections.abc import Mapping
@@ -116,9 +117,12 @@ class FakeImageText:
 
     @classmethod
     def from_json(cls, script: Path, root: Path) -> FakeImageText:
-        """A script saved by ``dump_script``: each entry names an image file under ``root`` and the
-        text boxes a reading of it produced; the file's bytes become the key."""
-        entries = json.loads(script.read_text(encoding="utf-8"))
+        """A script saved by ``dump_script``: each entry names an image file under ``root`` and the text
+        boxes a reading of it produced; the file's bytes become the key. A ``.gz`` script is read
+        compressed — the whole export's reading is a large one."""
+        opener = gzip.open if script.suffix == ".gz" else open
+        with opener(script, "rt", encoding="utf-8") as handle:  # type: ignore[operator] — gzip.open and open agree on the text-mode signature
+            entries = json.load(handle)
         return cls(
             {
                 (root / name).read_bytes(): tuple(
@@ -131,19 +135,21 @@ class FakeImageText:
 
 
 def dump_script(readings: Mapping[str, tuple[TextBox, ...]], path: Path) -> None:
-    """Save a reading per image file name as JSON, for ``FakeImageText.from_json``."""
-    path.write_text(
-        json.dumps(
-            {
-                name: [{"text": box.text, "confidence": round(box.confidence, 6), "box": list(box.box)} for box in boxes]
-                for name, boxes in sorted(readings.items())
-            },
-            ensure_ascii=False,
-            indent=1,
-        )
-        + "\n",
-        encoding="utf-8",
-    )
+    """Save a reading per image file name as JSON, for ``FakeImageText.from_json``; a ``.gz`` path is
+    written compressed."""
+    document = json.dumps(
+        {
+            name: [{"text": box.text, "confidence": round(box.confidence, 6), "box": list(box.box)} for box in boxes]
+            for name, boxes in sorted(readings.items())
+        },
+        ensure_ascii=False,
+        indent=1,
+    ) + "\n"
+    if path.suffix == ".gz":
+        with gzip.open(path, "wt", encoding="utf-8") as handle:
+            handle.write(document)
+        return
+    path.write_text(document, encoding="utf-8")
 
 
 __all__ = ["CPU_ONLY", "FakeImageText", "RapidOcrEngine", "dump_script", "engine", "models_loaded"]

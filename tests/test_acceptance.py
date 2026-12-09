@@ -1,0 +1,268 @@
+"""The acceptance harness (roadmap Phase 6, scope item 5): the composed pipeline over the export, case by case.
+
+``tests/test_acceptance.py`` loads ``reference/telegram-signals/expectations/cases.json``, composes the pipeline
+through the application's composition root exactly as ``analyst run`` does — the export reader, the first
+channel's profile over the chart extractor, the engine; charts on — and folds the whole export once. Each case's
+results are then compared with its expectation on every field the corpus pins: the action classes and their
+order, the deal ids, sides, symbols, quotes, timeframes, sizes, levels (role, price, share, origin, color,
+status), the representative price, the execution types, the shares and the shares of free remaining (the exit
+percentages), the stops, the scopes, the support marks, the wire notes, the markers, the divergences, the ledger
+states and the importance; the uncertainty kinds where the case says explicit uncertainty. A differing case
+fails with a readable diff — one line per differing field, the expected value beside the engine's.
+
+**The chart provider.** The image-text provider is a replay: ``tests/fixtures/ocr/export_readings.json.gz`` holds
+the RapidOCR engine's reading of every photo of the export (recorded by ``tests/record_ocr_readings.py``), and
+``FakeImageText`` answers from it. Everything downstream runs for real on every photo — the chart extractor's
+color segmentation, axis checks and line confirmation, the profile's arbitration (O18, O24), the engine and the
+output adapter — so the harness exercises the composed product on the whole export without the models' cost in
+the suite; the models themselves are exercised on the pinned photos by ``test_chart_extractor.py``.
+
+**The delete cases** (``delete-*``) feed their synthetic tombstone after the end state of the case they name in
+``after``: the export's observations up to and including that case's last message, then the tombstone, through
+a fresh pipeline — the ledger the tombstone meets is the one the export builds by then.
+
+**Declared differences.** ``KNOWN`` names, per case and record, the fields on which the composed run departs from
+the corpus and why — a contract ambiguity, a grammar gap, a chart gap or a corpus record that rests on a
+hand-built context the export does not match. A declared difference that no longer exists fails the case as
+loudly as an undeclared one, so the table is evidence, not a blanket. Nothing of the corpus is edited to match
+the engine here; the ``in_review`` comment lists every declared case with its cause. Two markers the corpus
+does not pin are not compared at all: ``ignored_extra_text`` (FACT-18 — the profile's marker that prose was
+dropped beside the action, which the corpus's hand-built facts never carried) and, on the corpus's cancel
+records, ``level_unresolved_chart`` (UNC-1 keeps it on those accepted records as accepted; the profile raises
+none on a cancel since O30). The corpus is test input, never an engine dependency.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+
+import pytest
+from corpus_support import CASES, differences
+from mozart_support import EXPORT, ROOT
+
+from analyst.adapters.ocr.rapidocr import FakeImageText
+from analyst.adapters.output.json import project
+from analyst.app.composition import compose
+from analyst.app.pipeline import SignalPipeline
+from analyst.config import AnalystSettings
+from analyst.domain.channel import SourceObservation
+from analyst.domain.signals.results import Result
+from analyst.domain.signals.vocabulary import Marker
+
+SCRIPT = ROOT / "tests" / "fixtures" / "ocr" / "export_readings.json.gz"
+DELETE_CASES = {"delete-open-8704", "delete-no-open-8716", "delete-multi-8833"}
+SCOPED_RECORD_ONLY = {"bulk-cancel-9001", "bulk-cancel-9046"}
+"""The bulk-cancel cases pin the scoped record alone; the per-deal expansion is the ledger's (RES-12)."""
+NOT_PINNED_MARKERS: frozenset[Marker] = frozenset({"ignored_extra_text"})
+"""The profile's prose marker (FACT-18) the corpus's hand-built facts never carried."""
+ACCEPTED_CANCEL_MARKER: Marker = "level_unresolved_chart"
+"""On the corpus's cancel records the marker stays as accepted (UNC-1); the profile raises none on a cancel (O30)."""
+
+
+@dataclass
+class Composed:
+    """One composed run: the pipeline, its results and the records per message."""
+
+    pipeline: SignalPipeline
+    results: list[Result]
+    by_message: dict[int, list[dict[str, Any]]]
+
+
+def compose_replaying() -> SignalPipeline:
+    """The composition root over the replayed OCR: ``analyst run``'s pipeline with the models' readings
+    scripted. Charts are on — the settings' default."""
+    settings = AnalystSettings(export_path=EXPORT)
+    return compose(settings, image_text=FakeImageText.from_json(SCRIPT, EXPORT))
+
+
+def fold(pipeline: SignalPipeline, observations: Iterable[SourceObservation]) -> Composed:
+    results = pipeline.run(observations)
+    by_message: dict[int, list[dict[str, Any]]] = {}
+    for result in results:
+        by_message.setdefault(result.source.message_id, []).append(project(result))
+    return Composed(pipeline, results, by_message)
+
+
+@pytest.fixture(scope="module")
+def composed() -> Composed:
+    """The whole export through the composed pipeline, charts on, read once for the module."""
+    assert SCRIPT.is_file(), f"the OCR replay is missing at {SCRIPT}; record it with `uv run python tests/record_ocr_readings.py`"
+    pipeline = compose_replaying()
+    assert pipeline.source is not None
+    return fold(pipeline, pipeline.source.observations())
+
+
+def export_observations(pipeline: SignalPipeline, through: int) -> list[SourceObservation]:
+    """The export's observations up to and including the message ``through``, in the source's order."""
+    assert pipeline.source is not None
+    taken: list[SourceObservation] = []
+    for observation in pipeline.source.observations():
+        taken.append(observation)
+        if observation.id == through:
+            break
+    return taken
+
+
+def tombstone_time(case_id: str) -> datetime:
+    (synthetic,) = CASES[case_id]["synthetic_observations"]
+    return datetime.fromisoformat(synthetic["observed_at"].replace("Z", "+00:00"))
+
+
+def tombstone(case_id: str) -> SourceObservation:
+    synthetic = CASES[case_id]["synthetic_observations"][0]
+    moment = tombstone_time(case_id)
+    return SourceObservation(source="export", kind="delete", id=synthetic["message_id"], sent_at=moment, observed_at=moment)
+
+
+def actual_records(composed: Composed, case_id: str) -> list[dict[str, Any]]:
+    """The engine's records for the case, in the case's order: the messages' records off the one run, or —
+    for a delete case — a fresh fold of the export up to the anchored case's end and the tombstone, taking
+    the tombstone's own records (the deleted message's id is the tombstone's)."""
+    case = CASES[case_id]
+    if case_id in DELETE_CASES:
+        pipeline = compose_replaying()
+        anchor = CASES[case["after"]]["message_ids"][0]
+        run = fold(pipeline, [*export_observations(pipeline, anchor), tombstone(case_id)])
+        moment = tombstone_time(case_id)
+        return [project(result) for result in run.results if result.source.message_id == case["synthetic_observations"][0]["message_id"] and result.source.observed_at == moment]
+    records = [record for message_id in case["message_ids"] for record in composed.by_message.get(message_id, [])]
+    if case_id in SCOPED_RECORD_ONLY:
+        records = records[:1]
+    return records
+
+
+def compared(expected: dict[str, Any], mine: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The two records as the harness compares them: the markers the corpus does not pin taken out, the
+    corpus's accepted cancel marker taken out of its cancel records."""
+    wanted = dict(expected)
+    got = dict(mine)
+    wanted["markers"] = [marker for marker in expected.get("markers", []) if marker not in NOT_PINNED_MARKERS]
+    got["markers"] = [marker for marker in mine.get("markers", []) if marker not in NOT_PINNED_MARKERS]
+    if expected["action"] == "entry_cancel":
+        wanted["markers"] = [marker for marker in wanted["markers"] if marker != ACCEPTED_CANCEL_MARKER]
+    return wanted, got
+
+
+def readable_diff(case_id: str, expected: list[dict[str, Any]], actual: list[dict[str, Any]], known: dict[int, dict[str, str]]) -> list[str]:
+    """One line per difference: a record count, or a field with the corpus's value and the engine's."""
+    lines: list[str] = []
+    if len(actual) != len(expected):
+        lines.append(f"record count: the corpus expects {len(expected)} ({[r['action'] for r in expected]}), the engine yields {len(actual)} ({[r['action'] for r in actual]})")
+    for index, (wanted_record, mine_record) in enumerate(zip(expected, actual, strict=False)):
+        wanted, got = compared(wanted_record, mine_record)
+        for field, (wanted_value, got_value) in differences(wanted, got).items():
+            if field in known.get(index, {}):
+                continue
+            lines.append(f"[{index}] {wanted_record['action']} {wanted_record.get('deal')} · {field}: expected {json.dumps(wanted_value, ensure_ascii=False, default=str)[:400]} — got {json.dumps(got_value, ensure_ascii=False, default=str)[:400]}")
+        if wanted_record["action"] == "entry_cancel" and ACCEPTED_CANCEL_MARKER in mine_record.get("markers", []):
+            lines.append(f"[{index}] {wanted_record['action']} · markers: the engine raises {ACCEPTED_CANCEL_MARKER!r} on a cancel (O30 says it must not)")
+    return lines
+
+
+def uncertainty_gaps(case_id: str, actual: list[dict[str, Any]]) -> list[str]:
+    """Where the case says explicit uncertainty, every kind it names is carried by one of the records."""
+    wanted = {entry["kind"] for entry in CASES[case_id].get("uncertainty", [])}
+    carried = {entry["kind"] for record in actual for entry in record.get("uncertainties", [])}
+    return [f"uncertainty {kind!r} is explicit in the case and carried by none of the records" for kind in sorted(wanted - carried)]
+
+
+# ---- the declared differences, each with its cause ----------------------------------------------------------------
+#
+# A contract ambiguity, a grammar gap, a chart gap or a corpus record that rests on a hand-built context the
+# export does not match. The in_review comment lists each; a declaration whose difference is gone fails.
+
+WITHDRAWN_AT_THAT_INSTANT = "the cancel half records the withdrawal it causes at that instant (O22, FACT-17: the engine applies a message's facts in the text's order and never looks ahead); the corpus omits it when the same message reports the fill"
+ACCEPTED_LEVEL_MARKER = "the corpus keeps level_unresolved_chart on its accepted cancel record (UNC-1); the profile raises none on a cancel since O30"
+NO_QUOTE_IN_TEXT = "the announce's text names no quote (a hedge short listed by ticker, or an inline announce); FACT-13 leaves it unknown and the engine never invents one — the corpus derives USDT"
+NO_TIMEFRAME_IN_TEXT = "the announce's text states no timeframe; the engine never invents one — the corpus derives 1D"
+
+
+KNOWN: dict[str, dict[int, dict[str, str]]] = {
+    "cancel-8706": {0: {"markers": "the corpus keeps level_unresolved_chart on the unborn record, carried from the cancel record before O32 re-derived it; the profile's cancel fact carries none (O30) and the unborn record carries no level for it to be true of (NOSIG-8)"}},
+    "fill-manual-8755": {
+        0: {"markers": WITHDRAWN_AT_THAT_INSTANT},
+        1: {"markers": "the profile compares the text's 0.4515 with the chart's purple 0.4510 and marks price_from_text_overrides_chart (FACT-10, O8) — a marker the corpus's record does not carry"},
+    },
+    "cancel-fill-plan-8752": {
+        0: {"markers": WITHDRAWN_AT_THAT_INSTANT},
+        1: {"markers": "«вошел по текущим» is a hand entry at market: the engine marks manual_activation (FACT-3, RES-4), which the corpus's record of the fill omits"},
+        2: {"wire_notes": "the corpus names level_change_cancel_place on an equal-takes change whose record lists no cancelled level; the adapter raises the note when the result carries the cancelled take, as the split records do (READY-1)"},
+    },
+    "bulk-cancel-9001": {0: {"scope": "the scope's kind and exceptions equal; its note is the profile's one wording where the corpus writes a note per message"}},
+    "bulk-cancel-9046": {0: {"scope": "the scope's kind and exceptions equal; its note is the profile's one wording where the corpus writes a note per message"}},
+    "take-8713": {0: {"stop": "chart gap in the corpus's context: the announce 8707's chart (photo 5763) draws a red 419.45 that the corpus's hand-built announce does not carry, so the take carries the stop in force (RES-6, O31) where the corpus has none"}},
+    "split-take-8756": {0: {"levels": "chart gap in the corpus's context: the change 8754's chart (photo 5803) draws green 0.5451, which FACT-4 makes the plan's take in force; the corpus's hand-built 8754 carries no take, so the corpus cancels the announce's 0.5054 where the engine cancels 0.5451"}},
+    "take-8915": {
+        0: {"stop": "the export's announce 8850 (photo 5863) carries a chart of another instrument (prices 2.4–3.25, no header); the corpus rests on a synthetic announce with NEO prices — the engine carries the stop the announce drew (RES-6)"},
+        1: {"stop": "the БУ is the entry point (PIN-4), and the entry the announce's chart shows is 2.835, not the NEO entry the corpus's synthetic announce carries"},
+    },
+    "late-report-9056": {
+        0: {"symbol": "the export's announce of xcu_l_1 is 8893 «Медь (XCUUSD) - 4H»; the corpus's context is a synthetic announce with symbol XCU on 24H", "markers": "timeframe_changed rests on a 24H announce the export does not hold: 8893 is on 4H and the message's chart is on 4H — nothing changes (O34)"},
+        1: {"symbol": "as the fill: XCUUSD is the announce's own token (8893)", "markers": "as the fill: no timeframe changes"},
+    },
+    "stop-out-and-announce-8723": {1: {"quote": NO_QUOTE_IN_TEXT}},
+    "exit-shorts-8937-8939": {
+        0: {"quote": NO_QUOTE_IN_TEXT},
+        1: {"quote": NO_QUOTE_IN_TEXT, "timeframe": NO_TIMEFRAME_IN_TEXT},
+        2: {"quote": NO_QUOTE_IN_TEXT},
+    },
+    "shorts-8833": {
+        0: {"quote": NO_QUOTE_IN_TEXT, "markers": "the image phase mapped the three panels to the three deals in the text's order and marks it (panel_mapping_by_order, UNC-7) beside the standing panel_mapping_unsettled; the corpus's records carry neither marker"},
+        1: {"quote": NO_QUOTE_IN_TEXT, "markers": "as the first: panel_mapping_by_order"},
+        2: {"quote": NO_QUOTE_IN_TEXT, "markers": "as the first: panel_mapping_by_order"},
+    },
+    "delete-multi-8833": {0: {"quote": NO_QUOTE_IN_TEXT}, 1: {"quote": NO_QUOTE_IN_TEXT}, 2: {"quote": NO_QUOTE_IN_TEXT}},
+    "short-8835": {0: {"quote": NO_QUOTE_IN_TEXT, "timeframe": NO_TIMEFRAME_IN_TEXT, "stop": "the stop's timeframe is the deal's, which the text did not state (FACT-15, UNC-2: carried unresolved, not assumed)", "markers": "timeframe_unresolved follows the unstated timeframe (UNC-2)"}},
+    "commentary-8921": {0: {"deal": "the corpus's commentary records name the deal inconsistently — 8921 names it in its prose, 8806 and 8941 under a tag line do not; the profile names the tag line's deal", "ledger_state": "follows the deal: no deal named, no state to report"}},
+    "commentary-8941": {0: {"deal": "the corpus's commentary records name the deal inconsistently (see commentary-8921); the profile names the tag line's deal"}},
+    "commentary-8806": {0: {"deal": "the corpus's commentary records name the deal inconsistently (see commentary-8921); the profile names the tag line's deal"}},
+}
+
+
+# ---- the cases ----------------------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("case_id", sorted(CASES))
+def test_case(composed: Composed, case_id: str) -> None:
+    """The composed pipeline yields the case's expected results: every pinned field equal, the declared
+    differences aside, and the case's explicit uncertainty carried."""
+    case = CASES[case_id]
+    actual = actual_records(composed, case_id)
+    known = KNOWN.get(case_id, {})
+    lines = readable_diff(case_id, case["expected"], actual, known)
+    lines += uncertainty_gaps(case_id, actual)
+    assert not lines, f"{case_id} — {case['scenario']}\n  " + "\n  ".join(lines)
+    # A declared difference that no longer exists is a stale declaration: it fails as loudly.
+    for index, fields in known.items():
+        if index >= len(actual) or index >= len(case["expected"]):
+            continue
+        wanted, got = compared(case["expected"][index], actual[index])
+        present = set(differences(wanted, got))
+        stale = sorted(set(fields) - present)
+        assert not stale, f"{case_id}[{index}] declares {stale} but the composed run now agrees on them: drop the declaration"
+
+
+def test_the_corpus_is_the_whole_set_and_every_case_ran() -> None:
+    """Every case of the corpus is compared here, the three tombstone cases included, and the harness's
+    declarations name cases and records the corpus holds."""
+    assert len(CASES) == 90 and DELETE_CASES <= set(CASES)
+    for case_id, records in KNOWN.items():
+        assert case_id in CASES, case_id
+        for index, fields in records.items():
+            assert 0 <= index < len(CASES[case_id]["expected"]), (case_id, index)
+            assert fields, (case_id, index)
+
+
+def test_the_composed_run_reads_the_whole_export(composed: Composed) -> None:
+    """The run behind the cases: every observation of the export folded, charts read off the photos, no
+    profile exception turned into an unhandled fact, and the ledger's tallies as the CLI summary reports them."""
+    state = composed.pipeline.state
+    assert state is not None and state.observations == 576 and state.context_observations == 0
+    charts = composed.pipeline.charts
+    assert charts is not None and charts.images >= 400, "the chart provider read the export's charts"
+    assert not any(record["action"] == "unhandled" and any(note.startswith("not read") for note in record["notes"]) for records in composed.by_message.values() for record in records)
+    assert sum(1 for deal in state.deals.values() if deal.extends_deal is None) == 184 and sum(1 for deal in state.deals.values() if deal.extends_deal is not None) == 1
