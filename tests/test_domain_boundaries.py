@@ -1,0 +1,122 @@
+"""The architecture's dependency rule and the closed vocabulary: the domain depends only on its value
+types and Protocols, and the names it emits are the contract's (architecture, "Dependency rules"; contract §6.3)."""
+
+from __future__ import annotations
+
+import ast
+import json
+import re
+import sys
+from pathlib import Path
+from typing import get_args
+
+from analyst.domain.signals.vocabulary import (
+    DIVERGENCE_MARKERS,
+    MARKERS,
+    NO_SIGNAL_KINDS,
+    SIGNAL_ACTIONS,
+    UNCERTAINTY_KINDS,
+    WIRE_NOTES,
+    DivergenceMarker,
+    Marker,
+    NoSignalKind,
+    SignalAction,
+    UncertaintyKind,
+    WireNote,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+DOMAIN = ROOT / "src" / "analyst" / "domain"
+CONTRACT = ROOT / "docs" / "workloads" / "telegram-signals-contract.md"
+SCHEMA = ROOT / "reference" / "telegram-signals" / "expectations" / "schema.json"
+
+FORBIDDEN_IN_DOMAIN = ("analyst.adapters", "analyst.app", "analyst.config", "analyst.ports.impl", "telethon", "telegram", "pyrogram", "grpc", "reference")
+ALLOWED_THIRD_PARTY = ("pydantic", "__future__")
+
+
+def domain_modules() -> list[tuple[Path, ast.Module]]:
+    modules: list[tuple[Path, ast.Module]] = []
+    for path in sorted(DOMAIN.rglob("*.py")):
+        modules.append((path, ast.parse(path.read_text(encoding="utf-8"), filename=str(path))))
+    return modules
+
+
+def imported_names(tree: ast.Module) -> list[str]:
+    """Absolute imports only: a relative import stays inside the package it is written in."""
+    names: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.extend(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module is not None:
+            names.append(node.module)
+    return names
+
+
+def test_the_domain_imports_no_adapter_port_implementation_or_source() -> None:
+    """The domain owns common observations, temporal deal rules and result meaning; nothing of the
+    edges (architecture: dependency rules). Only composition knows concrete implementations."""
+    offenders: list[str] = []
+    for path, tree in domain_modules():
+        for name in imported_names(tree):
+            if name.startswith(FORBIDDEN_IN_DOMAIN):
+                offenders.append(f"{path.relative_to(ROOT)} imports {name}")
+    assert offenders == []
+
+
+def test_the_domain_imports_only_its_own_packages_and_pydantic() -> None:
+    allowed_roots = ("analyst.domain", "analyst.ports") + ALLOWED_THIRD_PARTY
+    offenders: list[str] = []
+    for path, tree in domain_modules():
+        for name in imported_names(tree):
+            if name.split(".")[0] in {"analyst", "telethon", "telegram", "pyrogram", "grpc"} and not name.startswith(allowed_roots):
+                offenders.append(f"{path.relative_to(ROOT)} imports {name}")
+            elif not name.startswith(("analyst", "__future__", "pydantic")) and name.split(".")[0] not in STDLIB:
+                offenders.append(f"{path.relative_to(ROOT)} imports {name}")
+    assert offenders == []
+
+
+STDLIB = frozenset(sys.stdlib_module_names)
+
+
+def test_the_ports_import_only_the_domain() -> None:
+    for path in sorted((ROOT / "src" / "analyst" / "ports").rglob("*.py")):
+        for name in imported_names(ast.parse(path.read_text(encoding="utf-8"), filename=str(path))):
+            if name.startswith("analyst"):
+                assert name.startswith("analyst.domain"), f"{path.name} imports {name}"
+
+
+def test_the_domain_holds_no_channel_grammar_or_reference_data() -> None:
+    """No tag pattern, no Russian phrase, no reference corpus path inside deal logic (architecture; task conventions)."""
+    suspects: list[str] = []
+    for path, _tree in domain_modules():
+        text = path.read_text(encoding="utf-8")
+        for pattern in (r'reference/', r'"#?[a-z]+_[ls]_\d+"', r'"с текущих"', r'"отложк', r'"без бу"', r'"закрыл'):
+            for match in re.finditer(pattern, text, flags=re.IGNORECASE):
+                line = text.count("\n", 0, match.start()) + 1
+                suspects.append(f"{path.relative_to(ROOT)}:{line}: {match.group(0)!r}")
+    assert suspects == [], "channel grammar or reference data inside the domain"
+
+
+def test_the_marker_vocabulary_is_the_contracts_table_and_the_schemas_enum() -> None:
+    contract = CONTRACT.read_text(encoding="utf-8")
+    table = contract.split("### 6.3 The marker vocabulary", 1)[1].split("| Wire note |", 1)[0]
+    rows = tuple(re.findall(r"^\| `([a-z_]+)` \|", table, flags=re.MULTILINE))
+    schema = json.loads(SCHEMA.read_text(encoding="utf-8"))["$defs"]
+    assert rows == MARKERS == get_args(Marker) == tuple(schema["marker"]["enum"])
+    wire_table = contract.split("| Wire note | The limit it names |", 1)[1].split("| Divergence marker |", 1)[0]
+    assert tuple(re.findall(r"^\| `([a-z_]+)` \|", wire_table, flags=re.MULTILINE)) == WIRE_NOTES == get_args(WireNote) == tuple(schema["wireNote"]["enum"])
+    divergence_table = contract.split("| Divergence marker | The prediction |", 1)[1].split("## 7.", 1)[0]
+    assert tuple(re.findall(r"^\| `([a-z_]+)` \|", divergence_table, flags=re.MULTILINE)) == DIVERGENCE_MARKERS == get_args(DivergenceMarker) == tuple(schema["divergenceMarker"]["enum"])
+    assert tuple(schema["action"]["enum"]) == SIGNAL_ACTIONS + NO_SIGNAL_KINDS + ("retraction",)
+    assert SIGNAL_ACTIONS == get_args(SignalAction) and NO_SIGNAL_KINDS == get_args(NoSignalKind)
+    assert tuple(schema["uncertaintyKind"]["enum"]) == UNCERTAINTY_KINDS == get_args(UncertaintyKind)
+    assert tuple(schema["ledgerState"]["enum"]) == ("open", "announced", "withdrawn", "closed", "unknown")
+    for action in SIGNAL_ACTIONS + NO_SIGNAL_KINDS + ("retraction",):
+        assert f"`{action}`" in contract, action
+
+
+def test_the_engine_is_a_pure_fold_with_no_clock_or_io() -> None:
+    source = (DOMAIN / "channel" / "engine.py").read_text(encoding="utf-8")
+    for forbidden in ("datetime.now", "utcnow", "time.time", "monotonic", r"\bopen\(", r"\bPath\(", r"\bprint\(", "requests", "socket", r"\binput\("):
+        assert re.search(forbidden, source) is None, f"the engine must not touch {forbidden}"
+    assert "class DealEngine" in source and "def apply(self, fact: Fact) -> tuple[Result, ...]" in source

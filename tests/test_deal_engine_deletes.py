@@ -1,0 +1,246 @@
+"""Tombstones and retractions: what a deleted message closes and what a retraction rebuilds (OBS-3, OBS-4; FACT-8; LEDGER-6, LEDGER-14; NOSIG-7; RES-2, RES-10; O26, O29)."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from fractions import Fraction
+
+from fact_builder import T0, Facts, bu, cc, half, no_signal, run, signal, signals, wire
+
+from analyst.domain.channel import DealEngine
+
+
+def zen_open(f: Facts, engine: DealEngine) -> None:
+    """The end state of ``announce-market-8704``: zen_l_1 holds an open market position of 1 СП."""
+    run(engine, f.announce(8704, "zen_l_1", entry_price="12.160", takes=["16.380"], stop=cc("7.93"), kind="market", symbol="ZEN", timeframe="1D"))
+
+
+def test_a_tombstone_closes_the_open_position_traced_to_the_message_o29_ledger14() -> None:
+    engine = DealEngine()
+    f = Facts()
+    zen_open(f, engine)
+    tombstone_at = T0 + timedelta(hours=1)
+    results = run(engine, f.deleted(8704, at=tombstone_at))
+    result = signals(results)[0]
+    projected = wire(results)[0]
+    assert result.action == "exit" and result.deal == "zen_l_1" and result.closes_deal
+    assert result.execution == "unsettled" and projected["wire_notes"] == ["execution_type_unsettled"] and projected["support"] == "unsupported"
+    assert "source_message_deleted" in result.markers and result.levels == () and projected["representative_price"] is None, "the source gives no price (O8)"
+    assert result.share is not None and result.share.of_original == 1 and result.share.of_free_remaining == 1
+    assert result.ledger_state == "open" and result.position_size_sp == 0 and result.size_sp == 1
+    assert result.source.observed_at == tombstone_at and projected["observed_at"] == tombstone_at.strftime("%Y-%m-%dT%H:%M:%SZ"), "at the tombstone's time, never backdated (OBS-4, O26)"
+    deal = engine.deals["zen_l_1"]
+    assert deal.status == "closed" and deal.remaining == 0 and [take.state for take in deal.takes] == ["cancelled"], "the remaining take is cancelled"
+    log = engine.delete_log
+    assert len(log) == 1 and log[0].message_id == 8704 and log[0].deals == ("zen_l_1",) and log[0].closed == ("zen_l_1",)
+
+
+def test_a_close_under_the_tag_after_the_delete_is_a_redundant_close_ledger6() -> None:
+    engine = DealEngine()
+    f = Facts()
+    zen_open(f, engine)
+    run(engine, f.deleted(8704, at=T0 + timedelta(hours=1)))
+    later = signal(run(engine, f.exit(8734, "zen_l_1", minutes=60)))
+    assert "ledger_redundant_close" in later.markers and later.ledger_state == "closed"
+
+
+def test_a_tombstone_for_a_withdrawn_deal_is_logged_and_closes_nothing_nosig7() -> None:
+    engine = DealEngine()
+    f = Facts()
+    run(
+        engine,
+        f.announce(8700, "wlfi_l_1", entry_price="1.0", takes=["1.5"], stop=cc("0.8"), symbol="WLFI", timeframe="4H"),
+        f.cancel(8706, "wlfi_l_1", minutes=1),
+    )
+    logged = no_signal(run(engine, f.deleted(8706, at=T0 + timedelta(hours=2))))
+    assert logged.kind == "message_deleted"
+    assert logged.deal == "wlfi_l_1" and logged.ledger_state == "withdrawn"
+    deal = engine.deals["wlfi_l_1"]
+    assert deal.status == "withdrawn" and [entry.state for entry in deal.entries] == ["cancelled"], "nothing is restored: the cancelled pending is not revived (OBS-2, RES-10)"
+    assert engine.delete_log[0].closed == () and wire([logged])[0].get("execution") is None
+
+
+def test_a_tombstone_whose_deal_holds_only_pendings_leaves_them_as_they_are() -> None:
+    engine = DealEngine()
+    f = Facts()
+    run(engine, f.announce(8700, "pepe_l_25", entry_price="0.006244", takes=["0.008815"], stop=cc("0.00372")))
+    logged = no_signal(run(engine, f.deleted(8700, at=T0 + timedelta(hours=1))))
+    assert logged.kind == "message_deleted" and logged.ledger_state == "announced"
+    deal = engine.deals["pepe_l_25"]
+    assert deal.status == "announced" and [entry.state for entry in deal.entries] == ["pending"], "the open point of LEDGER-14: logged, nothing withdrawn"
+
+
+def test_a_message_that_fed_several_deals_closes_each_open_one_as_its_own_result_o29() -> None:
+    engine = DealEngine()
+    f = Facts()
+    run(
+        engine,
+        f.announce(8833, "btc_s_6", entry_price="68450", takes=["55100"], stop=cc("82100"), kind="market", side="short", symbol="BTC", timeframe="1D", flags=["hedge"], size=3),
+        f.announce(8833, "eth_s_5", entry_price="2045", takes=["1410"], stop=cc("2690"), kind="market", side="short", symbol="ETH", timeframe="1D", flags=["hedge"], size=3),
+        f.announce(8833, "xrp_s_2", entry_price="1.3486", takes=["0.9575"], stop=cc("1.7455"), kind="market", side="short", symbol="XRP", timeframe="1D", flags=["hedge"], size=1),
+    )
+    results = run(engine, f.deleted(8833, at=T0 + timedelta(hours=1)))
+    closes = signals(results)
+    assert [close.deal for close in closes] == ["btc_s_6", "eth_s_5", "xrp_s_2"], "one close per open position the deleted message fed, in the text's order (FACT-17)"
+    assert [close.size_sp for close in closes] == [3, 3, 1] and [close.event_id for close in closes] == ["export:8833#3/1", "export:8833#3/2", "export:8833#3/3"]
+    assert all(close.execution == "unsettled" and "source_message_deleted" in close.markers and close.closes_deal for close in closes)
+    assert all(close.flags == ("hedge",) and close.side == "short" for close in closes)
+    assert engine.delete_log[0].closed == ("btc_s_6", "eth_s_5", "xrp_s_2")
+    later = signals(run(engine, f.exit(8937, "btc_s_6", minutes=60)))[0]
+    assert "ledger_redundant_close" in later.markers
+
+
+def test_a_bulk_exit_that_fed_several_deals_is_traced_by_its_tombstone() -> None:
+    engine = DealEngine()
+    f = Facts()
+    run(
+        engine,
+        f.announce(8734, "zen_l_1", entry_price="12.160", takes=["16.380"], stop=cc("7.93"), kind="market", symbol="ZEN"),
+        f.announce(8735, "dash_l_5", entry_price="84.40", takes=["117.30"], stop=cc("51.29"), kind="market", symbol="DASH"),
+    )
+    run(engine, f.exit(8736, scope=f.scope("listed_tags", tags=("zen_l_1",)), minutes=1))
+    run(engine, f.announce(8740, "h_l_1", entry_price="1", takes=["1.5"], stop=cc("0.8"), kind="market", symbol="H"))
+    run(engine, f.exit(8741, scope=f.scope("all_open_longs", excludes=("dash_l_5",)), minutes=2))
+    results = run(engine, f.deleted(8741, at=T0 + timedelta(hours=1)))
+    assert signals(results) == [], "every deal the bulk exit fed was closed by it: nothing open traces to the message"
+    logged = no_signal(results)
+    assert logged.deal == "h_l_1" and logged.ledger_state == "closed"
+    second = no_signal(run(engine, f.deleted(8741, at=T0 + timedelta(hours=2))))
+    assert second.kind == "message_deleted" and len(engine.delete_log) == 2
+
+
+def test_a_tombstone_for_a_message_that_fed_nothing_is_logged_and_yields_the_no_signal() -> None:
+    engine = DealEngine()
+    f = Facts()
+    logged = no_signal(run(engine, f.deleted(9999, at=T0 + timedelta(hours=1))))
+    assert logged.kind == "message_deleted" and logged.deal is None and logged.ledger_state is None
+    assert engine.delete_log[0].deals == () and logged.event_id == "export:9999#0"
+    run(engine, f.commentary(9000))
+    again = no_signal(run(engine, f.deleted(9000, at=T0 + timedelta(hours=1))))
+    assert again.kind == "message_deleted" and again.deal is None, "a non-deal message fed no deal"
+
+
+def test_the_close_of_a_tombstone_is_emitted_at_its_own_time_and_never_backdated_o26() -> None:
+    engine = DealEngine()
+    f = Facts()
+    zen_open(f, engine)
+    at = T0 + timedelta(hours=1)
+    (result,) = run(engine, f.deleted(8704, at=at))
+    assert result.source.observed_at == at and result.source.sent_at is None and result.source.message_id == 8704
+
+
+# ---- retractions (FACT-8) ----------------------------------------------------------------------------------
+
+
+def vet_neo(f: Facts, engine: DealEngine) -> None:
+    run(
+        engine,
+        f.announce(8854, "vet_l_5", entry_price="0.006809", takes=["0.007848"], stop=cc("0.005"), symbol="VET", timeframe="4H"),
+        f.announce(8840, "neo_l_3", entry_price="0.006809", takes=["0.007848"], stop=cc("0.005"), kind="market", symbol="NEO", timeframe="4H"),
+        f.take(8915, "neo_l_3", price="0.007848", share=half(), minutes=1),
+        f.stop_set(8915, "neo_l_3", stop=bu(), minutes=1),
+    )
+
+
+def test_a_retraction_drops_the_earlier_messages_facts_and_applies_the_replacements_8920() -> None:
+    engine = DealEngine()
+    f = Facts()
+    vet_neo(f, engine)
+    emitted_before = [fact.id for fact in engine.journal]
+    assert engine.deals["neo_l_3"].remaining == Fraction(1, 2)
+    results = run(
+        engine,
+        f.retract(
+            8920,
+            withdraws=8915,
+            withdraws_deal="neo_l_3",
+            deal="vet_l_5",
+            minutes=2,
+            reply_to=8915,
+            replacements=(
+                f.take(8920, "vet_l_5", price="0.007848", share=half(), minutes=2),
+                f.stop_set(8920, "vet_l_5", stop=bu(), minutes=2),
+            ),
+        ),
+    )
+    record = signal(results)
+    assert record.action == "retraction" and record.ledger_state == "unknown" and wire(results)[0]["support"] == "informational"
+    assert record.retraction is not None and record.retraction.withdraws_message_id == 8915 and record.retraction.withdraws_deal == "neo_l_3"
+    replacements = record.retraction.replacement_results
+    assert [r.action for r in replacements] == ["take", "stop_set"] and all(r.deal == "vet_l_5" for r in replacements)
+    assert replacements[0].ledger_state == "announced" and "ledger_no_open_position" in replacements[0].markers, "vet_l_5's deferred was never reported filled"
+    assert replacements[1].ledger_state == "open" and replacements[1].stop is not None and float(replacements[1].stop.price or 0) == 0.006809
+    assert [r.event_id for r in replacements] == ["export:8920#0.1", "export:8920#0.2"]
+    assert engine.deals["neo_l_3"].remaining == 1 and engine.deals["neo_l_3"].status == "open", "8915's facts are gone from the ledger"
+    assert engine.deals["vet_l_5"].remaining == Fraction(1, 2) and engine.deals["vet_l_5"].status == "open"
+    assert [fact.id for fact in engine.journal][: len(emitted_before) - 2] == emitted_before[: len(emitted_before) - 2]
+    assert "export:8915#0" not in engine.deals["neo_l_3"].fact_ids and engine.deals["neo_l_3"].fact_ids == ["export:8840#0"]
+
+
+def test_the_results_emitted_before_a_retraction_stand_res10() -> None:
+    engine = DealEngine()
+    f = Facts()
+    vet_neo(f, engine)
+    run(
+        engine,
+        f.retract(8920, withdraws=8915, withdraws_deal="neo_l_3", deal="vet_l_5", minutes=2, replacements=(f.take(8920, "vet_l_5", price="0.007848", share=half(), minutes=2),)),
+    )
+    assert engine.deals["neo_l_3"].remaining == 1
+    later = signal(run(engine, f.exit(8930, "neo_l_3", minutes=3)))
+    assert later.ledger_state == "open" and later.closes_deal
+
+
+def test_a_retraction_of_a_message_that_fed_nothing_leaves_the_ledger_as_it_is() -> None:
+    engine = DealEngine()
+    f = Facts()
+    zen_open(f, engine)
+    record = signal(run(engine, f.retract(9000, withdraws=8710, withdraws_deal="zen_l_1", deal="zen_l_1", minutes=1, replacements=(f.stop_set(9000, "zen_l_1", stop=bu(), minutes=1),))))
+    assert record.retraction is not None and len(record.retraction.replacement_results) == 1
+    assert engine.deals["zen_l_1"].status == "open" and engine.deals["zen_l_1"].remaining == 1
+
+
+def test_a_tombstone_after_a_retraction_follows_the_rebuilt_ledger() -> None:
+    engine = DealEngine()
+    f = Facts()
+    vet_neo(f, engine)
+    run(
+        engine,
+        f.retract(
+            8920,
+            withdraws=8915,
+            withdraws_deal="neo_l_3",
+            deal="vet_l_5",
+            minutes=2,
+            replacements=(
+                f.take(8920, "vet_l_5", price="0.007848", share=half(), minutes=2),
+                f.stop_set(8920, "vet_l_5", stop=bu(), minutes=2),
+            ),
+        ),
+    )
+    of_withdrawn = no_signal(run(engine, f.deleted(8915, at=T0 + timedelta(hours=1))))
+    assert of_withdrawn.kind == "message_deleted" and of_withdrawn.deal is None, "8915 feeds no fact any more: logged, nothing traced"
+    close = signal(run(engine, f.deleted(8920, at=T0 + timedelta(hours=2))))
+    assert close.action == "exit" and close.deal == "vet_l_5" and "source_message_deleted" in close.markers, "the replacement take opened vet_l_5: its tombstone closes it"
+    assert close.share is not None and close.share.of_original == Fraction(1, 2), "all that remains after the replacement take"
+
+
+def test_a_retraction_cannot_nest_another_retraction_fact8() -> None:
+    import pytest
+    from pydantic import ValidationError
+
+    f = Facts()
+    with pytest.raises(ValidationError, match="replacements"):
+        f.retract(1, withdraws=0, withdraws_deal="a_l_1", deal="a_l_1", replacements=(f.retract(2, withdraws=0, withdraws_deal="a_l_1", deal="a_l_1", replacements=()),))
+
+
+def test_a_tombstone_carries_the_message_id_and_the_time_and_nothing_else_obs3() -> None:
+    import pytest
+    from pydantic import ValidationError
+
+    from analyst.domain.channel import MessageDeleted
+    from analyst.domain.signals import SourceReference
+
+    with pytest.raises(ValidationError, match="OBS-3"):
+        MessageDeleted(id="export:5#0", source=SourceReference(source="export", message_id=5, observed_at=datetime(2026, 1, 14, tzinfo=UTC), sent_at=datetime(2026, 1, 14, tzinfo=UTC)))
+    with pytest.raises(ValidationError, match="OBS-3"):
+        MessageDeleted(id="export:5#0", source=SourceReference(source="export", message_id=5, observed_at=datetime(2026, 1, 14, tzinfo=UTC)), deal="a_l_1")
