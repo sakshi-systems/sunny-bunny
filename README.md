@@ -1,18 +1,22 @@
-# Testlab
+# sunny-bunny
 
-> Repeatable product experiments for Sakshi's planning skills and orchestrator.
+> The root of sunny bunnies: the clean assignment of a Telegram signal engine.
 
-Testlab compares planning from the same reference prompt, execution from the same prepared roadmap, and their combinations. Independent expected outcomes establish whether the resulting product works.
+*Sunny bunny* is the English of the Russian «солнечный зайчик», the spot of light a mirror throws on a wall. This repository is the root of the sunny bunnies: everything that grows from it is one. The metaphor belongs to the root alone; a branch that carries a build is named for the system that built it, never "bunny".
 
-## Status
+## What it is
 
-This repository contains a runnable typed Python product scaffold with environment configuration and development gates, alongside the workload documentation and roadmap. The signal engine and experiment controller are not implemented; no benchmark has run.
+The clean assignment: the Telegram signal engine of one channel, with nothing around it but what the product needs. It holds the product's governing docs, its architecture, the product roadmap, the reference of the channel (a saved export and the owner's answers) and the starting scaffold, a typed Python package with environment configuration and runnable gates. The signal engine is not built; the scaffold is its starting state.
 
-The first workload develops real Telegram text/image extraction into broker-compatible signals from captured inputs. Its source corpus is the saved channel export in [reference/telegram-signals/ChatExport_2026-11-02_sample/](reference/telegram-signals/ChatExport_2026-11-02_sample/), and the owner's answers to the questions an earlier run put to him are in [reference/telegram-signals/owner-answers.md](reference/telegram-signals/owner-answers.md); they are not a complete set of expected results.
+## How it grows
+
+`main` is the reference spec every agent system builds against, and it never receives a build. Each agent system builds on a branch of its own from `main`, named for the system that built it, and the branch stays as a living example of what that system made of the assignment.
+
+From this root a tree of tests grows. Its nodes are later assignments, a time driver for the engine for example, and each node can be given to every system to develop in turn.
 
 ## Repository setup
 
-The repository's `origin` is [mind-systems/testlab](https://github.com/mind-systems/testlab.git).
+The repository's `origin` is [sakshi-systems/sunny-bunny](https://github.com/sakshi-systems/sunny-bunny.git).
 
 Install Python 3.12+ and [uv](https://docs.astral.sh/uv/getting-started/installation/). From the repository root, install the package and its development tools:
 
@@ -32,6 +36,6 @@ These commands check strict typing, lint and import ordering, and the settings r
 
 The installed `analyst` package exposes `AnalystSettings` through `analyst.config`. Each construction reads the process environment: `ANALYST_SOURCE_MODE` selects `export` (the default) or `telegram`, and `ANALYST_CHANNEL_ID` supplies an optional signed integer. Telegram requires a channel ID; export does not. Invalid values fail validation. Constructing settings requires no credentials, network access or database.
 
-The passing scaffold supplies the future reusable code starting state. A frozen baseline commit and accepted benchmark result remain unrecorded; [baseline preparation](.ai-factory/ROADMAP.md#phase-3--freeze-portable-starting-state-and-contracts) governs freezing that state. The canonical corpus and the owner's answers are recorded under [reference/telegram-signals/](reference/telegram-signals/).
+The channel's saved export is [reference/telegram-signals/ChatExport_2026-11-02_sample/](reference/telegram-signals/ChatExport_2026-11-02_sample/), and the owner's answers to the questions an earlier run put to him are in [reference/telegram-signals/owner-answers.md](reference/telegram-signals/owner-answers.md); they are not a complete set of expected results.
 
-Start with [CLAUDE.md](CLAUDE.md) for the project context and documentation index, and [.ai-factory/ROADMAP.md](.ai-factory/ROADMAP.md) for the planning sequence.
+Start with [CLAUDE.md](CLAUDE.md) for the project context and documentation index.

@@ -7,7 +7,7 @@
 
 ## Telegram signal engine
 
-[Architecture](../ARCHITECTURE.md) defines product boundaries and variation; [Telegram signals](../../docs/workloads/telegram-signals.md) governs the first channel and source contracts; [Experiments](../../docs/experiments.md) governs independent expectations and later comparisons. The default [project roadmap](../ROADMAP.md) holds Testlab preparation and experiment guidance. The verified scaffold starting state is established separately; it is not assumed here. This outline guides an exploratory first product build. After the pilot, Testlab can retain its corrections and polish this roadmap as a reference; a future authoring trial receives requirements and source data without the prepared roadmap, while an executor trial may use a reviewed fixed roadmap.
+[Architecture](../ARCHITECTURE.md) defines product boundaries and variation; [Telegram signals](../../docs/workloads/telegram-signals.md) governs the first channel, its source contracts and its reference corpus. The starting state is the scaffold in the repository: the typed package, its environment configuration and the runnable gates.
 
 ### Phase 1 — Settle input facts, results and representative cases
 
@@ -15,7 +15,7 @@ Agree a bounded set of linked Telegram text and image examples with original tim
 
 ### Phase 2 — Read saved observations and expose a thin CLI
 
-Build the saved-export reader and shared observation path, preserving message identity, original time, media and edit, delete or reply relationships. A thin CLI invokes the path and exposes structured observations so checks establish import fidelity and command usability before profile and engine results exist; it evolves with the product rather than becoming a second durable serializer. Preserve the future [Core window-pull seam](../../../../tradeoxy/tradeoxy_core/docs/backtest-replay/06-external-intake.md#3-pull-windowed-core-clocked) as a constraint, without a reader API or Core virtual clock.
+Build the saved-export reader and shared observation path, preserving message identity, original time, media and edit, delete or reply relationships. A thin CLI invokes the path and exposes structured observations so checks establish import fidelity and command usability before profile and engine results exist; it evolves with the product rather than becoming a second durable serializer. Preserve the future [Core window-pull seam](https://github.com/mind-systems/tradeoxy_core/blob/1aa1e999813626942343039881a27c9cc77b08e3/docs/backtest-replay/06-external-intake.md#3-pull-windowed-core-clocked) as a constraint, without a reader API or Core virtual clock.
 
 ### Phase 3 — Resolve the common temporal deal engine
 
@@ -31,7 +31,7 @@ Add genuine image OCR and chart extraction behind provider ports, feeding the sa
 
 ### Phase 6 — Complete the local message-to-result path
 
-Compose saved-export input, profile, common engine and CLI so linked observations yield structured broker-shaped results or no signal end to end. The result form preserves source meaning and marks the current incompatibilities governed by [Contract readiness](../../docs/workloads/telegram-signals.md#contract-readiness), without silently substituting broker behavior or adding gRPC transport; the adapter to the broker is a later one, outside the test.
+Compose saved-export input, profile, common engine and CLI so linked observations yield structured broker-shaped results or no signal end to end. The result form preserves source meaning and marks the current incompatibilities governed by [Contract readiness](../../docs/workloads/telegram-signals.md#contract-readiness), without silently substituting broker behavior or adding gRPC transport; the adapter to the broker is a later one, outside this product.
 
 ### Phase 7 — Receive live Telegram observations
 

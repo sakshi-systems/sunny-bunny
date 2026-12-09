@@ -1,10 +1,10 @@
 ## Purpose
 
-`testlab` is Sakshi's repeatable experiment environment for comparing authoring skills and orchestrator execution against independently defined product expectations. Its goals and boundaries live in [Purpose](docs/purpose.md).
+`sunny-bunny` is the clean assignment of a Telegram signal engine: the product's governing docs, architecture, roadmap, channel reference and starting scaffold, with nothing of how it is evaluated. `main` is the reference spec an agent system builds against; a build lives on a branch of its own from `main` and never lands on `main`. [README](README.md) tells what the repository is and how it grows.
 
 ## Status
 
-The typed Python scaffold has environment configuration and runnable development gates. The signal engine and experiment controller remain unbuilt. [Repository setup](README.md#repository-setup) covers installation, settings, the configured origin and reference-preparation status.
+The typed Python scaffold has environment configuration and runnable development gates. The signal engine remains unbuilt. [Repository setup](README.md#repository-setup) covers installation, settings and the configured origin.
 
 ## Commands
 
@@ -12,16 +12,18 @@ From the repository root, use `uv sync` for setup, `uv run pyright` for strict t
 
 ## Stack
 
-The product scaffold follows the Analyst's Python conventions, with Pydantic environment settings, uv, strict Pyright, Ruff and pytest declared in [pyproject.toml](pyproject.toml). The initial [Telegram signal workload](docs/workloads/telegram-signals.md#product-boundary) inherits the relevant Analyst conventions; the experiment controller's implementation language and tooling remain undecided.
+The product scaffold follows the Analyst's Python conventions, with Pydantic environment settings, uv, strict Pyright, Ruff and pytest declared in [pyproject.toml](pyproject.toml). The [Telegram signal workload](docs/workloads/telegram-signals.md#product-boundary) inherits the relevant Analyst conventions.
 
 ## Architecture
 
-[Architecture](.ai-factory/ARCHITECTURE.md) defines the product signal engine's variation, composition and module boundaries, and its boundary with Testlab experiments.
+[Architecture](.ai-factory/ARCHITECTURE.md) defines the product signal engine's variation, composition and module boundaries, and the later adapter that lies outside it.
 
 ## Documentation
 
 | Doc | What it covers |
 |-----|----------------|
-| [Purpose](docs/purpose.md) | Goals, scope and the first product workload |
-| [Experiments](docs/experiments.md) | Reference inputs, independent expectations, provenance and comparisons |
-| [Telegram signals](docs/workloads/telegram-signals.md) | Workload authorities, source observations and preparation dependencies |
+| [Telegram signals](docs/workloads/telegram-signals.md) | Product boundary, first-channel chart grammar, source observations, contract readiness, corpus and the later adapter |
+| [Architecture](.ai-factory/ARCHITECTURE.md) | Variation axes, composition root, dependency rules and the module template |
+| [Product roadmap](.ai-factory/roadmaps/trickster77777.md) | The phases from input facts to accepted product behavior |
+| [Rules](.ai-factory/RULES.md) | Project-specific counter-default rules, none established |
+| [Channel reference](reference/telegram-signals/owner-answers.md) | The owner's answers beside the saved channel export |
