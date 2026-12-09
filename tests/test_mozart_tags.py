@@ -52,6 +52,19 @@ def test_what_is_not_a_deal_tag(text: str) -> None:
     assert find_tags(text) == ()
 
 
+@pytest.mark.parametrize("text", ["#btc_l_23", "#BTC_L_23", "#btc_L_23", "#Btc_l_23", "#XRP_s_2", "#xrp_S_2"])
+def test_the_deal_id_is_the_normalized_tag_o1(text: str) -> None:
+    """The export writes lower-case tags; should the channel write mixed case, the deal id is still the
+    normalized tag — one ledger deal per tag, as the symbol is one upper-case symbol (O1)."""
+    parsed = tag(text)
+    assert parsed.deal == text.lower().removeprefix("#") and parsed.text == text
+
+
+def test_an_update_under_a_mixed_case_tag_reaches_the_normalized_deal() -> None:
+    assert read("#BTC_L_23 - поменял отложку")[0].deal == "btc_l_23"
+    assert read("#btc_L_23 - поменял отложку")[0].deal == "btc_l_23"
+
+
 def test_the_rules_tag_info_is_not_a_deal_tag() -> None:
     assert find_tags("Вся важная информация\n#info") == ()
 

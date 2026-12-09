@@ -25,7 +25,9 @@ _QUOTE_SUFFIX = "usd"
 
 @dataclass(frozen=True)
 class Tag:
-    """One deal tag as the channel writes it; ``deal`` is the fact's deal id — the tag without ``#``."""
+    """One deal tag as the channel writes it (``text``); ``deal`` is the fact's deal id — the tag
+    normalized: lower-case token, the side's letter, the number (O1's normalization, so a tag the channel
+    writes in mixed case is still one ledger deal)."""
 
     token: str
     side: Side
@@ -34,7 +36,7 @@ class Tag:
 
     @property
     def deal(self) -> str:
-        return self.text.removeprefix("#")
+        return f"{self.token}_{'l' if self.side == 'long' else 's'}_{self.number}"
 
     @property
     def symbol(self) -> str:
