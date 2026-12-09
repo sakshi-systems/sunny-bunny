@@ -37,8 +37,6 @@ TIMEFRAME_WORDS: dict[str, str] = {
 """«поставил новую отложку по дневке» (8723): the timeframe in the channel's own words."""
 _LOOKALIKES = str.maketrans({"Н": "H", "Т": "T", "А": "A", "В": "B", "Е": "E", "О": "O", "Р": "P", "С": "C", "М": "M", "Х": "X", "К": "K"})
 
-_TAG_LIST_LINE = re.compile(r"^[\s#a-z0-9_lsvи|]+$", flags=re.IGNORECASE)
-
 
 def size(text: str | None) -> Fraction | None:
     """A stated size as an exact fraction — «1.5» is 3/2; a float never reaches a fact."""
