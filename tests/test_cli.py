@@ -208,7 +208,7 @@ OFF_COUNTS = {
     "important": 2, "unhandled_messages": 4, "deals": {"announced": 5, "open": 11, "closed": 147, "withdrawn": 21, "members": 1},
 }
 """The text-alone reading of the export, pinned so a drift is seen: 794 results — 715 signals and 79 no-signals;
-two records logged as important (8712's bulk exit and 9046's bulk cancel find no target in the ledger, O33);
+two records logged as important (the bulk exits 8712 and 9277 name targets the ledger does not hold, O33);
 the ledger's deals at the end."""
 
 
