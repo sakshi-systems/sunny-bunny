@@ -1,8 +1,11 @@
 """The acceptance corpus of the first channel: load it, type it, and tie it to the export and the contract.
 
 The corpus (``reference/telegram-signals/expectations/``) is test input, never an engine dependency.
-These checks fail on an unknown message id, an unknown action class, an unknown rule or ruling, and on
-a ``cases.json`` that drifts from ``schema.json`` or from the contract document.
+These checks fail on an unknown message id (a synthetic tombstone's included), an unknown action class,
+an unknown rule or ruling, and on a ``cases.json`` that drifts from ``schema.json`` or from the contract
+document. Every expected result carries its provenance — ``read`` off the message, or ``derived`` from
+named rulings, rules, the ledger, defaults, contested readings, bulk traces or synthetic observations —
+and the cases that pin the delete semantics (O29) are checked for what they close and what they only log.
 """
 
 from __future__ import annotations
@@ -10,6 +13,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Iterator
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Literal, Self, get_args
 
@@ -27,11 +31,12 @@ SIGNAL_ACTIONS = (
     "entry_market", "entry_deferred", "entry_change", "entry_cancel", "entry_filled",
     "add", "take", "take_plan_change", "stop_set", "stop_suppress", "exit", "stop_out",
 )
-NO_SIGNAL_ACTIONS = ("commentary", "unhandled", "voice_not_signal", "duplicate_announcement")
+NO_SIGNAL_ACTIONS = ("commentary", "unhandled", "voice_not_signal", "duplicate_announcement", "message_deleted")
 ACTION = Literal[
     "entry_market", "entry_deferred", "entry_change", "entry_cancel", "entry_filled",
     "add", "take", "take_plan_change", "stop_set", "stop_suppress", "exit", "stop_out",
-    "commentary", "unhandled", "voice_not_signal", "duplicate_announcement", "retraction",
+    "commentary", "unhandled", "voice_not_signal", "duplicate_announcement", "message_deleted",
+    "retraction",
 ]
 MARKER = Literal[
     "context_before_window", "never_announced_deal", "ledger_no_open_position",
@@ -42,7 +47,7 @@ MARKER = Literal[
     "chart_doubt", "message_not_processed", "ignored_extra_text", "size_note",
     "reconciliation_note", "reference_price_approximate", "bulk_targets_outside_ledger",
     "manual_activation", "reading_contested", "panel_mapping_unsettled", "time_interpolated",
-    "edit_time_unknown", "photo_file_missing",
+    "edit_time_unknown", "photo_file_missing", "source_message_deleted",
 ]
 WIRE_NOTE = Literal[
     "level_change_cancel_place", "cancel_not_carryable", "candle_close_stop_not_carryable",
@@ -58,7 +63,50 @@ UNCERTAINTY = Literal[
     "panel_mapping_unsettled", "entry_kind_not_stated",
 ]
 RULE_PREFIX = r"(?:OBS|FACT|LEDGER|RES|READY|NOSIG|UNC)"
-RULINGS = tuple(f"O{n}" for n in range(1, 29)) + ("O13a", "N1", "N2", "N3")
+RULINGS = tuple(f"O{n}" for n in range(1, 30)) + ("O13a", "N1", "N2", "N3", "N4")
+RULING_ID = r"(?:O(?:[1-9]|1[0-9]|2[0-9])|O13a|N[1-4]|PIN-[1-8])"
+DELETE_CASES = ("delete-open-8704", "delete-no-open-8706", "delete-multi-8833")
+
+# The provenance vocabulary: where a derived value comes from (the corpus README defines each kind).
+PROVENANCE_SOURCE_KIND = ("ledger_state", "default", "contested_reading", "bulk_trace", "synthetic")
+PROVENANCE_SOURCE = re.compile(rf"^(?:ruling:{RULING_ID}|rule:{RULE_PREFIX}-[0-9]+|{'|'.join(PROVENANCE_SOURCE_KIND)})$")
+
+
+class Provenance(BaseModel):
+    """``read``: every value is in the message's own text or chart, so nothing is named.
+
+    ``derived``: at least one value is not, and ``derived_from`` names every source — a ruling, a rule,
+    the ledger's record of the deal, a default, a contested reading, a bulk trace or a synthetic
+    observation. The two lists cannot drift: a read result names nothing, a derived one names something.
+    """
+
+    kind: Literal["read", "derived"]
+    derived_from: list[str] = []
+
+    @model_validator(mode="after")
+    def sources_match_the_kind(self) -> Self:
+        if self.kind == "read" and self.derived_from:
+            raise ValueError(f"a read result names derivation sources {self.derived_from}")
+        if self.kind == "derived" and not self.derived_from:
+            raise ValueError("a derived result names no derivation source")
+        for source in self.derived_from:
+            if not PROVENANCE_SOURCE.fullmatch(source):
+                raise ValueError(f"{source!r} is not a provenance source of the closed vocabulary")
+        if len(set(self.derived_from)) != len(self.derived_from):
+            raise ValueError(f"derivation sources repeat: {self.derived_from}")
+        return self
+
+
+class SyntheticObservation(BaseModel):
+    kind: Literal["delete"]
+    message_id: int
+    observed_at: datetime
+
+    @model_validator(mode="after")
+    def observed_in_utc(self) -> Self:
+        if self.observed_at.tzinfo is None or self.observed_at.utcoffset() != timedelta(0):
+            raise ValueError(f"the tombstone of message {self.message_id} is not observed in UTC")
+        return self
 
 
 class Level(BaseModel):
@@ -127,6 +175,7 @@ class ExpectedResult(BaseModel):
     divergences: list[Divergence]
     ledger_state: LEDGER_STATE | None = None
     notes: list[str] | None = None
+    provenance: Provenance
 
     @model_validator(mode="after")
     def signal_results_are_complete(self) -> Self:
@@ -191,13 +240,37 @@ class Case(BaseModel):
     rulings: list[str]
     rules: list[str]
     notes: list[str] | None = None
-    status: Literal["proposed"]
+    after: str | None = None
+    synthetic_observations: list[SyntheticObservation] = []
+    provenance: Provenance | None = None
+    status: Literal["proposed", "accepted"]
+
+    @model_validator(mode="after")
+    def synthetic_observations_are_anchored(self) -> Self:
+        if self.synthetic_observations:
+            if self.after is None:
+                raise ValueError(f"case {self.id} feeds synthetic observations without the case it starts after")
+            if self.provenance is None or self.provenance.kind != "derived" or "synthetic" not in self.provenance.derived_from:
+                raise ValueError(f"case {self.id} feeds synthetic observations but is not derived from synthetic")
+            tombstones = [observation.message_id for observation in self.synthetic_observations]
+            if self.message_ids[-len(tombstones):] != tombstones:
+                raise ValueError(f"case {self.id}: its message ids do not end with the synthetic tombstones, in order")
+        return self
 
 
 class Corpus(BaseModel):
     version: Literal[1]
     export: str
     cases: list[Case]
+
+    @model_validator(mode="after")
+    def every_case_starts_after_an_earlier_case(self) -> Self:
+        seen: set[str] = set()
+        for case in self.cases:
+            if case.after is not None and case.after not in seen:
+                raise ValueError(f"case {case.id} starts after {case.after!r}, which is not an earlier case")
+            seen.add(case.id)
+        return self
 
     def results(self) -> Iterator[ExpectedResult]:
         for case in self.cases:
@@ -247,6 +320,7 @@ def unknown_message_ids(corpus: Corpus, message_ids: set[int], photo_ids: set[in
     unknown: set[str] = set()
     for case in corpus.cases:
         cited = set(case.message_ids) | {evidence.message_id for evidence in case.chart_evidence}
+        cited |= {observation.message_id for observation in case.synthetic_observations}
         cited |= {result.message_id for result in Corpus.walk(case.expected)}
         unknown |= {f"case {case.id}: message {m}" for m in cited if m not in message_ids}
         unknown |= {f"case {case.id}: photo {e.photo_id}" for e in case.chart_evidence if e.photo_id not in photo_ids}
@@ -346,6 +420,107 @@ def test_every_rule_and_ruling_reference_is_governed(corpus: Corpus) -> None:
         assert not unknown_rulings, f"case {case.id} cites unindexed rulings {sorted(unknown_rulings)}"
 
 
+def test_every_result_carries_its_provenance(corpus: Corpus) -> None:
+    rules = contract_rules()
+    rulings = contract_rulings_index()
+    for case in corpus.cases:
+        for result in Corpus.walk(case.expected):
+            provenance = result.provenance
+            assert provenance.kind in {"read", "derived"}
+            for source in provenance.derived_from:
+                if source.startswith("rule:"):
+                    assert source[5:] in rules, f"case {case.id} derives from an undefined {source}"
+                if source.startswith("ruling:"):
+                    assert source[7:] in rulings, f"case {case.id} derives from an unindexed {source}"
+
+
+def test_a_provenance_that_breaks_the_rule_is_caught(corpus_document: dict[str, Any], schema: dict[str, Any]) -> None:
+    # The rule: read names nothing, derived names something, and every source is of the closed vocabulary.
+    broken_provenances: tuple[tuple[dict[str, Any], str], ...] = (
+        ({"kind": "read", "derived_from": ["default"]}, "read"),
+        ({"kind": "derived", "derived_from": []}, "derived"),
+        ({"kind": "derived", "derived_from": ["guess"]}, "guess"),
+    )
+    for broken_provenance, expected in broken_provenances:
+        broken = json.loads(json.dumps(corpus_document))
+        broken["cases"][0]["expected"][0]["provenance"] = broken_provenance
+        with pytest.raises(ValidationError, match=expected):
+            Corpus.model_validate(broken)
+        assert schema_errors(schema, broken), f"the schema accepts {broken_provenance}"
+
+
+def test_a_derived_source_must_be_governed(corpus: Corpus) -> None:
+    broken = corpus.model_copy(deep=True)
+    broken.cases[0].expected[0].provenance.derived_from.append("ruling:O99")
+    with pytest.raises(AssertionError, match="O99"):
+        test_every_result_carries_its_provenance(broken)
+
+
+def test_every_delete_case_pins_the_delete_ruling(corpus: Corpus) -> None:
+    delete_cases = [case for case in corpus.cases if case.synthetic_observations]
+    assert tuple(case.id for case in delete_cases) == DELETE_CASES
+    for case in delete_cases:
+        assert "O29" in case.rulings, f"case {case.id} does not cite the delete ruling"
+        assert {"OBS-3", "LEDGER-14"} <= set(case.rules), f"case {case.id} does not cite the contract's delete rule"
+        assert case.provenance is not None and case.provenance.kind == "derived"
+        assert {"ruling:O29", "synthetic"} <= set(case.provenance.derived_from)
+        assert case.status == "accepted"
+        tombstones = {observation.message_id for observation in case.synthetic_observations}
+        assert all(observation.kind == "delete" for observation in case.synthetic_observations)
+        for result in Corpus.walk(case.expected):
+            assert result.message_id in tombstones, f"case {case.id}: a result of a message that is not the tombstone"
+            assert "ruling:O29" in result.provenance.derived_from
+            assert "synthetic" in result.provenance.derived_from
+    by_id = {case.id: case for case in delete_cases}
+
+    open_case = by_id["delete-open-8704"]
+    assert open_case.after == "announce-market-8704"
+    (close,) = open_case.expected
+    assert close.action == "exit" and close.deal == "zen_l_1"
+    assert close.markers == ["source_message_deleted"]
+    assert close.closes_deal and close.position_size_sp == 0
+    assert close.levels == [] and close.representative_price is None, "a deleted source gives no price"
+    assert close.execution == "unsettled" and close.wire_notes == ["execution_type_unsettled"]
+    assert close.share is not None and close.share.of_free_remaining == 1.0, "the share is all that remains"
+    assert close.ledger_state == "open", "the close is emitted while the deal is open; the ledger shows it closed after"
+
+    no_open = by_id["delete-no-open-8706"]
+    assert no_open.after == "cancel-8706"
+    (logged,) = no_open.expected
+    assert logged.action == "message_deleted" and logged.deal == "wlfi_l_1"
+    assert logged.ledger_state == "withdrawn", "the tombstone finds a withdrawn deal: logged, nothing closed"
+
+    multi = by_id["delete-multi-8833"]
+    assert multi.after == "shorts-8833"
+    assert [result.deal for result in multi.expected] == ["btc_s_6", "eth_s_5", "xrp_s_2"]
+    assert all(result.closes_deal and "source_message_deleted" in result.markers for result in multi.expected)
+    assert [result.size_sp for result in multi.expected] == [3, 3, 1]
+
+
+def test_a_tombstone_for_an_unknown_message_is_caught(corpus: Corpus) -> None:
+    broken = corpus.model_copy(deep=True)
+    case = next(case for case in broken.cases if case.id == DELETE_CASES[0])
+    case.synthetic_observations[0].message_id = 999999
+    case.message_ids[-1] = 999999
+    case.expected[0].message_id = 999999
+    assert unknown_message_ids(broken, export_message_ids(), export_photo_ids()) == {
+        f"case {DELETE_CASES[0]}: message 999999"
+    }
+
+
+def test_a_delete_case_without_its_anchor_is_caught(corpus_document: dict[str, Any], schema: dict[str, Any]) -> None:
+    broken = json.loads(json.dumps(corpus_document))
+    case = next(case for case in broken["cases"] if case["id"] == DELETE_CASES[0])
+    del case["after"]
+    with pytest.raises(ValidationError, match="starts after"):
+        Corpus.model_validate(broken)
+    assert schema_errors(schema, broken)
+    late = json.loads(json.dumps(corpus_document))
+    late["cases"].append({**next(case for case in late["cases"] if case["id"] == DELETE_CASES[1]), "id": "delete-late-copy", "after": "delete-late-copy"})
+    with pytest.raises(ValidationError, match="not an earlier case"):
+        Corpus.model_validate(late)
+
+
 def undocumented_vocabulary(corpus: Corpus, contract: str) -> set[str]:
     """Markers, wire notes, divergences and uncertainty kinds the corpus uses but the contract does not name."""
     used: set[str] = {marker for result in corpus.results() for marker in result.markers}
@@ -366,16 +541,50 @@ def test_an_undocumented_uncertainty_kind_is_caught(corpus: Corpus) -> None:
     assert undocumented_vocabulary(corpus, contract) == {"panel_mapping_unsettled"}
 
 
-def test_cases_are_ordered_and_consistent(corpus: Corpus) -> None:
+def ordering_problems(corpus: Corpus) -> list[str]:
+    """What is out of order or inconsistent in the corpus; empty when everything holds.
+
+    A message id may repeat only as the tombstone of a synthetic observation, closing the list: the engine
+    observes the subject message, then — the export holds no delete — the case feeds its tombstone.
+    """
+    problems: list[str] = []
     ids = [case.id for case in corpus.cases]
-    assert len(ids) == len(set(ids)), "case ids repeat"
+    if len(ids) != len(set(ids)):
+        problems.append("case ids repeat")
     for case in corpus.cases:
-        assert case.message_ids == sorted(set(case.message_ids)), f"case {case.id}: message ids out of order"
+        tombstones = [observation.message_id for observation in case.synthetic_observations]
+        tail = case.message_ids[len(case.message_ids) - len(tombstones):] if tombstones else []
+        observed = case.message_ids[: len(case.message_ids) - len(tombstones)]
+        if tail != tombstones:
+            problems.append(f"case {case.id}: the synthetic tombstones do not close the message ids, in order")
+        if observed != sorted(set(observed)):
+            problems.append(f"case {case.id}: message ids out of order")
         cited_deals = {result.deal for result in Corpus.walk(case.expected)} - {None}
-        assert cited_deals <= set(case.deals), f"case {case.id}: a result names a deal the case does not list"
+        if not cited_deals <= set(case.deals):
+            problems.append(f"case {case.id}: a result names a deal the case does not list")
         for result in Corpus.walk(case.expected):
-            assert result.message_id in case.message_ids, f"case {case.id}: result of an uncited message"
+            if result.message_id not in case.message_ids:
+                problems.append(f"case {case.id}: result of an uncited message")
             if result.action in SIGNAL_ACTIONS:
-                assert result.ledger_state is not None
-                if result.deal is None:
-                    assert result.scope is not None, f"case {case.id}: a deal-less signal must carry its scope"
+                if result.ledger_state is None:
+                    problems.append(f"case {case.id}: a signal without its ledger state")
+                elif result.deal is None and result.scope is None:
+                    problems.append(f"case {case.id}: a deal-less signal must carry its scope")
+    return problems
+
+
+def test_cases_are_ordered_and_consistent(corpus: Corpus) -> None:
+    assert ordering_problems(corpus) == []
+
+
+def test_a_repeated_message_id_is_accepted_only_for_a_synthetic_tombstone(corpus: Corpus) -> None:
+    broken = corpus.model_copy(deep=True)
+    broken.cases[0].message_ids.append(8700)  # announce-deferred-8700 repeats its id with no tombstone
+    assert ordering_problems(broken) == ["case announce-deferred-8700: message ids out of order"]
+    misplaced = corpus.model_copy(deep=True)
+    delete_case = next(case for case in misplaced.cases if case.id == DELETE_CASES[0])
+    # a second tombstone (8705 is in the export) that the message ids do not end with
+    delete_case.synthetic_observations.append(SyntheticObservation(kind="delete", message_id=8705, observed_at=datetime(2026, 1, 14, 20, 55, 3, tzinfo=timezone.utc)))
+    assert ordering_problems(misplaced) == [
+        f"case {DELETE_CASES[0]}: the synthetic tombstones do not close the message ids, in order"
+    ]

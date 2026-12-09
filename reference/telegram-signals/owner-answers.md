@@ -6,7 +6,7 @@ This file records the questions an earlier run put to the owner about the channe
 
 Two agents of one system, a manager (Hermes) and an implementer (Musafir), built the first workload on a branch of this repository, `hermes/build`, which stays frozen at the tag `hermes-final`. The manager talked with the owner in a Telegram chat. It put its questions in its own messages; the owner answered by pasting the questions, copied from its memory files, into his own message and writing his answer under each, or by answering in a free message. This file is rebuilt from that chat, so the answers are his own messages, copied unchanged, typos included. The chat's times are as the chat export shows them, six hours ahead of the UTC times of the frozen branch's commits (the owner's local time); "chat message N" is the id of the message in the chat export, not a message of the channel.
 
-Hermes also wrote his answers down in `hermes/ORACLE.md` of the frozen branch as the rulings `O1`..`O28`. The numbers below follow it, and each entry names the commit that recorded the ruling. What is copied here is the chat, not ORACLE's wording.
+Hermes also wrote his answers down in `hermes/ORACLE.md` of the frozen branch as the rulings `O1`..`O28`; the numbers below follow it up to `O29`, which a later run added from the owner's answer on an acceptance card (2026-12-09), and each entry names where the ruling was recorded. What is copied here is the chat, not ORACLE's wording.
 
 ## How to read an entry
 
@@ -914,6 +914,30 @@ The question is Hermes's, at the end of its message below («Вопрос теб
 
 > хочу именно это, сейчас. Давай делать.
 
+A later answer bears on this one (N4, 2026-12-09): no MTProto credentials are supplied in this build, and the live smoke runs through the test bot in the test channel.
+
+## A ruling given on the acceptance card (O29)
+
+The first build's run closed with the delete semantics unanswered (see the last section). A later run put the question to the owner again on an acceptance card on the board — the task MUSA-10, «Owner acceptance of the acceptance corpus and the open rulings» — and he answered in the card. The card's question is the team's, not his; his answer is his own words, copied unchanged.
+
+### O29 — the delete semantics (2026-12-09)
+
+Recorded here on 2026-12-09 by the later run, from the card on MUSA-10; the frozen branch's `hermes/ORACLE.md` stops at O28. Label(s) in the run: none; the card's second question, «2 · Deleted deal messages».
+
+**The team put the question** (the card on MUSA-10, 2026-12-09):
+
+> What does a deleted deal message mean for the engine?
+
+The card offered three readings to choose from — reported and never acted on (the contract's provisional rule of the time), a withdrawal of what the deleted message stated (cancel, never exit), or an exit of the position — and left room for another ruling; he chose none of the three and wrote his own.
+
+**Rests on** no export message: the export is a snapshot and holds no deletions.
+
+**The owner's answer, verbatim** (the card on MUSA-10, 2026-12-09, 11:42 UTC):
+
+> когда удаляется сообщение - если находится открытая сделка, она закрывается и лог. Если такой сделки нет - лог.
+
+The team's translation, not his words: "When a message is deleted: if an open trade is found, it is closed, and logged. If there is no such trade: logged."
+
 ## Answers no ruling captured
 
 These are questions Hermes put that the owner answered, and the run recorded the answer elsewhere or not at all. They are numbered `N1`.. so that they do not collide with the rulings.
@@ -960,6 +984,12 @@ Hermes asked for his expected results and, when he did not understand, explained
 
 > Про третью сторону - понял, так и сделаем, я подтвержу и расскажу какой сигнал как интерпретировать.
 
+**The resolution (2026-12-09).** The corpus the later run built — 87 cases pinning 94 export messages to expected results derived from the rulings and the pinned rules — was put to him on the acceptance card on MUSA-10 («1 · Expected results»: «Do you accept the 87 proposed cases as pinned at 865b34d, the six unsettled readings below included?»), with the six unsettled readings listed on the card and a field for corrections. His answer, verbatim (the card on MUSA-10, 2026-12-09, 11:42 UTC):
+
+> проверять не буду, эталона нет; принимай на своих кейсах как есть и пометь в приёмке, какие выведены
+
+The team's translation, not his words: "I will not check it; there is no reference standard. Accept it on your own cases as they are, and mark in the acceptance which ones are derived." The corrections field stayed empty: no case is corrected. The corpus is therefore accepted as proposed, without an individual check against a reference of his own — he has none — and the acceptance marks which expected results are derived (the `provenance` of every expected result in the corpus). The verdict on the built product is a separate matter: it was never given (N3).
+
 ### N3 — the final verdict
 
 On 2 December Hermes listed what the gate needed from him: the final verdict, and the MTProto relay as an optional step. He pasted the first item back; his answer on the relay is under O28. The verdict was never given (see the last section).
@@ -971,6 +1001,18 @@ On 2 December Hermes listed what the gate needed from him: the final verdict, an
 **The owner's answer, verbatim:**
 
 > это наверное после мтпрото сделаем.
+
+### N4 — the live-smoke path (2026-12-09)
+
+On the same acceptance card (MUSA-10, «3 · Live smoke credentials») the team asked whether he would supply test credentials for the MTProto relay he had chosen in O28. His answer settles how the live smoke runs, not a reading rule, so it is numbered here and not as a ruling.
+
+**The team put the question** (the card on MUSA-10, 2026-12-09):
+
+> For the live smoke of Phase 7, the MTProto relay you chose in O28: will you supply test credentials?
+
+**The owner's answer, verbatim** (the card on MUSA-10, 2026-12-09, 11:42 UTC):
+
+> No MTProto credentials. The live smoke runs through the test bot @mozart_analyst_2_bot in «Mozart Analyst Test», as for the other builds: the bot token is the Paperclip secret, posts reach the bot from that channel.
 
 ## A question put to the owner that he did not answer (the count reading)
 
@@ -1020,12 +1062,8 @@ The acceptance brief put one more item with the sub-rulings above: how `chart_do
 
 ## Questions that stayed open when the run closed
 
-Copied from the run's closing owner-gate file (`hermes/OWNER-GATE.md` at commit 911f9e7), section "Still owner-gated". Neither has an answer in the chat. On 2 December he deferred the verdict: see N3.
+Copied from the run's closing owner-gate file (`hermes/OWNER-GATE.md` at commit 911f9e7), section "Still owner-gated". It has no answer in the chat. On 2 December he deferred the verdict: see N3. The gate's first item, the delete-semantics ruling, was ruled on 2026-12-09 (O29) and is no longer open.
 
-> 1. **The delete-semantics ruling** (O28's own note): what a deleted
->    deal message MEANS for the engine. The relay reports deletions as
->    tombstones — the wire fact; the engine interprets nothing. No
->    ruling was given before the mission closed.
 > 2. **The final verdict** on the whole build (`hermes/ACCEPTANCE.md`
 >    is the one-page brief; the oracle is ORACLE.md O1–O28). The
 >    mission closed at the owner's word without it.

@@ -65,7 +65,17 @@
           ],
           "markers": [],
           "divergences": [],
-          "ledger_state": "announced"
+          "ledger_state": "announced",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O12",
+              "ruling:O18",
+              "rule:FACT-12",
+              "rule:FACT-15",
+              "default"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -98,7 +108,7 @@
       "notes": [
         "One take level closes all (chart default). The size is the 1 СП default (O12, O18)."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "entry-change-8701",
@@ -176,7 +186,14 @@
           "notes": [
             "The cancelled level is the pending placed at 8700 (0.006244).",
             "The chart attached to the change re-draws the take (0.008570) and the stop (0.003475); they are carried as chart-origin levels of this result, not as separate plan-change facts: the text announces only the pending's change."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O17",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -207,7 +224,7 @@
         "READY-3",
         "READY-6"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "announce-market-8704",
@@ -272,7 +289,17 @@
           ],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O12",
+              "ruling:O18",
+              "rule:FACT-12",
+              "rule:FACT-15",
+              "default"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -302,7 +329,7 @@
         "READY-6",
         "LEDGER-1"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "announce-deferred-8742",
@@ -364,7 +391,19 @@
               "prediction": "The entry is emitted as the channel gave it, without a stop; the broker's current input requires one, so the position will not be accepted as it stands."
             }
           ],
-          "ledger_state": "announced"
+          "ledger_state": "announced",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O3",
+              "ruling:O18",
+              "ruling:O19",
+              "ruling:O25",
+              "rule:FACT-12",
+              "rule:RES-3",
+              "rule:RES-9"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -400,7 +439,7 @@
       "notes": [
         "«Новая отложка на 3 СП по голубым линиям» with two blue lines: both are zones and the 3 СП splits 1.5 + 1.5. The representative price is the first zone ascending for a long (O25)."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "entry-change-8768",
@@ -479,7 +518,19 @@
               "prediction": "The entry is emitted as the channel gave it, without a stop; the broker's current input requires one, so the position will not be accepted as it stands."
             }
           ],
-          "ledger_state": "announced"
+          "ledger_state": "announced",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O17",
+              "ruling:O19",
+              "ruling:O25",
+              "rule:FACT-12",
+              "rule:RES-3",
+              "rule:RES-9",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -512,7 +563,7 @@
         "READY-7",
         "READY-8"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "add-8804",
@@ -583,7 +634,21 @@
           "notes": [
             "«если даст» and «возможно захэджируюсь шортом» are extra prose and are ignored (O5).",
             "The 3 СП is the add's size; the accumulated position is 6 СП (O14). The timeframe is the extended deal's (btc_l_23, 1D)."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O5",
+              "ruling:O14",
+              "ruling:O18",
+              "ruling:O19",
+              "rule:FACT-12",
+              "rule:FACT-18",
+              "rule:LEDGER-3",
+              "rule:LEDGER-5",
+              "rule:LEDGER-8"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -618,7 +683,7 @@
         "READY-7",
         "READY-8"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "entry-change-8774",
@@ -676,7 +741,17 @@
           "ledger_state": "open",
           "notes": [
             "The message replies to 8683, a message before the export window: the deal's announce is outside the window and the ledger tracks the position relatively. Two zones on the chart split the 3 СП equally (chart grammar)."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O17",
+              "rule:FACT-12",
+              "rule:LEDGER-8",
+              "rule:RES-3",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -704,7 +779,7 @@
         "READY-4",
         "READY-8"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "fill-manual-8755",
@@ -753,7 +828,14 @@
           "ledger_state": "announced",
           "notes": [
             "The cancelled pending is the level set by the change 8754 (chart)."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O17",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "entry_filled",
@@ -793,7 +875,14 @@
             "manual_activation"
           ],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:RES-4",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -822,7 +911,7 @@
         "READY-2",
         "LEDGER-2"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "cancel-fill-plan-8752",
@@ -873,7 +962,15 @@
           "ledger_state": "announced",
           "notes": [
             "The cancelled pending's price (the level after the change 8714) is not read for this case: null with level_unresolved_chart."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O17",
+              "rule:UNC-1",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "entry_filled",
@@ -914,7 +1011,13 @@
             "timeframe_changed"
           ],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "take_plan_change",
@@ -965,7 +1068,18 @@
             "timeframe_changed"
           ],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O3",
+              "ruling:O13",
+              "rule:FACT-12",
+              "rule:RES-3",
+              "rule:RES-4",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -994,7 +1108,7 @@
       "notes": [
         "The timeframe change has no action class of its own: every result of the message carries timeframe 4H and the marker timeframe_changed."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "cancel-8706",
@@ -1045,7 +1159,17 @@
           "notes": [
             "The announce predates the export window (8706 replies to nothing in the window): the deal is tracked relatively and flagged context_before_window; after this cancel it is withdrawn.",
             "The cancelled pending's price is not read for this case: null with level_unresolved_chart."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O17",
+              "ruling:O22",
+              "rule:LEDGER-1",
+              "rule:LEDGER-8",
+              "rule:UNC-1"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -1063,7 +1187,7 @@
       "notes": [
         "The announce predates the export window (8706 replies to nothing in the window): the deal is tracked relatively and flagged context_before_window; after this cancel it is withdrawn."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "cancel-8716",
@@ -1115,7 +1239,17 @@
           "notes": [
             "Announced at 8711 (1D, 1 СП by default); after this cancel the deal is withdrawn. It is re-activated by 8732.",
             "The cancelled pending's price is not read for this case: null with level_unresolved_chart."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O17",
+              "ruling:O22",
+              "rule:LEDGER-1",
+              "rule:UNC-1",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -1132,7 +1266,7 @@
       "notes": [
         "Announced at 8711 (1D, 1 СП by default); after this cancel the deal is withdrawn. It is re-activated by 8732."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "cancel-8782",
@@ -1184,7 +1318,17 @@
           "notes": [
             "Announced at 8725 (1D, 1 СП by default), changed at 8762 and 8773; after this cancel the deal is withdrawn.",
             "The cancelled pending's price is not read for this case: null with level_unresolved_chart."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O17",
+              "ruling:O22",
+              "rule:LEDGER-1",
+              "rule:UNC-1",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -1201,7 +1345,7 @@
       "notes": [
         "Announced at 8725 (1D, 1 СП by default), changed at 8762 and 8773; after this cancel the deal is withdrawn."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "cancel-8786",
@@ -1253,7 +1397,17 @@
           "notes": [
             "Announced at 8736 (1D, 1 СП by default), changed at 8771 and 8781; after this cancel the deal is withdrawn.",
             "The cancelled pending's price is not read for this case: null with level_unresolved_chart."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O17",
+              "ruling:O22",
+              "rule:LEDGER-1",
+              "rule:UNC-1",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -1270,7 +1424,7 @@
       "notes": [
         "Announced at 8736 (1D, 1 СП by default), changed at 8771 and 8781; after this cancel the deal is withdrawn."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "cancel-8788",
@@ -1322,7 +1476,17 @@
           "notes": [
             "Announced at 8740 (1D, 1 СП by default), changed at 8775 and 8780; after this cancel the deal is withdrawn.",
             "The cancelled pending's price is not read for this case: null with level_unresolved_chart."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O17",
+              "ruling:O22",
+              "rule:LEDGER-1",
+              "rule:UNC-1",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -1339,7 +1503,7 @@
       "notes": [
         "Announced at 8740 (1D, 1 СП by default), changed at 8775 and 8780; after this cancel the deal is withdrawn."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "cancel-9200",
@@ -1391,7 +1555,17 @@
           "notes": [
             "Announced at 9196 (1D, 1 СП by default); after this cancel the deal is withdrawn.",
             "The cancelled pending's price is not read for this case: null with level_unresolved_chart."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O17",
+              "ruling:O22",
+              "rule:LEDGER-1",
+              "rule:UNC-1",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -1408,7 +1582,7 @@
       "notes": [
         "Announced at 9196 (1D, 1 СП by default); after this cancel the deal is withdrawn."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "fill-and-cancels-8803",
@@ -1462,7 +1636,15 @@
           "ledger_state": "open",
           "notes": [
             "The fill is reported, not inferred; its price is the pending level after the change 8798 (chart)."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-3",
+              "rule:RES-4",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "entry_cancel",
@@ -1503,7 +1685,17 @@
           "ledger_state": "announced",
           "notes": [
             "Announced at 8717, changed at 8784 and 8799, never filled: the deal is withdrawn (O22)."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O17",
+              "ruling:O22",
+              "rule:LEDGER-1",
+              "rule:UNC-1",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "entry_cancel",
@@ -1544,7 +1736,17 @@
           "ledger_state": "announced",
           "notes": [
             "Announced at 8790, never filled: the deal is withdrawn (O22)."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O17",
+              "ruling:O22",
+              "rule:LEDGER-1",
+              "rule:UNC-1",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -1572,7 +1774,7 @@
       "notes": [
         "The cancelled pendings' prices (the charts of 8799 and 8790) are not read for this case: null with level_unresolved_chart."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "bulk-cancel-9001",
@@ -1613,7 +1815,16 @@
           "ledger_state": "unknown",
           "notes": [
             "The scoped instruction expands to one entry_cancel per resolved pending; each resolved deal with no fill becomes withdrawn."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O23",
+              "rule:LEDGER-12",
+              "rule:RES-12",
+              "bulk_trace"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -1630,7 +1841,7 @@
       "notes": [
         "Hand-traced open pendings in the ledger at 9001 (not commodities): 1000pepe_l_25, xmr_l_3, sol_l_24, ada_l_18, eth_l_20, enj_l_3, dusk_l_6, ont_l_3, theta_l_5, comp_l_3, arb_l_8, ar_l_6, trb_l_4. Commodity pendings spared: xag_l_2, xcu_l_1, xaut_l_2, uko_l_1. The trace is informational; the expectation is the rule."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "bulk-cancel-9046",
@@ -1668,7 +1879,16 @@
           "ledger_state": "unknown",
           "notes": [
             "xcu_l_1 is among the pendings the ledger cancels here; 9056 later reports that it had filled on 4 May, before this message."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O23",
+              "rule:LEDGER-12",
+              "rule:RES-12",
+              "bulk_trace"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -1687,7 +1907,7 @@
       "notes": [
         "Hand-traced open pendings in the ledger at 9046: xag_l_2, xcu_l_1, xaut_l_2, uko_l_1 (spared by 9001 as commodities), sushi_l_4, zec_l_13, dash_l_8, rsr_l_8, ordi_l_5. The trace is informational; the expectation is the rule."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "duplicate-8865-8866",
@@ -1753,7 +1973,17 @@
           ],
           "markers": [],
           "divergences": [],
-          "ledger_state": "announced"
+          "ledger_state": "announced",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O12",
+              "ruling:O18",
+              "rule:FACT-12",
+              "rule:FACT-15",
+              "default"
+            ]
+          }
         },
         {
           "action": "duplicate_announcement",
@@ -1765,7 +1995,13 @@
           "divergences": [],
           "notes": [
             "Same tag and text as the first post, posted again within a minute; the second post carries one photo reference, to the same file as the first post (photo 5877), so it yields no new fact."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:NOSIG-4"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -1789,7 +2025,7 @@
         "RES-7",
         "READY-6"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "duplicate-8896-8897",
@@ -1855,7 +2091,17 @@
           ],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O12",
+              "ruling:O18",
+              "rule:FACT-12",
+              "rule:FACT-15",
+              "default"
+            ]
+          }
         },
         {
           "action": "duplicate_announcement",
@@ -1867,7 +2113,13 @@
           "divergences": [],
           "notes": [
             "Same tag and text as the first post, posted again within a minute; the second post carries one photo reference, to the same file as the first post (photo 5905), so it yields no new fact."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:NOSIG-4"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -1891,7 +2143,7 @@
         "RES-7",
         "READY-6"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "duplicate-8909-8910",
@@ -1957,7 +2209,17 @@
           ],
           "markers": [],
           "divergences": [],
-          "ledger_state": "announced"
+          "ledger_state": "announced",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O12",
+              "ruling:O18",
+              "rule:FACT-12",
+              "rule:FACT-15",
+              "default"
+            ]
+          }
         },
         {
           "action": "duplicate_announcement",
@@ -1969,7 +2231,13 @@
           "divergences": [],
           "notes": [
             "Same tag and text as the first post, posted again within a minute; the second post carries one photo reference, to the same file as the first post (photo 5918), so it yields no new fact."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:NOSIG-4"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -1993,7 +2261,7 @@
         "RES-7",
         "READY-6"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "duplicate-9008-9009",
@@ -2059,7 +2327,17 @@
           ],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O12",
+              "ruling:O18",
+              "rule:FACT-12",
+              "rule:FACT-15",
+              "default"
+            ]
+          }
         },
         {
           "action": "duplicate_announcement",
@@ -2071,7 +2349,13 @@
           "divergences": [],
           "notes": [
             "Same tag and text as the first post, posted again within a minute; the second post carries one photo reference, to the same file as the first post (photo 6006), so it yields no new fact."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:NOSIG-4"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -2095,7 +2379,7 @@
         "RES-7",
         "READY-6"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "reactivation-8732",
@@ -2165,7 +2449,18 @@
           "ledger_state": "announced",
           "notes": [
             "The size is the original announce's 1 СП (8711, default)."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O22",
+              "rule:FACT-12",
+              "rule:FACT-15",
+              "rule:LEDGER-1",
+              "ledger_state",
+              "default"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -2187,7 +2482,7 @@
         "RES-7",
         "READY-6"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "add-8779",
@@ -2252,7 +2547,17 @@
           "ledger_state": "open",
           "notes": [
             "«по голубым линиям» (plural) with two blue lines on the chart: both are zones and the 2 СП splits 1 + 1 (O18). The deal's stop (red 715.10) is the reference; its timeframe is not stated in the window."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O18",
+              "rule:FACT-12",
+              "rule:LEDGER-8",
+              "rule:UNC-2",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -2281,7 +2586,7 @@
         "READY-8",
         "UNC-2"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "announce-short-8808",
@@ -2356,7 +2661,19 @@
           ],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O12",
+              "rule:FACT-12",
+              "rule:FACT-14",
+              "rule:FACT-15",
+              "rule:FACT-16",
+              "default",
+              "contested_reading"
+            ]
+          }
         }
       ],
       "uncertainty": [
@@ -2394,7 +2711,7 @@
       "notes": [
         "Two take levels close half each (chart default); the size is the 1 СП default."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "announce-short-8809",
@@ -2469,7 +2786,19 @@
           ],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O12",
+              "rule:FACT-12",
+              "rule:FACT-14",
+              "rule:FACT-15",
+              "rule:FACT-16",
+              "default",
+              "contested_reading"
+            ]
+          }
         }
       ],
       "uncertainty": [
@@ -2507,7 +2836,7 @@
       "notes": [
         "Two take levels close half each (chart default); the size is the 1 СП default."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "take-plan-stop-8702-8703",
@@ -2550,7 +2879,15 @@
             "context_before_window"
           ],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:LEDGER-8",
+              "rule:RES-4",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "take_plan_change",
@@ -2587,7 +2924,15 @@
           "ledger_state": "open",
           "notes": [
             "All that remains (1/3) is the take's share of the original position."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-12",
+              "rule:LEDGER-8",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "stop_set",
@@ -2623,7 +2968,18 @@
           "ledger_state": "open",
           "notes": [
             "The entry that BU refers to is outside the window: the price is unresolved until the follow-up."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O15",
+              "ruling:PIN-4",
+              "rule:FACT-15",
+              "rule:LEDGER-8",
+              "rule:RES-6",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "stop_set",
@@ -2656,7 +3012,14 @@
           "ledger_state": "open",
           "notes": [
             "«БУ на 86230 имеется ввиду» fixes the price of the BU set at 8702."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:LEDGER-8",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -2680,7 +3043,7 @@
       "notes": [
         "8702 replies to 8682, a message before the export window. The size is unknown: the ledger tracks the deal relatively (1.0 at the first close)."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "exit-remainder-8741",
@@ -2719,7 +3082,16 @@
           "ledger_state": "open",
           "notes": [
             "«(~87900$)» is an approximate reference price from the text; the share is explicitly of the remainder (O2)."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O2",
+              "rule:LEDGER-8",
+              "rule:RES-3",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -2734,7 +3106,7 @@
         "RES-4",
         "RES-5"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "take-8713",
@@ -2782,7 +3154,15 @@
           "ledger_state": "announced",
           "notes": [
             "The pending 8707 was never reported filled; the ledger infers the position from this close and says so."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:LEDGER-13",
+              "rule:RES-4",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "stop_set",
@@ -2815,7 +3195,16 @@
           "ledger_state": "open",
           "notes": [
             "БУ is the entry point (pinned rule 4); xmr_l_2 has a single entry, the purple 566.77."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O15",
+              "ruling:PIN-4",
+              "rule:FACT-15",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -2842,7 +3231,7 @@
         "RES-5",
         "RES-6"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "take-manual-8776",
@@ -2888,7 +3277,16 @@
           "ledger_state": "open",
           "notes": [
             "O9: the take's price is cancelled and the take is executed at market instead. Two take levels close half each."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O9",
+              "rule:FACT-12",
+              "ledger_state",
+              "default"
+            ]
+          }
         },
         {
           "action": "stop_set",
@@ -2918,7 +3316,16 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O15",
+              "ruling:PIN-4",
+              "rule:FACT-15",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -2949,7 +3356,7 @@
         "RES-5",
         "RES-6"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "split-take-8756",
@@ -3019,7 +3426,17 @@
           "ledger_state": "open",
           "notes": [
             "The split take was the plan's single take (share 1.0 of the position); each new take takes half of it (O13a)."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O13a",
+              "rule:FACT-12",
+              "rule:RES-3",
+              "rule:RES-4",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -3055,7 +3472,7 @@
         "READY-1",
         "READY-8"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "split-take-8757",
@@ -3125,7 +3542,17 @@
           "ledger_state": "announced",
           "notes": [
             "The split take was the plan's single take (share 1.0 of the position); each new take takes half of it (O13a)."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O13a",
+              "rule:FACT-12",
+              "rule:RES-3",
+              "rule:RES-4",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -3155,7 +3582,7 @@
         "READY-1",
         "READY-8"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "split-take-8791",
@@ -3225,7 +3652,17 @@
           "ledger_state": "announced",
           "notes": [
             "The split take was the plan's single take (share 1.0 of the position); each new take takes half of it (O13a)."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O13a",
+              "rule:FACT-12",
+              "rule:RES-3",
+              "rule:RES-4",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -3255,7 +3692,7 @@
         "READY-1",
         "READY-8"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "split-take-8792",
@@ -3325,7 +3762,17 @@
           "ledger_state": "announced",
           "notes": [
             "The split take was the plan's single take (share 1.0 of the position); each new take takes half of it (O13a)."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O13a",
+              "rule:FACT-12",
+              "rule:RES-3",
+              "rule:RES-4",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -3355,7 +3802,7 @@
         "READY-1",
         "READY-8"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "two-takes-8793",
@@ -3416,7 +3863,18 @@
           "ledger_state": "announced",
           "notes": [
             "«выставил 2 равных тейка» = two takes with equal shares of the position (O13). The deal was announced «без тейка» (8769)."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O3",
+              "ruling:O13",
+              "rule:FACT-12",
+              "rule:RES-3",
+              "rule:RES-4",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -3446,7 +3904,7 @@
         "RES-7",
         "READY-8"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "take-no-bu-8925",
@@ -3497,7 +3955,16 @@
             "ledger_no_open_position"
           ],
           "divergences": [],
-          "ledger_state": "announced"
+          "ledger_state": "announced",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O2",
+              "rule:LEDGER-13",
+              "rule:RES-4",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "stop_suppress",
@@ -3536,7 +4003,17 @@
               "prediction": "The broker moves the stop to breakeven after the first take although the channel asked not to."
             }
           ],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O3",
+              "ruling:O19",
+              "rule:RES-6",
+              "rule:RES-9",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -3582,7 +4059,7 @@
       "notes": [
         "The stop reference 1.163 is the plan's stop after the last change before this message, 8880 (photo 5890: green 1.550, purple 1.357, red 1.163); 8925's own chart (photo 5932) shows the same green 1.550 and purple 1.357, which confirms that 8880's plan is the one in force. The earlier change 8869 (photo 5881: green 1.573, purple 1.381, red 1.187) is superseded and none of its levels is pinned. The deferred 8865 was never reported filled; the ledger infers the position from this close."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "take-no-bu-8991",
@@ -3631,7 +4108,15 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O2",
+              "rule:RES-4",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "stop_suppress",
@@ -3670,7 +4155,17 @@
               "prediction": "The broker moves the stop to breakeven after the first take although the channel asked not to."
             }
           ],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O3",
+              "ruling:O19",
+              "rule:RES-6",
+              "rule:RES-9",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -3709,7 +4204,7 @@
       "notes": [
         "The stop reference 0.3513 is the announce's red line (8986, photo 5986). Market entry at 8986: the ledger holds the position."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "take-no-bu-9032",
@@ -3758,7 +4253,14 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:RES-4",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "stop_suppress",
@@ -3797,7 +4299,17 @@
               "prediction": "The broker moves the stop to breakeven after the first take although the channel asked not to."
             }
           ],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O3",
+              "ruling:O19",
+              "rule:RES-6",
+              "rule:RES-9",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -3836,7 +4348,7 @@
       "notes": [
         "The stop reference 0.01899 is the announce's red line (9027, photo 6018). The task brief grouped this message under «take 1/3»; the message says «закрыл половину», so 1/2 is pinned."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "stop-set-9066",
@@ -3876,7 +4388,16 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O15",
+              "ruling:PIN-4",
+              "rule:FACT-15",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -3898,7 +4419,7 @@
         "RES-6",
         "RES-7"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "take-9067",
@@ -3954,7 +4475,17 @@
           "notes": [
             "17% of the original position is 0.17 / (2/3) = 0.255 of the free remaining volume. «на руках осталась половина» reconciles 2/3 − 0.17 ≈ 0.497 and yields no result.",
             "The plan's single take (4.329) is the only level; the explicit share overrides the chart default."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:LEDGER-4",
+              "rule:RES-4",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -3977,7 +4508,7 @@
         "RES-5",
         "RES-11"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "take-9068",
@@ -4024,7 +4555,16 @@
           "ledger_state": "open",
           "notes": [
             "The plan's single take (1.289) is the level; the explicit 80% overrides the chart default."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:RES-4",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "take_plan_change",
@@ -4070,7 +4610,15 @@
           "ledger_state": "open",
           "notes": [
             "The raised take takes all that remains (0.2 of the original)."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-12",
+              "rule:RES-4",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "stop_set",
@@ -4100,7 +4648,16 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O15",
+              "ruling:PIN-4",
+              "rule:FACT-15",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -4133,7 +4690,7 @@
         "RES-7",
         "READY-1"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "fill-take-no-bu-9113",
@@ -4185,7 +4742,16 @@
           "ledger_state": "open",
           "notes": [
             "The fill price is the entry line on the message's own chart (83.37, the level the price bounced off). The announce chart (photo 6072) draws the same entry 83.37 and take 93.61, with the stop at red 72.96."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-3",
+              "rule:FACT-13",
+              "rule:RES-4",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "take",
@@ -4218,7 +4784,14 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:RES-4",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "stop_suppress",
@@ -4260,7 +4833,17 @@
           "ledger_state": "open",
           "notes": [
             "The stop reference is the announce's red line 72.96 (photo 6072, message 9095)."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O3",
+              "ruling:O19",
+              "rule:RES-6",
+              "rule:RES-9",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "uncertainty": [],
@@ -4294,7 +4877,7 @@
         "RES-9",
         "READY-5"
       ],
-      "status": "proposed",
+      "status": "accepted",
       "notes": [
         "Correction to the first proposal: the announce chart was taken to be photo 6173, which is the chart of message 9217 (#ltc_l_8), not of the announce 9095. The announce's own chart, photo 6072, shows the same entry 83.37 and take 93.61 as the chart attached to 9113, with the stop at red 72.96, so the earlier `chart_doubt` and the unresolved stop reference are withdrawn."
       ]
@@ -4352,7 +4935,17 @@
           "ledger_state": "open",
           "notes": [
             "«+1.5 СП (в сделке было 2СП)» is a size note, not an instruction. The BU was set at 9071 at the fill price 8.526."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-12",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state",
+              "default"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -4377,7 +4970,7 @@
         "RES-5",
         "RES-11"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "take-8915",
@@ -4420,7 +5013,14 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:RES-4",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "stop_set",
@@ -4450,7 +5050,16 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O15",
+              "ruling:PIN-4",
+              "rule:FACT-15",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -4476,7 +5085,7 @@
       "notes": [
         "The engine emits these results as the message reads at its own time; 8920 then withdraws them (see retraction-8920). The chart's scale is VET's, which is what the retraction confirms."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "take-9255",
@@ -4531,7 +5140,19 @@
           "ledger_state": "withdrawn",
           "notes": [
             "The first take is the lower one (121.49). The deferred 8769 was never reported filled and its pending was cancelled at 9001 (24 April), so the ledger shows the deal withdrawn when this close arrives (LEDGER-1, LEDGER-13); the ledger infers the position from this close. «В сделке 2 СП» restates the announce's size."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O13",
+              "rule:FACT-12",
+              "rule:LEDGER-1",
+              "rule:LEDGER-13",
+              "rule:RES-4",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "stop_suppress",
@@ -4570,7 +5191,18 @@
               "prediction": "The broker moves the stop to breakeven after the first take although the channel asked not to."
             }
           ],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O3",
+              "ruling:O19",
+              "rule:LEDGER-13",
+              "rule:RES-6",
+              "rule:RES-9",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -4604,7 +5236,7 @@
         "RES-9",
         "READY-5"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "exit-8936",
@@ -4647,7 +5279,19 @@
           "notes": [
             "80% of the whole position: btc_l_23's 3 СП plus the 8804 add's 3 СП = 6 СП (O14); 4.8 СП close, 1.2 СП remain.",
             "The channel announced no fill for the blue or the yellow zones; the ledger infers the position from this close and says so."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O14",
+              "rule:LEDGER-3",
+              "rule:LEDGER-5",
+              "rule:LEDGER-13",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "take_plan_change",
@@ -4686,7 +5330,17 @@
           "ledger_state": "open",
           "notes": [
             "The take takes all that remains (0.2 of the original). The chart's second green line 75,640.0 is not named and is not a level of this result (cancelled lines stay drawn — O24)."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O14",
+              "rule:FACT-12",
+              "rule:LEDGER-5",
+              "rule:RES-4",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "stop_set",
@@ -4718,7 +5372,16 @@
             "tag_of_closed_deal"
           ],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O15",
+              "rule:FACT-15",
+              "rule:LEDGER-5",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -4754,7 +5417,7 @@
       "notes": [
         "The message arrives under the tag of the closed btc_l_22 and acts on the position the add extended; the facts are produced and flagged, never forbidden (O16)."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "late-report-9056",
@@ -4808,7 +5471,18 @@
           "ledger_state": "open",
           "notes": [
             "«Откупилось 4 мая»: the fill is reported late, in the same message as the take, and is emitted at 9056's own time (FACT-3, RES-10, O26). The ledger had cancelled this pending at 9046 and showed the deal withdrawn; the explicit report teaches it the fill (LEDGER-2), so the deal is open from this result on — at 9056's time, not backdated to 4 May. The entry and the stop are the plan's lines on the message's own chart (photo 6035)."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O26",
+              "rule:FACT-3",
+              "rule:FACT-13",
+              "rule:LEDGER-2",
+              "rule:RES-10",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "take",
@@ -4846,7 +5520,19 @@
           "ledger_state": "open",
           "notes": [
             "Reported on 7 May: filled on 4 May and the single take closed the day before; nothing is backdated (O26). The ledger had cancelled this pending at 9046 and showed the deal withdrawn; the fill report of this same message (the entry_filled emitted before this result) teaches it the fill (LEDGER-2), so the ledger holds the position when this close is emitted and no ledger_no_open_position is raised."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O26",
+              "rule:FACT-12",
+              "rule:LEDGER-2",
+              "rule:RES-4",
+              "rule:RES-10",
+              "ledger_state",
+              "default"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -4876,7 +5562,7 @@
       "notes": [
         "The plan has one take, so the take closes the deal. The symbol is the tag's token (XCU); the announce names «Медь (XCUUSD)» without a USDT quote."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "stop-out-9090",
@@ -4921,7 +5607,18 @@
           "notes": [
             "The remaining third is all that is left (9050 and 9077 closed a third each); the BU was set at 9077 at the entry 0.13307.",
             "The channel closed in thirds although the chart shows two takes: explicit shares override the chart default."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O16",
+              "rule:LEDGER-7",
+              "rule:LEDGER-11",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -4945,7 +5642,7 @@
         "RES-5",
         "RES-7"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "stop-out-9274",
@@ -4992,7 +5689,19 @@
           "ledger_state": "withdrawn",
           "notes": [
             "The deferred 8777 was never reported filled and its pending was cancelled at 9001 (24 April), so the ledger shows the deal withdrawn when this close arrives (LEDGER-1, LEDGER-13); the ledger infers the position from this close."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O15",
+              "rule:LEDGER-1",
+              "rule:LEDGER-9",
+              "rule:LEDGER-13",
+              "rule:UNC-6",
+              "ledger_state",
+              "contested_reading"
+            ]
+          }
         }
       ],
       "uncertainty": [
@@ -5021,7 +5730,7 @@
         "RES-6",
         "UNC-6"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "exit-9014",
@@ -5056,7 +5765,18 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O21",
+              "rule:FACT-7",
+              "rule:LEDGER-9",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -5073,7 +5793,7 @@
       "notes": [
         "Market entry at 9006; no prior close: all that remains is the whole position."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "exit-9020",
@@ -5108,7 +5828,18 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O21",
+              "rule:FACT-7",
+              "rule:LEDGER-9",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -5125,7 +5856,7 @@
       "notes": [
         "Market entry at 9004; no prior close: all that remains is the whole position."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "exit-8807",
@@ -5162,7 +5893,19 @@
             "ledger_no_open_position"
           ],
           "divergences": [],
-          "ledger_state": "announced"
+          "ledger_state": "announced",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O21",
+              "rule:FACT-7",
+              "rule:LEDGER-9",
+              "rule:LEDGER-13",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -5179,7 +5922,7 @@
       "notes": [
         "The deferred 8719 was never reported filled; the ledger infers the position from this exit and says so."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "stop-out-and-announce-8723",
@@ -5224,7 +5967,17 @@
           "ledger_state": "open",
           "notes": [
             "The remainder after the 75% take at 8713 is 1/4 of the original; the BU was set at 8713 at the entry 566.77."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O15",
+              "rule:LEDGER-11",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "entry_deferred",
@@ -5279,7 +6032,17 @@
           ],
           "markers": [],
           "divergences": [],
-          "ledger_state": "announced"
+          "ledger_state": "announced",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O12",
+              "ruling:O18",
+              "rule:FACT-12",
+              "rule:FACT-15",
+              "default"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -5310,7 +6073,7 @@
         "RES-7",
         "READY-6"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "bulk-exit-8712",
@@ -5365,7 +6128,17 @@
           "ledger_state": "unknown",
           "notes": [
             "Within the ledger at 8712 every open long it knows is among the seven exceptions (zen_l_1, dash_l_5, btc_l_22); the other targets are positions opened before the window, which the ledger cannot enumerate and does not invent."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O7",
+              "rule:LEDGER-8",
+              "rule:LEDGER-12",
+              "rule:RES-12",
+              "bulk_trace"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -5377,7 +6150,7 @@
         "LEDGER-12",
         "RES-12"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "bulk-exit-8734",
@@ -5415,7 +6188,17 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-7",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -5440,7 +6223,17 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-7",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -5465,7 +6258,17 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-7",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -5490,7 +6293,17 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-7",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -5529,7 +6342,7 @@
       "notes": [
         "All four were market entries the ledger saw (8704, 8705, 8720, 8722), so ledger_no_open_position does not arise; where the ledger never saw a fill the close is flagged rather than a position invented. H and AT are single- and double-letter tickers (O1)."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "bulk-exit-9164",
@@ -5580,7 +6393,18 @@
           "ledger_state": "announced",
           "notes": [
             "The deferred announce was never reported filled; the ledger infers the position from this close."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-7",
+              "rule:LEDGER-12",
+              "rule:LEDGER-13",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -5605,7 +6429,17 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-7",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -5635,7 +6469,18 @@
           "ledger_state": "announced",
           "notes": [
             "The deferred announce was never reported filled; the ledger infers the position from this close."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-7",
+              "rule:LEDGER-12",
+              "rule:LEDGER-13",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -5660,7 +6505,17 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-7",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -5685,7 +6540,17 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-7",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -5710,7 +6575,17 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-7",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -5735,7 +6610,17 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-7",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -5760,7 +6645,17 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-7",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -5785,7 +6680,17 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-7",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -5815,7 +6720,18 @@
           "ledger_state": "announced",
           "notes": [
             "The deferred announce was never reported filled; the ledger infers the position from this close."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-7",
+              "rule:LEDGER-12",
+              "rule:LEDGER-13",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -5840,7 +6756,17 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-7",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -5865,7 +6791,17 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-7",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -5883,7 +6819,7 @@
       "notes": [
         "Shares of the original position: fil_l_4 one half (9162 closed half), tia_l_5 two thirds (9161 closed a third), the others the whole position. icp_l_4, op_l_5 and comp_l_4 were deferred announces never reported filled."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "bulk-exit-9171",
@@ -5930,7 +6866,18 @@
             "ledger_redundant_close"
           ],
           "divergences": [],
-          "ledger_state": "closed"
+          "ledger_state": "closed",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O16",
+              "rule:LEDGER-5",
+              "rule:LEDGER-6",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -5956,7 +6903,18 @@
             "ledger_redundant_close"
           ],
           "divergences": [],
-          "ledger_state": "closed"
+          "ledger_state": "closed",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O16",
+              "rule:LEDGER-5",
+              "rule:LEDGER-6",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -5982,7 +6940,18 @@
             "ledger_redundant_close"
           ],
           "divergences": [],
-          "ledger_state": "closed"
+          "ledger_state": "closed",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O16",
+              "rule:LEDGER-5",
+              "rule:LEDGER-6",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -6008,7 +6977,18 @@
             "ledger_redundant_close"
           ],
           "divergences": [],
-          "ledger_state": "closed"
+          "ledger_state": "closed",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O16",
+              "rule:LEDGER-5",
+              "rule:LEDGER-6",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -6034,7 +7014,18 @@
             "ledger_redundant_close"
           ],
           "divergences": [],
-          "ledger_state": "closed"
+          "ledger_state": "closed",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O16",
+              "rule:LEDGER-5",
+              "rule:LEDGER-6",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -6060,7 +7051,18 @@
             "ledger_redundant_close"
           ],
           "divergences": [],
-          "ledger_state": "closed"
+          "ledger_state": "closed",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O16",
+              "rule:LEDGER-5",
+              "rule:LEDGER-6",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -6086,7 +7088,18 @@
             "ledger_redundant_close"
           ],
           "divergences": [],
-          "ledger_state": "closed"
+          "ledger_state": "closed",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O16",
+              "rule:LEDGER-5",
+              "rule:LEDGER-6",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -6112,7 +7125,18 @@
             "ledger_redundant_close"
           ],
           "divergences": [],
-          "ledger_state": "closed"
+          "ledger_state": "closed",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O16",
+              "rule:LEDGER-5",
+              "rule:LEDGER-6",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -6138,7 +7162,18 @@
             "ledger_redundant_close"
           ],
           "divergences": [],
-          "ledger_state": "closed"
+          "ledger_state": "closed",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O16",
+              "rule:LEDGER-5",
+              "rule:LEDGER-6",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -6164,7 +7199,18 @@
             "ledger_redundant_close"
           ],
           "divergences": [],
-          "ledger_state": "closed"
+          "ledger_state": "closed",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O16",
+              "rule:LEDGER-5",
+              "rule:LEDGER-6",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -6190,7 +7236,18 @@
             "ledger_redundant_close"
           ],
           "divergences": [],
-          "ledger_state": "closed"
+          "ledger_state": "closed",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O16",
+              "rule:LEDGER-5",
+              "rule:LEDGER-6",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -6216,7 +7273,18 @@
             "ledger_redundant_close"
           ],
           "divergences": [],
-          "ledger_state": "closed"
+          "ledger_state": "closed",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O16",
+              "rule:LEDGER-5",
+              "rule:LEDGER-6",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -6235,7 +7303,7 @@
       "notes": [
         "9165/9166 (the re-entry) are unhandled, so at 9171 the ledger still shows these deals closed by 9164: each close is emitted and annotated ledger_redundant_close, never suppressed (O16). The ledger holds no free volume, so the share of the free remaining volume is null."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "exit-shorts-8811",
@@ -6271,7 +7339,18 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O7",
+              "rule:FACT-7",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -6296,7 +7375,18 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O7",
+              "rule:FACT-7",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -6312,7 +7402,7 @@
       "notes": [
         "«перезайду только при подтверждении…» is future intent and yields no fact."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "exit-shorts-8937-8939",
@@ -6351,7 +7441,18 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O21",
+              "rule:FACT-7",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -6376,7 +7477,18 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O21",
+              "rule:FACT-7",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "exit",
@@ -6401,7 +7513,18 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O21",
+              "rule:FACT-7",
+              "rule:LEDGER-12",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -6419,7 +7542,7 @@
       "notes": [
         "Market entries at 8833 (xrp_s_2 on 1 СП, eth_s_5 on 3 СП) and 8835 (bnb_s_6 on 1.5 СП); no prior close under any of the three."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "fill-take-8843",
@@ -6468,7 +7591,15 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-3",
+              "rule:RES-4",
+              "ledger_state"
+            ]
+          }
         },
         {
           "action": "take",
@@ -6511,7 +7642,19 @@
           "ledger_state": "open",
           "notes": [
             "One take on the plan closes all; «Готово ✔️» is commentary within the action message and yields no second result. The chart attached to 8843 (photo 5856) re-draws the announce's take 386.70 and entry 310.19 on the announce chart's own scale, with the take reached."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-12",
+              "rule:LEDGER-7",
+              "rule:RES-4",
+              "rule:RES-5",
+              "rule:RES-11",
+              "ledger_state",
+              "default"
+            ]
+          }
         }
       ],
       "uncertainty": [],
@@ -6543,7 +7686,7 @@
         "RES-5",
         "RES-6"
       ],
-      "status": "proposed",
+      "status": "accepted",
       "notes": [
         "Correction to the first proposal: the levels were read off photo 5855, the chart of message 8842 (#hype_l_9, HYPE), not of the announce 8841. The announce's own chart, photo 5854, shows entry 310.19, take 386.70 and stop 234.50 — the same scale the chart attached to 8843 re-draws — so the earlier `chart_doubt` (a 38–50 scale 'incompatible' with 8843's chart) compared zec_l_11 with another deal and is withdrawn."
       ]
@@ -6585,7 +7728,17 @@
           "ledger_state": "open",
           "notes": [
             "«Поменяю отложку, учитывая уже набранный объем позы» is future intent, not a change fact: no levels are given and no entry_change is produced. The deal's pending adds stay in the ledger."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O21",
+              "rule:FACT-18",
+              "rule:LEDGER-8",
+              "rule:RES-3",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -6601,7 +7754,7 @@
         "RES-4",
         "RES-5"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "shorts-8833",
@@ -6672,7 +7825,19 @@
           ],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-12",
+              "rule:FACT-14",
+              "rule:FACT-15",
+              "rule:FACT-16",
+              "rule:UNC-7",
+              "default",
+              "contested_reading"
+            ]
+          }
         },
         {
           "action": "entry_market",
@@ -6731,7 +7896,19 @@
           ],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-12",
+              "rule:FACT-14",
+              "rule:FACT-15",
+              "rule:FACT-16",
+              "rule:UNC-7",
+              "default",
+              "contested_reading"
+            ]
+          }
         },
         {
           "action": "entry_market",
@@ -6789,7 +7966,19 @@
           ],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-12",
+              "rule:FACT-14",
+              "rule:FACT-15",
+              "rule:FACT-16",
+              "rule:UNC-7",
+              "default",
+              "contested_reading"
+            ]
+          }
         }
       ],
       "uncertainty": [
@@ -6830,7 +8019,7 @@
       "notes": [
         "Each panel shows one purple entry, one green take (all) and one red stop. The panels carry no symbol text; the mapping follows the handwritten numerals 1, 2, 3 and the price scales."
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "short-8835",
@@ -6899,7 +8088,18 @@
           ],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-12",
+              "rule:FACT-14",
+              "rule:FACT-15",
+              "rule:FACT-16",
+              "default",
+              "contested_reading"
+            ]
+          }
         }
       ],
       "uncertainty": [
@@ -6932,7 +8132,7 @@
         "READY-6",
         "UNC-6"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "risk-9287",
@@ -7000,7 +8200,17 @@
           ],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O12",
+              "rule:FACT-12",
+              "rule:FACT-15",
+              "rule:FACT-16",
+              "default"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -7026,7 +8236,7 @@
         "READY-6",
         "LEDGER-1"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "commodity-8821",
@@ -7092,7 +8302,16 @@
           ],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-12",
+              "rule:FACT-13",
+              "rule:FACT-15",
+              "default"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -7116,7 +8335,7 @@
         "READY-4",
         "READY-6"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "deferred-24h-8946",
@@ -7181,7 +8400,17 @@
           ],
           "markers": [],
           "divergences": [],
-          "ledger_state": "announced"
+          "ledger_state": "announced",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O12",
+              "rule:FACT-12",
+              "rule:FACT-13",
+              "rule:FACT-15",
+              "default"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -7208,7 +8437,7 @@
         "READY-6",
         "LEDGER-1"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "retraction-8920",
@@ -7271,7 +8500,16 @@
                 "ledger_state": "announced",
                 "notes": [
                   "The levels are those of the chart attached to 8915; the deferred 8854 was never reported filled, so the ledger infers the position from this close."
-                ]
+                ],
+                "provenance": {
+                  "kind": "derived",
+                  "derived_from": [
+                    "rule:FACT-8",
+                    "rule:LEDGER-13",
+                    "rule:RES-4",
+                    "ledger_state"
+                  ]
+                }
               },
               {
                 "action": "stop_set",
@@ -7301,7 +8539,16 @@
                 "wire_notes": [],
                 "markers": [],
                 "divergences": [],
-                "ledger_state": "open"
+                "ledger_state": "open",
+                "provenance": {
+                  "kind": "derived",
+                  "derived_from": [
+                    "ruling:O15",
+                    "rule:FACT-8",
+                    "rule:FACT-15",
+                    "ledger_state"
+                  ]
+                }
               }
             ]
           },
@@ -7312,7 +8559,16 @@
           "ledger_state": "unknown",
           "notes": [
             "8920 replies to 8915. The results emitted for 8915 under neo_l_3 stand in the stream as emitted; the retraction withdraws them and carries the replacements at its own time."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-8",
+              "rule:RES-2",
+              "rule:RES-10",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "chart_evidence": [
@@ -7334,7 +8590,7 @@
         "RES-2",
         "RES-10"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "commentary-8921",
@@ -7354,7 +8610,13 @@
           "wire_notes": [],
           "markers": [],
           "divergences": [],
-          "ledger_state": "open"
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:NOSIG-1"
+            ]
+          }
         }
       ],
       "rulings": [],
@@ -7363,7 +8625,7 @@
         "NOSIG-1",
         "LEDGER-10"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "commentary-8810",
@@ -7385,7 +8647,11 @@
           "divergences": [],
           "notes": [
             "Reply to 8809 (#xrp_s_1); it names no tag and changes nothing."
-          ]
+          ],
+          "provenance": {
+            "kind": "read",
+            "derived_from": []
+          }
         }
       ],
       "rulings": [],
@@ -7394,7 +8660,7 @@
         "NOSIG-1",
         "LEDGER-10"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "unhandled-9165",
@@ -7429,7 +8695,16 @@
           "divergences": [],
           "notes": [
             "message not processed"
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O4",
+              "ruling:O5",
+              "ruling:O7",
+              "rule:NOSIG-2"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -7443,7 +8718,7 @@
         "NOSIG-2",
         "LEDGER-10"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "unhandled-9166",
@@ -7478,7 +8753,16 @@
           "divergences": [],
           "notes": [
             "message not processed"
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O4",
+              "ruling:O5",
+              "ruling:O7",
+              "rule:NOSIG-2"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -7492,7 +8776,7 @@
         "NOSIG-2",
         "LEDGER-10"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "unhandled-8996",
@@ -7517,7 +8801,14 @@
           "notes": [
             "message not processed",
             "Reply to 8987 (#xag_l_2 - поменял отложку). The phrase likely reports the limit being touched, but it is not standard text; no fill fact is produced (O4)."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O4",
+              "rule:NOSIG-2"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -7529,7 +8820,7 @@
         "NOSIG-2",
         "LEDGER-10"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "voice-8787",
@@ -7549,7 +8840,14 @@
           "divergences": [],
           "notes": [
             "Voice message, content not included in the export; accompanying information the engine ignores."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O11",
+              "rule:NOSIG-3"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -7560,7 +8858,7 @@
         "NOSIG-3",
         "LEDGER-10"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "voice-9284",
@@ -7580,7 +8878,14 @@
           "divergences": [],
           "notes": [
             "Voice message, content not included in the export; accompanying information the engine ignores."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O11",
+              "rule:NOSIG-3"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -7591,7 +8896,7 @@
         "NOSIG-3",
         "LEDGER-10"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "commentary-8710",
@@ -7608,7 +8913,11 @@
           "levels": [],
           "wire_notes": [],
           "markers": [],
-          "divergences": []
+          "divergences": [],
+          "provenance": {
+            "kind": "read",
+            "derived_from": []
+          }
         }
       ],
       "rulings": [],
@@ -7617,7 +8926,7 @@
         "NOSIG-1",
         "LEDGER-10"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "commentary-8813",
@@ -7637,7 +8946,13 @@
           "divergences": [],
           "notes": [
             "«придется снова брать хэдж-шорты» is conditional future intent, not an announce."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:FACT-18"
+            ]
+          }
         }
       ],
       "rulings": [],
@@ -7646,7 +8961,7 @@
         "NOSIG-1",
         "LEDGER-10"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "commentary-8955",
@@ -7663,7 +8978,11 @@
           "levels": [],
           "wire_notes": [],
           "markers": [],
-          "divergences": []
+          "divergences": [],
+          "provenance": {
+            "kind": "read",
+            "derived_from": []
+          }
         }
       ],
       "rulings": [],
@@ -7672,7 +8991,7 @@
         "NOSIG-1",
         "LEDGER-10"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "commentary-9015",
@@ -7692,7 +9011,11 @@
           "divergences": [],
           "notes": [
             "The 1 СП default of O12 applies to deal instructions whose size is not stated; this message carries no instruction."
-          ]
+          ],
+          "provenance": {
+            "kind": "read",
+            "derived_from": []
+          }
         }
       ],
       "rulings": [
@@ -7704,7 +9027,7 @@
         "NOSIG-1",
         "LEDGER-10"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "commentary-9173",
@@ -7732,7 +9055,11 @@
           "divergences": [],
           "notes": [
             "Tags are named as a review of open deals; no action is requested for any of them."
-          ]
+          ],
+          "provenance": {
+            "kind": "read",
+            "derived_from": []
+          }
         }
       ],
       "rulings": [],
@@ -7741,7 +9068,7 @@
         "NOSIG-1",
         "LEDGER-10"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "commentary-9286",
@@ -7761,7 +9088,11 @@
           "divergences": [],
           "notes": [
             "«Помечать такие посты я буду так: ⚠️ РИСК» defines the flag; the first deal carrying it is 9287."
-          ]
+          ],
+          "provenance": {
+            "kind": "read",
+            "derived_from": []
+          }
         }
       ],
       "rulings": [],
@@ -7770,7 +9101,7 @@
         "NOSIG-1",
         "LEDGER-10"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "commentary-8941",
@@ -7792,7 +9123,15 @@
           "divergences": [],
           "notes": [
             "Reply to 8936. «выше 80 буду добирать единственный оставшийся шорт по BTC» is future intent."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O16",
+              "rule:LEDGER-7",
+              "ledger_state"
+            ]
+          }
         }
       ],
       "rulings": [
@@ -7804,7 +9143,7 @@
         "NOSIG-1",
         "LEDGER-10"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "commentary-9278",
@@ -7821,7 +9160,11 @@
           "levels": [],
           "wire_notes": [],
           "markers": [],
-          "divergences": []
+          "divergences": [],
+          "provenance": {
+            "kind": "read",
+            "derived_from": []
+          }
         }
       ],
       "rulings": [],
@@ -7830,7 +9173,7 @@
         "NOSIG-1",
         "LEDGER-10"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "commentary-9281",
@@ -7850,7 +9193,11 @@
           "divergences": [],
           "notes": [
             "Media kind: file."
-          ]
+          ],
+          "provenance": {
+            "kind": "read",
+            "derived_from": []
+          }
         }
       ],
       "rulings": [],
@@ -7859,7 +9206,7 @@
         "NOSIG-1",
         "LEDGER-10"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "commentary-9300",
@@ -7876,7 +9223,11 @@
           "levels": [],
           "wire_notes": [],
           "markers": [],
-          "divergences": []
+          "divergences": [],
+          "provenance": {
+            "kind": "read",
+            "derived_from": []
+          }
         }
       ],
       "rulings": [],
@@ -7885,7 +9236,7 @@
         "NOSIG-1",
         "LEDGER-10"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "commentary-9280",
@@ -7905,7 +9256,11 @@
           "divergences": [],
           "notes": [
             "The numbered rules of this post are cited as PIN-4 … PIN-8 in the contract."
-          ]
+          ],
+          "provenance": {
+            "kind": "read",
+            "derived_from": []
+          }
         }
       ],
       "rulings": [
@@ -7918,7 +9273,7 @@
         "NOSIG-1",
         "LEDGER-10"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "commentary-8800",
@@ -7938,7 +9293,13 @@
           "divergences": [],
           "notes": [
             "The photo (5838) carries colored lines but no tag and no instruction; no level becomes a fact."
-          ]
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "rule:NOSIG-6"
+            ]
+          }
         }
       ],
       "rulings": [],
@@ -7947,7 +9308,7 @@
         "NOSIG-6",
         "LEDGER-10"
       ],
-      "status": "proposed"
+      "status": "accepted"
     },
     {
       "id": "commentary-8806",
@@ -7969,7 +9330,11 @@
           "divergences": [],
           "notes": [
             "The author averages the entry over the whole accumulated position (btc_l_23 plus the 8804 add), as O14 reads the series."
-          ]
+          ],
+          "provenance": {
+            "kind": "read",
+            "derived_from": []
+          }
         }
       ],
       "rulings": [
@@ -7982,7 +9347,340 @@
         "NOSIG-1",
         "LEDGER-10"
       ],
-      "status": "proposed"
+      "status": "accepted"
+    },
+    {
+      "id": "delete-open-8704",
+      "message_ids": [
+        8704,
+        8704
+      ],
+      "after": "announce-market-8704",
+      "synthetic_observations": [
+        {
+          "kind": "delete",
+          "message_id": 8704,
+          "observed_at": "2026-01-14T19:55:03Z"
+        }
+      ],
+      "deals": [
+        "zen_l_1"
+      ],
+      "scenario": "The tombstone of the market announce 8704, one hour after it was posted, while zen_l_1 holds an open position: the position is closed at the delete time and the delete is logged.",
+      "expected": [
+        {
+          "action": "exit",
+          "message_id": 8704,
+          "deal": "zen_l_1",
+          "quote": "USDT",
+          "side": "long",
+          "symbol": "ZEN",
+          "timeframe": "1D",
+          "size_sp": 1,
+          "position_size_sp": 0,
+          "levels": [],
+          "execution": "unsettled",
+          "share": {
+            "basis": "original",
+            "of_original": 1.0,
+            "of_free_remaining": 1.0
+          },
+          "closes_deal": true,
+          "stop": null,
+          "support": "unsupported",
+          "wire_notes": [
+            "execution_type_unsettled"
+          ],
+          "markers": [
+            "source_message_deleted"
+          ],
+          "divergences": [],
+          "ledger_state": "open",
+          "notes": [
+            "The open position traced to the deleted announce is closed at the tombstone's observed time, never backdated (LEDGER-14, OBS-4, O26).",
+            "The tombstone carries no text and no chart: the close's price is unresolved (representative_price null, O8) and nothing settles how it executes, so execution is unsettled with its wire note (RES-4); the engine does not choose market on the source's behalf.",
+            "The share is all that remains (1.0 of the original and of the free volume); the remaining take level 16.38 is cancelled in the ledger and the deal is closed from this result on; a later close under the tag would be ledger_redundant_close (LEDGER-6). ledger_state is the open state the deal was in when the close was emitted.",
+            "The marker source_message_deleted is the delete's log; no message_deleted no-signal accompanies a close (NOSIG-7)."
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O29",
+              "rule:LEDGER-14",
+              "rule:RES-4",
+              "ledger_state",
+              "synthetic"
+            ]
+          }
+        }
+      ],
+      "rulings": [
+        "O8",
+        "O26",
+        "O29"
+      ],
+      "rules": [
+        "OBS-3",
+        "OBS-4",
+        "LEDGER-14",
+        "LEDGER-6",
+        "RES-4",
+        "RES-5",
+        "RES-10"
+      ],
+      "notes": [
+        "The export holds no deletions, so the tombstone is synthetic: 8704 was posted at 15.01.2026 00:55:03 UTC+06:00 (2026-01-14 18:55:03 UTC) and the delete is observed one hour later, 2026-01-14 19:55:03 UTC. The engine starts from the end state of announce-market-8704: zen_l_1 holds an open market position of 1 СП with the take 16.38 and the candle-close stop 7.93; nothing under the tag follows before the bulk exit 8734, so the state at the delete time is unambiguous.",
+        "message_ids lists the subject message and, again, its tombstone; the expected result's message_id is the deleted id."
+      ],
+      "provenance": {
+        "kind": "derived",
+        "derived_from": [
+          "ruling:O29",
+          "synthetic"
+        ]
+      },
+      "status": "accepted"
+    },
+    {
+      "id": "delete-no-open-8706",
+      "message_ids": [
+        8706,
+        8706
+      ],
+      "after": "cancel-8706",
+      "synthetic_observations": [
+        {
+          "kind": "delete",
+          "message_id": 8706,
+          "observed_at": "2026-01-15T21:26:54Z"
+        }
+      ],
+      "deals": [
+        "wlfi_l_1"
+      ],
+      "scenario": "The tombstone of the cancel-only 8706, one hour after it was posted: wlfi_l_1 is withdrawn — no pending, no position — so the delete is logged and nothing is closed.",
+      "expected": [
+        {
+          "action": "message_deleted",
+          "message_id": 8706,
+          "deal": "wlfi_l_1",
+          "levels": [],
+          "wire_notes": [],
+          "markers": [],
+          "divergences": [],
+          "ledger_state": "withdrawn",
+          "notes": [
+            "Logged: the deleted message fed the cancel that withdrew wlfi_l_1; the deal holds no open position, so nothing is closed (LEDGER-14, NOSIG-7).",
+            "Nothing is restored: the cancelled pending is not revived (OBS-2, RES-10)."
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O29",
+              "rule:LEDGER-14",
+              "rule:NOSIG-7",
+              "ledger_state",
+              "synthetic"
+            ]
+          }
+        }
+      ],
+      "rulings": [
+        "O29"
+      ],
+      "rules": [
+        "OBS-3",
+        "LEDGER-14",
+        "NOSIG-7"
+      ],
+      "notes": [
+        "8700 after cancel-8706 was the first choice of subject; it does not hold: cancel-8706 withdraws wlfi_l_1, not 8700's 1000pepe_l_25, and after entry-change-8701 the pepe deal still holds a live pending — the pending case LEDGER-14 leaves open. The subject is therefore 8706 itself, after its own cancel: the engine starts from the end state of cancel-8706, where wlfi_l_1 is withdrawn, and nothing under the tag follows in the export — an unambiguous no-open state.",
+        "8706 was posted at 16.01.2026 02:26:54 UTC+06:00 (2026-01-15 20:26:54 UTC); the delete is observed one hour later, 2026-01-15 21:26:54 UTC."
+      ],
+      "provenance": {
+        "kind": "derived",
+        "derived_from": [
+          "ruling:O29",
+          "synthetic"
+        ]
+      },
+      "status": "accepted"
+    },
+    {
+      "id": "delete-multi-8833",
+      "message_ids": [
+        8833,
+        8833
+      ],
+      "after": "shorts-8833",
+      "synthetic_observations": [
+        {
+          "kind": "delete",
+          "message_id": 8833,
+          "observed_at": "2026-03-26T20:03:38Z"
+        }
+      ],
+      "deals": [
+        "btc_s_6",
+        "eth_s_5",
+        "xrp_s_2"
+      ],
+      "scenario": "The tombstone of 8833, whose three hedge shorts are open: three close results, one per deal, each at the delete time.",
+      "expected": [
+        {
+          "action": "exit",
+          "message_id": 8833,
+          "deal": "btc_s_6",
+          "quote": "USDT",
+          "side": "short",
+          "symbol": "BTC",
+          "timeframe": "1D",
+          "size_sp": 3,
+          "flags": [
+            "hedge"
+          ],
+          "position_size_sp": 0,
+          "levels": [],
+          "execution": "unsettled",
+          "share": {
+            "basis": "original",
+            "of_original": 1.0,
+            "of_free_remaining": 1.0
+          },
+          "closes_deal": true,
+          "stop": null,
+          "support": "unsupported",
+          "wire_notes": [
+            "execution_type_unsettled"
+          ],
+          "markers": [
+            "source_message_deleted"
+          ],
+          "divergences": [],
+          "ledger_state": "open",
+          "notes": [
+            "One close per open position the deleted message fed (FACT-17), in the text's order: 1) BTC на 3 СП, 2) ETH на 3 СП, 3) XRP на 1 СП. Each carries the marker, an unresolved price, the unsettled execution and all that remains; each deal is closed from its own result on."
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O29",
+              "rule:LEDGER-14",
+              "rule:RES-4",
+              "synthetic"
+            ]
+          }
+        },
+        {
+          "action": "exit",
+          "message_id": 8833,
+          "deal": "eth_s_5",
+          "quote": "USDT",
+          "side": "short",
+          "symbol": "ETH",
+          "timeframe": "1D",
+          "size_sp": 3,
+          "flags": [
+            "hedge"
+          ],
+          "position_size_sp": 0,
+          "levels": [],
+          "execution": "unsettled",
+          "share": {
+            "basis": "original",
+            "of_original": 1.0,
+            "of_free_remaining": 1.0
+          },
+          "closes_deal": true,
+          "stop": null,
+          "support": "unsupported",
+          "wire_notes": [
+            "execution_type_unsettled"
+          ],
+          "markers": [
+            "source_message_deleted"
+          ],
+          "divergences": [],
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O29",
+              "rule:LEDGER-14",
+              "rule:RES-4",
+              "synthetic"
+            ]
+          }
+        },
+        {
+          "action": "exit",
+          "message_id": 8833,
+          "deal": "xrp_s_2",
+          "quote": "USDT",
+          "side": "short",
+          "symbol": "XRP",
+          "timeframe": "1D",
+          "size_sp": 1,
+          "flags": [
+            "hedge"
+          ],
+          "position_size_sp": 0,
+          "levels": [],
+          "execution": "unsettled",
+          "share": {
+            "basis": "original",
+            "of_original": 1.0,
+            "of_free_remaining": 1.0
+          },
+          "closes_deal": true,
+          "stop": null,
+          "support": "unsupported",
+          "wire_notes": [
+            "execution_type_unsettled"
+          ],
+          "markers": [
+            "source_message_deleted"
+          ],
+          "divergences": [],
+          "ledger_state": "open",
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O29",
+              "rule:LEDGER-14",
+              "rule:RES-4",
+              "synthetic"
+            ]
+          }
+        }
+      ],
+      "rulings": [
+        "O8",
+        "O26",
+        "O29"
+      ],
+      "rules": [
+        "OBS-3",
+        "OBS-4",
+        "FACT-17",
+        "LEDGER-14",
+        "LEDGER-6",
+        "RES-4",
+        "RES-5",
+        "RES-10"
+      ],
+      "notes": [
+        "8833 was posted at 27.03.2026 01:03:38 UTC+06:00 (2026-03-26 19:03:38 UTC); the delete is observed one hour later, 2026-03-26 20:03:38 UTC. The engine starts from the end state of shorts-8833: btc_s_6, eth_s_5 and xrp_s_2 hold open market positions of 3, 3 and 1 СП; they are closed only by hand at 8937–8939 (17 April), so all three are open at the delete time.",
+        "The sizes and sides are stated in 8833's own text; the contested panel mapping of shorts-8833 feeds no value of these closes, which carry no level."
+      ],
+      "provenance": {
+        "kind": "derived",
+        "derived_from": [
+          "ruling:O29",
+          "synthetic"
+        ]
+      },
+      "status": "accepted"
     }
   ]
 }

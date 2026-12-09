@@ -5,28 +5,32 @@ This folder pins a bounded, linked set of channel messages to the results the en
 | File | What it is |
 |---|---|
 | `schema.json` | JSON Schema (2020-12) of the corpus: the action classes, the marker, wire-note and divergence vocabularies, and the shape of a case and its expected results. |
-| `cases.json` | The corpus: 87 cases covering 94 export messages, 145 expected results (2 more nested as a retraction's replacements). |
-| `README.md` | How to read a case, the hand-verified chart photos, the cases left with explicit uncertainty, and how to validate. |
+| `cases.json` | The corpus: 90 cases covering 94 export messages, 150 expected results (2 more nested as a retraction's replacements); 87 cases read off the export and 3 pin the delete semantics on synthetic tombstones. |
+| `README.md` | How to read a case, the hand-verified chart photos, which expected results are derived, the cases that pin the delete semantics, the cases left with explicit uncertainty, and how to validate. |
 
-Every case carries `status: "proposed"`: the owner's acceptance is pending (N2) and Sauron raises it with him. Until he accepts, a case is a proposal derived from the rulings and the pinned rules, not an accepted truth.
+Every case carries `status: "accepted"`: the owner accepted the corpus on 2026-12-09 as proposed, without an individual check against a reference of his own — he has none — and asked that the acceptance mark which expected results are derived (N2; the `provenance` of every result, below). Until then every case carried `status: "proposed"`; the schema still offers `proposed` for a case that has not been accepted. No case was corrected at acceptance: a reading is changed only if the owner corrects one later.
 
 ## How to read a case
 
 ```
 id            the case's name: <kind>-<message id>
-message_ids   the export message ids, in the order the engine observes them
+message_ids   the export message ids, in the order the engine observes them; a synthetic tombstone repeats its message id at the end
+after         the case whose end state the engine starts from (only a case that feeds synthetic observations)
+synthetic_observations
+              observations the export does not hold, fed after `after`: a tombstone — kind "delete", the message id, the observed time in UTC
 deals         the channel tags the case is about
 scenario      one line
 expected      one record per result the engine must produce, in order
 uncertainty   explicit entries where the source leaves something unsettled
 chart_evidence the photos a person read for the case, with the lines read
-rulings       the owner's rulings (O1–O28, O13a, PIN-n) the expectation rests on
+rulings       the owner's rulings (O1–O29, O13a, PIN-n) the expectation rests on
 rules         the contract rules (FACT-n, LEDGER-n, …) it rests on
 notes         the derivation, in prose
-status        "proposed"
+provenance    the case's own provenance, when it rests on something beyond its messages (the delete cases: derived from ruling:O29 and synthetic)
+status        "accepted"
 ```
 
-An expected result carries the fields of the contract's result record: `action`, `message_id`, `deal` (or `null` with a `scope` for a bulk rule), `side`, `symbol`, `quote`, `timeframe`, `size_sp`, `flags`, `commodity`, `take_deferred`, `levels` (role, price, share, origin, color, status), `representative_price`, `execution`, `share` (basis, of_original, of_free_remaining), `closes_deal`, `stop` (kind, basis, price, timeframe, origin), `support`, `wire_notes`, `markers`, `divergences`, `ledger_state`, `notes`.
+An expected result carries the fields of the contract's result record: `action`, `message_id`, `deal` (or `null` with a `scope` for a bulk rule), `side`, `symbol`, `quote`, `timeframe`, `size_sp`, `flags`, `commodity`, `take_deferred`, `levels` (role, price, share, origin, color, status), `representative_price`, `execution`, `share` (basis, of_original, of_free_remaining), `closes_deal`, `stop` (kind, basis, price, timeframe, origin), `support`, `wire_notes`, `markers`, `divergences`, `ledger_state`, `notes`, and `provenance` — `read`, or `derived` with `derived_from` naming every source ([below](#which-expected-results-are-derived)).
 
 Conventions:
 
@@ -36,6 +40,8 @@ Conventions:
 - `support` is derived, not chosen: `entry_filled`, `stop_out` and `retraction` are `informational`; any other result is `unsupported` when it has a wire note and `supported` when it has none.
 - `ledger_state` is the ledger's state of the deal the result acts on when it is emitted: `announced`, `open`, `withdrawn`, `closed`, or `unknown` for a bulk rule.
 - `chart_evidence[].hand_verified` is `true` for every photo listed: a person read the colored lines off the photo (table below). No level in the corpus comes from OCR.
+- `ledger_state` on a result is the ledger's state of the deal when the result is emitted, before the result's own effect — a close that ends a deal is emitted while the deal is `open` (or `announced`, `withdrawn`) and the ledger shows it `closed` from that result on.
+- A synthetic tombstone's `observed_at` is the case's own time, in UTC, chosen where the ledger state of the subject is unambiguous; the case's `notes` give the export time of the subject and why the state holds.
 
 ## Validation
 
@@ -43,7 +49,42 @@ Conventions:
 uv run pytest tests/test_expectations.py
 ```
 
-The test validates `cases.json` against `schema.json` with the reference `jsonschema` validator, loads it through a Pydantic model of the same shape, and fails on an unknown message id, an unknown photo id, an unknown action class, a rule or ruling the contract does not define, a marker or uncertainty kind the contract does not document, or a result whose shape contradicts its action. `uv run pytest` runs it with the settings tests.
+The test validates `cases.json` against `schema.json` with the reference `jsonschema` validator, loads it through a Pydantic model of the same shape, and fails on an unknown message id (a synthetic tombstone's id included), an unknown photo id, an unknown action class, a rule or ruling the contract does not define, a marker or uncertainty kind the contract does not document, a result whose shape contradicts its action, a `provenance` that breaks the read-or-derived rule or names a source outside the closed vocabulary or a rule or ruling the contract does not define, a repeated message id that is not a synthetic tombstone, a delete case that does not cite O29 and the contract's delete rule or whose results do not match what O29 closes and what it only logs, and an `after` that does not name an earlier case. `uv run pytest` runs it with the settings tests.
+
+## Which expected results are derived
+
+The owner accepted the corpus without checking it — «проверять не буду, эталона нет», I will not check it, there is no reference standard — and asked that the acceptance mark which expected results are derived. Every expected result therefore carries a `provenance`:
+
+- `read` — every value of the result is stated in the message's own text or read off its hand-verified chart; `derived_from` is empty.
+- `derived` — at least one value is not, and `derived_from` names every source, from a closed vocabulary the schema enumerates: `ruling:<id>`, an owner's ruling that converts the words or settles a reading the text leaves open (O2 «треть» → 1/3, O13a a split take's halves, O14 the accumulated position, O21 the subject rule); `rule:<id>`, a contract rule that computes or fixes a value (FACT-12 the chart's take-count default and equal splits, FACT-15 a БУ stop at the entry and the chart's red line as a candle-close stop, RES-3 the representative price among several levels, RES-4 the execution of a standard take, LEDGER-13 a close that proves a fill, LEDGER-12 a bulk resolution); `ledger_state`, the ledger's record of the deal built from earlier messages — its state (`withdrawn`, `closed`, `announced` on a close), the markers that record it (`ledger_no_open_position`, `ledger_redundant_close`, `withdrawn`, `tag_of_closed_deal`, `context_before_window`), the accumulated position and the share of free remaining, or the deal's own symbol, timeframe and size carried from its announce; `default`, a value the message does not state and a default fills (1 СП when no size is written; one take closing all, two half each); `contested_reading`, a result that rests on a reading the source does not settle; `bulk_trace`, the hand trace of a bulk instruction against the ledger; `synthetic`, an observation the export does not hold.
+
+The record's marks about today's wire — `support` and `wire_notes`, which RES-7 derives from the result's other values — and the action class itself are not counted: they describe the wire, not a reading of the message.
+
+Counts over the 152 expected results (150 and the 2 nested replacements): **11 `read`, 141 `derived`.** Every `read` result is a bare `commentary` record — a message with no tag, no deal and no instruction, where there is nothing to derive. Every signal record is derived, at the least because it carries the deal's symbol, timeframe and size from its announce, a defaulted share or size, or a ledger mark. Per `derived_from` kind, the number of results that name it:
+
+| Kind | Results | What it is in this corpus |
+|---|---|---|
+| `rule:<id>` | 138 | 41 distinct rules; most often RES-5, the share of free remaining (43 results), FACT-12, take shares and equal splits (36), LEDGER-12, bulk resolution (36), RES-11, size and position (32), RES-4, execution (29), FACT-15, БУ at the entry and candle-close stops (25). |
+| `ruling:<id>` | 94 | 23 distinct rulings; most often O16, redundant closes emitted and praise as commentary (14 results), O17, cancel + place, cancel-only and limit (13), O12, 1 СП by default (11), O18 and O15 (10 each), O22, withdrawn (9), O3 and O19 (8 each), O21 (7). |
+| `ledger_state` | 104 | The deal's context from earlier messages, and every ledger marker and non-trivial state: the withdrawn deals of 9255 and 9274, the closed deals of 9171, the never-filled deferred deals, the positions of 8936 and 9067. |
+| `default` | 21 | The 1 СП default on 17 entry results (the announces, the re-activation of 8732 and the first posts of the duplicate pairs), and the chart's take-count default on 4 takes (8776, 8843, 9056, 9175) where the text gives no share. |
+| `contested_reading` | 7 | The six unsettled readings the acceptance card listed: `announce-short-8808`, `announce-short-8809`, `short-8835` and the three results of `shorts-8833` (`entry_kind_not_stated`, and `panel_mapping_unsettled` for 8833), and `stop-out-9274` (`reading_contested`). |
+| `bulk_trace` | 3 | The rule expectations 8712, 9001 and 9046. |
+| `synthetic` | 5 | The three delete cases' results. |
+
+The whole corpus is the team's derivation from the owner's rulings and the contract's pinned rules. He accepted it as it stands, without a check against a reference of his own, because he has none; the markings above say, result by result, where each value comes from, so that a later correction can find the results it touches.
+
+## Cases that pin the delete semantics (O29)
+
+The export is a snapshot and holds no deletions, so no export message pins a tombstone. Three cases pin the ruled semantics (O29, [LEDGER-14](../../../docs/workloads/telegram-signals-contract.md#3-the-temporal-ledger-rules-channel-independent), NOSIG-7) on export messages the corpus already covers, each feeding a synthetic tombstone after the end state of an existing case:
+
+| Case | Starts after | Tombstone | Ledger state found | Expected |
+|---|---|---|---|---|
+| `delete-open-8704` | `announce-market-8704` | 8704, one hour after its post (2026-01-14 19:55:03 UTC) | `zen_l_1` open, 1 СП | one `exit` closing all that remains, at the tombstone's time: marker `source_message_deleted`, price unresolved, execution `unsettled`, `ledger_state` `open` at emission, the deal `closed` from the result on |
+| `delete-no-open-8706` | `cancel-8706` | 8706, one hour after its post (2026-01-15 21:26:54 UTC) | `wlfi_l_1` withdrawn — no pending, no position | one `message_deleted` no-signal naming the deal and its state; nothing closed, nothing restored |
+| `delete-multi-8833` | `shorts-8833` | 8833, one hour after its post (2026-03-26 20:03:38 UTC) | `btc_s_6`, `eth_s_5`, `xrp_s_2` open (3, 3 and 1 СП) | three `exit` results, one per deal, each marked and each closing its own deal |
+
+The first choice of subject for the no-open case, 8700 after `cancel-8706`, does not hold — that cancel withdraws `wlfi_l_1`, not 8700's `1000pepe_l_25`, whose pending is still live after `entry-change-8701` — so the subject is 8706 after its own cancel, where the state is unambiguous. A deleted message whose deal holds only pendings is the point O29 leaves open: the letter of the ruling is followed (logged, nothing closed, the pendings stay) and no case pins a withdrawal.
 
 ## Hand-verified chart photos
 
@@ -116,14 +157,14 @@ The test validates `cases.json` against `schema.json` with the reference `jsonsc
 
 ## Cases left with explicit uncertainty
 
-Readings the source does not settle, carried as `uncertainty` entries:
+Readings the source does not settle, carried as `uncertainty` entries. Each was accepted with the corpus on 2026-12-09 without an individual confirmation and is marked derived (`contested_reading`); it is corrected only if the owner corrects it later:
 
-- `announce-short-8808` — `entry_kind_not_stated`: The text says only «Хэдж-шорт»; the market kind rests on the purple entry sitting at the chart's current price (26.42 against the current-price marker). The owner confirms the reading at acceptance.
-- `announce-short-8809` — `entry_kind_not_stated`: The text says only «Хэдж-шорт»; the market kind rests on the purple entry sitting at the chart's current price (1.33 against the current-price marker). The owner confirms the reading at acceptance.
-- `stop-out-9274` — `reading_contested`: «вышла в ноль» is read as the BU stop firing (O15: the position is the subject). The same message says both previously set takes remain actual, which a closed position contradicts, and no stop-to-BU message for ada_l_18 exists in the export. The owner confirms the reading at acceptance.
-- `shorts-8833` — `panel_mapping_unsettled` (UNC-7): The three panels are mapped to BTC, ETH and XRP by the handwritten numerals 1–3 (matching the text's list) and by the magnitude of each price scale; the chart itself names no symbol. The owner confirms the mapping at acceptance.
-- `shorts-8833` — `entry_kind_not_stated`: The text says «Открыл» (opened) and each purple entry sits at its panel's current price (68,450 vs 68,435.2; 2,045.00 vs 2,045.06; 1.3486 vs 1.3467); the market kind rests on that, not on the standard «С текущих» wording.
-- `short-8835` — `entry_kind_not_stated`: The text says «Открыл» (opened) and the purple entry sits at the chart's current price (588.0 vs 587.7); the market kind rests on that. The owner confirms the reading at acceptance.
+- `announce-short-8808` — `entry_kind_not_stated`: The text says only «Хэдж-шорт»; the market kind rests on the purple entry sitting at the chart's current price (26.42 against the current-price marker). Accepted with the corpus on 2026-12-09 without an individual confirmation; derived.
+- `announce-short-8809` — `entry_kind_not_stated`: The text says only «Хэдж-шорт»; the market kind rests on the purple entry sitting at the chart's current price (1.33 against the current-price marker). Accepted with the corpus on 2026-12-09 without an individual confirmation; derived.
+- `stop-out-9274` — `reading_contested`: «вышла в ноль» is read as the BU stop firing (O15: the position is the subject). The same message says both previously set takes remain actual, which a closed position contradicts, and no stop-to-BU message for ada_l_18 exists in the export. Accepted with the corpus on 2026-12-09 without an individual confirmation; derived.
+- `shorts-8833` — `panel_mapping_unsettled` (UNC-7): The three panels are mapped to BTC, ETH and XRP by the handwritten numerals 1–3 (matching the text's list) and by the magnitude of each price scale; the chart itself names no symbol. Accepted with the corpus on 2026-12-09 without an individual confirmation; derived.
+- `shorts-8833` — `entry_kind_not_stated`: The text says «Открыл» (opened) and each purple entry sits at its panel's current price (68,450 vs 68,435.2; 2,045.00 vs 2,045.06; 1.3486 vs 1.3467); the market kind rests on that, not on the standard «С текущих» wording. Accepted with the corpus on 2026-12-09 without an individual confirmation; derived.
+- `short-8835` — `entry_kind_not_stated`: The text says «Открыл» (opened) and the purple entry sits at the chart's current price (588.0 vs 587.7); the market kind rests on that. Accepted with the corpus on 2026-12-09 without an individual confirmation; derived.
 
 Levels left `null` with the marker `level_unresolved_chart` — the cancelled pendings of the cancel-only cases (their price is irrelevant to a cancel):
 
@@ -137,3 +178,4 @@ Levels left `null` with the marker `level_unresolved_chart` — the cancelled pe
 - `take-9255` and `stop-out-9274` record `withdrawn`: both pendings were cancelled at 9001 (its trace lists `sol_l_24` and `ada_l_18`) before either close arrives, as `late-report-9056` did while its take was the only result.
 - The bulk cases 8712, 9001 and 9046 are rule expectations; their notes carry a hand trace of what the ledger holds at that moment, marked informational.
 - Corrected since the first proposal: `fill-take-8843` and `fill-take-no-bu-9113` pinned their levels from the chart of another message (photo 5855, the HYPE announce 8842; photo 6173, the chart of 9217). The announces' own charts — 5854 (8841) and 6072 (9095) — agree with each message's own chart, so both `chart_doubt` entries are withdrawn, zec_l_11's levels are 310.19 / 386.70 / 234.50, and the stop reference of 9113 is resolved at 72.96. `take-no-bu-8925`'s stop reference comes from the last change before it (8880, photo 5890), not from the superseded 8869 (photo 5881).
+- `delete-no-open-8706`: the task brief named 8700 after `cancel-8706` as the intended subject of the no-open delete case; that cancel is `wlfi_l_1`'s, not 8700's `1000pepe_l_25`, whose pending is still live after `entry-change-8701`, so the case pins 8706 after its own cancel instead (see [above](#cases-that-pin-the-delete-semantics-o29)). The delete close's `ledger_state` is `open` — the state at emission, as for every final close — where the brief's wording said `closed`: the ledger shows the deal closed from the result on, and a later close under the tag is `ledger_redundant_close`.

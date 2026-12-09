@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "reference/telegram-signals/expectations/schema.json",
   "title": "Telegram signals — acceptance corpus",
-  "description": "Expected results for a bounded, linked set of channel messages of the saved export. Every case is derived from the governed contract (docs/workloads/telegram-signals-contract.md) and the owner's rulings; status is 'proposed' until the owner accepts it.",
+  "description": "Expected results for a bounded, linked set of channel messages of the saved export. Every case is derived from the governed contract (docs/workloads/telegram-signals-contract.md) and the owner's rulings; the owner accepted the corpus on 2026-12-09 as proposed, without an individual check (N2), and asked that the derived results be marked — every expected result carries its provenance.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "export", "cases"],
@@ -20,12 +20,12 @@
   },
   "$defs": {
     "action": {
-      "$comment": "The contract's vocabulary: twelve signal action classes, four no-signal kinds and the retraction control record.",
+      "$comment": "The contract's vocabulary: twelve signal action classes, five no-signal kinds and the retraction control record.",
       "type": "string",
       "enum": [
         "entry_market", "entry_deferred", "entry_change", "entry_cancel", "entry_filled",
         "add", "take", "take_plan_change", "stop_set", "stop_suppress", "exit", "stop_out",
-        "commentary", "unhandled", "voice_not_signal", "duplicate_announcement",
+        "commentary", "unhandled", "voice_not_signal", "duplicate_announcement", "message_deleted",
         "retraction"
       ]
     },
@@ -50,7 +50,7 @@
         "ignored_extra_text", "size_note", "reconciliation_note",
         "reference_price_approximate", "bulk_targets_outside_ledger", "manual_activation",
         "reading_contested", "panel_mapping_unsettled", "time_interpolated",
-        "edit_time_unknown", "photo_file_missing"
+        "edit_time_unknown", "photo_file_missing", "source_message_deleted"
       ]
     },
     "wireNote": {
@@ -77,7 +77,54 @@
     },
     "ruling": {
       "type": "string",
-      "pattern": "^(O([1-9]|1[0-9]|2[0-8])|O13a|N[1-3]|PIN-[1-8])$"
+      "pattern": "^(O([1-9]|1[0-9]|2[0-9])|O13a|N[1-4]|PIN-[1-8])$"
+    },
+    "provenanceSource": {
+      "description": "Where a value of a derived result comes from (the README defines each): an owner's ruling as ruling:<id>, a contract rule as rule:<id>, the ledger's record of the deal (ledger_state), a default (default), a contested reading (contested_reading), the hand trace of a bulk instruction (bulk_trace), or a synthetic observation (synthetic).",
+      "anyOf": [
+        {"enum": ["ledger_state", "default", "contested_reading", "bulk_trace", "synthetic"]},
+        {"type": "string", "pattern": "^ruling:(O([1-9]|1[0-9]|2[0-9])|O13a|N[1-4]|PIN-[1-8])$"},
+        {"type": "string", "pattern": "^rule:(OBS|FACT|LEDGER|RES|READY|NOSIG|UNC)-[0-9]+$"}
+      ]
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "derived_from"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["read", "derived"],
+          "description": "read: every value is stated in the message's own text or read off its hand-verified chart. derived: at least one value is not, and derived_from names every source."
+        },
+        "derived_from": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/provenanceSource"},
+          "description": "Empty for read; never empty for derived."
+        }
+      },
+      "allOf": [
+        {"if": {"properties": {"kind": {"const": "read"}}}, "then": {"properties": {"derived_from": {"maxItems": 0}}}},
+        {"if": {"properties": {"kind": {"const": "derived"}}}, "then": {"properties": {"derived_from": {"minItems": 1}}}}
+      ]
+    },
+    "syntheticObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "message_id", "observed_at"],
+      "properties": {
+        "kind": {"type": "string", "const": "delete"},
+        "message_id": {
+          "type": "integer",
+          "description": "The export message the tombstone is for; the id must exist in the export."
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The tombstone's observed time in UTC (RFC 3339, ending in Z). The export holds no delete, so the time is the case's own, chosen where the ledger state is unambiguous."
+        }
+      }
     },
     "level": {
       "type": "object",
@@ -173,7 +220,7 @@
     "result": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["action", "message_id", "deal", "levels", "markers", "divergences", "wire_notes"],
+      "required": ["action", "message_id", "deal", "levels", "markers", "divergences", "wire_notes", "provenance"],
       "properties": {
         "action": {"$ref": "#/$defs/action"},
         "message_id": {"type": "integer"},
@@ -207,7 +254,11 @@
           "$ref": "#/$defs/ledgerState",
           "description": "The ledger's state of the deal when the result is emitted."
         },
-        "notes": {"type": "array", "items": {"type": "string"}}
+        "notes": {"type": "array", "items": {"type": "string"}},
+        "provenance": {
+          "$ref": "#/$defs/provenance",
+          "description": "Where the result's values come from: read off the message, or derived from the named rulings, rules, ledger state, defaults, contested readings, bulk traces or synthetic observations."
+        }
       },
       "allOf": [
         {
@@ -257,7 +308,16 @@
           "type": "array",
           "minItems": 1,
           "items": {"type": "integer"},
-          "description": "The export message ids, in the order the engine observes them."
+          "description": "The export message ids, in the order the engine observes them; a synthetic tombstone repeats its message id at the end."
+        },
+        "after": {
+          "type": "string",
+          "description": "The case whose end state the engine starts from; it appears earlier in the corpus. Required when the case feeds synthetic observations."
+        },
+        "synthetic_observations": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/syntheticObservation"},
+          "description": "Observations the export does not hold, fed after the case named by after: here a tombstone."
         },
         "deals": {"type": "array", "items": {"type": "string"}, "description": "The deal tags the case is about."},
         "scenario": {"type": "string"},
@@ -276,8 +336,22 @@
           "description": "The contract rules the expectation rests on."
         },
         "notes": {"type": "array", "items": {"type": "string"}},
-        "status": {"type": "string", "const": "proposed"}
-      }
+        "provenance": {
+          "$ref": "#/$defs/provenance",
+          "description": "The case's own provenance, when it rests on something beyond its messages: a case that feeds synthetic observations is derived from its ruling and from synthetic."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["proposed", "accepted"],
+          "description": "proposed until the owner accepts it; accepted since 2026-12-09 (N2), when he accepted the corpus as proposed, without an individual check."
+        }
+      },
+      "allOf": [
+        {
+          "if": {"required": ["synthetic_observations"], "properties": {"synthetic_observations": {"minItems": 1}}},
+          "then": {"required": ["after", "provenance"]}
+        }
+      ]
     }
   }
 }
