@@ -139,8 +139,8 @@ def test_entry_cancel_is_cancel_only_and_withdraws_a_deal_never_filled_o17_o22_l
 
 
 def test_a_cancel_puts_no_price_on_the_cancelled_pending_whatever_the_ledger_holds_o30() -> None:
-    """«У отмены лимитного ордера не может быть цены»: the cancelled level keeps its role, share and origin and
-    carries no price — whether the ledger holds one or the fact names it; the chart is never asked (O30)."""
+    """«У отмены лимитного ордера не может быть цены»: on a cancel result the cancelled level keeps its role, share
+    and origin and carries no price — whether the ledger holds one or the fact names it; the chart is never asked (O30)."""
     engine = DealEngine()
     f = Facts()
     run(engine, f.announce(8711, "dusk_l_4", entry_price="0.15", takes=["0.21"], stop=cc("0.08")))
@@ -153,6 +153,14 @@ def test_a_cancel_puts_no_price_on_the_cancelled_pending_whatever_the_ledger_hol
     run(engine, f.announce(8748, "jto_l_3", entry_price="0.451", takes=["0.5054"], stop=cc("0.3517", "4H"), timeframe="4H", minutes=1))
     cancel, filled = signals(run(engine, f.cancel(8755, "jto_l_3", minutes=2), f.fill(8755, "jto_l_3", price="0.4515", manual=True, origin="text", minutes=2)))
     assert cancel.levels[0].price is None and wire([cancel])[0]["representative_price"] is None and fnum(filled.levels[0].price) == 0.4515
+    # the ledger holds no open pending and the fact alone names the level (a market entry, or a closed deal):
+    # the cancel still carries no price — the ledger's side of «whatever the ledger holds» is not what decides
+    run(engine, f.announce(8704, "zen_l_1", entry_price="12.160", takes=["16.380"], stop=cc("7.93"), kind="market"))
+    open_cancel = signal(run(engine, f.cancel(8710, "zen_l_1", minutes=1, prices=["12.160"])))
+    assert open_cancel.levels[0].price is None and wire([open_cancel])[0]["representative_price"] is None
+    run(engine, f.take(8711, "zen_l_1", price="16.380", minutes=2))
+    closed_cancel = signal(run(engine, f.cancel(8712, "zen_l_1", minutes=3, prices=["16.380"])))
+    assert closed_cancel.levels[0].price is None and "tag_of_closed_deal" in closed_cancel.markers and wire([closed_cancel])[0]["representative_price"] is None
 
 
 def test_a_cancel_of_a_pending_the_engine_never_saw_is_the_unborn_record_o32() -> None:

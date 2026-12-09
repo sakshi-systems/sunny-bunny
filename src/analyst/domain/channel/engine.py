@@ -26,7 +26,7 @@ review comment:
 - A take carries the position's stop as the channel last stated or drew it at the take's instant,
   never one presumed from the broker's law; a stop-out carries the БУ its message states or draws,
   else the one the channel last stated, else none (RES-6, O31).
-- A cancelled pending carries no price, whatever the ledger holds (RES-3, O30).
+- A cancelled pending carries no price on a cancel result, whatever the ledger holds or the fact names (RES-3, O30).
 - A bulk instruction's scoped record carries the quote the ledger learned from the announces it
   has seen, and is logged as important when its targets could not be made concrete (RES-12, O33).
 - A second announce under a live tag with the same content is a ``duplicate_announcement``
@@ -660,11 +660,13 @@ class DealEngine:
         for entry in replaced:
             entry.state = "cancelled"
         if replaced:
-            # A cancelled pending stands for no price, whatever the ledger holds: a cancellation of a limit
-            # order has none (O30). The chart is never asked for it.
+            # A cancelled pending stands for no price on a cancel result, whatever the ledger holds or the fact
+            # names: a cancellation of a limit order has none (O30). The chart is never asked for it.
             levels: list[Level] = [entry.level.model_copy(update={"status": "cancelled", "price": None}) for entry in replaced]
         else:
-            levels = [level.model_copy(update={"status": "cancelled"}) for level in fact.levels]
+            # No open pending matches: the levels the fact names are still a cancellation, and a cancellation
+            # has no price whether the ledger or the fact holds one (O30).
+            levels = [level.model_copy(update={"status": "cancelled", "price": None}) for level in fact.levels]
         if deal is lead and deal.status == "announced" and not deal.open_pendings and not any(entry.state == "filled" for entry in deal.entries):
             deal.status = "withdrawn"
             markers.append("withdrawn")

@@ -968,7 +968,7 @@ Recorded here on 2026-12-09 by the later run, from the board's relay on MUSA-1; 
 >
 > Corpus: price unread + level_unresolved_chart (cancel-8716/8782/8786/8788/9200, fill-and-cancels-8803, cancel-fill-plan-8752). Engine: the announce's price on the cancelled level, the marker kept (RES-3, LEDGER-1).
 
-**Rests on** messages 8716, 8782, 8786, 8788, 9200, 8803, 8752 of the export.
+**Rests on** messages 8716, 8782, 8786, 8788, 9200, 8803, 8752, 8755 of the export.
 
 **The owner's answer, verbatim** (relayed by the board on MUSA-1, 2026-12-09, 15:18 UTC):
 

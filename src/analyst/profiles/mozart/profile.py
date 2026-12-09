@@ -436,10 +436,11 @@ def _with_marker(fact: FactBase, marker: Marker) -> FactBase:
 def _extends(tag: Tag, observation: SourceObservation, context: InterpretationContext) -> str | None:
     """The open position an add extends (O14): when the tag's own deal is not alive in the ledger —
     closed, or never born there because its announce lies before what the engine saw (O32) — and the
-    message replies to one that fed a single deal still alive, that deal's tag; else nothing."""
-    if observation.reply_to is None or context.status(tag.deal) in ("open", "announced"):
+    message replies to one that fed a single other deal still alive, that deal's tag; else nothing.
+    A withdrawn tag is born and led under its own tag, and a deal never extends itself."""
+    if observation.reply_to is None or context.status(tag.deal) not in (None, "closed"):
         return None
-    alive = [deal for deal in context.fed_by(observation.reply_to) if context.status(deal) not in (None, "closed")]
+    alive = [deal for deal in context.fed_by(observation.reply_to) if deal != tag.deal and context.status(deal) not in (None, "closed")]
     return alive[0] if len(alive) == 1 else None
 
 

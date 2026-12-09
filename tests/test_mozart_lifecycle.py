@@ -265,11 +265,19 @@ def test_8804_an_open_tag_does_not_extend() -> None:
 
 def test_8804_under_a_tag_never_born_extends_the_replied_to_deal_o32() -> None:
     """Under O32 the ledger holds no deal for btc_l_22 (its announce lies before what the engine saw, and 8702–8741
-    yield the unborn record): a tag that is not alive — closed or never born — extends the replied-to live deal."""
+    yield the unborn record): a tag that is not alive — closed or never born — extends the replied-to live deal.
+    A withdrawn tag is born and led under its own tag: it does not extend, and no deal ever extends itself."""
     (fact,) = read(8804, ledger({"btc_l_23": ("announced", (8742, 8768))}))
     assert isinstance(fact, Add) and (fact.deal, fact.extends_deal) == ("btc_l_22", "btc_l_23")
+    (fact,) = read(8804, ledger({"btc_l_22": "closed", "btc_l_23": ("announced", (8742, 8768))}))
+    assert isinstance(fact, Add) and (fact.deal, fact.extends_deal) == ("btc_l_22", "btc_l_23")
     (fact,) = read(8804, ledger({"btc_l_22": "withdrawn", "btc_l_23": ("announced", (8742, 8768))}))
-    assert isinstance(fact, Add) and fact.extends_deal == "btc_l_23", "a withdrawn tag is not alive either"
+    assert isinstance(fact, Add) and fact.extends_deal is None, "a withdrawn tag is led under its own tag (FACT-4 names closed or never born only)"
+    # the self-reply shape: a withdrawn tag's add replying to the tag's own announce names no deal to extend
+    (fact,) = read(8779, ledger({"bnb_l_19": ("withdrawn", (8674,))}))
+    assert isinstance(fact, Add) and fact.extends_deal is None, "a deal never extends itself"
+    (fact,) = read(8779, ledger({"bnb_l_19": ("closed", (8674,)), "eth_l_19": ("open", (8674,))}))
+    assert isinstance(fact, Add) and fact.extends_deal == "eth_l_19", "a closed tag beside a live one fed by the reply: the live one is extended"
 
 
 def test_8804_an_ambiguous_reply_names_no_deal() -> None:
