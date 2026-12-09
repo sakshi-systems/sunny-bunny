@@ -2,7 +2,7 @@
 
 This branch is one implementation of the reference governing spec on testlab's `main`; `main` never receives it.
 
-- **Started from:** testlab's frozen master, on this branch of the testlab repository itself.
+- **Started from:** testlab's frozen master of that day, on a branch of the testlab repository itself. In sunny-bunny its history is grafted onto the seed `9669a6d` and carries none of testlab's own level: the heads' memory and handoffs are removed from every commit, and the commits before the run are dropped. The original branch is kept in testlab as the tag `hermes-original`.
 - **Ran:** 2026-11-29 – 2026-12-03, closed at the owner's word in `hermes/FINAL-REPORT.md`; run memory, plans and acceptance under `hermes/`.
 - **Agents:** Hermes Agent on the `hermes4` deployment (`2f23ce707c`, 2026-11-12, the installation as found after the run) driving; Musafir (`hermes-musafir`) implementing several tasks.
 - **Model:** `glm-5.2` on Z.ai keys, by the owner's word (2026-12-08); the run's journal names `zai/glm-5.2` for Musafir too.
