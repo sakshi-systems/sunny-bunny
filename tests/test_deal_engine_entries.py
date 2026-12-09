@@ -278,7 +278,7 @@ def test_cancel_and_market_entry_in_one_message_keep_the_order_cancel_entry_plan
     assert "timeframe_changed" in projected[0]["markers"], "«поменял ТФ на 4H» changes the deal's timeframe on every result of the message"
     assert [record["ledger_state"] for record in projected] == ["announced", "open", "open"]
     plan = signals(results)[2]
-    assert [level.share for level in plan.levels] == [Fraction(1, 2), Fraction(1, 2)]
+    assert [(fnum(level.price), level.status, level.share) for level in plan.levels] == [(0.07, "cancelled", Fraction(1)), (0.0679, "active", Fraction(1, 2)), (0.0728, "active", Fraction(1, 2))], "the plan set anew lists the take it replaced, cancelled (READY-1)"
     assert set(projected[2]["wire_notes"]) == {"level_change_cancel_place", "multi_level_single_price_slot"}
 
 

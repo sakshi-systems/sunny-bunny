@@ -310,6 +310,40 @@ def test_two_equal_takes_of_the_position_o13() -> None:
     assert projected["representative_price"] == 121.49 and projected["support"] == "unsupported"
 
 
+def test_an_equal_change_over_an_active_take_lists_the_cancel_and_carries_the_note_ready_1() -> None:
+    """8752 «на равных 2 тейка» over the announce's take: the plan is set anew, the take before it gives
+    way, the record lists it cancelled with its original share (as the split records do), and the wire
+    cannot send that cancel half (READY-1)."""
+    f = Facts()
+    engine = DealEngine()
+    run(engine, f.announce(8708, "chz_l_4", entry_price="0.04955", takes=["0.06195"], stop=cc("0.03204"), size=1))
+    (record,) = signals(run(engine, f.plan(8752, "chz_l_4", change="equal", prices=["0.0679", "0.0728"], minutes=1)))
+    assert [(fnum(level.price), level.status, level.share) for level in record.levels] == [(0.06195, "cancelled", Fraction(1)), (0.0679, "active", Fraction(1, 2)), (0.0728, "active", Fraction(1, 2))]
+    projected = wire([record])[0]
+    assert projected["wire_notes"] == ["level_change_cancel_place", "multi_level_single_price_slot"] and projected["representative_price"] == 0.0679
+    assert [take.state for take in engine.deals["chz_l_4"].takes] == ["cancelled", "active", "active"]
+
+
+def test_two_equal_takes_on_the_remainder_are_shares_of_what_is_left() -> None:
+    """8981 «закрыл половину, на остаток сделал 2 тейка»: half closed, the two takes split what remains —
+    a quarter of the original each (FACT-12, O13) — and the half-closed take they replace is listed
+    cancelled at its original share; the next exit takes 100 % of the free remainder (8994)."""
+    f = Facts()
+    engine = DealEngine()
+    run(engine, f.announce(8901, "ordi_l_4", entry_price="2.881", takes=["5.83"], stop=cc("2.361"), size=1))
+    results = run(
+        engine,
+        f.take(8981, "ordi_l_4", price="5.83", share=half(), minutes=1),
+        f.plan(8981, "ordi_l_4", change="equal", prices=["6.0", "6.5"], minutes=1),
+    )
+    take, plan = signals(results)
+    assert take.position_size_sp == Fraction(1, 2)
+    assert [(fnum(level.price), level.status, level.share) for level in plan.levels] == [(5.83, "cancelled", Fraction(1)), (6.0, "active", Fraction(1, 4)), (6.5, "active", Fraction(1, 4))]
+    assert wire(results)[1]["wire_notes"] == ["level_change_cancel_place", "multi_level_single_price_slot"]
+    (closed,) = signals(run(engine, f.exit(8994, "ordi_l_4", share=None, minutes=2)))
+    assert closed.closes_deal and closed.share is not None and closed.share.of_free_remaining == Fraction(1)
+
+
 def test_set_a_take_on_the_remainder_at_a_price_and_raise_it() -> None:
     f = Facts()
     engine = DealEngine()

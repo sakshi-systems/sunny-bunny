@@ -320,7 +320,7 @@ def test_o24_a_plan_of_two_takes_needs_two_greens() -> None:
     assert prices(plan) == [("take", Decimal("0.19780"), None), ("take", Decimal("0.21390"), None)], "nearest the entry first"
     engine, _ = born(deal_header="📌 SOL / USDT - 4H\n\nС текущих 1 СП\n\n#sol_l_24")
     record = project(signal(run(engine, plan)))
-    assert [(level["price"], level.get("share")) for level in record["levels"]] == [(0.1978, 0.5), (0.2139, 0.5)]
+    assert [(level["price"], level.get("share"), level.get("status")) for level in record["levels"]] == [(None, 1.0, "cancelled"), (0.1978, 0.5, None), (0.2139, 0.5, None)], "the plan set anew lists the take it replaced — the announce's unread one — cancelled first (READY-1)"
     mismatch = plan_fact("#sol_l_24 - выставил 2 равных тейка", GREENS)
     assert prices(mismatch) == [("take", None, None), ("take", None, None)] and "level_count_never_pick" in mismatch.markers
 
@@ -476,7 +476,7 @@ def test_8752_a_fill_carries_the_stop_its_own_chart_draws() -> None:
     assert prices(plan) == [("take", Decimal("0.0679"), None), ("take", Decimal("0.0728"), None)]
     recs = records(engine, facts)
     assert recs[1]["stop"]["price"] == 0.0398 and recs[1]["stop"]["timeframe"] == "4H", "the engine resolves the timeframe from the deal"
-    assert [level["price"] for level in recs[2]["levels"]] == [0.0679, 0.0728] and recs[2]["stop"]["price"] == 0.0398
+    assert [(level["price"], level.get("status")) for level in recs[2]["levels"]] == [(None, "cancelled"), (0.0679, None), (0.0728, None)] and recs[2]["stop"]["price"] == 0.0398, "the announce's unread take gives way and is listed cancelled first (READY-1)"
 
 
 def test_9068_a_take_beside_a_plan_change_is_priced_at_the_plan_in_force() -> None:

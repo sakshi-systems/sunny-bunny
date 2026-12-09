@@ -250,8 +250,10 @@ KNOWN: dict[str, dict[int, set[str]]] = {
     # 8752: the cancel half records the withdrawal it causes at that instant (O22, FACT-10) and the hand entry is
     # marked ``manual_activation`` (FACT-3) — Phase 4a's two declared differences in ``test_corpus_cases``; the 4H
     # candle-close stop the hand-built fill and plan carry is the message's chart (O36: an update to a trigger stop
-    # is shown when parsed), and the two takes the text leaves to the chart share one unresolved price slot.
-    "cancel-fill-plan-8752": {0: {"markers"}, 1: {"markers", "stop"}, 2: {"stop", "support", "wire_notes"}},
+    # is shown when parsed); the plan set anew lists the announce's take it replaced, cancelled (READY-1: cancel
+    # + place), where the corpus's record names the note and omits the cancelled level; and the two takes the text
+    # leaves to the chart share one unresolved price slot, so the multi-level note waits for the chart.
+    "cancel-fill-plan-8752": {0: {"markers"}, 1: {"markers", "stop"}, 2: {"stop", "levels", "wire_notes"}},
     # 9175: the builder's announce lists its takes far-to-near (12.34, then 10.36); the engine numbers a plan's
     # takes in the announce's order, so «второй тейк» names the take 8851 already filled and the close falls back
     # to the chart default. The channel counts from the entry outward: the image phase must read the chart's
@@ -274,16 +276,22 @@ KNOWN_EXPORT: dict[str, dict[int, set[str]]] = {
     "shorts-8833": {0: {"quote"}, 1: {"quote"}, 2: {"quote"}},
     "exit-shorts-8937-8939": {0: {"quote"}, 1: {"quote", "timeframe"}, 2: {"quote"}},
     # 8752: the cancel of the market entry now carries the text's «ТФ на 4H» (O34), as the corpus reads it; the
-    # cancel half records the withdrawal it causes at that instant (O22 — Phase 4a's declared difference), and
-    # the 4H candle-close stop on the fill and the plan is the message's chart (O36).
-    "cancel-fill-plan-8752": {0: {"markers"}, 1: {"markers", "stop"}, 2: {"stop", "support", "wire_notes"}},
+    # cancel half records the withdrawal it causes at that instant (O22 — Phase 4a's declared difference), the
+    # 4H candle-close stop on the fill and the plan is the message's chart (O36); the plan set anew lists the
+    # announce's take it replaced, cancelled (READY-1: cancel + place), where the corpus's record names the note
+    # and omits the cancelled level; and the two takes the text leaves to the chart share one unresolved price
+    # slot, so the multi-level note waits for the chart.
+    "cancel-fill-plan-8752": {0: {"markers"}, 1: {"markers", "stop"}, 2: {"stop", "levels", "wire_notes"}},
     "fill-manual-8755": {0: {"markers"}},
     # The bulk cancels: the scope's kind and exceptions equal; its note is the profile's one wording (Phase 4a's),
     # where the corpus writes a note per message.
     "bulk-cancel-9001": {0: {"scope"}},
     "bulk-cancel-9046": {0: {"scope"}},
-    # The profile's commentary names the tag's deal when the clause sits under a tag line (8806, 8941) and none
-    # when the tag sits in the prose (8921); the corpus's records carry the reverse.
+    # The commentary trio: 8806 and 8941 state their clause under a tag line and the profile names its deal, as
+    # the corpus's own 8921 record does under the same rule — the corpus's records of the two omit it (the
+    # corpus's inconsistency). 8921 names the deal in its prose («по #neo_l_3 сделка открыта…») and the corpus
+    # names it right; the profile names a commentary's deal only under a tag line (Phase 4's rule) — a profile
+    # gap, for the profile task.
     "commentary-8806": {0: {"deal"}},
     "commentary-8941": {0: {"deal"}},
     "commentary-8921": {0: {"deal", "ledger_state"}},

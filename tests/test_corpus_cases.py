@@ -26,8 +26,10 @@ WITHDRAWN_AT_THAT_INSTANT = {"markers"}
 
 KNOWN: dict[str, dict[int, set[str]]] = {
     # «вошел по текущим» (8752): a hand entry at market is marked manual_activation (FACT-3), which the corpus's
-    # record of the fill omits; the cancel half records the withdrawal it causes at that instant.
-    "cancel-fill-plan-8752": {0: WITHDRAWN_AT_THAT_INSTANT, 1: {"markers"}},
+    # record of the fill omits; the cancel half records the withdrawal it causes at that instant. The plan set
+    # anew lists the announce's take it replaced, cancelled (READY-1: cancel + place); the corpus's record
+    # names the note and omits the cancelled level.
+    "cancel-fill-plan-8752": {0: WITHDRAWN_AT_THAT_INSTANT, 1: {"markers"}, 2: {"levels"}},
     "fill-manual-8755": {0: WITHDRAWN_AT_THAT_INSTANT},
     # The corpus's cancel-8706 record keeps ``level_unresolved_chart`` on the unborn-deal record ("carried
     # from the fact", expectations/README.md) as it did on the cancel record before O32; the profile's cancel

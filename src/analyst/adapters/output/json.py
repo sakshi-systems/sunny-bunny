@@ -140,7 +140,11 @@ def representative_price(result: SignalResult) -> Decimal | None:
 
 
 def wire_notes(result: SignalResult) -> tuple[WireNote, ...]:
-    """The limits of today's wire this result meets, each named (READY-1…READY-9, RES-4)."""
+    """The limits of today's wire this result meets, each named (READY-1…READY-9, RES-4).
+
+    A take plan that is set, split or raised replaces the plan before it (READY-1: cancel + place), as the
+    corpus's records read it; an ``equal`` placement over active takes is the same change and is noted
+    when the record carries the take it cancelled — a first placement cancels nothing (8793)."""
     notes: list[WireNote] = []
     markers = set(result.markers)
     if result.action == "entry_change":

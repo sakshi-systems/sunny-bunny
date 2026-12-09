@@ -190,7 +190,7 @@ KNOWN: dict[str, dict[int, dict[str, str]]] = {
     "cancel-fill-plan-8752": {
         0: {"markers": WITHDRAWN_AT_THAT_INSTANT},
         1: {"markers": "«вошел по текущим» is a hand entry at market: the engine marks manual_activation (FACT-3, RES-4), which the corpus's record of the fill omits"},
-        2: {"wire_notes": "the corpus names level_change_cancel_place on an equal-takes change whose record lists no cancelled level; the adapter raises the note when the result carries the cancelled take, as the split records do (READY-1)"},
+        2: {"levels": "the plan set anew replaces the announce's take 0.06195, and the record lists it cancelled with its original share (READY-1: cancel + place, as the split records do); the corpus's record names the note and omits the cancelled level"},
     },
     "bulk-cancel-9001": {0: {"scope": "the scope's kind and exceptions equal; its note is the profile's one wording where the corpus writes a note per message"}},
     "bulk-cancel-9046": {0: {"scope": "the scope's kind and exceptions equal; its note is the profile's one wording where the corpus writes a note per message"}},
@@ -217,9 +217,14 @@ KNOWN: dict[str, dict[int, dict[str, str]]] = {
     },
     "delete-multi-8833": {0: {"quote": NO_QUOTE_IN_TEXT}, 1: {"quote": NO_QUOTE_IN_TEXT}, 2: {"quote": NO_QUOTE_IN_TEXT}},
     "short-8835": {0: {"quote": NO_QUOTE_IN_TEXT, "timeframe": NO_TIMEFRAME_IN_TEXT, "stop": "the stop's timeframe is the deal's, which the text did not state (FACT-15, UNC-2: carried unresolved, not assumed)", "markers": "timeframe_unresolved follows the unstated timeframe (UNC-2)"}},
-    "commentary-8921": {0: {"deal": "the corpus's commentary records name the deal inconsistently — 8921 names it in its prose, 8806 and 8941 under a tag line do not; the profile names the tag line's deal", "ledger_state": "follows the deal: no deal named, no state to report"}},
-    "commentary-8941": {0: {"deal": "the corpus's commentary records name the deal inconsistently (see commentary-8921); the profile names the tag line's deal"}},
-    "commentary-8806": {0: {"deal": "the corpus's commentary records name the deal inconsistently (see commentary-8921); the profile names the tag line's deal"}},
+    "commentary-8921": {
+        0: {
+            "deal": "the text names the deal in its prose («по #neo_l_3 сделка открыта…») and the corpus names it right; the profile names a commentary's deal only under a tag line (Phase 4's rule) — a profile gap, for the profile task",
+            "ledger_state": "follows the deal: no deal named, no state to report",
+        },
+    },
+    "commentary-8941": {0: {"deal": "the clause sits under a tag line and the profile names its deal, as the corpus's own 8921 record does; the corpus's record of this one omits it (the corpus's inconsistency)"}},
+    "commentary-8806": {0: {"deal": "as commentary-8941: the clause sits under a tag line, the profile names its deal, the corpus's record omits it"}},
 }
 
 

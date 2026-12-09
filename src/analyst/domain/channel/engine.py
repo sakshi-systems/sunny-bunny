@@ -916,12 +916,18 @@ class DealEngine:
                 assert replaced is not None
                 total: Fraction = replaced.remaining_share
             else:
-                total = lead.remaining if fact.change in ("set", "raise") else ONE
+                # Set, raised or equal: the shares are of the position as it is — «на остаток сделал 2 тейка»
+                # after half was closed gives two takes of the remainder (FACT-12, O13: 8981).
+                total = lead.remaining
             default = total / len(new) if new else ZERO
             shares = [level.share if level.share is not None else default for level in new]
             if fact.change in ("set", "equal"):
+                # The plan is set anew: every active take gives way (READY-1 — cancel + place), and the
+                # record lists what it cancelled as the split and raise records do (8752 «на равных 2 тейка»
+                # over the announce's take; 8981 «на остаток сделал 2 тейка» over the plan's).
                 for take in lead.active_takes:
                     take.state = "cancelled"
+                    cancelled_levels.append(take.level.model_copy(update={"status": "cancelled", "share": take.share}))
             lead.takes.extend(
                 TakeLevel(level=level.model_copy(update={"share": share}), share=share, fact_id=fact.id)
                 for level, share in zip(new, shares, strict=True)
