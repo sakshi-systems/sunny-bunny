@@ -586,7 +586,7 @@ def shorts_context(f: Facts, engine: DealEngine, *, with_bnb: bool = False) -> N
         engine,
         f.announce(8833, "btc_s_6", entry_price="68450", takes=["55100"], stop=cc("82100"), kind="market", side="short", symbol="BTC", timeframe="1D", flags=["hedge"], size=3),
         f.announce(8833, "eth_s_5", entry_price="2045", takes=["1410"], stop=cc("2690"), kind="market", side="short", symbol="ETH", timeframe="1D", flags=["hedge"], size=3),
-        f.announce(8833, "xrp_s_2", entry_price="1.3486", takes=["0.9575"], stop=cc("1.7455"), kind="market", side="short", symbol="XRP", timeframe="1D", flags=["hedge"], size=1),
+        f.announce(8833, "xrp_s_2", entry_price="1.3466", takes=["0.9575"], stop=cc("1.7455"), kind="market", side="short", symbol="XRP", timeframe="1D", flags=["hedge"], size=1),
     )
     if with_bnb:
         run(engine, f.announce(8835, "bnb_s_6", entry_price="588.0", takes=["457.0"], stop=cc("721.0"), kind="market", side="short", symbol="BNB", timeframe="1D", flags=["hedge"], size="1.5", minutes=1))
@@ -633,7 +633,7 @@ def shorts_facts(f: Facts) -> list[Fact]:
     return [
         f.announce(8833, "btc_s_6", entry_price="68450", takes=["55100"], stop=cc("82100"), kind="market", side="short", symbol="BTC", timeframe="1D", flags=["hedge"], size=3),
         f.announce(8833, "eth_s_5", entry_price="2045", takes=["1410"], stop=cc("2690"), kind="market", side="short", symbol="ETH", timeframe="1D", flags=["hedge"], size=3),
-        f.announce(8833, "xrp_s_2", entry_price="1.3486", takes=["0.9575"], stop=cc("1.7455"), kind="market", side="short", symbol="XRP", timeframe="1D", flags=["hedge"], size=1),
+        f.announce(8833, "xrp_s_2", entry_price="1.3466", takes=["0.9575"], stop=cc("1.7455"), kind="market", side="short", symbol="XRP", timeframe="1D", flags=["hedge"], size=1),
     ]
 
 

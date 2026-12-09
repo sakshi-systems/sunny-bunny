@@ -1,0 +1,254 @@
+{
+  "version": 1,
+  "export": "reference/telegram-signals/ChatExport_2026-11-02_sample",
+  "verified": "Every level, current-price box and line below was verified by viewing the photo at full size on 2026-12-09 (Angmar, MUSA-7); the five disputed digit strings (5850 panel 2 purple, 5801 green, 6067 purple, 5785 purple, 6006 greens) were zoomed x8-x10 and read glyph by glyph. A level's text is the label as drawn: the test asserts exact Decimal equality with the extracted price.",
+  "roles": {"purple": "entry", "green": "take", "red": "stop (a candle-close stop on the chart's timeframe, FACT-15)", "blue": "zone (голубые)", "yellow": "zone (жёлтые)"},
+  "charts": [
+    {
+      "photo_id": 5759, "message_id": 8700, "file": "photos/photo_5759@05-01-2026_20-21-32.jpg", "size": [1280, 1022],
+      "panels": [
+        {"index": 0, "levels": [{"color": "red", "text": "0.003720", "role": "stop"}, {"color": "green", "text": "0.008815", "role": "take"}, {"color": "purple", "text": "0.006244", "role": "entry"}], "current_price": "0.006747"}
+      ],
+      "notes": "one take (8700): purple 0.006244 entry, green 0.008815 take, red 0.003720 stop; the red two-line box 0.006747 + countdown is the current price, not a stop"},
+    {
+      "photo_id": 5760, "message_id": 8701, "file": "photos/photo_5760@08-01-2026_13-04-23.jpg", "size": [1096, 1115],
+      "panels": [
+        {"index": 0, "levels": [{"color": "red", "text": "0.003475", "role": "stop"}, {"color": "green", "text": "0.008570", "role": "take"}, {"color": "purple", "text": "0.005999", "role": "entry"}], "current_price": "0.006415"}
+      ],
+      "notes": "one take (8701): purple 0.005999, green 0.008570, red 0.003475; current 0.006415 in a red two-line box"},
+    {
+      "photo_id": 5761, "message_id": 8704, "file": "photos/photo_5761@15-01-2026_00-55-03.jpg", "size": [1280, 808],
+      "panels": [
+        {"index": 0, "levels": [{"color": "red", "text": "7.930", "role": "stop"}, {"color": "green", "text": "16.380", "role": "take"}, {"color": "purple", "text": "12.160", "role": "entry"}], "current_price": "12.186"}
+      ],
+      "notes": "one take on a 4-decimal axis (8704): green 16.380 take, purple 12.160 entry, red 7.930 stop; the current price 12.186 is a GREEN two-line box — the color of the current box is the last candle's, not a role"},
+    {
+      "photo_id": 5767, "message_id": 8713, "file": "photos/photo_5767@19-01-2026_15-54-18.jpg", "size": [430, 298],
+      "panels": [
+        {"index": 0, "levels": [{"color": "green", "text": "712.30", "role": "take"}, {"color": "purple", "text": "566.77", "role": "entry"}], "current_price": "646.46"}
+      ],
+      "notes": "small screenshot 430x298 (8713): green 712.30, purple 566.77; no red line; current 646.46 in a green two-line box; the white tick 720.00 sits directly above the green label"},
+    {
+      "photo_id": 5776, "message_id": 8723, "file": "photos/photo_5776@20-01-2026_17-14-21.jpg", "size": [625, 484],
+      "panels": [
+        {"index": 0, "levels": [{"color": "red", "text": "354.77", "role": "stop"}, {"color": "green", "text": "663.90", "role": "take"}, {"color": "purple", "text": "511.40", "role": "entry"}], "current_price": "567.07"}
+      ],
+      "notes": "one take (8723): green 663.90, purple 511.40, red 354.77; current 567.07"},
+    {
+      "photo_id": 5793, "message_id": 8742, "file": "photos/photo_5793@25-01-2026_23-57-56.jpg", "size": [1280, 502],
+      "panels": [
+        {"index": 0, "levels": [{"color": "blue", "text": "84,090.0", "role": "zone"}, {"color": "blue", "text": "71,560.0", "role": "zone"}], "current_price": "87812.2"}
+      ],
+      "notes": "two blue zones (8742): blue 84,090.0 and 71,560.0, thousands separators; no purple, green or red; current 87812.2"},
+    {
+      "photo_id": 5796, "message_id": 8747, "file": "photos/photo_5796@28-01-2026_16-44-34.jpg", "size": [556, 433],
+      "panels": [
+        {"index": 0, "levels": [{"color": "red", "text": "0.01133", "role": "stop"}, {"color": "green", "text": "0.02095", "role": "take"}, {"color": "green", "text": "0.01970", "role": "take"}, {"color": "purple", "text": "0.01616", "role": "entry"}], "current_price": "0.02053"}
+      ],
+      "notes": "two close greens 23 px apart (8747): 0.02095 and 0.01970, each with its own line; red 0.01133, purple 0.01616; current 0.02053 in a red two-line box between the greens and the purple"},
+    {
+      "photo_id": 5801, "message_id": 8752, "file": "photos/photo_5801@28-01-2026_17-11-57.jpg", "size": [645, 500],
+      "panels": [
+        {"index": 0, "levels": [{"color": "red", "text": "0.03980", "role": "stop"}, {"color": "green", "text": "0.07280", "role": "take"}, {"color": "green", "text": "0.06790", "role": "take"}, {"color": "purple", "text": "0.05640", "role": "entry"}], "current_price": "0.05640"}
+      ],
+      "notes": "two takes (8752): greens 0.07280 and 0.06790, purple 0.05640 whose box touches the red current box 0.05640 (entry at the current price), red 0.03980"},
+    {
+      "photo_id": 5802, "message_id": 8753, "file": "photos/photo_5802@28-01-2026_17-59-14.jpg", "size": [669, 437],
+      "panels": [
+        {"index": 0, "levels": [{"color": "red", "text": "0.12040", "role": "stop"}, {"color": "green", "text": "0.21390", "role": "take"}, {"color": "green", "text": "0.19780", "role": "take"}, {"color": "purple", "text": "0.16770", "role": "entry"}], "current_price": "0.16848"}
+      ],
+      "notes": "two takes (8753): greens 0.21390 and 0.19780, purple 0.16770, red 0.12040; the green current box 0.16848 touches the purple box above it and its countdown is cut at the edge (02:31)"},
+    {
+      "photo_id": 5805, "message_id": 8756, "file": "photos/photo_5805@29-01-2026_00-42-37.jpg", "size": [827, 615],
+      "panels": [
+        {"index": 0, "levels": [{"color": "green", "text": "0.5451", "role": "take"}, {"color": "green", "text": "0.5151", "role": "take"}, {"color": "purple", "text": "0.4510", "role": "entry"}], "current_price": "0.4733"}
+      ],
+      "notes": "two takes, no stop drawn (8756): greens 0.5451 and 0.5151 on a 4-decimal axis, purple 0.4510; current 0.4733 in a red two-line box — a red two-line box is never a stop"},
+    {
+      "photo_id": 5814, "message_id": 8768, "file": "photos/photo_5814@29-01-2026_22-17-07.jpg", "size": [1280, 676],
+      "panels": [
+        {"index": 0, "levels": [{"color": "blue", "text": "81,770.0", "role": "zone"}, {"color": "blue", "text": "69,240.0", "role": "zone"}], "current_price": "84847.3"}
+      ],
+      "notes": "two blue zones (8768, the re-placed pendings of 8742): blue 81,770.0 and 69,240.0; current 84,847.3"},
+    {
+      "photo_id": 5815, "message_id": 8769, "file": "photos/photo_5815@29-01-2026_22-20-46.jpg", "size": [708, 683],
+      "panels": [
+        {"index": 0, "levels": [{"color": "red", "text": "72.80", "role": "stop"}, {"color": "purple", "text": "106.80", "role": "entry"}], "current_price": "117.67"}
+      ],
+      "notes": "no take drawn (8769): purple 106.80, red 72.80; current 117.67"},
+    {
+      "photo_id": 5820, "message_id": 8774, "file": "photos/photo_5820@30-01-2026_22-25-50.jpg", "size": [826, 569],
+      "panels": [
+        {"index": 0, "levels": [{"color": "blue", "text": "2,385.00", "role": "zone"}, {"color": "blue", "text": "1,771.00", "role": "zone"}]}
+      ],
+      "notes": "two blue zones on a 3-decimal axis (8774): 2,385.00 and 1,771.00; the current-price box is cropped out of the screenshot"},
+    {
+      "photo_id": 5822, "message_id": 8776, "file": "photos/photo_5822@31-01-2026_22-54-31.jpg", "size": [1259, 835],
+      "panels": [
+        {"index": 0, "levels": [{"color": "green", "text": "0.21390", "role": "take"}, {"color": "green", "text": "0.19780", "role": "take"}, {"color": "purple", "text": "0.16770", "role": "entry"}], "current_price": "0.19304"}
+      ],
+      "notes": "cancelled first take stays drawn (8776): greens 0.21390 and 0.19780, purple 0.16770; current 0.19304 in a green two-line box"},
+    {
+      "photo_id": 5825, "message_id": 8779, "file": "photos/photo_5825@31-01-2026_23-06-07.jpg", "size": [980, 991],
+      "panels": [
+        {"index": 0, "levels": [{"color": "red", "text": "715.10", "role": "stop"}, {"color": "blue", "text": "706.70", "role": "zone"}, {"color": "blue", "text": "510.80", "role": "zone"}, {"color": "purple", "text": "950.80", "role": "entry"}], "current_price": "793.85"}
+      ],
+      "notes": "purple, red and two blues touching (8779): red 715.10 directly above blue 706.70, blue 510.80, purple 950.80; current 793.85"},
+    {
+      "photo_id": 5836, "message_id": 8798, "file": "photos/photo_5836@03-02-2026_23-53-16.jpg", "size": [900, 922],
+      "panels": [
+        {"index": 0, "levels": [{"color": "red", "text": "4.677", "role": "stop"}, {"color": "green", "text": "12.340", "role": "take"}, {"color": "purple", "text": "8.526", "role": "entry"}], "current_price": "9.354"}
+      ],
+      "notes": "one take (8798): green 12.340, purple 8.526, red 4.677; current 9.354"},
+    {
+      "photo_id": 5840, "message_id": 8802, "file": "photos/photo_5840@05-02-2026_16-58-53.jpg", "size": [917, 703],
+      "panels": [
+        {"index": 0, "levels": [{"color": "blue", "text": "91,476.1", "role": "zone"}, {"color": "blue", "text": "84,765.3", "role": "zone"}], "current_price": "70784.6"}
+      ],
+      "notes": "two blue zones on a 1-decimal axis (8802): 91,476.1 and 84,765.3 as narrow labels with a vertical bar; the red current box 70,784.6 carries a days-hours countdown (3d 14h) — excluded like a HH:MM:SS one"},
+    {
+      "photo_id": 5841, "message_id": 8804, "file": "photos/photo_5841@05-02-2026_23-32-05.jpg", "size": [1280, 981],
+      "panels": [
+        {"index": 0, "levels": [{"color": "yellow", "text": "64,330.0", "role": "zone"}, {"color": "yellow", "text": "50,890.0", "role": "zone"}, {"color": "blue", "text": "81,770.0", "role": "zone"}, {"color": "blue", "text": "69,240.0", "role": "zone"}], "current_price": "67398.1"}
+      ],
+      "notes": "blue and yellow zones (8804): blue 81,770.0 and 69,240.0, yellow 64,330.0 and 50,890.0; current 67,398.1 in a red two-line box between the lower blue and the upper yellow"},
+    {
+      "photo_id": 5843, "message_id": 8808, "file": "photos/photo_5843@24-02-2026_17-33-27.jpg", "size": [641, 516],
+      "panels": [
+        {"index": 0, "levels": [{"color": "red", "text": "36.210", "role": "stop"}, {"color": "green", "text": "21.170", "role": "take"}, {"color": "green", "text": "16.611", "role": "take"}, {"color": "purple", "text": "26.420", "role": "entry"}], "current_price": "26.411"}
+      ],
+      "notes": "short side (8808): red 36.210 stop above, purple 26.420 entry, greens 21.170 and 16.611 takes below; the green current box 26.411 touches the purple box"},
+    {
+      "photo_id": 5844, "message_id": 8809, "file": "photos/photo_5844@24-02-2026_17-35-39.jpg", "size": [374, 355],
+      "panels": [
+        {"index": 0, "levels": [{"color": "red", "text": "1.7111", "role": "stop"}, {"color": "green", "text": "1.1210", "role": "take"}, {"color": "green", "text": "0.9630", "role": "take"}, {"color": "purple", "text": "1.3300", "role": "entry"}], "current_price": "1.3294"}
+      ],
+      "notes": "short side on a small 374x355 screenshot (8809): red 1.7111, purple 1.3300, greens 1.1210 and 0.9630 on a 4-decimal axis; the RED current box 1.3294 + 12:24:48 touches the purple label — told from the stop by its two lines, not its color"},
+    {
+      "photo_id": 5845, "message_id": 8821, "file": "photos/photo_5845@23-03-2026_16-45-09.jpg", "size": [479, 421],
+      "panels": [
+        {"index": 0, "levels": [{"color": "red", "text": "3,752.0", "role": "stop"}, {"color": "green", "text": "4,782.0", "role": "take"}, {"color": "purple", "text": "4,258.0", "role": "entry"}], "current_price": "4260.5"}
+      ],
+      "notes": "purple touching the red current box (8821): green 4,782.0 on a 1-decimal axis, purple 4,258.0, red 3,752.0; current 4,260.5 + 13:15:39"},
+    {
+      "photo_id": 5850, "message_id": 8833, "file": "photos/photo_5850@27-03-2026_01-03-38.jpg", "size": [1280, 463],
+      "panels": [
+        {"index": 0, "levels": [{"color": "red", "text": "82,100.0", "role": "stop"}, {"color": "green", "text": "55,100.0", "role": "take"}, {"color": "purple", "text": "68,450.0", "role": "entry"}], "current_price": "68435.2"},
+        {"index": 1, "levels": [{"color": "red", "text": "2,690.00", "role": "stop"}, {"color": "green", "text": "1,410.00", "role": "take"}, {"color": "purple", "text": "2,045.00", "role": "entry"}], "current_price": "2045.06"},
+        {"index": 2, "levels": [{"color": "red", "text": "1.7455", "role": "stop"}, {"color": "green", "text": "0.9575", "role": "take"}, {"color": "purple", "text": "1.3466", "role": "entry"}], "current_price": "1.3467"}
+      ],
+      "notes": "three-panel composite (8833): BTC (panel 0), ETH (panel 1), XRP (panel 2), each with its own axis; the XRP purple reads 1.3466 at x10 zoom (the text-profile corpus had 1.3486); the XRP red 1.7455 sits at the top edge with its line cut off"},
+    {
+      "photo_id": 5852, "message_id": 8835, "file": "photos/photo_5852@04-04-2026_01-33-01.jpg", "size": [958, 864],
+      "panels": [
+        {"index": 0, "levels": [{"color": "red", "text": "721.0", "role": "stop"}, {"color": "green", "text": "457.0", "role": "take"}, {"color": "purple", "text": "588.0", "role": "entry"}], "current_price": "587.7"}
+      ],
+      "notes": "short side (8835): red 721.0 at the top edge partly hidden by the green current box 587.7 + 04:28:15, purple 588.0 touching that box, green 457.0 at the bottom edge"},
+    {
+      "photo_id": 5890, "message_id": 8880, "file": "photos/photo_5890@13-04-2026_22-45-30.jpg", "size": [1249, 1091],
+      "panels": [
+        {"index": 0, "levels": [{"color": "red", "text": "1.163", "role": "stop"}, {"color": "green", "text": "1.550", "role": "take"}, {"color": "purple", "text": "1.357", "role": "entry"}], "current_price": "1.422"}
+      ],
+      "notes": "one take (8880): green 1.550, purple 1.357, red 1.163; current 1.422 in a red two-line box with the seconds cut at the edge (03:16:32)"},
+    {
+      "photo_id": 5901, "message_id": 8891, "file": "photos/photo_5901@15-04-2026_18-43-53.jpg", "size": [1280, 1124],
+      "panels": [
+        {"index": 0, "levels": [{"color": "red", "text": "46.0320", "role": "stop"}, {"color": "green", "text": "80.6780", "role": "take"}, {"color": "green", "text": "77.7200", "role": "take"}, {"color": "green", "text": "73.0000", "role": "take"}, {"color": "purple", "text": "63.4400", "role": "entry"}], "current_price": "78.5950"}
+      ],
+      "notes": "three takes on a 4-decimal axis (8891): greens 80.6780, 77.7200, 73.0000, purple 63.4400, red 46.0320; the 73.0000 label sits a few rows below its line; the red current box 78.5950 touches the 77.7200 label"},
+    {
+      "photo_id": 5924, "message_id": 8915, "file": "photos/photo_5924@17-04-2026_01-19-08.jpg", "size": [1205, 1073],
+      "panels": [
+        {"index": 0, "levels": [{"color": "green", "text": "0.007848", "role": "take"}, {"color": "purple", "text": "0.006809", "role": "entry"}], "current_price": "0.007439"}
+      ],
+      "notes": "one take on a 6-decimal axis (8915): green 0.007848, purple 0.006809; no red; current 0.007439 in a green two-line box with an mm:ss countdown (41:48)"},
+    {
+      "photo_id": 5932, "message_id": 8925, "file": "photos/photo_5932@17-04-2026_12-15-06.jpg", "size": [680, 512],
+      "panels": [
+        {"index": 0, "levels": [{"color": "green", "text": "1.550", "role": "take"}, {"color": "purple", "text": "1.357", "role": "entry"}], "current_price": "1.429"}
+      ],
+      "notes": "cropped chart 680x512 (8925): green 1.550, purple 1.357; no red; current 1.429 + 01:46:02"},
+    {
+      "photo_id": 5942, "message_id": 8936, "file": "photos/photo_5942@17-04-2026_18-43-25.jpg", "size": [1170, 897],
+      "panels": [
+        {"index": 0, "levels": [{"color": "yellow", "text": "64,330.0", "role": "zone"}, {"color": "green", "text": "77,690.0", "role": "take"}, {"color": "green", "text": "75,640.0", "role": "take"}, {"color": "blue", "text": "69,240.0", "role": "zone"}], "current_price": "75629.9"}
+      ],
+      "notes": "a label the terminal displaced from its line (8936): greens 77,690.0 and 75,640.0 — the 75,640.0 label is drawn above its line because the green current box 75,629.9 + 11:17:36 occupies the line's slot; blue 69,240.0, yellow 64,330.0; the white tick 78,000.0 is hidden behind the 77,690.0 label"},
+    {
+      "photo_id": 5951, "message_id": 8946, "file": "photos/photo_5951@17-04-2026_21-14-08.jpg", "size": [748, 886],
+      "panels": [
+        {"index": 0, "levels": [{"color": "red", "text": "67.649", "role": "stop"}, {"color": "green", "text": "96.079", "role": "take"}, {"color": "purple", "text": "81.840", "role": "entry"}], "current_price": "89.253"}
+      ],
+      "notes": "a commodity on a 3-decimal axis (8946): green 96.079 take, purple 81.840 entry, red 67.649 stop; current 89.253"},
+    {
+      "photo_id": 5956, "message_id": 8951, "file": "photos/photo_5956@17-04-2026_23-21-54.jpg", "size": [1070, 1084],
+      "panels": [
+        {"index": 0, "levels": [{"color": "green", "text": "0.02455", "role": "take"}, {"color": "green", "text": "0.02345", "role": "take"}, {"color": "green", "text": "0.02175", "role": "take"}, {"color": "purple", "text": "0.01824", "role": "entry"}], "current_price": "0.02452"}
+      ],
+      "notes": "three takes (8951): greens 0.02455, 0.02345, 0.02175, purple 0.01824; the green current box 0.02452 + 02:39:09 touches the 0.02455 label; no red"},
+    {
+      "photo_id": 5961, "message_id": 8957, "file": "photos/photo_5961@18-04-2026_18-19-42.jpg", "size": [1280, 484],
+      "panels": [
+        {"index": 0, "levels": [{"color": "red", "text": "1.255", "role": "stop"}, {"color": "purple", "text": "1.575", "role": "entry"}], "current_price": "1.545"},
+        {"index": 1, "levels": [{"color": "red", "text": "0.0899", "role": "stop"}, {"color": "purple", "text": "0.1116", "role": "entry"}], "current_price": "0.1081"},
+        {"index": 2, "levels": [{"color": "red", "text": "0.2822", "role": "stop"}, {"color": "purple", "text": "0.3590", "role": "entry"}], "current_price": "0.3528"}
+      ],
+      "notes": "three-panel composite (8957): three purple/red pairs (1.575 / 1.255, 0.1116 / 0.0899, 0.3590 / 0.2822), no takes; each panel's current price in a green two-line box"},
+    {
+      "photo_id": 5962, "message_id": 8958, "file": "photos/photo_5962@18-04-2026_18-23-46.jpg", "size": [1280, 496],
+      "panels": [
+        {"index": 0, "levels": [{"color": "red", "text": "2.202", "role": "stop"}, {"color": "purple", "text": "2.592", "role": "entry"}], "current_price": "2.538"},
+        {"index": 1, "levels": [{"color": "red", "text": "28.60", "role": "stop"}, {"color": "purple", "text": "36.72", "role": "entry"}], "current_price": "35.02"},
+        {"index": 2, "levels": [{"color": "red", "text": "0.08149", "role": "stop"}, {"color": "purple", "text": "0.10300", "role": "entry"}], "current_price": "0.10088"}
+      ],
+      "notes": "three-panel composite (8958): purple 2.592 / red 2.202, purple 36.72 / red 28.60, purple 0.10300 / red 0.08149; the current boxes are red, red and green"},
+    {
+      "photo_id": 6018, "message_id": 9027, "file": "photos/photo_6018@01-05-2026_20-09-24.jpg", "size": [964, 1025],
+      "panels": [
+        {"index": 0, "levels": [{"color": "red", "text": "0.01899", "role": "stop"}, {"color": "green", "text": "0.03029", "role": "take"}, {"color": "purple", "text": "0.02469", "role": "entry"}], "current_price": "0.02469"}
+      ],
+      "notes": "entry at the current price (9027): green 0.03029 take, purple 0.02469 entry, the green current box 0.02469 at the same price, red 0.01899 stop on a 5-decimal axis"},
+    {
+      "photo_id": 6035, "message_id": 9056, "file": "photos/photo_6035@07-05-2026_22-12-30.jpg", "size": [962, 1132],
+      "panels": [
+        {"index": 0, "levels": [{"color": "red", "text": "5.51060", "role": "stop"}, {"color": "green", "text": "6.08380", "role": "take"}, {"color": "purple", "text": "5.79710", "role": "entry"}], "current_price": "6.09938"}
+      ],
+      "notes": "5-decimal axis (9056): red current box 6.09938 + mm:ss countdown (49:49), green 6.08380, purple 5.79710, red 5.51060"},
+    {
+      "photo_id": 6067, "message_id": 9090, "file": "photos/photo_6067@11-05-2026_15-07-37.jpg", "size": [456, 301],
+      "panels": [
+        {"index": 0, "levels": [{"color": "green", "text": "0.15090", "role": "take"}, {"color": "green", "text": "0.14500", "role": "take"}, {"color": "purple", "text": "0.13070", "role": "entry"}], "current_price": "0.13348"}
+      ],
+      "notes": "small screenshot 456x301 (9090): greens 0.15090 and 0.14500, purple 0.13070 at x8 zoom (the text-profile table had 0.13307); the green current box 0.13348 touches the purple label"},
+    {
+      "photo_id": 6069, "message_id": 9092, "file": "photos/photo_6069@11-05-2026_15-15-26.jpg", "size": [924, 494],
+      "panels": [
+        {"index": 0, "levels": [{"color": "red", "text": "0.0997", "role": "stop"}, {"color": "purple", "text": "0.1294", "role": "entry"}], "current_price": "0.1235"},
+        {"index": 1, "levels": [{"color": "red", "text": "1.248", "role": "stop"}, {"color": "purple", "text": "1.615", "role": "entry"}], "current_price": "1.550"}
+      ],
+      "notes": "two-panel composite (9092): purple 0.1294 / red 0.0997 with a green current box, and purple 1.615 / red 1.248 with a RED two-line current box 1.550 — not a second stop"},
+    {
+      "photo_id": 6133, "message_id": 9175, "file": "photos/photo_6133@24-08-2026_22-57-32.jpg", "size": [1280, 778],
+      "panels": [
+        {"index": 0, "levels": [{"color": "red", "text": "4.677", "role": "stop"}, {"color": "green", "text": "12.340", "role": "take"}, {"color": "green", "text": "10.360", "role": "take"}, {"color": "purple", "text": "8.526", "role": "entry"}], "current_price": "11.748"}
+      ],
+      "notes": "two takes (9175): greens 12.340 and 10.360, purple 8.526, red 4.677 at the bottom edge; current 11.748 + 09:19:01"},
+    {
+      "photo_id": 6213, "message_id": 9266, "file": "photos/photo_6213@29-09-2026_20-51-59.jpg", "size": [1212, 909],
+      "panels": [
+        {"index": 0, "levels": [{"color": "green", "text": "183.11", "role": "take"}, {"color": "green", "text": "166.10", "role": "take"}, {"color": "green", "text": "148.00", "role": "take"}, {"color": "purple", "text": "128.98", "role": "entry"}], "current_price": "174.93"}
+      ],
+      "notes": "three takes (9266): greens 183.11, 166.10, 148.00 on a 2-decimal axis, purple 128.98; current 174.93 + 09:09:40; no red"}
+  ],
+  "unread_charts": [
+    {"photo_id": 5849, "file": "photos/photo_5849@25-03-2026_14-03-27.jpg", "message_id": 8832, "markers": ["current_price_excluded", "chart_doubt"], "not_markers": ["no_axis"], "notes": "light theme (white background, dark tick text): only the teal current box 4,540.36 + 12:58:09 and the volume label 209.9K, which reads as an unread label (a doubt), no level"},
+    {"photo_id": 5851, "file": "photos/photo_5851@01-04-2026_13-45-28.jpg", "message_id": 8834, "markers": ["current_price_excluded"], "not_markers": ["no_axis"], "notes": "phone-app screenshot with decimal-comma ticks (4725,0): the red current box 4700,3 + 03:09 excluded, no level"},
+    {"photo_id": 6033, "file": "photos/photo_6033@06-05-2026_23-35-03.jpg", "message_id": 9051, "markers": [], "not_markers": ["no_axis"], "notes": "light theme, an axis with ticks 3.010-3.070 and no colored label at all"},
+    {"photo_id": 6034, "file": "photos/photo_6034@07-05-2026_14-06-39.jpg", "message_id": 9054, "markers": ["current_price_excluded"], "not_markers": ["no_axis"], "notes": "light theme: the teal current box 79.89 + 03:54:55 excluded; the red SELL / blue BUY order widget lies in the chart area, not on the axis, and is not a level"},
+    {"photo_id": 5839, "file": "photos/photo_5839@05-02-2026_16-56-31.jpg", "message_id": 8801, "markers": ["no_axis"], "not_markers": [], "notes": "a liquidation-heatmap screenshot from another site: no price axis of the channel's kind"},
+    {"photo_id": 5847, "file": "photos/photo_5847@23-03-2026_18-23-50.jpg", "message_id": 8830, "markers": ["no_axis"], "not_markers": [], "notes": "a phone exchange-app screenshot (UKUSD): no TradingView price axis"},
+    {"photo_id": 6090, "file": "photos/photo_6090@13-05-2026_18-34-38.jpg", "message_id": 9118, "markers": ["no_axis"], "not_markers": [], "notes": "a screenshot of a MarketRebellion post: text and a table, no chart"},
+    {"photo_id": 6130, "file": "photos/photo_6130@28-05-2026_20-21-51.jpg", "message_id": 9167, "markers": ["no_axis"], "not_markers": [], "notes": "a screenshot of an X post about Scoop: no chart"},
+    {"photo_id": 6216, "file": "photos/photo_6216@01-10-2026_18-25-25.jpg", "message_id": 9270, "markers": ["no_axis"], "not_markers": [], "notes": "a light-theme article chart with hand-drawn arrows: not a channel chart with labeled levels"}
+  ]
+}

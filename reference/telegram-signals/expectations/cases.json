@@ -7778,7 +7778,7 @@
           "levels": [
             {
               "role": "entry",
-              "price": 1.3486,
+              "price": 1.3466,
               "share": 1,
               "origin": "chart",
               "color": "purple"
@@ -7798,7 +7798,7 @@
               "color": "red"
             }
           ],
-          "representative_price": 1.3486,
+          "representative_price": 1.3466,
           "execution": "market",
           "share": {
             "basis": "original",
@@ -7841,14 +7841,14 @@
         },
         {
           "kind": "entry_kind_not_stated",
-          "detail": "The text says «Открыл» (opened) and each purple entry sits at its panel's current price (68,450 vs 68,435.2; 2,045.00 vs 2,045.06; 1.3486 vs 1.3467); the market kind rests on that, not on the standard «С текущих» wording."
+          "detail": "The text says «Открыл» (opened) and each purple entry sits at its panel's current price (68,450 vs 68,435.2; 2,045.00 vs 2,045.06; 1.3466 vs 1.3467); the market kind rests on that, not on the standard «С текущих» wording."
         }
       ],
       "chart_evidence": [
         {
           "message_id": 8833,
           "photo_id": 5850,
-          "lines": "panel 1 (numeral 1): red 82,100.0; purple 68,450.0; green 55,100.0; current 68,435.2 — panel 2 (numeral 2): red 2,690.00; purple 2,045.00; green 1,410.00; current 2,045.06 — panel 3 (numeral 3): red 1.7455; purple 1.3486; green 0.9575; current 1.3467",
+          "lines": "panel 1 (numeral 1): red 82,100.0; purple 68,450.0; green 55,100.0; current 68,435.2 — panel 2 (numeral 2): red 2,690.00; purple 2,045.00; green 1,410.00; current 2,045.06 — panel 3 (numeral 3): red 1.7455; purple 1.3466; green 0.9575; current 1.3467",
           "hand_verified": true
         }
       ],

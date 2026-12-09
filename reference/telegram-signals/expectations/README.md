@@ -101,11 +101,11 @@ The subject of the no-open case was re-pinned on 2026-12-09 under O32. It was fi
 | 5773 | 8720 | purple 0.20220 (entry); green 0.27730 (take); red 0.12699 (stop) | bulk-exit-8734 |
 | 5775 | 8722 | purple 0.17370 (entry); green 0.22490 (take); red 0.12234 (stop) | bulk-exit-8734 |
 | 5776 | 8723 | green 663.90 (take); purple 511.40 (entry); red 354.77 (stop); the 567.07 box is the current-price marker | stop-out-and-announce-8723 |
-| 5785 | 8732 | purple 0.14889; green 0.20980; red 0.07888; the 0.19654 box is the current-price marker | reactivation-8732 |
+| 5785 | 8732 | purple 0.14489; green 0.20980; red 0.07888; the 0.19654 box is the current-price marker | reactivation-8732 |
 | 5793 | 8742 | blue 84,090.0 and 71,560.0 (two zones); no green and no red line on the chart; the red 87,812.2 box is the current-price marker | announce-deferred-8742, entry-change-8768 |
 | 5798 | 8749 | green 39.590 (the plan's single take); purple 32.730; red 25.620 | split-take-8757 |
 | 5799 | 8750 | green 0.5054 (the plan's single take); purple 0.4112; red 0.3120 | split-take-8756 |
-| 5801 | 8752 | purple 0.05640 (entry = the current price, 0.05640 box); green 0.07780 and 0.06790 (two equal takes); red 0.03980 | cancel-fill-plan-8752 |
+| 5801 | 8752 | purple 0.05640 (entry = the current price, 0.05640 box); green 0.07280 and 0.06790 (two equal takes); red 0.03980 | cancel-fill-plan-8752 |
 | 5802 | 8753 | green 0.21390 and 0.19780 (two takes); purple 0.16770 (entry); red 0.12040 (stop) | take-manual-8776 |
 | 5803 | 8754 | purple 0.4510 (the pending after the change); green 0.5451; red 0.3517 | fill-manual-8755, split-take-8756 |
 | 5804 | 8755 | purple 0.4510; the 0.4515 box is the current price — the manual activation price named in the text | fill-manual-8755 |
@@ -125,7 +125,7 @@ The subject of the no-open case was re-pinned on 2026-12-09 under O32. It was fi
 | 5843 | 8808 | purple 26.420 (entry); green 21.170 and 16.611 (two takes); red 36.210 (stop); the 26.411 box is the current-price marker | announce-short-8808 |
 | 5844 | 8809 | purple 1.3300 (entry); green 1.1210 and 0.9630 (two takes); red 1.7111 (stop); the 1.3294 box is the current-price marker | announce-short-8809 |
 | 5845 | 8821 | purple 4,258.0 (entry); green 4,782.0 (take); red 3,752.0 (stop); the 4,260.5 box is the current-price marker | commodity-8821 |
-| 5850 | 8833 | panel 1 (numeral 1): red 82,100.0; purple 68,450.0; green 55,100.0; current 68,435.2 — panel 2 (numeral 2): red 2,690.00; purple 2,045.00; green 1,410.00; current 2,045.06 — panel 3 (numeral 3): red 1.7455; purple 1.3486; green 0.9575; current 1.3467 | shorts-8833 |
+| 5850 | 8833 | panel 1 (numeral 1): red 82,100.0; purple 68,450.0; green 55,100.0; current 68,435.2 — panel 2 (numeral 2): red 2,690.00; purple 2,045.00; green 1,410.00; current 2,045.06 — panel 3 (numeral 3): red 1.7455; purple 1.3466; green 0.9575; current 1.3467 | shorts-8833 |
 | 5852 | 8835 | purple 588.0 (entry); green 457.0 (take); red 721.0 (stop); the 587.7 box is the current-price marker | short-8835 |
 | 5854 | 8841 | green 386.70 (the plan's single take); purple 310.19 (entry); red 234.50 (stop); the 329.28 box is the current-price marker | fill-take-8843 |
 | 5856 | 8843 | green 386.70 (the take, reached); purple 310.19; the 365.38 box is the current-price marker — the announce chart's own scale | fill-take-8843 |
@@ -140,14 +140,14 @@ The subject of the no-open case was re-pinned on 2026-12-09 under O32. It was fi
 | 5951 | 8946 | purple 81.840 (entry); green 96.079 (take); red 67.649 (stop); the 89.253 box is the current-price marker | deferred-24h-8946 |
 | 5986 | 8986 | red 0.3513 (the announce's stop, the stop reference); green 0.5525 (the plan's take); purple 0.4525 (entry); the 0.4549 box is the current-price marker | take-no-bu-8991 |
 | 5991 | 8991 | green 0.5525 (take); purple 0.4525; the 0.4943 box is the current-price marker | take-no-bu-8991 |
-| 6006 | 9008 | purple 0.0636 (entry); green 0.0748 (take); red 0.05227 (stop) | duplicate-9008-9009 |
+| 6006 | 9008 | purple 0.06360 (entry); green 0.07480 (take); red 0.05227 (stop) | duplicate-9008-9009 |
 | 6018 | 9027 | red 0.01899 (the announce's stop, the stop reference); green 0.03029 (the plan's take); purple 0.02469 (entry, at the current price: the 0.02469 box) | take-no-bu-9032 |
 | 6020 | 9032 | green 0.03029 (take); purple 0.02469; the 0.02729 box is the current-price marker | take-no-bu-9032 |
 | 6022 | 9034 | green 4.329 (the plan's single take); purple 3.604 (entry); red 2.858 | stop-set-9066, take-9067 |
 | 6035 | 9056 | green 6.08380 (the plan's single take); purple 5.79710 (entry); red 5.51060 (stop); the 6.09938 box is the current-price marker | late-report-9056 |
 | 6037 | 9058 | green 1.289 (the plan's single take); purple 1.067 (entry); red 0.844; the 1.067 box is the current price at the announce | take-9068 |
 | 6046 | 9068 | green 1.341 (the raised take); purple 1.067; the 1.246 box is the current-price marker | take-9068 |
-| 6067 | 9090 | green 0.15090 and 0.14500 (two takes on the plan); purple 0.13307 (entry); the 0.13348 box is the current-price marker | stop-out-9090 |
+| 6067 | 9090 | green 0.15090 and 0.14500 (two takes on the plan); purple 0.13070 (entry); the 0.13348 box is the current-price marker | stop-out-9090 |
 | 6072 | 9095 | green 93.61 (take); purple 83.37 (entry); red 72.96 (the plan's stop, the stop reference); the 85.33 box is the current-price marker | fill-take-no-bu-9113 |
 | 6088 | 9113 | green 93.61; purple 83.37; the 86.97 box is the current-price marker — the announce chart's own levels | fill-take-no-bu-9113 |
 | 6133 | 9175 | green 12.340 and 10.360 (two takes); purple 8.526; red 4.677; the 11.748 box is the current-price marker | take-9175 |
@@ -163,7 +163,7 @@ Readings the source does not settle, carried as `uncertainty` entries. Each was 
 - `announce-short-8809` — `entry_kind_not_stated`: The text says only «Хэдж-шорт»; the market kind rests on the purple entry sitting at the chart's current price (1.33 against the current-price marker). Accepted with the corpus on 2026-12-09 without an individual confirmation; derived.
 - `stop-out-9274` — `reading_contested`: «вышла в ноль» is read as the BU stop firing (O15: the position is the subject). The same message says both previously set takes remain actual, which a closed position contradicts, and no stop-to-BU message for ada_l_18 exists in the export. Accepted with the corpus on 2026-12-09 without an individual confirmation; derived.
 - `shorts-8833` — `panel_mapping_unsettled` (UNC-7): The three panels are mapped to BTC, ETH and XRP by the handwritten numerals 1–3 (matching the text's list) and by the magnitude of each price scale; the chart itself names no symbol. Accepted with the corpus on 2026-12-09 without an individual confirmation; derived.
-- `shorts-8833` — `entry_kind_not_stated`: The text says «Открыл» (opened) and each purple entry sits at its panel's current price (68,450 vs 68,435.2; 2,045.00 vs 2,045.06; 1.3486 vs 1.3467); the market kind rests on that, not on the standard «С текущих» wording. Accepted with the corpus on 2026-12-09 without an individual confirmation; derived.
+- `shorts-8833` — `entry_kind_not_stated`: The text says «Открыл» (opened) and each purple entry sits at its panel's current price (68,450 vs 68,435.2; 2,045.00 vs 2,045.06; 1.3466 vs 1.3467); the market kind rests on that, not on the standard «С текущих» wording. Accepted with the corpus on 2026-12-09 without an individual confirmation; derived.
 - `short-8835` — `entry_kind_not_stated`: The text says «Открыл» (opened) and the purple entry sits at the chart's current price (588.0 vs 587.7); the market kind rests on that. Accepted with the corpus on 2026-12-09 without an individual confirmation; derived.
 
 Levels left `null` with the marker `level_unresolved_chart` — the cancelled pendings of the cancel-only cases (their price is irrelevant to a cancel — O30: a cancelled pending carries no price on a cancel result, whatever the ledger holds, a cancellation of a limit order has none; the marker stays on these accepted records as accepted, and the chart is never asked for a cancel's price):
@@ -207,3 +207,19 @@ O35 and O36 changed no record: the corpus already carried `supported` on every `
 - The bulk cases 8712, 9001 and 9046 are rule expectations; their notes carry a hand trace of what the ledger holds at that moment, marked informational.
 - Corrected since the first proposal: `fill-take-8843` and `fill-take-no-bu-9113` pinned their levels from the chart of another message (photo 5855, the HYPE announce 8842; photo 6173, the chart of 9217). The announces' own charts — 5854 (8841) and 6072 (9095) — agree with each message's own chart, so both `chart_doubt` entries are withdrawn, zec_l_11's levels are 310.19 / 386.70 / 234.50, and the stop reference of 9113 is resolved at 72.96. `take-no-bu-8925`'s stop reference comes from the last change before it (8880, photo 5890), not from the superseded 8869 (photo 5881).
 - `delete-no-open-8716`: the task brief first named 8700 after `cancel-8706` as the intended subject of the no-open delete case, then 8706 itself; neither holds — that cancel is `wlfi_l_1`'s, not 8700's `1000pepe_l_25`, whose pending is still live after `entry-change-8701`, and under O32 `wlfi_l_1` is a tag never born in the engine, which leaves no deal for a tombstone to name — so the case pins 8716 after its own cancel instead (see [above](#cases-that-pin-the-delete-semantics-o29)). The delete close's `ledger_state` is `open` — the state at emission, as for every final close — where the brief's wording said `closed`: the ledger shows the deal closed from the result on, and a later close under the tag is `ledger_redundant_close`.
+
+## Chart expectations read by the extractor (Phase 5, MUSA-7)
+
+`charts.json` pins what the chart extractor — RapidOCR on CPU inside the service, no network, no system binary (N1) — must read off 38 photos of this export: 132 levels as `(panel, color, the label as drawn)`, each panel's current-price box, and nine charts that carry no level (the light theme, a phone locale, screenshots that are not the channel's charts) with the markers that say why. Every level was verified by viewing the photo at full size on 2026-12-09; the five digit strings the hand-read table and the extractor disagreed on were zoomed ×8–×10 and read glyph by glyph, and the table above was corrected to what the chart shows:
+
+| Photo | Was read by hand | The chart shows | Case |
+|---|---|---|---|
+| 5785 | purple 0.14889 | purple 0.14489 | `reactivation-8732` |
+| 5801 | green 0.07780 | green 0.07280 | `cancel-fill-plan-8752` |
+| 5850 | panel 3 purple 1.3486 | panel 3 purple 1.3466 (also corrected in `cases.json`) | `shorts-8833` |
+| 6006 | purple 0.0636, green 0.0748 | 0.06360 and 0.07480 — the axis shows five decimals | `duplicate-9008-9009` |
+| 6067 | purple 0.13307 | purple 0.13070 | `stop-out-9090` |
+
+`tests/test_chart_extractor.py` runs the real extractor on these photos and asserts the levels with exact `Decimal` equality; no pinned chart is marked doubtful, the axis-consistency check holds on every one of them. Per-photo timing on this machine (CPU, 38 photos, measured by that test on 2026-12-09): 0.40 s (photo 5820) to 1.51 s (photo 5850, three panels), median 0.70 s; the first read of a process adds the model load (about half a second); the 38 photos together take 27 s. The whole suite runs in about 47 s.
+
+What the extractor does with the chart, and what it refuses to do: label boxes are segmented by hue class (a red stop touching a blue zone stays two boxes); the two-line current-price box — price plus a countdown, `HH:MM:SS`, `MM:SS`, cut at the edge, or `3d 14h` — is never a level whatever its color (5844 and 6069 carry a red one beside a purple entry); a label displaced from its line by the terminal (5942's 75,640.0 under the current box) is confirmed against the line, not the label's row; a channel band under a label is not a line. A level is doubted — carried, never asserted — when its confidence is below 0.9, its text is not a price, or its price is not monotonic with its position between the neighbouring ticks (UNC-1, UNC-5).

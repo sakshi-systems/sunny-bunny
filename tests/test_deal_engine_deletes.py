@@ -79,7 +79,7 @@ def test_a_message_that_fed_several_deals_closes_each_open_one_as_its_own_result
         engine,
         f.announce(8833, "btc_s_6", entry_price="68450", takes=["55100"], stop=cc("82100"), kind="market", side="short", symbol="BTC", timeframe="1D", flags=["hedge"], size=3),
         f.announce(8833, "eth_s_5", entry_price="2045", takes=["1410"], stop=cc("2690"), kind="market", side="short", symbol="ETH", timeframe="1D", flags=["hedge"], size=3),
-        f.announce(8833, "xrp_s_2", entry_price="1.3486", takes=["0.9575"], stop=cc("1.7455"), kind="market", side="short", symbol="XRP", timeframe="1D", flags=["hedge"], size=1),
+        f.announce(8833, "xrp_s_2", entry_price="1.3466", takes=["0.9575"], stop=cc("1.7455"), kind="market", side="short", symbol="XRP", timeframe="1D", flags=["hedge"], size=1),
     )
     results = run(engine, f.deleted(8833, at=T0 + timedelta(hours=1)))
     closes = signals(results)
