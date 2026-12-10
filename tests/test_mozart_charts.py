@@ -563,6 +563,18 @@ def test_o41_an_entry_change_without_its_chart_is_marked_and_logged_as_important
     with_chart = one_of(MozartProfile(Scripted({SYNTHETIC: evidence([("purple", "0.9500", 0, 100)])})).interpret(with_photo("#x_l_1 - поменял отложку", SYNTHETIC, message_id=8003, reply_to=8000), context), EntryChange)
     assert "chart_gives_no_level" not in with_chart.markers and prices(with_chart)[:1] == [("entry", Decimal("0.9500"), None)]
     assert "importance" not in records(engine, (with_chart,))[0]
+    # The review record's item 4: a change whose only media is not a photo — a file — carries no chart either,
+    # and is marked and logged the same way. The reading asks for the photos, as the chart phase does.
+    from analyst.domain.channel import MediaReference
+
+    with_file = one_of(
+        MozartProfile(Scripted({SYNTHETIC: evidence([("purple", "1.0000", 0, 100)])})).interpret(
+            message("#x_l_1 - поменял отложку", message_id=8004, reply_to=8000).model_copy(update={"media": (MediaReference(kind="file", path="files/plan.pdf"),)}), context
+        ),
+        EntryChange,
+    )
+    assert "chart_gives_no_level" in with_file.markers and prices(with_file)[:1] == [("entry", None, None)]
+    assert records(engine, (with_file,))[0]["importance"] == "important"
 
 
 def test_o42_a_guaranteed_profit_the_text_does_not_price_is_read_off_the_chart_s_red_line() -> None:

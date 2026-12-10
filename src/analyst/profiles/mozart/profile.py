@@ -535,9 +535,11 @@ class MozartProfile(ChannelProfileProtocol):
             role = "entry"
             zone_request = None
         # «поменял отложку» comes with a chart that shows which level changed to what (O41): a change the message
-        # posts without one leaves its level unresolved, and the engine logs the record as important.
+        # posts without one leaves its level unresolved, and the engine logs the record as important. The chart
+        # is a photo: media that is no photo — a file, a voice message — is no chart (the chart phase asks for
+        # the photos too).
         markers: tuple[Marker, ...] = _markers(numbered.observation, unresolved=True, extra_text=False)
-        if not numbered.observation.media:
+        if not numbered.observation.photos:
             markers += (CHART_GIVES_NO_LEVEL,)
         return EntryChange(
             id=_PLACEHOLDER_ID,
