@@ -9,8 +9,9 @@ run and fails if the committed text differs; the summary below the command is li
 test. The prose around the tables is read by hand against the same records.
 
 **Verdict of this acceptance, in one paragraph.** The composed product passes: all 90 cases of the accepted
-corpus pass the harness (73 field for field, 17 over declared differences that are each named with their
-cause and none of which is a reading the rulings settle), the run is reproducible, the fake-client live suite
+corpus pass the harness (73 field for field, 17 over declared differences, each named with its cause and the
+rule or ruling the engine follows where one decides it — none is an expectation corrected to match the
+engine), the run is reproducible, the fake-client live suite
 is green, and the three gates pass. What is *not* verified is stated in the last section and is not small: the
 owner's verdict on the built product was never given (N3), the live smoke through the test bot was not
 performed (no bot token is available to the run), deletions cannot be observed on the Bot API path, and
