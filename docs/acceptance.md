@@ -31,11 +31,11 @@ uv run analyst run --export reference/telegram-signals/ChatExport_2026-11-02_sam
 |---|---|
 | Input | the saved export, 576 observations (470 photo references, 466 files; 422 charts read) |
 | Output | 792 lines, one JSON object per result, in the observations' original order |
-| Wall time | **4 min 29 s** (`/usr/bin/time -v`: 4:29.26; 268.8 s in-process) |
-| Chart reads | 422 images, 267.3 s, **0.63 s per image** — the run is the OCR's cost |
-| Peak memory | 467,728 kB (457 MiB) |
-| Run at | 2026-12-10, 10:37:47 → 10:42:16 UTC, on a 4-core machine that other sessions share |
-| Tree | `f96fcea`'s tree — the rulings update and the fixes of its review round — measured after its commit, on a clean tree; this report's own edit is the next commit. The committed tree is bound to this report by `tests/test_acceptance.py` |
+| Wall time | **8 min 21 s** (`/usr/bin/time -v`: 8:20.67; 499.7 s in-process) — the host was shared with another session's measure |
+| Chart reads | 422 images, 498.0 s, **1.18 s per image** under a load average of about 15 (0.63 s on the same code at 10:37 UTC, unloaded) — the run is the OCR's cost |
+| Peak memory | 471,900 kB (461 MiB) |
+| Run at | 2026-12-10, 11:00:59 → 11:09:20 UTC, on a 4-core machine |
+| Tree | `025a95e`'s tree — the rulings update and the fixes of its review round — measured after its commit, on a clean tree; this report's own edit is the next commit. The committed tree is bound to this report by `tests/test_acceptance.py` |
 | `results.jsonl` | SHA-256 `afccfc0d376e15b3b157cd95e326639c3cbc68d1e58c7f0035e1ed4c9ca26427` |
 
 **Reproducible — the same input gives an identical output.** Three independent checks:
@@ -44,7 +44,7 @@ uv run analyst run --export reference/telegram-signals/ChatExport_2026-11-02_sam
    update's code. The second run (09:32:59 → 09:37:24 UTC, 4:24.52 wall, 264.0 s in-process, 0.62 s per image)
    wrote a file with the same SHA-256 (`afccfc0d…6427`): byte for byte identical, 792 lines each. The two
    summaries are equal except the measured `seconds` and the chart timing. The table above and the summary
-   below are from a third run, on `f96fcea`'s clean tree after the review round: the same SHA-256 again.
+   below are from a later run, on `025a95e`'s clean tree after the review round: the same SHA-256 again.
 2. The acceptance harness replays the recorded OCR readings instead of the models. Its fold of the whole export
    equals the real-OCR run **record for record: 792 of 792 lines identical** — so everything the suite asserts
    is asserted on the run's own output.
@@ -59,15 +59,15 @@ round, on `e01c0af` and `675baf7` — with one SHA-256 (`2267e6d9…96d0`, 793 l
 changed the output: an unpriced take is a market close at the current price of its chart (O37), the
 unborn-deal records are logged as important (O44), 8795's announce is a warning (O43), and `chr_l_5` no
 longer reaches the bulk exit of 9277 (O38) — so the file above is a new one: measured twice on `1d4d908` and
-once more on `f96fcea` after the review round, three measures with one SHA-256. The review round changed no
-record of the export: it holds no edit and no announce over an unattributable panel, the two paths the round
-touched.
+twice more after the review round, on `f96fcea` and on `025a95e` — four measures with one SHA-256. The review
+round changed no record of the export: it holds no edit, no announce over an unattributable panel and no entry
+change with media that is no photo — the paths the round touched.
 
 The summary of the measured run, as the command printed it:
 
 <!-- acceptance:summary -->
 ```json
-{"observations":576,"context_observations":0,"results":792,"signals":{"total":715,"by_action":{"entry_market":106,"entry_deferred":79,"entry_change":98,"entry_cancel":43,"entry_filled":21,"add":1,"take":123,"take_plan_change":15,"stop_set":50,"stop_suppress":41,"exit":133,"stop_out":4,"retraction":1}},"no_signals":{"total":77,"by_reason":{"commentary":54,"unhandled":4,"voice_not_signal":2,"duplicate_announcement":4,"unborn_deal":13}},"important":18,"unhandled_messages":4,"support":{"supported":305,"unsupported":384,"informational":26},"uncertainty":{"level_unresolved_chart":5,"candidates_not_picked":3,"chart_doubt":1,"reading_contested":1,"panel_mapping_unsettled":3,"entry_kind_not_stated":6},"anomaly_markers":{"ledger_redundant_close":12,"share_above_free_remaining":0,"never_announced_deal":0,"context_before_window":17,"ledger_no_open_position":30,"no_stop_in_channel":4},"markers":{"context_before_window":17,"ledger_no_open_position":30,"ledger_redundant_close":12,"late_report":2,"auto_bu_suppressed":41,"no_stop_in_channel":4,"withdrawn":41,"reactivated":1,"timeframe_changed":4,"stop_price_unresolved":1,"level_unresolved_chart":8,"timeframe_unresolved":1,"candidates_not_picked":3,"chart_doubt":1,"chart_gives_no_level":1,"message_not_processed":4,"ignored_extra_text":208,"size_note":3,"reconciliation_note":3,"reference_price_approximate":1,"bulk_targets_outside_ledger":2,"manual_activation":10,"reading_contested":1,"panel_mapping_by_order":3,"price_from_text_overrides_chart":1},"divergences":{"broker_requires_stop":4,"auto_bu_will_be_applied_by_broker":41},"deals":{"announced":5,"open":11,"closed":147,"withdrawn":21,"members":1},"deletes":0,"charts":{"images":422,"seconds":267.342,"per_image_seconds":0.6335},"seconds":268.776}
+{"observations":576,"context_observations":0,"results":792,"signals":{"total":715,"by_action":{"entry_market":106,"entry_deferred":79,"entry_change":98,"entry_cancel":43,"entry_filled":21,"add":1,"take":123,"take_plan_change":15,"stop_set":50,"stop_suppress":41,"exit":133,"stop_out":4,"retraction":1}},"no_signals":{"total":77,"by_reason":{"commentary":54,"unhandled":4,"voice_not_signal":2,"duplicate_announcement":4,"unborn_deal":13}},"important":18,"unhandled_messages":4,"support":{"supported":305,"unsupported":384,"informational":26},"uncertainty":{"level_unresolved_chart":5,"candidates_not_picked":3,"chart_doubt":1,"reading_contested":1,"panel_mapping_unsettled":3,"entry_kind_not_stated":6},"anomaly_markers":{"ledger_redundant_close":12,"share_above_free_remaining":0,"never_announced_deal":0,"context_before_window":17,"ledger_no_open_position":30,"no_stop_in_channel":4},"markers":{"context_before_window":17,"ledger_no_open_position":30,"ledger_redundant_close":12,"late_report":2,"auto_bu_suppressed":41,"no_stop_in_channel":4,"withdrawn":41,"reactivated":1,"timeframe_changed":4,"stop_price_unresolved":1,"level_unresolved_chart":8,"timeframe_unresolved":1,"candidates_not_picked":3,"chart_doubt":1,"chart_gives_no_level":1,"message_not_processed":4,"ignored_extra_text":208,"size_note":3,"reconciliation_note":3,"reference_price_approximate":1,"bulk_targets_outside_ledger":2,"manual_activation":10,"reading_contested":1,"panel_mapping_by_order":3,"price_from_text_overrides_chart":1},"divergences":{"broker_requires_stop":4,"auto_bu_will_be_applied_by_broker":41},"deals":{"announced":5,"open":11,"closed":147,"withdrawn":21,"members":1},"deletes":0,"charts":{"images":422,"seconds":498.049,"per_image_seconds":1.1802},"seconds":499.738}
 ```
 
 `signals.total` counts the one `retraction` record beside the 714 signals; `results` (792) is the whole stream.
