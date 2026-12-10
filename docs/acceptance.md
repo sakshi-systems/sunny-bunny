@@ -31,19 +31,20 @@ uv run analyst run --export reference/telegram-signals/ChatExport_2026-11-02_sam
 |---|---|
 | Input | the saved export, 576 observations (470 photo references, 466 files; 422 charts read) |
 | Output | 792 lines, one JSON object per result, in the observations' original order |
-| Wall time | **4 min 33 s** (`/usr/bin/time -v`: 4:33.51; 273.0 s in-process) |
-| Chart reads | 422 images, 271.5 s, **0.64 s per image** — the run is the OCR's cost |
-| Peak memory | 471,700 kB (461 MiB) |
-| Run at | 2026-12-10, 09:28:14 → 09:32:48 UTC, on a 4-core machine (the load average was about 1 when it started: other sessions share the host) |
-| Tree | `1d4d908`'s tree, measured after its commit, on a clean tree; this report's own edit is the next commit. The committed tree is bound to this report by `tests/test_acceptance.py` |
+| Wall time | **4 min 29 s** (`/usr/bin/time -v`: 4:29.26; 268.8 s in-process) |
+| Chart reads | 422 images, 267.3 s, **0.63 s per image** — the run is the OCR's cost |
+| Peak memory | 467,728 kB (457 MiB) |
+| Run at | 2026-12-10, 10:37:47 → 10:42:16 UTC, on a 4-core machine that other sessions share |
+| Tree | `f96fcea`'s tree — the rulings update and the fixes of its review round — measured after its commit, on a clean tree; this report's own edit is the next commit. The committed tree is bound to this report by `tests/test_acceptance.py` |
 | `results.jsonl` | SHA-256 `afccfc0d376e15b3b157cd95e326639c3cbc68d1e58c7f0035e1ed4c9ca26427` |
 
 **Reproducible — the same input gives an identical output.** Three independent checks:
 
-1. The command was run twice, back to back, each in its own process. The second run (09:32:59 → 09:37:24 UTC,
-   4:24.52 wall, 264.0 s in-process, 0.62 s per image) wrote a file with the same SHA-256
-   (`afccfc0d…6427`): byte for byte identical, 792 lines each. The two summaries are equal except the measured
-   `seconds` and the chart timing.
+1. The command was run twice, back to back, each in its own process, on `1d4d908`'s tree — the rulings
+   update's code. The second run (09:32:59 → 09:37:24 UTC, 4:24.52 wall, 264.0 s in-process, 0.62 s per image)
+   wrote a file with the same SHA-256 (`afccfc0d…6427`): byte for byte identical, 792 lines each. The two
+   summaries are equal except the measured `seconds` and the chart timing. The table above and the summary
+   below are from a third run, on `f96fcea`'s clean tree after the review round: the same SHA-256 again.
 2. The acceptance harness replays the recorded OCR readings instead of the models. Its fold of the whole export
    equals the real-OCR run **record for record: 792 of 792 lines identical** — so everything the suite asserts
    is asserted on the run's own output.
@@ -57,13 +58,16 @@ Before the rulings update this report was measured three times — on `8994f01`'
 round, on `e01c0af` and `675baf7` — with one SHA-256 (`2267e6d9…96d0`, 793 lines). The update (MUSA-15)
 changed the output: an unpriced take is a market close at the current price of its chart (O37), the
 unborn-deal records are logged as important (O44), 8795's announce is a warning (O43), and `chr_l_5` no
-longer reaches the bulk exit of 9277 (O38) — so the file above is a new one, measured twice on `1d4d908`.
+longer reaches the bulk exit of 9277 (O38) — so the file above is a new one: measured twice on `1d4d908` and
+once more on `f96fcea` after the review round, three measures with one SHA-256. The review round changed no
+record of the export: it holds no edit and no announce over an unattributable panel, the two paths the round
+touched.
 
 The summary of the measured run, as the command printed it:
 
 <!-- acceptance:summary -->
 ```json
-{"observations":576,"context_observations":0,"results":792,"signals":{"total":715,"by_action":{"entry_market":106,"entry_deferred":79,"entry_change":98,"entry_cancel":43,"entry_filled":21,"add":1,"take":123,"take_plan_change":15,"stop_set":50,"stop_suppress":41,"exit":133,"stop_out":4,"retraction":1}},"no_signals":{"total":77,"by_reason":{"commentary":54,"unhandled":4,"voice_not_signal":2,"duplicate_announcement":4,"unborn_deal":13}},"important":18,"unhandled_messages":4,"support":{"supported":305,"unsupported":384,"informational":26},"uncertainty":{"level_unresolved_chart":5,"candidates_not_picked":3,"chart_doubt":1,"reading_contested":1,"panel_mapping_unsettled":3,"entry_kind_not_stated":6},"anomaly_markers":{"ledger_redundant_close":12,"share_above_free_remaining":0,"never_announced_deal":0,"context_before_window":17,"ledger_no_open_position":30,"no_stop_in_channel":4},"markers":{"context_before_window":17,"ledger_no_open_position":30,"ledger_redundant_close":12,"late_report":2,"auto_bu_suppressed":41,"no_stop_in_channel":4,"withdrawn":41,"reactivated":1,"timeframe_changed":4,"stop_price_unresolved":1,"level_unresolved_chart":8,"timeframe_unresolved":1,"candidates_not_picked":3,"chart_doubt":1,"chart_gives_no_level":1,"message_not_processed":4,"ignored_extra_text":208,"size_note":3,"reconciliation_note":3,"reference_price_approximate":1,"bulk_targets_outside_ledger":2,"manual_activation":10,"reading_contested":1,"panel_mapping_by_order":3,"price_from_text_overrides_chart":1},"divergences":{"broker_requires_stop":4,"auto_bu_will_be_applied_by_broker":41},"deals":{"announced":5,"open":11,"closed":147,"withdrawn":21,"members":1},"deletes":0,"charts":{"images":422,"seconds":271.48,"per_image_seconds":0.6433},"seconds":272.997}
+{"observations":576,"context_observations":0,"results":792,"signals":{"total":715,"by_action":{"entry_market":106,"entry_deferred":79,"entry_change":98,"entry_cancel":43,"entry_filled":21,"add":1,"take":123,"take_plan_change":15,"stop_set":50,"stop_suppress":41,"exit":133,"stop_out":4,"retraction":1}},"no_signals":{"total":77,"by_reason":{"commentary":54,"unhandled":4,"voice_not_signal":2,"duplicate_announcement":4,"unborn_deal":13}},"important":18,"unhandled_messages":4,"support":{"supported":305,"unsupported":384,"informational":26},"uncertainty":{"level_unresolved_chart":5,"candidates_not_picked":3,"chart_doubt":1,"reading_contested":1,"panel_mapping_unsettled":3,"entry_kind_not_stated":6},"anomaly_markers":{"ledger_redundant_close":12,"share_above_free_remaining":0,"never_announced_deal":0,"context_before_window":17,"ledger_no_open_position":30,"no_stop_in_channel":4},"markers":{"context_before_window":17,"ledger_no_open_position":30,"ledger_redundant_close":12,"late_report":2,"auto_bu_suppressed":41,"no_stop_in_channel":4,"withdrawn":41,"reactivated":1,"timeframe_changed":4,"stop_price_unresolved":1,"level_unresolved_chart":8,"timeframe_unresolved":1,"candidates_not_picked":3,"chart_doubt":1,"chart_gives_no_level":1,"message_not_processed":4,"ignored_extra_text":208,"size_note":3,"reconciliation_note":3,"reference_price_approximate":1,"bulk_targets_outside_ledger":2,"manual_activation":10,"reading_contested":1,"panel_mapping_by_order":3,"price_from_text_overrides_chart":1},"divergences":{"broker_requires_stop":4,"auto_bu_will_be_applied_by_broker":41},"deals":{"announced":5,"open":11,"closed":147,"withdrawn":21,"members":1},"deletes":0,"charts":{"images":422,"seconds":267.342,"per_image_seconds":0.6335},"seconds":268.776}
 ```
 
 `signals.total` counts the one `retraction` record beside the 714 signals; `results` (792) is the whole stream.
@@ -591,11 +595,11 @@ The owner answered the eight readings the closing card left, on the card of [MUS
 |---|---|---|---|
 | **O37** — an unpriced close is at market | «такая формулировка - это по маркету, по текущей цене. Маркет тэйк на указанный размер» | "Such wording is at market, at the current price. A market take of the stated size." | RES-4: a take the text does not price is `market`, of the stated size; its level is the current price the message's own chart shows — the current-price marker — else unresolved with its marker. A close named with a price stays `limit` at it. *Team's reading:* the current price is the screenshot's current-price marker, taken after the close; the market price never matches a plan take — only the text's price or the index does. |
 | **O38** — a manual close leaves the plan standing | «если ничего про оставшиеся тэйки не говорится - да» | "If nothing is said about the remaining takes — yes." | O9 narrowed, LEDGER-11: a close by hand cancels only the take it names — by its index or as the remaining one; one that names none leaves every take standing. *Team's reading:* the close lands on the plan's one active take and comes off its unfilled share, as any close smaller than a take's share does (9175); the take is not cancelled. |
-| **O39** — an edit acts on the corrected text, with a warning | «по исправленной. и ворнинг лог» | "By the corrected one. And a warning log." | OBS-2, RES-1, FACT-8: a revision of an edited message is a retraction of its own message — id `source:message#0`, the corrected results numbered under it — logged as important; the results the first revision emitted stand in the stream (RES-10). *Team's reading, designed here:* the end state equals acting once on the corrected text — what the first revision did is withdrawn and the corrected facts are replayed in their place. |
-| **O40** — a delete withdraws the blueprint | «отложка, которая ещё не исполнилась - это блюпринт позиции. Про это писал.» | "A pending that has not yet executed is the blueprint of a position. I wrote about this." | LEDGER-14: a deleted message whose deal holds no open position but unfilled pendings has them withdrawn, on one `entry_cancel` carrying `withdrawn` and `source_message_deleted`, the pending at no price (O30). Nothing is restored: a deleted cancel does not revive its pending. |
+| **O39** — an edit acts on the corrected text, with a warning | «по исправленной. и ворнинг лог» | "By the corrected one. And a warning log." | OBS-2, RES-1, FACT-8: a revision of an edited message is a retraction of its own message — id `source:message#0`, the corrected results numbered under it — logged as important; the results the first revision emitted stand in the stream (RES-10). *Team's reading, designed here:* the end state equals acting once on the corrected text — what the first revision did is withdrawn and the corrected facts are replayed in their place; a revision met first is the message itself, nothing withdrawn and nothing logged; where the corrected text is itself a correction, the correction is the revision. |
+| **O40** — a delete withdraws the blueprint | «отложка, которая ещё не исполнилась - это блюпринт позиции. Про это писал.» | "A pending that has not yet executed is the blueprint of a position. I wrote about this." | LEDGER-14: a deleted message whose deal holds no open position but unfilled pendings has them withdrawn, on one `entry_cancel` carrying `withdrawn` and `source_message_deleted`, the pending at no price (O30). Nothing is restored: a deleted cancel does not revive its pending. *Team's reading of the reach:* the rule reaches every deal the deleted message fed, whatever the message said — a cancel, or a stop set before the fill, included (LEDGER-14). |
 | **O41** — «поменял отложку» comes with a chart | «поменял отложку обычно идёт с картинкой где уровень куда поменялось. если такого нет - ворнинг.» | "«поменял отложку» usually comes with a picture showing which level changed to what. If there is no such picture — a warning." | FACT-10 and the chart rules: an entry change's level is read off its chart; without one the record carries `chart_gives_no_level` and is logged as important. *Not asked, the team's rule stands:* the replaced level keeps the ledger's price on an entry-change result; O30 stays scoped to a cancel result. |
 | **O42** — ГП and БУ are never trigger stops | «гп (гарантированный профит) отличается от бу (безубыток) тем что стоп может стоять выше точки входа. гп и бу - никогда не триггерные.» | "ГП (guaranteed profit) differs from БУ (breakeven) in that the stop can stand above the entry point. ГП and БУ are never trigger stops." | FACT-15: «ГП» is a `fixed` stop with the basis `guaranteed_profit`, its price the text's or the chart's — never resolved at the entry, as a БУ is; PIN-4's «СТ и ГП — триггерные» does not hold for ГП. |
-| **O43** — a chart of an unknown grammar is a warning | «ворнингом такие случаи.» | "Such cases [go] with a warning." | The chart rules: a chart the engine does not know how to read (8795) is not guessed — its levels stay unresolved, the record carries `chart_gives_no_level` and is logged as important. |
+| **O43** — a chart of an unknown grammar is a warning | «ворнингом такие случаи.» | "Such cases [go] with a warning." | The chart rules: a chart the engine does not know how to read (8795) is not guessed — its levels stay unresolved, the record carries `chart_gives_no_level` and is logged as important. *Team's reading:* the warning reaches every entry change and every announce whose chart was read and gives it no level — a panel that cannot be attributed to one of several announces (UNC-7) included; an add, a fill or a plan change over such a chart is left unresolved and unlogged (open point). |
 | **O44** — a deal begun outside the visible messages: a warning, and ignore | «это тоже уже разбирали - если начало за пределами видимой области сообщений - это ворнинг и игнор.» | "This has been discussed too — if the beginning is outside the visible area of messages, it is a warning and ignore." | LEDGER-8, NOSIG-8, RES-8: the `unborn_deal` record of O32 is logged as important; nothing is done under the tag. |
 
 The live smoke's token is the board's answer, not a ruling (N5): the board binds the bot token and the channel to the agents' environment and says on MUSA-1 when they are in place; then the team runs the smoke and appends the evidence to [docs/live-smoke.md](live-smoke.md).
@@ -603,11 +607,13 @@ The live smoke's token is the board's answer, not a ruling (N5): the board binds
 ## The live boundary
 
 - **The fake-client suite is green.** `tests/test_telegram_live_source.py`, `tests/test_app_live.py`,
-  `tests/test_cli_live.py`, `tests/test_live_composition.py` and `tests/test_telegram_client.py` — 107 tests —
+  `tests/test_cli_live.py`, `tests/test_live_composition.py` and `tests/test_telegram_client.py` — 110 tests —
   drive the live source, the live composition, the loop and the command over a scripted client and the real
   library over a scripted transport; no network. The whole export read through a live source gives the same
   results as the export reader, line for line, the source name aside. Since the rulings update an edited action
-  message leaves the state the corrected text alone produces, and the session logs its message (O39).
+  message leaves the state the corrected text alone produces, and the session logs its message (O39); a
+  revision the loop meets without the original is the message itself, neither withdrawn from anything nor
+  logged, and an edit into a correction of a wrong tag is that correction, on one record.
 - **The live smoke through the test bot in «Mozart Analyst Test» has not been performed** (Phase 7, N4). The
   board's answer to the closing card (N5) is that it binds the bot token and the channel to the agents'
   environment, as for the first build, and says on MUSA-1 when they are in place; that word has not come at
@@ -619,11 +625,16 @@ The live smoke's token is the board's answer, not a ruling (N5): the board binds
   export path: an open position is closed at the tombstone's time with no price and `execution: unsettled`, a
   withdrawn deal is logged and nothing closed, three open positions are closed each as its own result, and a
   deal that holds only an unfilled pending has it withdrawn — the blueprint deleted with the message (O40).
+  The rule reaches every deal the deleted message fed, whatever the message said (LEDGER-14); that reach is
+  pinned by a unit test, not by a corpus case.
 - **Edits.** The export holds no edited message (`edits: 0`). An edit as a revision is exercised on the live
   path over the scripted transport and, since the rulings update, on the corpus's synthetic edit case
   (`edit-take-8713`): the engine acts on the corrected text alone — what the first revision did is withdrawn
   and the corrected facts replay in its place, so the ledger's end state equals acting once on the corrected
-  text — and the revision goes to the warning log (O39).
+  text — and the revision goes to the warning log (O39). Since the review round the loop also pins a revision
+  met without the original — the message itself, nothing logged (OBS-2) — and an edit into a correction of a
+  wrong tag: the correction is the revision, one record, and the ledger ends as the correction posted alone
+  would have it (FACT-8).
 
 ## What remains unverified
 
@@ -632,8 +643,10 @@ The live smoke's token is the board's answer, not a ruling (N5): the board binds
 2. **The live smoke** through the test bot (above), and everything only a real channel post can show: the
    Bot API's delivery of a real post to `getUpdates`, the photo fetch, a reconnect.
 3. **Deletions** on any live path. The pending case is ruled and pinned since the rulings update (O40,
-   `delete-pendings-8700`); what stays open is a delete that closes an open position and leaves pendings —
-   they stay, as any final close leaves them (the contract's open point).
+   `delete-pendings-8700`), and the rule's reach — a deal's pendings are withdrawn through any message of it
+   that is deleted, a cancel or a stop set before the fill included (LEDGER-14) — is the team's reading of the
+   card's question, pinned by a unit test; what stays open is a delete that closes an open position and leaves
+   pendings — they stay, as any final close leaves them (the contract's open point).
 4. **The contested readings** — 9274 (`reading_contested`), 8833 (`panel_mapping_unsettled`,
    `entry_kind_not_stated`), 8835, 8808, 8809 (`entry_kind_not_stated`): carried as uncertainty, marked
    derived, corrected only if the owner corrects one.
@@ -648,7 +661,9 @@ The live smoke's token is the board's answer, not a ruling (N5): the board binds
    owner: that «ворнинг» and «в лог как важное» are one log (`importance: important`); that the current price
    of O37 is the screenshot's current-price marker, taken after the close; that a manual close naming no take
    comes off the plan take's unfilled share (O38); the mechanism of O39 (withdraw the first revision's effect
-   and replay the corrected facts). They are in the contract's rules and open points, to be corrected if the
-   owner says otherwise.
+   and replay the corrected facts); that a revision the engine meets first is the message itself and is not
+   logged (OBS-2), and that an edit into a correction makes the correction the revision (FACT-8); that the
+   warning of O43 reaches every announce whose chart was read and gives it no level, an unattributable panel
+   included. They are in the contract's rules and open points, to be corrected if the owner says otherwise.
 8. **The MTProto relay** (O28) — the architecturally right production path, with deletions visible — is not
    built; no credentials are supplied in this build.
