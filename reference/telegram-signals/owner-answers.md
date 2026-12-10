@@ -6,7 +6,7 @@ This file records the questions an earlier run put to the owner about the channe
 
 Two agents of one system, a manager (Hermes) and an implementer (Musafir), built the first workload on a branch of this repository, `hermes/build`, which stays frozen at the tag `hermes-final`. The manager talked with the owner in a Telegram chat. It put its questions in its own messages; the owner answered by pasting the questions, copied from its memory files, into his own message and writing his answer under each, or by answering in a free message. This file is rebuilt from that chat, so the answers are his own messages, copied unchanged, typos included. The chat's times are as the chat export shows them, six hours ahead of the UTC times of the frozen branch's commits (the owner's local time); "chat message N" is the id of the message in the chat export, not a message of the channel.
 
-Hermes also wrote his answers down in `hermes/ORACLE.md` of the frozen branch as the rulings `O1`..`O28`; the numbers below follow it up to `O36`: `O29` a later run added from the owner's answer on an acceptance card (2026-12-09), and `O30`..`O36` from his answers to the seven readings of the Phase 3 review, relayed by the board the same day. Each entry names where the ruling was recorded. What is copied here is the chat, not ORACLE's wording.
+Hermes also wrote his answers down in `hermes/ORACLE.md` of the frozen branch as the rulings `O1`..`O28`; the numbers below follow it up to `O44`: `O29` a later run added from the owner's answer on an acceptance card (2026-12-09), `O30`..`O36` from his answers to the seven readings of the Phase 3 review, relayed by the board the same day, and `O37`..`O44` from his answers to the closing card on MUSA-1 (2026-12-10), recorded in the card as his words verbatim. Each entry names where the ruling was recorded. What is copied here is the chat, not ORACLE's wording.
 
 ## How to read an entry
 
@@ -97,6 +97,8 @@ Recorded as O4 in `hermes/ORACLE.md` on 2026-11-29 15:59 UTC (commit a0f15f1 of 
 
 > СЛ - стоп лосс. ГП - гарантированный профит, то же что БУ. На всю малину - стандартная позиция СП. Остальные случаи - если не парсятся стандартным словарём надо игнорировать с пометкой, что сообщение не обработано.
 
+*Cross-reference:* O42 (2026-12-10) — ГП is a fixed stop as БУ is, with a basis of its own: it may stand above the entry, and ГП and БУ are never trigger stops; see «Answers to the closing card (O37–O44, 2026-12-10)».
+
 ### O5 — Hedge semantics
 
 Recorded as O5 in `hermes/ORACLE.md` on 2026-11-29 15:59 UTC (commit a0f15f1 of the frozen run branch). Label(s) in the run: Q5.
@@ -180,6 +182,8 @@ Recorded as O9 in `hermes/ORACLE.md` on 2026-11-29 15:59 UTC (commit a0f15f1 of 
 **The owner's answer, verbatim:**
 
 > это означает, что цена следующего тэйк профита была отменена и вместо неё был выполнен тэйк по маркету.
+
+*Cross-reference:* O38 (2026-12-10) — «первый тейк закрыл вручную» takes that one by hand and never cancels the others: a partial close by hand that says nothing about the remaining takes leaves them standing; see «Answers to the closing card (O37–O44, 2026-12-10)».
 
 ### O10 — «среднесрочные лонги»
 
@@ -635,6 +639,8 @@ The ninth point came up while a fix was verified. Hermes put it in the message b
 
 > да, выглядит логично. Это уже на живых сделках надо будет проверять. Или на бэктэсте смотреть на сколько валидно всё срабатывает.
 
+*Cross-reference:* O37 (2026-12-10) — a take the channel closes without naming a price is at market too, at the current price; see «Answers to the closing card (O37–O44, 2026-12-10)».
+
 ## Answers to the sub-rulings (Q15–Q19, O22–O26)
 
 Hermes drafted these questions while it wrote the fix specifications and put them in the acceptance brief; the owner pasted each into the chat and answered. The pasted text is the brief's wording at the time, with the live data Hermes had measured.
@@ -950,6 +956,8 @@ The card offered three readings to choose from — reported and never acted on (
 
 The team's translation, not his words: "When a message is deleted: if an open trade is found, it is closed, and logged. If there is no such trade: logged."
 
+*Cross-reference:* O40 (2026-12-10) — a deleted message whose deal holds no open position but unfilled pendings withdraws them: the pending is the position's blueprint and the blueprint is deleted with the message; see «Answers to the closing card (O37–O44, 2026-12-10)».
+
 ## Answers to the Phase 3 readings (O30–O36, 2026-12-09)
 
 When the deal engine's phase closed (the task MUSA-4), the reviewer put seven readings to the owner on a question card: five where the engine departs from the accepted corpus, two where a brief or a contract sentence disagrees with the corpus the engine follows. The card asked him to select the readings he confirmed as the engine's and to leave unselected the ones where the corpus or the contract sentence should stand. It expired unanswered when MUSA-4 closed. He answered afterwards in the chat with the board, and the board relayed his answers as a comment on MUSA-1 (2026-12-09, 15:18 UTC), one answer per reading — «his words verbatim, per reading as Khamul named them» — closing with «Route what these change as you see fit.» The card's option under each entry is the team's wording, copied as the team wrote it; the answer is his own message as the board relayed it, copied unchanged, typos included. The number each answer gets is the team's.
@@ -977,6 +985,8 @@ Recorded here on 2026-12-09 by the later run, from the board's relay on MUSA-1; 
 > отложка - это лимитный ордер. У отмены лимитного ордера не может быть цены. Это отмена.
 
 The team's translation, not his words: "None at all? The blueprint is deleted." / "A pending is a limit order. A cancellation of a limit order cannot have a price. It is a cancellation."
+
+*Cross-reference:* O41 (2026-12-10) — «поменял отложку» comes with a chart showing which level changed to what, and without one the record is a warning; whether a cancel has no price for the pending an entry change replaces is not asked; see «Answers to the closing card (O37–O44, 2026-12-10)».
 
 ### O31 — the stop a take carries (2026-12-09)
 
@@ -1016,6 +1026,8 @@ Recorded here on 2026-12-09 by the later run, from the board's relay on MUSA-1. 
 
 The team's translation, not his words: "Well, it has no position. There is nothing to work with. If the user closes a position by hand and updates about it start arriving in the channel — the situation is almost the same. There, of course, there is a history and it is easier to make a decision, but when there is no position — there is nothing to do. A position can be led only if it exists from the first message. It was born legally. There is no other way to be born."
 
+*Cross-reference:* O44 (2026-12-10) — the record of a deal that began outside the visible messages is a warning and ignore: it is logged as important; see «Answers to the closing card (O37–O44, 2026-12-10)».
+
 ### O33 — bulk instructions (2026-12-09)
 
 Recorded here on 2026-12-09 by the later run, from the board's relay on MUSA-1. Label(s) in the run: the card's option `bulk-quote`.
@@ -1033,6 +1045,8 @@ Recorded here on 2026-12-09 by the later run, from the board's relay on MUSA-1. 
 > если есть конкретные тэги, коотрые закрываются - всё обрабатывается, если не понятно - идёт в лог как важное.
 
 The team's translation, not his words: "If there are concrete tags that are being closed — everything is processed; if it is unclear — it goes to the log as important."
+
+*Cross-reference:* O39, O41, O43 and O44 (2026-12-10) — his «ворнинг» names the same log, «в лог как важное»: one warning log, the record's `importance: important`; see «Answers to the closing card (O37–O44, 2026-12-10)».
 
 ### O34 — the timeframe change is the channel's (2026-12-09)
 
@@ -1089,6 +1103,142 @@ Recorded here on 2026-12-09 by the later run, from the board's relay on MUSA-1. 
 > свечной стоп - это триггерный? если есть апдэйт, движок канала должен его показать если получилось распарсить.
 
 The team's translation, not his words: "If it changes?" / "A candle stop is a trigger one? If there is an update, the channel engine must show it if it managed to parse it."
+
+## Answers to the closing card (O37–O44, 2026-12-10)
+
+When the build stood accepted, the team put the readings the source or a ruling still left open to the owner on a question card on MUSA-1 — «Open readings and the live smoke»: eight readings and the live smoke's token. He answered in the card on 2026-12-10 (04:40 UTC); the board's summary on the card reads «The owner's answers, his words verbatim (relayed by the board)». The card's questions are the team's wording, copied as the team wrote them; each answer is his own text as the card recorded it, copied unchanged, typos included. The number each answer gets is the team's.
+
+**The team put the question** (the card on MUSA-1, 2026-12-10):
+
+> Eight readings the source or a ruling leaves open. Each is a principle, not a case check; answer in one line, in your own words.
+
+### O37 — an unpriced take is at market (2026-12-10)
+
+Recorded here on 2026-12-10 by the later run, from the card on MUSA-1; the frozen branch's `hermes/ORACLE.md` stops at O28. Label(s) in the run: the card's question `take_price`, «1 · A take closed without a price».
+
+**The team put the question** (the card on MUSA-1, 2026-12-10):
+
+> When the channel closes a take without naming a price («закрыл еще 17% позы», 9067; «закрыл половину», 9071), the engine books it as a limit fill at the plan's take level — even where the screenshot's current price has already moved below that level. Is that right, and where is the line: when is such a close a hand close at the market price instead?
+
+**Rests on** messages 8713, 8776, 8925, 8991, 9032, 9067, 9068, 9113, 9175, 8915, 9255, 8843, 9056, 9077, 8947, 8951, 9071 of the export, and 8920 — the correction that re-issues 8915's take under another tag.
+
+**The owner's answer, verbatim** (the card on MUSA-1, 2026-12-10, 04:40 UTC):
+
+> такая формулировка - это по маркету, по текущей цене. Маркет тэйк на указанный размер
+
+The team's translation, not his words: "Such wording is at market, at the current price. A market take of the stated size."
+
+### O38 — a manual close leaves the plan standing (2026-12-10)
+
+Recorded here on 2026-12-10 by the later run, from the card on MUSA-1. Label(s) in the run: the card's question `manual_partial_close`, «2 · A partial close by hand».
+
+**The team put the question** (the card on MUSA-1, 2026-12-10):
+
+> The channel closes part of a position by hand, at the current price, without naming a take («Закрыл еще половину остатка по текущей цене», 8947). Does the plan's remaining take stay standing — so that only an indexed manual take («первый тейк закрыл вручную», 8776; your O9) cancels its level?
+
+**Rests on** messages 8947, 8951, 8776 of the export.
+
+**The owner's answer, verbatim** (the card on MUSA-1, 2026-12-10, 04:40 UTC):
+
+> если ничего про оставшиеся тэйки не говорится - да
+
+The team's translation, not his words: "If nothing is said about the remaining takes — yes."
+
+### O39 — an edit acts on the corrected text, with a warning (2026-12-10)
+
+Recorded here on 2026-12-10 by the later run, from the card on MUSA-1. Label(s) in the run: the card's question `edits`, «3 · An edited message, live».
+
+**The team put the question** (the card on MUSA-1, 2026-12-10):
+
+> In live reading, the channel's edit of an action message arrives as a new revision. Should the engine act on the corrected text only — undoing what the first revision did — or on both revisions?
+
+**Rests on** no export message: the export is a snapshot and holds no edit as a second revision (OBS-2). The reading is pinned on a synthetic edit, beside the synthetic delete cases.
+
+**The owner's answer, verbatim** (the card on MUSA-1, 2026-12-10, 04:40 UTC):
+
+> по исправленной. и ворнинг лог
+
+The team's translation, not his words: "By the corrected one. And a warning log."
+
+### O40 — a delete withdraws the blueprint (2026-12-10)
+
+Recorded here on 2026-12-10 by the later run, from the card on MUSA-1. Label(s) in the run: the card's question `delete_pendings`, «4 · A deleted message over pendings».
+
+**The team put the question** (the card on MUSA-1, 2026-12-10):
+
+> A deleted deal message whose deal has no open position yet but still has unfilled pendings: are those pendings withdrawn with it, or is the delete only logged?
+
+**Rests on** messages 8700, 8716 of the export — the tombstones the corpus's no-open delete cases feed over them.
+
+**The owner's answer, verbatim** (the card on MUSA-1, 2026-12-10, 04:40 UTC):
+
+> отложка, которая ещё не исполнилась - это блюпринт позиции. Про это писал.
+
+The team's translation, not his words: "A pending that has not yet executed is the blueprint of a position. I wrote about this." («Про это писал» points back to his O30: «ни какой? Блюпринт удаляется.»)
+
+### O41 — «поменял отложку» comes with a chart; without one, a warning (2026-12-10)
+
+Recorded here on 2026-12-10 by the later run, from the card on MUSA-1. Label(s) in the run: the card's question `cancel_replace`, «5 · «Поменял отложку»».
+
+**The team put the question** (the card on MUSA-1, 2026-12-10):
+
+> «У отмены лимитного ордера не может быть цены» — does that also hold for the pending an entry change replaces («поменял отложку»: the old level is cancelled and a new one placed — 8701, 8768)?
+
+**Rests on** messages 8701, 8768 of the export.
+
+**The owner's answer, verbatim** (the card on MUSA-1, 2026-12-10, 04:40 UTC):
+
+> поменял отложку обычно идёт с картинкой где уровень куда поменялось. если такого нет - ворнинг.
+
+The team's translation, not his words: "«поменял отложку» usually comes with a picture showing which level changed to what. If there is no such picture — a warning."
+
+### O42 — ГП and БУ are never trigger stops (2026-12-10)
+
+Recorded here on 2026-12-10 by the later run, from the card on MUSA-1. Label(s) in the run: the card's question `gp`, «6 · «ГП» on a chart».
+
+**The team put the question** (the card on MUSA-1, 2026-12-10):
+
+> Your O4 reads «ГП» as BU — a fixed stop at the entry. The channel's pinned rule 4 says «СТ and ГП are trigger stops». Which stands for the engine?
+
+**Rests on** message 9280 of the export: the pinned rules post is the only message of the export that uses «ГП».
+
+**The owner's answer, verbatim** (the card on MUSA-1, 2026-12-10, 04:40 UTC):
+
+> гп (гарантированный профит) отличается от бу (безубыток) тем что стоп может стоять выше точки входа. гп и бу - никогда не триггерные.
+
+The team's translation, not his words: "ГП (guaranteed profit) differs from БУ (breakeven) in that the stop can stand above the entry point. ГП and БУ are never trigger stops."
+
+### O43 — a chart of an unknown grammar is a warning (2026-12-10)
+
+Recorded here on 2026-12-10 by the later run, from the card on MUSA-1. Label(s) in the run: the card's question `s_lines`, «7 · The S-lines of message 8795».
+
+**The team put the question** (the card on MUSA-1, 2026-12-10):
+
+> Message 8795 (#eth_l_20) has a chart of another grammar: orange lines marked S1–S4, a channel, boxed cyan levels and no purple line. What do the S-lines and the cyan boxes mark, and where is the entry on such a chart?
+
+**Rests on** message 8795 of the export.
+
+**The owner's answer, verbatim** (the card on MUSA-1, 2026-12-10, 04:40 UTC):
+
+> ворнингом такие случаи.
+
+The team's translation, not his words: "Such cases [go] with a warning."
+
+### O44 — a deal that began outside the visible messages: a warning, and ignore (2026-12-10)
+
+Recorded here on 2026-12-10 by the later run, from the card on MUSA-1. Label(s) in the run: the card's question `unborn_important`, «8 · A deal the engine never saw announced».
+
+**The team put the question** (the card on MUSA-1, 2026-12-10):
+
+> A message about a deal whose announce the engine never received is recorded, and nothing is done under it (your O32). Should that record also be logged as important — «в лог как важное» — the way an unclear bulk instruction is?
+
+**Rests on** messages 8702, 8703, 8706, 8741, 8774, 8779, 8794 of the export — the messages under tags the engine never saw announced.
+
+**The owner's answer, verbatim** (the card on MUSA-1, 2026-12-10, 04:40 UTC):
+
+> это тоже уже разбирали - если начало за пределами видимой области сообщений - это ворнинг и игнор.
+
+The team's translation, not his words: "This has been discussed too — if the beginning is outside the visible area of messages, it is a warning and ignore."
 
 ## Answers no ruling captured
 
@@ -1165,6 +1315,20 @@ On the same acceptance card (MUSA-10, «3 · Live smoke credentials») the team 
 **The owner's answer, verbatim** (the card on MUSA-10, 2026-12-09, 11:42 UTC):
 
 > No MTProto credentials. The live smoke runs through the test bot @mozart_analyst_2_bot in «Mozart Analyst Test», as for the other builds: the bot token is the Paperclip secret, posts reach the bot from that channel.
+
+### N5 — the live smoke's token (2026-12-10)
+
+On the closing card (MUSA-1, «9 · The live smoke») the team asked how the live smoke of Phase 7 would proceed: it had not run, no bot token reaching the agents' environment. The answer is the board's own — the card's answer field holds the board's words, not the owner's — and it settles how the smoke runs, not a reading rule, so it is numbered here beside N4 and not as a ruling.
+
+**The team put the question** (the card on MUSA-1, 2026-12-10):
+
+> The live smoke through @mozart_analyst_2_bot in «Mozart Analyst Test» has not run: no bot token reaches the agent's environment. It runs once the token is bound to Angmar's environment as ANALYST_TELEGRAM_BOT_TOKEN, the channel set as the README's live-smoke procedure describes. How do you want to proceed?
+
+**The board's answer, verbatim** (the card on MUSA-1, 2026-12-10, 04:40 UTC):
+
+> The board binds the bot token and the channel to the agents' environment, as for the first build, and says on MUSA-1 when they are in place; then the team runs the smoke and appends the evidence to docs/live-smoke.md.
+
+The board wrote on MUSA-1 on 2026-12-10 (05:05 UTC) that the token (`ANALYST_TELEGRAM_BOT_TOKEN`, the test bot) and the channel (`ANALYST_CHANNEL_ID`, «Mozart Analyst Test») are in each agent's environment. The smoke itself is its own task; its evidence goes to `docs/live-smoke.md`.
 
 ## A question put to the owner that he did not answer (the count reading)
 
