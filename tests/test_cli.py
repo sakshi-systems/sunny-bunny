@@ -214,13 +214,15 @@ OFF_COUNTS = {
     "by_action": {"entry_market": 106, "entry_deferred": 79, "entry_change": 98, "entry_cancel": 43, "entry_filled": 21, "add": 1, "take": 123,
                   "take_plan_change": 15, "stop_set": 50, "stop_suppress": 41, "exit": 134, "stop_out": 4, "retraction": 1},
     "by_reason": {"commentary": 54, "unhandled": 4, "voice_not_signal": 2, "duplicate_announcement": 4, "unborn_deal": 13},
-    "important": 17, "unhandled_messages": 4, "deals": {"announced": 5, "open": 11, "closed": 147, "withdrawn": 21, "members": 1},
+    "important": 18, "unhandled_messages": 4, "deals": {"announced": 5, "open": 11, "closed": 147, "withdrawn": 21, "members": 1},
 }
 """The text-alone reading of the export, pinned so a drift is seen: 793 results — 716 signals and 77 no-signals;
-seventeen records logged as important (RES-8): the thirteen unborn-deal records (O44) and four bulk instructions
+eighteen records logged as important (RES-8): the thirteen unborn-deal records (O44), four bulk instructions
 whose targets the ledger does not hold or cannot make concrete (8712, 9277, and the two «Оставил только …» of
-MUSA-14 — O33); the ledger's deals at the end. Since O38 one exit fewer: chr_l_5 closes at 8951, its last take
-taken by hand, and is no longer left for the bulk exit of 9277."""
+MUSA-14 — O33), and — since the close-out, MUSA-20 — 9175's «второй тейк», a take whose chart is unread: no take
+of the plan is named, so the share is unresolved and nothing closes (O46); the ledger's deals at the end. Since
+O38 one exit fewer: chr_l_5 closes at 8951, its last take taken by hand, and is no longer left for the bulk exit
+of 9277."""
 
 
 def run_command(capsys: pytest.CaptureFixture[str], *arguments: str) -> tuple[int, list[str], str]:
@@ -252,10 +254,9 @@ def test_run_prints_one_result_per_line_and_the_summary_on_stderr(capsys: pytest
     assert (summary["observations"], summary["context_observations"], summary["results"]) == (576, 0, 793)
     assert summary["signals"]["by_action"] == OFF_COUNTS["by_action"] and summary["no_signals"]["by_reason"] == OFF_COUNTS["by_reason"]
     assert summary["signals"]["total"] == 716 and summary["no_signals"]["total"] == 77
-    # 18 since MUSA-20. The charts-off run's seventeen are the thirteen unborn-deal records (O44) and the four bulk
-    # records (O33) — 8795's warning (O43) needs its chart. The eighteenth is 9175's «второй тейк»: its chart unread,
-    # the close names no take of the plan, so the share is unresolved and nothing closes — logged as important (RES-8, O46).
-    assert summary["important"] == 18 and summary["unhandled_messages"] == 4 and summary["deals"] == OFF_COUNTS["deals"]
+    # The table's count and the literal say the same, so the two cannot drift apart: eighteen since MUSA-20 —
+    # seventeen unborn-deal and bulk records, and 9175's unsized close as the eighteenth (O46; `OFF_COUNTS`).
+    assert summary["important"] == OFF_COUNTS["important"] == 18 and summary["unhandled_messages"] == 4 and summary["deals"] == OFF_COUNTS["deals"]
     assert summary["charts"] is None and summary["deletes"] == 0
     assert set(summary["anomaly_markers"]) == {"ledger_redundant_close", "share_above_free_remaining", "never_announced_deal", "context_before_window", "ledger_no_open_position", "no_stop_in_channel"}
     assert summary["anomaly_markers"]["ledger_redundant_close"] == 13 and summary["anomaly_markers"]["context_before_window"] == 17
