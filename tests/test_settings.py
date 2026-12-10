@@ -39,6 +39,7 @@ def select_mode(monkeypatch: pytest.MonkeyPatch, source_mode: str) -> None:
         ("telegram", "@mozart_analyst_test", TOKEN, "telegram", "@mozart_analyst_test"),
         ("telegram", "@Mozart_Analyst_Test", TOKEN, "telegram", "@Mozart_Analyst_Test"),
         ("export", "@mozart_analyst_test", None, "export", "@mozart_analyst_test"),
+        ("telegram", "@abcde", TOKEN, "telegram", "@abcde"),
     ],
 )
 def test_source_and_channel_selection(
@@ -77,6 +78,7 @@ def test_source_and_channel_selection(
         ("export", "not-an-integer", None, ("channel_id", "int"), "int_parsing"),
         ("export", "", None, ("channel_id", "int"), "int_parsing"),
         ("telegram", "@ab", TOKEN, ("channel_id", "constrained-str"), "string_pattern_mismatch"),
+        ("telegram", "@abcd", TOKEN, ("channel_id", "constrained-str"), "string_pattern_mismatch"),
         ("telegram", "@_starts_with_underscore", TOKEN, ("channel_id", "constrained-str"), "string_pattern_mismatch"),
         ("telegram", "@has-dash", TOKEN, ("channel_id", "constrained-str"), "string_pattern_mismatch"),
         ("telegram", "a_bare_name", TOKEN, ("channel_id", "int"), "int_parsing"),

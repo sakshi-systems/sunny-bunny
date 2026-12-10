@@ -82,6 +82,9 @@ def run(args: argparse.Namespace) -> int:
     until: datetime | None = args.until
     if ids is not None and (since is not None or until is not None):
         raise CliUsageError("--id selects from the whole export and cannot be combined with --since or --until")
+    if since is not None and until is not None and since >= until:
+        # The same usage error `analyst run` answers: one line and exit 2, never a traceback from the window.
+        raise CliUsageError(f"--since must be before --until (got {rfc3339(since)} and {rfc3339(until)})")
     reader = ExportReader(export)
     if ids is not None:
         wanted = set(ids)

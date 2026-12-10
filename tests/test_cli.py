@@ -176,6 +176,15 @@ def test_usage_errors_exit_2(capsys: pytest.CaptureFixture[str]) -> None:
         main([])
 
 
+def test_an_inverted_window_is_one_line_and_exit_2_on_observations_too(capsys: pytest.CaptureFixture[str]) -> None:
+    """``--since`` not before ``--until`` answers with one line and exit 2 on ``analyst observations``, as it
+    does on ``analyst run``. Found at acceptance (Phase 8): the window reader's ``ValueError`` left this
+    command with a traceback and exit 1."""
+    code, lines, err = run_cli(capsys, *EXPORT_OPTION, "--since", "2026-06-01", "--until", "2026-05-01")
+    assert (code, lines) == (2, [])
+    assert "--since must be before --until" in err and "Traceback" not in err
+
+
 def test_the_cli_main_prints_utf8_whatever_the_locale() -> None:
     environment = {name: value for name, value in os.environ.items() if name not in {"PYTHONUTF8", "PYTHONIOENCODING", "ANALYST_EXPORT_PATH"}}
     environment.update({"LC_ALL": "C", "LANG": "C"})
@@ -365,3 +374,26 @@ def test_usage_errors_exit_2_with_a_message_and_write_nothing(capsys: pytest.Cap
     with pytest.raises(SystemExit) as exit_info:
         main(["run", "--export", str(EXPORT), "--id", "-5"])
     assert exit_info.value.code == 2 and "positive integer" in capsys.readouterr().err
+
+
+def test_the_same_command_run_twice_gives_an_identical_output(tmp_path: Path) -> None:
+    """Reproducibility (Phase 8, scope item 1), at the command's boundary: the same selection read by two
+    processes gives byte-identical result files and the same summary — the measured seconds aside, the
+    only field that depends on the machine. Charts are off so the pair runs in seconds; the composed run
+    with charts is held to the same rule by ``tests/test_acceptance.py``."""
+    program = "import sys; from analyst.adapters.cli.main import main; sys.exit(main())"
+    files: list[bytes] = []
+    summaries: list[dict[str, Any]] = []
+    for attempt in range(2):
+        out = tmp_path / f"run{attempt}.jsonl"
+        completed = subprocess.run(
+            [sys.executable, "-c", program, "run", *OFF, "--id", "8702", "--id", "8703", "--id", "8741", "--out", str(out), "--summary"],
+            capture_output=True, cwd=ROOT, check=False,
+        )
+        assert completed.returncode == 0, completed.stderr
+        files.append(out.read_bytes())
+        summary: dict[str, Any] = json.loads(completed.stdout.decode("utf-8"))
+        summary.pop("seconds")
+        summaries.append(summary)
+    assert files[0] and files[0] == files[1]
+    assert summaries[0] == summaries[1] and summaries[0]["results"] == 5

@@ -4,7 +4,7 @@ from typing import Annotated, Literal, Self
 from pydantic import SecretStr, StringConstraints, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-ChannelUsername = Annotated[str, StringConstraints(pattern=r"^@[A-Za-z][A-Za-z0-9_]{3,31}$")]
+ChannelUsername = Annotated[str, StringConstraints(pattern=r"^@[A-Za-z][A-Za-z0-9_]{4,31}$")]
 """A public channel's username as the Bot API shows it — ``@mozart_analyst_test``: the ``@``, then 5–32
 letters, digits or underscores, the first a letter."""
 

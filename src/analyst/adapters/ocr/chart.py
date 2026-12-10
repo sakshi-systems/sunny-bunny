@@ -140,7 +140,9 @@ Readings = tuple[tuple[str, float, Box], ...]
 
 PhotoLoader = Callable[[MediaReference], bytes | None]
 """How the extractor resolves a media reference to its bytes outside the saved export: the composition
-hands the live adapter's photo fetch; a reference it cannot resolve is ``None``, never an exception."""
+hands the live adapter's photo fetch; a reference it cannot resolve is ``None``, never an exception. A
+failure that may pass — the network — is not an unresolved reference: the live fetch re-raises it, and the
+profile's own guard then logs the message as not read, with the cause."""
 
 
 def parse_price(text: str) -> Decimal | None:
