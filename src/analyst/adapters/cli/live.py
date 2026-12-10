@@ -16,7 +16,10 @@ with ``--out``.
 The log. A message whose chart could not be read — the photo the network failed to deliver, after the
 client's retries, or one the Bot API refuses — is still interpreted from its text, and one line on
 stderr says so as its results are printed: ``important: message <id> (<time>): its chart could not be
-read …``. The log is always on stderr, whatever stream takes the results.
+read …``. A message one of whose results the engine logs as important — the warning log: the revision
+of an edited message (O39), a chart that gives no level (O41, O43), a deal never announced (O44), an
+unclear bulk instruction (O33) — gets a line the same way. The log is always on stderr, whatever
+stream takes the results.
 
 Errors. A usage error exits 2 with one message on stderr and no result: a selection flag beside
 ``--live`` (``--id``, ``--since``, ``--until`` and ``--no-context`` read a saved export), ``--export``
@@ -111,7 +114,8 @@ def run_live_command(args: argparse.Namespace) -> int:
 
         def on_important(observation: SourceObservation, reason: str) -> None:
             # The session's log, one line on stderr whatever the results' stream: a message whose chart could
-            # not be read is still interpreted from its text, and the operator is told what its results lack.
+            # not be read is still interpreted from its text, and the operator is told what its results lack;
+            # a message the engine logged as important — the warning log — is told the same way.
             write_stderr_line(f"important: message {observation.id} ({rfc3339(observation.sent_at)}): {reason}")
 
         state = run_live(pipeline, on_result=on_result, on_observation=on_observation, on_important=on_important)

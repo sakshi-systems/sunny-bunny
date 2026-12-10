@@ -34,7 +34,7 @@ from analyst.domain.signals.results import SignalResult
 from analyst.ports import InterpretationContext, LedgerDeal, LedgerTake
 from analyst.ports.extraction import ChartEvidence
 from analyst.profiles.mozart import MozartProfile
-from analyst.profiles.mozart.charts import CHART_NOTE, GONE_NOTE
+from analyst.profiles.mozart.charts import CHART_NOTE, CURRENT_PRICE_NOTE, GONE_NOTE
 
 CORPUS = corpus()
 SYNTHETIC = "photos/synthetic@chart.jpg"
@@ -181,14 +181,31 @@ def test_8768_re_places_the_zones_of_a_deal_announced_on_zones() -> None:
     assert "level_unresolved_chart" not in change.markers
 
 
-def test_a_manual_take_never_asks_the_chart() -> None:
-    """«первый тейк закрыл вручную» (8776): a manual close has no price to read (O9) and a stop in БУ
-    is the text's — the provider is not consulted at all (O30's principle: no request the family does not state)."""
-    charts = CachedCharts()
-    facts = MozartProfile(charts).interpret(CORPUS[8776], EMPTY)
-    take = one_of(facts, Take)
-    assert take.manual and prices(take) == [("take", None, None)]
-    assert charts.reads == []
+def current_price_of(message_id: int) -> Decimal:
+    """The current-price marker the real extractor reads on the message's first photo: the price of a close at
+    market (O37)."""
+    (first, *_) = [path.path for path in CORPUS[message_id].photos if path.path is not None]
+    return extract(first).panels[0].current_price  # type: ignore[return-value]
+
+
+def test_o37_a_manual_take_without_a_text_price_asks_the_chart_for_one_thing_the_current_price() -> None:
+    """«первый тейк закрыл вручную» (8776): a manual close is at market (O9) and its level is the chart's
+    current-price marker (O37) — the one thing the chart is asked for; the plan's take the index names is the
+    engine's to cancel, never a green line read off the chart."""
+    take = take_fact("#cc_l_1 - первый тейк закрыл вручную", GREENS, current=[(0, "0.19900")])
+    assert take.manual and take.names_take and take.take_index == 1
+    assert prices(take) == [("take", Decimal("0.19900"), None)] and take.levels[0].color is None
+    assert "level_unresolved_chart" not in take.markers and take.uncertainties == ()
+
+
+def test_o9_a_manual_take_with_the_price_the_text_states_asks_nothing_of_the_chart() -> None:
+    """«закрыл половину по 12.5$ вручную»: the text's price is the close's own — its level and its reference —
+    and the chart is not consulted (O9, O30's principle: no request the family does not state)."""
+    scripted = Scripted({SYNTHETIC: evidence(GREENS, current=[(0, "0.19900")])})
+    _, context = born(deal_header="📌 CC / USDT - 4H\n\nС текущих 1 СП\n\n#cc_l_1")
+    take = one_of(MozartProfile(scripted).interpret(with_photo("#cc_l_1 - закрыл половину по 12.5$ вручную", SYNTHETIC, message_id=8001, reply_to=8000), context), Take)
+    assert take.manual and not take.names_take and take.reference_price == Decimal("12.5")
+    assert prices(take) == [("take", Decimal("12.5"), None)] and take.levels[0].origin == "text" and scripted.reads == []
 
 
 def test_without_a_provider_the_levels_stay_unresolved_as_before() -> None:
@@ -270,31 +287,36 @@ def take_fact(text: str, levels: list[tuple[str, str, int, int]], *, side: str =
     return one_of(MozartProfile(scripted).interpret(with_photo(text, SYNTHETIC, message_id=8001, reply_to=8000), context), Take)
 
 
-def test_o24_a_take_at_an_index_is_the_indexed_green_nearest_first() -> None:
-    """«второй тейк» on a long: the second green from the entry up — the second lowest (0.19780), not
-    the first drawn; on a short the second highest (0.19780 here too, being the middle of three)."""
-    take = take_fact("#cc_l_1 - второй тейк закрылся", GREENS)
-    assert prices(take) == [("take", Decimal("0.19780"), None)]
-    short = take_fact("#cc_s_1 - второй тейк закрылся", GREENS, side="short")
-    assert prices(short) == [("take", Decimal("0.19780"), None)]
-    first = take_fact("#cc_l_1 - первый тейк закрылся", GREENS)
-    assert prices(first) == [("take", Decimal("0.18000"), None)]
+def test_o37_a_take_at_an_index_is_at_market_at_the_current_price_not_at_an_indexed_green() -> None:
+    """«такая формулировка - это по маркету, по текущей цене» (O37): «второй тейк закрылся» on a long or a short
+    names no price — the close is at market at the chart's current price. The greens are the plan's take levels,
+    no candidates: which take of the plan the index names is the engine's, off the ledger (O24's count
+    arbitration holds for plan changes, not for a close)."""
+    for side, tag in (("long", "#cc_l_1"), ("short", "#cc_s_1")):
+        take = take_fact(f"{tag} - второй тейк закрылся", GREENS, current=[(0, "0.19900")], side=side)
+        assert take.take_index == 2 and take.names_take and prices(take) == [("take", Decimal("0.19900"), None)]
+        assert {"candidates_not_picked", "level_count_never_pick", "level_unresolved_chart"}.isdisjoint(take.markers), side
 
 
-def test_o24_a_take_without_an_index_needs_exactly_one_green() -> None:
-    """«тейк закрылся» with three greens still drawn (the first may have been cancelled — lines stay
-    drawn, 8776): the chart is no count source, nothing is picked (O24)."""
-    take = take_fact("#cc_l_1 - тейк закрылся", GREENS)
-    assert prices(take) == [("take", None, None)] and "candidates_not_picked" in take.markers
-    assert uncertainties(take, "candidates_not_picked")[0].startswith("take: the text names 1, the chart shows 3 takes — none picked: 0.18000, 0.19780, 0.21390")
-    one_green = take_fact("#cc_l_1 - тейк закрылся", GREENS[:1])
-    assert prices(one_green) == [("take", Decimal("0.21390"), None)]
+def test_o37_a_take_without_an_index_is_at_market_over_any_number_of_greens() -> None:
+    """«тейк закрылся» over three greens or over one: the same close at market — the chart is no count source
+    for a close (O24), and nothing is picked among the greens (O37)."""
+    many = take_fact("#cc_l_1 - тейк закрылся", GREENS, current=[(0, "0.19900")])
+    assert prices(many) == [("take", Decimal("0.19900"), None)] and "candidates_not_picked" not in many.markers
+    one_green = take_fact("#cc_l_1 - тейк закрылся", GREENS[:1], current=[(0, "0.19900")])
+    assert prices(one_green) == [("take", Decimal("0.19900"), None)]
 
 
-def test_o24_an_index_beyond_the_greens_is_a_never_pick() -> None:
-    take = take_fact("#cc_l_1 - третий тейк закрылся", GREENS[:2])
-    assert prices(take) == [("take", None, None)] and "level_count_never_pick" in take.markers
-    assert uncertainties(take, "level_count_never_pick")[0].startswith("take: the text names 3, the chart shows 2 takes — none picked")
+def test_o37_a_chart_with_no_current_price_marker_leaves_the_close_unresolved_never_a_green() -> None:
+    """No current-price marker was read (9051, 9151): the close is still at market and its level stays unresolved
+    with the marker and the note saying why (UNC-1) — a green line is never substituted for the price the close
+    was made at, whatever the index (O37)."""
+    take = take_fact("#cc_l_1 - закрыл третий тейк", GREENS[:2])
+    assert take.take_index == 3 and prices(take) == [("take", None, None)]
+    assert "level_unresolved_chart" in take.markers and {"candidates_not_picked", "level_count_never_pick"}.isdisjoint(take.markers)
+    assert uncertainties(take, "level_unresolved_chart") == [f"take: {CURRENT_PRICE_NOTE}"]
+    unreadable = take_fact("#cc_l_1 - закрыл третий тейк", [], panels=0)
+    assert prices(unreadable) == [("take", None, None)] and uncertainties(unreadable, "level_unresolved_chart") == [f"take: {CHART_NOTE}"]
 
 
 def test_a_text_price_stands_over_the_chart_and_says_so() -> None:
@@ -480,43 +502,105 @@ def test_8752_a_fill_carries_the_stop_its_own_chart_draws() -> None:
     assert [(level["price"], level.get("status")) for level in recs[2]["levels"]] == [(None, "cancelled"), (0.0679, None), (0.0728, None)] and recs[2]["stop"]["price"] == 0.0398, "the announce's unread take gives way and is listed cancelled first (READY-1)"
 
 
-def test_9068_a_take_beside_a_plan_change_is_priced_at_the_plan_in_force() -> None:
-    """Finding 2: «закрыл 80% позы / На остаток поднял тейк повыше» — the chart shows the raised take
-    1.341 only; the close is at the plan's level in force 1.289 (RES-4, FACT-17), and the plan change
-    places 1.341 (the corpus's take-9068)."""
+def test_9068_a_take_beside_a_plan_change_is_at_market_and_the_change_places_the_raised_take() -> None:
+    """«закрыл 80% позы / На остаток поднял тейк повыше» — the close names no price: at market, at the current
+    price the message's chart shows (O37), never at the plan's level in force 1.289; the plan change places
+    1.341, the chart's one green, and lists the level it replaces cancelled (FACT-17: the corpus's take-9068)."""
     recs, facts = replay(9058, 9068, "fil_l_3")
     take, plan = one_of(facts, Take), one_of(facts, TakePlanChange)
-    assert prices(take) == [("take", Decimal("1.289"), None)] and "candidates_not_picked" not in take.markers
-    assert take.levels[0].note is not None and take.levels[0].note.startswith("the plan's level in force")
+    current = current_price_of(9068)
+    assert prices(take) == [("take", current, None)] and take.levels[0].origin == "chart" and take.levels[0].note is None
     assert prices(plan) == [("take", Decimal("1.341"), None)]
-    assert [(r["action"], [level["price"] for level in r["levels"]]) for r in recs[:2]] == [("take", [1.289]), ("take_plan_change", [1.289, 1.341])]
-    assert recs[1]["levels"][0]["status"] == "cancelled"
+    assert [(r["action"], r["execution"], [level["price"] for level in r["levels"]]) for r in recs[:2]] == [("take", "market", [float(current)]), ("take_plan_change", "limit", [1.289, 1.341])]
+    assert recs[1]["levels"][0]["status"] == "cancelled", "the plan's take the message's own close consumed gives way"
 
 
-def test_9067_two_greens_are_told_apart_by_the_plan_the_ledger_knows() -> None:
-    """Finding 2: «закрыл еще 17% позы» over a chart with two greens (3.890 and 4.329) — the ledger knows
-    4.329 as the plan's take (filled by the close of 9053, the line still drawn), so the close is at
-    4.329, not a never-pick (the corpus's take-9067)."""
+def test_9067_a_close_over_two_greens_is_at_market_not_told_apart_by_the_plan() -> None:
+    """«закрыл еще 17% позы» over a chart with two greens (3.890 and 4.329) — the card's own example: the greens
+    are the plan's take levels and no evidence of where the close was made; the close is at market at the
+    current price 4.042 (O37), and the share is the text's 17% (the corpus's take-9067)."""
     recs, facts = replay(9034, 9067, "inj_l_5")
     take = one_of(facts, Take)
-    assert prices(take) == [("take", Decimal("4.329"), None)] and "candidates_not_picked" not in take.markers
-    assert recs[0]["levels"][0]["price"] == 4.329
+    assert prices(take) == [("take", Decimal("4.042"), None)] and {"candidates_not_picked", "level_count_never_pick"}.isdisjoint(take.markers)
+    (record, *rest) = recs
+    assert rest == [] and record["action"] == "take" and record["execution"] == "market" and record["levels"][0]["price"] == 4.042 and record["share"]["of_original"] == 0.17
 
 
-def test_8776_a_manual_take_carries_the_plan_s_first_take_without_asking_the_chart() -> None:
-    """«первый тейк закрыл вручную»: the close is at market (O9) and the chart is not read for it; the
-    level it cancels is the plan's first take as the ledger knows it from the announce's chart, 0.19780
-    (the corpus's take-manual-8776)."""
+def test_8776_a_manual_take_asks_the_chart_for_the_current_price_and_the_engine_cancels_the_plan_s_take() -> None:
+    """«первый тейк закрыл вручную»: the close is at market at the current price the message's chart shows,
+    0.19304 — below the plan's 0.19780, the card's point (O37) — and the chart is read for that alone; the plan's
+    take the index names, 0.19780, is cancelled by the engine and carried as the ledger knows it (O9), and no
+    other take is (O38: the corpus's take-manual-8776)."""
     engine = DealEngine()
     charts = CachedCharts()
     announce = one_of(MozartProfile(charts).interpret(CORPUS[8753], EMPTY), DealAnnounce)
     engine.apply(announce)
     facts = MozartProfile(charts).interpret(CORPUS[8776], InterpretationContext.from_ledger(engine.deals, engine.journal))
     take = one_of(facts, Take)
-    assert take.manual and prices(take) == [("take", Decimal("0.19780"), None)]
-    assert charts.reads == [photo(5802)], "the announce's chart alone; the manual take's message is not read"
+    assert take.manual and take.take_index == 1 and take.names_take and prices(take) == [("take", Decimal("0.19304"), None)]
+    assert charts.reads == [photo(5802), photo(5822)], "the announce's chart, then the take's for its current price"
     rec = records(engine, facts)[0]
-    assert rec["levels"][0]["status"] == "cancelled" and rec["levels"][0]["price"] == 0.1978 and rec["execution"] == "market"
+    assert [(level["price"], level.get("status")) for level in rec["levels"]] == [(0.1978, "cancelled"), (0.19304, None)] and rec["execution"] == "market"
+    assert rec["representative_price"] == 0.19304
+    states = {str(plan_take.level.price): plan_take.state for plan_take in engine.deals["cc_l_1"].takes}
+    assert states == {"0.19780": "cancelled", "0.21390": "active"}, "the named take is cancelled, the other stands (O38)"
+
+
+def test_o41_an_entry_change_without_its_chart_is_marked_and_logged_as_important() -> None:
+    """«поменял отложку обычно идёт с картинкой где уровень куда поменялось. если такого нет - ворнинг.» (O41):
+    the change's level is read off its chart; with no chart on the message the level stays unresolved, the fact
+    is marked ``chart_gives_no_level`` and the engine logs the record as important — as with a chart that shows
+    no entry line (a chart of another grammar). With the chart, the new purple entry is the level and nothing
+    is logged."""
+    engine, context = born(deal_header="📌 X / USDT - 1D\n\nОтложка\n\n#x_l_1")
+    no_chart = one_of(MozartProfile(Scripted({SYNTHETIC: evidence([("purple", "1.0000", 0, 100)])})).interpret(message("#x_l_1 - поменял отложку", message_id=8001, reply_to=8000), context), EntryChange)
+    assert "chart_gives_no_level" in no_chart.markers and prices(no_chart)[:1] == [("entry", None, None)]
+    record = records(engine, (no_chart,))[0]
+    assert record["action"] == "entry_change" and record["importance"] == "important" and record["levels"][0]["price"] is None
+    other_grammar = one_of(MozartProfile(Scripted({SYNTHETIC: evidence([("green", "1.1000", 0, 50), ("blue", "0.9000", 0, 200)])})).interpret(with_photo("#x_l_1 - поменял отложку", SYNTHETIC, message_id=8002, reply_to=8000), context), EntryChange)
+    assert "chart_gives_no_level" in other_grammar.markers and prices(other_grammar)[:1] == [("entry", None, None)]
+    assert records(engine, (other_grammar,))[0]["importance"] == "important"
+    with_chart = one_of(MozartProfile(Scripted({SYNTHETIC: evidence([("purple", "0.9500", 0, 100)])})).interpret(with_photo("#x_l_1 - поменял отложку", SYNTHETIC, message_id=8003, reply_to=8000), context), EntryChange)
+    assert "chart_gives_no_level" not in with_chart.markers and prices(with_chart)[:1] == [("entry", Decimal("0.9500"), None)]
+    assert "importance" not in records(engine, (with_chart,))[0]
+
+
+def test_o42_a_guaranteed_profit_the_text_does_not_price_is_read_off_the_chart_s_red_line() -> None:
+    """A ГП is a fixed stop with a basis of its own (O42): unpriced by the text, it is read off the chart's red
+    line — the color the channel draws a stop in — as an announce's stop is; none or several leave it unresolved
+    with the reason, and the engine never resolves it at the entry."""
+    engine, context = born(deal_header="📌 X / USDT - 1D\n\nС текущих 1 СП\n\n#x_l_1")
+    text = "#x_l_1 - Стоп в ГП"
+    stop = one_of(MozartProfile(Scripted({SYNTHETIC: evidence([("red", "1.2000", 0, 300)])})).interpret(with_photo(text, SYNTHETIC, message_id=8001, reply_to=8000), context), StopSet)
+    assert stop.stop is not None and stop.stop.basis == "guaranteed_profit" and stop.stop.price == Decimal("1.2000") and stop.stop.origin == "chart"
+    assert records(engine, (stop,))[0]["stop"] == {"kind": "fixed", "basis": "guaranteed_profit", "price": 1.2, "timeframe": None, "origin": "chart"}, "above the entry, carried as it stands"
+    none = one_of(MozartProfile(Scripted({SYNTHETIC: evidence([("green", "1.1000", 0, 50)])})).interpret(with_photo(text, SYNTHETIC, message_id=8002, reply_to=8000), context), StopSet)
+    assert none.stop is not None and none.stop.price is None and "level_unresolved_chart" in none.markers and uncertainties(none, "level_unresolved_chart")
+    record = records(engine, (none,))[0]
+    assert record["stop"] == {"kind": "fixed", "basis": "guaranteed_profit", "price": None, "timeframe": None, "origin": None} and "stop_price_unresolved" in record["markers"]
+    assert record["support"] == "unsupported"
+    several = one_of(MozartProfile(Scripted({SYNTHETIC: evidence([("red", "1.2000", 0, 300), ("red", "1.3000", 0, 400)])})).interpret(with_photo(text, SYNTHETIC, message_id=8003, reply_to=8000), context), StopSet)
+    assert several.stop is not None and several.stop.price is None and "level_count_never_pick" in several.markers and uncertainties(several, "level_count_never_pick")
+    # A БУ unpriced by the text still asks nothing of the chart: the engine resolves it at the entry (FACT-15).
+    breakeven = one_of(MozartProfile(Scripted({SYNTHETIC: evidence([("red", "1.2000", 0, 300)])})).interpret(with_photo("#x_l_1 - Стоп в БУ", SYNTHETIC, message_id=8004, reply_to=8000), context), StopSet)
+    assert breakeven.stop is not None and breakeven.stop.price is None and "level_unresolved_chart" not in breakeven.markers
+
+
+def test_o43_an_announce_over_a_chart_of_another_grammar_is_not_guessed_and_is_logged() -> None:
+    """8795 #eth_l_20: orange S1–S4 lines, a channel, boxed cyan levels and no purple line — «ворнингом такие
+    случаи.» (O43): the chart is not guessed. The entry stays unresolved with the chart phase's marker, the
+    fact is marked ``chart_gives_no_level`` and the engine logs the record as important (acceptance defect 4)."""
+    engine = DealEngine()
+    facts = MozartProfile(CachedCharts()).interpret(CORPUS[8795], EMPTY)
+    announce = one_of(facts, DealAnnounce)
+    assert announce.deal == "eth_l_20" and announce.levels and [level.price for level in announce.levels] == [None] * len(announce.levels)
+    assert {"chart_gives_no_level", "level_unresolved_chart"} <= set(announce.markers)
+    record = records(engine, facts)[0]
+    assert record["action"] == "entry_deferred" and record["importance"] == "important" and record["levels"][0]["price"] is None
+    # An announce over a chart that was not read at all says nothing of the grammar: an unreadable photo is
+    # the live loop's own notice (MUSA-14), not this marker.
+    unreadable = one_of(MozartProfile(Scripted({SYNTHETIC: ChartEvidence(size=(0, 0), panels=(), levels=(), ticks=(), markers=("image_unreadable",))})).interpret(with_photo("📌 X / USDT - 1D\n\nОтложка\n\n#x_l_1", SYNTHETIC), EMPTY), DealAnnounce)
+    assert "chart_gives_no_level" not in unreadable.markers and "level_unresolved_chart" in unreadable.markers
 
 
 def test_a_cancel_never_asks_the_chart_even_with_a_photo() -> None:
@@ -574,36 +658,39 @@ def test_a_never_picked_stop_reference_leaves_the_position_s_stop_alone() -> Non
     assert stop_of(announce).price is None and "level_count_never_pick" in announce.markers
 
 
-def test_a_plan_change_with_no_priced_plan_leaves_the_close_unresolved_with_a_named_note() -> None:
-    """The message changes the plan and the ledger never priced one: the close is not guessed off the
-    changed chart — unresolved, with the note saying why (RES-4)."""
+def test_a_plan_change_with_no_priced_plan_leaves_the_close_at_market_not_guessed() -> None:
+    """The message changes the plan and the ledger never priced one (nothing is drawn to compare): the close is
+    not guessed off the changed chart — at market, at the current price when the chart shows one, unresolved with
+    its note when it does not (O37); the plan change places the green it announces."""
     _, context = born(deal_header="📌 FIL / USDT - 4H\n\nС текущих 1 СП\n\n#fil_l_3")
     text = "#fil_l_3 - закрыл 80% позы\n\nНа остаток поднял тейк повыше (см. скрин)"
+    facts = MozartProfile(Scripted({SYNTHETIC: evidence([("green", "1.341", 0, 50)], current=[(0, "1.246")])})).interpret(with_photo(text, SYNTHETIC, message_id=8001, reply_to=8000), context)
+    take = one_of(facts, Take)
+    assert prices(take) == [("take", Decimal("1.246"), None)] and "candidates_not_picked" not in take.markers
+    assert prices(one_of(facts, TakePlanChange)) == [("take", Decimal("1.341"), None)]
     facts = MozartProfile(Scripted({SYNTHETIC: evidence([("green", "1.341", 0, 50)])})).interpret(with_photo(text, SYNTHETIC, message_id=8001, reply_to=8000), context)
     take = one_of(facts, Take)
-    assert prices(take) == [("take", None, None)] and "candidates_not_picked" not in take.markers
-    assert uncertainties(take, "level_unresolved_chart") == ["take: the message changes the take plan; the close's level is the plan's level in force (RES-4), which this chart no longer draws"]
-    assert prices(one_of(facts, TakePlanChange)) == [("take", Decimal("1.341"), None)]
+    assert prices(take) == [("take", None, None)] and uncertainties(take, "level_unresolved_chart") == [f"take: {CURRENT_PRICE_NOTE}"]
 
 
-def test_9175_an_indexed_take_counts_the_greens_nearest_first() -> None:
-    """«закрыл второй тейк» over two greens (10.360 and 12.340): the index counts the plan as the chart
-    draws it, nearest first — 12.340 — even where the ledger never saw the first take's chart (the
-    corpus's take-9175); the plan's levels disambiguate an unindexed close only (9067)."""
+def test_9175_an_indexed_take_is_at_market_at_the_current_price() -> None:
+    """«закрыл второй тейк» over two greens (10.360 and 12.340): the greens are the plan's take levels and no
+    index counts them — the close is at market at the current price 11.748 (O37); the take of the plan the index
+    names is the engine's, off the ledger (the corpus's take-9175)."""
     recs, facts = replay(8778, 9175, "link_l_11")
     take = one_of(facts, Take)
-    assert take.take_index == 2 and prices(take) == [("take", Decimal("12.340"), None)]
-    assert recs[0]["levels"][0]["price"] == 12.34
+    assert take.take_index == 2 and take.names_take and prices(take) == [("take", Decimal("11.748"), None)]
+    assert recs[0]["execution"] == "market" and recs[0]["levels"][0]["price"] == 11.748 and recs[0]["closes_deal"]
 
 
 # ---- the closing pass (MUSA-14): gone levels, the ledger's plan order, an explicit panel mapping ----------------------
 
 
-def test_a_manual_take_counts_the_whole_plan_in_the_ledger_s_order_once_an_earlier_take_has_closed() -> None:
-    """Phase 5 review, item 14 (MUSA-14, 3a): after 8753 and «закрыл 50% по 0.1978$» — the first take, filled —
-    «#cc_l_1 - второй тейк закрыл вручную» carries the plan's second take, 0.21390: the index counts the whole
-    plan in the ledger's order, filled takes included, as the engine numbers an indexed take — not the first
-    take's 0.19780, which the plan in force alone would offer as its first."""
+def test_a_manual_indexed_take_cancels_the_plan_s_take_the_index_names_and_no_other() -> None:
+    """Phase 5 review, item 14, under O37–O38: after 8753 and «закрыл 50% по 0.1978$» — the first take, filled —
+    «#cc_l_1 - второй тейк закрыл вручную» names the plan's second take, 0.21390: the index counts the whole
+    plan in the ledger's order, filled takes included, and the engine cancels that take alone. The close itself is
+    at market at the current price the message's chart shows, never a level read off the greens."""
     engine = DealEngine()
     charts = CachedCharts()
     engine.apply(one_of(MozartProfile(charts).interpret(CORPUS[8753], EMPTY), DealAnnounce))
@@ -613,7 +700,10 @@ def test_a_manual_take_counts_the_whole_plan_in_the_ledger_s_order_once_an_earli
     assert [(take.level.price, take.state) for take in held] == [(Decimal("0.19780"), "filled"), (Decimal("0.21390"), "active")], held
     second = CORPUS[8776].model_copy(update={"text": "#cc_l_1 - второй тейк закрыл вручную"})
     take = one_of(MozartProfile(charts).interpret(second, InterpretationContext.from_ledger(engine.deals, engine.journal)), Take)
-    assert take.manual and prices(take) == [("take", Decimal("0.21390"), None)]
+    assert take.manual and take.take_index == 2 and prices(take) == [("take", Decimal("0.19304"), None)]
+    rec = records(engine, (take,))[0]
+    assert [(level["price"], level.get("status")) for level in rec["levels"]] == [(0.2139, "cancelled"), (0.19304, None)] and rec["execution"] == "market"
+    assert [(plan_take.level.price, plan_take.state) for plan_take in engine.deals["cc_l_1"].takes] == [(Decimal("0.19780"), "filled"), (Decimal("0.21390"), "cancelled")], "the named take alone is cancelled (O38)"
 
 
 def test_a_plan_change_sets_aside_the_greens_the_ledger_holds_as_gone() -> None:
@@ -634,12 +724,12 @@ def test_a_plan_change_sets_aside_the_greens_the_ledger_holds_as_gone() -> None:
 
     closed = Level(role="take", price=Decimal("5.830"), origin="chart")
     context = InterpretationContext(deals={"ordi_l_4": LedgerDeal(status="open", fed_by=(8903,), plan=(LedgerTake(closed, "active"),))})
-    scripted = Scripted({SYNTHETIC: evidence([("green", "6.490", 0, 50), ("green", "5.830", 0, 100), ("green", "4.844", 0, 150)])})
+    scripted = Scripted({SYNTHETIC: evidence([("green", "6.490", 0, 50), ("green", "5.830", 0, 100), ("green", "4.844", 0, 150)], current=[(0, "4.828")])})
     facts = MozartProfile(scripted).interpret(with_photo("#ordi_l_4 - закрыл половину, на остаток сделал 2 тейка (см. скрин)\n\nСтоп в БУ", SYNTHETIC, message_id=8001, reply_to=8000), context)
     plan = one_of(facts, TakePlanChange)
     assert sorted(level.price for level in plan.levels) == [Decimal("4.844"), Decimal("6.490")] and "level_count_never_pick" not in plan.markers
-    assert [note for note in plan.notes if note.startswith(GONE_NOTE)] == [f"{GONE_NOTE}: 5.830"], "the line this message's own take closed"
-    assert prices(one_of(facts, Take)) == [("take", Decimal("5.830"), None)], "the close is the plan's level in force before the change (RES-4)"
+    assert [note for note in plan.notes if note.startswith(GONE_NOTE)] == [f"{GONE_NOTE}: 5.830"], "the line the message's own take closed, as the ledger holds the plan"
+    assert prices(one_of(facts, Take)) == [("take", Decimal("4.828"), None)], "the close itself is at market, at the current price the chart shows (O37)"
 
 
 def test_several_announces_over_a_chart_that_gives_them_no_panel_say_so() -> None:

@@ -127,8 +127,8 @@ def signals(text: str, engine: DealEngine) -> list[dict[str, Any]]:
 def test_a_take_with_a_share_keeps_its_basis_and_leaves_the_level_to_the_chart(clause: str, share: Share) -> None:
     take = one(clause, Take)
     assert (take.deal, take.side, take.symbol) == (DEAL, "long", "ZEN")
-    assert take.share == share and take.manual is False and take.take_index is None and take.reference_price is None
-    assert [level_dict(level) for level in take.levels] == [unresolved("take", "green")], "the price is on the chart (O8, UNC-1)"
+    assert take.share == share and take.manual is False and take.take_index is None and take.reference_price is None and take.names_take is False
+    assert [level_dict(level) for level in take.levels] == [unresolved("take", None)], "the text names no price: the close is at market, at the chart's current price (O37, O8, UNC-1)"
     assert "level_unresolved_chart" in take.markers and [uncertainty.kind for uncertainty in take.uncertainties] == ["level_unresolved_chart"]
 
 
@@ -149,10 +149,11 @@ def test_a_take_with_a_share_keeps_its_basis_and_leaves_the_level_to_the_chart(c
         ("зацепил последний тейк", None),
     ],
 )
-def test_a_take_by_index_is_the_chart_default_share(clause: str, index: int | None) -> None:
+def test_a_take_by_index_is_the_chart_default_share_and_names_a_take(clause: str, index: int | None) -> None:
     take = one(clause, Take)
     assert take.take_index == index and take.share is None, "no share in the text: the plan's level closes its own share (FACT-12)"
-    assert [level_dict(level) for level in take.levels] == [unresolved("take", "green")]
+    assert take.names_take is True and take.manual is False, "the message names a take of the plan — by its index, or as the remaining one (O38)"
+    assert [level_dict(level) for level in take.levels] == [unresolved("take", None)], "at market, at the chart's current price (O37)"
 
 
 @pytest.mark.parametrize(
@@ -173,33 +174,47 @@ def test_a_take_with_its_price_carries_the_texts_price(clause: str, share: Share
 
 
 @pytest.mark.parametrize(
-    ("clause", "index", "share"),
+    ("clause", "index", "share", "names_take"),
     [
-        ("закрыл тейк вручную", None, None),
-        ("закрыл тейк по текущим", None, None),
-        ("закрыл тейк руками", None, None),
-        ("первый тейк закрыл вручную", 1, None),
-        ("у последнего тейка, закрыл его вручную", None, None),
-        ("закрыл половину по текущим", None, of_original(1, 2)),
+        ("закрыл тейк вручную", None, None, True),
+        ("закрыл тейк по текущим", None, None, True),
+        ("закрыл тейк руками", None, None, True),
+        ("первый тейк закрыл вручную", 1, None, True),
+        ("у последнего тейка, закрыл его вручную", None, None, True),
+        ("закрыл половину по текущим", None, of_original(1, 2), False),
     ],
 )
-def test_a_take_by_hand_is_at_market_and_its_level_is_cancelled(clause: str, index: int | None, share: Share | None) -> None:
+def test_a_take_by_hand_is_at_market_and_leaves_the_current_price_to_the_chart(clause: str, index: int | None, share: Share | None, names_take: bool) -> None:
     take = one(clause, Take)
     assert take.manual is True and take.take_index == index and take.share == share, "«вручную», «по текущим», «руками»: market (O9)"
-    assert [level_dict(level) for level in take.levels] == [unresolved("take", "green")]
-    assert "level_unresolved_chart" not in take.markers, "a level the hand cancels is not asked of the chart"
+    assert take.names_take is names_take, "a close by hand that names no take leaves the plan standing (O38)"
+    assert [level_dict(level) for level in take.levels] == [unresolved("take", None)], "no price in the text: the close is at market, at the chart's current price (O37)"
+    assert "level_unresolved_chart" in take.markers and take.reference_price is None
 
 
-def test_through_the_engine_a_priced_take_is_a_limit_and_a_take_by_hand_is_market_with_the_level_cancelled() -> None:
+def test_a_take_by_hand_with_a_price_the_text_states_carries_it_as_its_reference_o9() -> None:
+    """«закрыл половину по 12.5$ вручную»: the text's price is the close's reference, not a level — the close is at
+    market all the same (O9) and the chart is not asked for it; without a price the level is the chart's current
+    price (O37), as for any take the text does not price."""
+    take = one("закрыл половину по 12.5$ вручную", Take)
+    assert take.manual is True and take.share == of_original(1, 2) and take.names_take is False
+    assert take.reference_price == Decimal("12.5") and [(level.role, level.price, level.origin) for level in take.levels] == [("take", Decimal("12.5"), "text")]
+    assert "level_unresolved_chart" not in take.markers and take.uncertainties == ()
+    unpriced = one("закрыл половину по текущим", Take)
+    assert unpriced.manual is True and unpriced.reference_price is None and "level_unresolved_chart" in unpriced.markers
+
+
+def test_through_the_engine_a_priced_take_is_a_limit_and_a_take_by_hand_is_market_o37_o38() -> None:
     (record, *rest) = signals("закрыл треть по 12$", engine_with())
     assert rest == [] and record["action"] == "take" and record["execution"] == "limit"
     assert record["share"] == {"basis": "original", "of_original": round(1 / 3, 6), "of_free_remaining": round(1 / 3, 6)}
     assert record["levels"][0]["price"] == 12 and record["levels"][0]["origin"] == "text" and record["closes_deal"] is False
     (record, *rest) = signals("закрыл тейк вручную", engine_with())
-    assert rest == [] and record["execution"] == "market" and record["levels"][0]["status"] == "cancelled" and record["levels"][0]["price"] is None
-    assert record["closes_deal"] is True and record["support"] == "supported"
+    assert rest == [] and record["execution"] == "market" and record["closes_deal"] is True, "«закрыл тейк» names the plan's one take, taken by hand (O9)"
+    assert [(level["price"], level.get("status")) for level in record["levels"]] == [(12, "cancelled"), (None, None)], "the plan's take as the ledger knows it, cancelled — then the close's own level, active: the current price, unread here (O37)"
     (record, *rest) = signals("закрыл половину по текущим", engine_with())
     assert rest == [] and record["execution"] == "market" and record["share"]["of_original"] == 0.5 and record["closes_deal"] is False
+    assert [(level["price"], level.get("status")) for level in record["levels"]] == [(None, None)], "a close by hand that names no take cancels no level (O38)"
 
 
 @pytest.mark.parametrize("clause", ["закрыли половину", "закрыла половину", "закрыть половину"])
@@ -274,7 +289,6 @@ NO_PRICE: str | None = None
         ("стоп перевел в БУ", NO_PRICE),
         ("стоп стоит в БУ", NO_PRICE),
         ("Стоп в БУ здесь", NO_PRICE),
-        ("стоп в ГП", NO_PRICE),  # «ГП» reads as BU (O4)
         ("Стоп в БУ, на 64330$", "64330"),
     ],
 )
@@ -284,6 +298,37 @@ def test_a_stop_to_breakeven_is_fixed_at_the_entry_or_at_the_stated_price(clause
     assert stop_set.stop.kind == "fixed" and stop_set.stop.basis == "breakeven", "БУ is a fixed stop, never a trigger one (PIN-4)"
     assert stop_set.stop.price == (None if price is None else Decimal(price))
     assert stop_set.stop.origin == (None if price is None else "text"), "without a price the engine resolves it at the entry (FACT-15)"
+
+
+@pytest.mark.parametrize(
+    ("clause", "price"),
+    [
+        ("Стоп в ГП", NO_PRICE),
+        ("стоп в гп", NO_PRICE),
+        ("Стоп в гарантированный профит", NO_PRICE),
+        ("ГП на 64330 имеется ввиду", "64330"),
+        ("Стоп в ГП, на 64330$", "64330"),
+    ],
+)
+def test_o42_a_stop_to_guaranteed_profit_is_a_fixed_stop_with_a_basis_of_its_own(clause: str, price: str | None) -> None:
+    """«гп (гарантированный профит) отличается от бу (безубыток) тем что стоп может стоять выше точки входа.
+    гп и бу - никогда не триггерные.» (O42): ГП is a fixed stop as БУ is — never a trigger one (PIN-4's «СТ и ГП —
+    триггерные» does not hold for it) — with a basis of its own; its price is the text's, else the chart's, and
+    it is never resolved at the entry. No message of the export uses the wording: the profile test is the evidence."""
+    stop_set = one(clause, StopSet)
+    assert stop_set.deal == DEAL
+    assert stop_set.stop.kind == "fixed" and stop_set.stop.basis == "guaranteed_profit" and stop_set.stop.timeframe is None
+    assert stop_set.stop.price == (None if price is None else Decimal(price)) and stop_set.stop.origin == (None if price is None else "text")
+
+
+def test_o42_through_the_engine_a_guaranteed_profit_is_never_resolved_at_the_entry() -> None:
+    engine = engine_with(entry="10")
+    (record, *rest) = signals("Стоп в ГП", engine)
+    assert rest == [] and record["action"] == "stop_set"
+    assert record["stop"] == {"kind": "fixed", "basis": "guaranteed_profit", "price": None, "timeframe": None, "origin": None}, "not the entry's 10: a ГП may stand above it"
+    assert "stop_price_unresolved" in record["markers"] and record["support"] == "unsupported"
+    (record, *rest) = signals("Стоп в ГП, на 12$", engine)
+    assert rest == [] and record["stop"]["price"] == 12 and record["stop"]["origin"] == "text" and "stop_price_unresolved" not in record["markers"]
 
 
 def test_a_follow_up_fixing_the_breakevens_price_acts_on_the_replied_to_deal() -> None:

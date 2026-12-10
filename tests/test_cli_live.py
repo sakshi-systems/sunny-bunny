@@ -36,12 +36,23 @@ from analyst.adapters.output.json import json_line
 from analyst.adapters.telegram.export import ExportReader
 from analyst.adapters.telegram.live import TelegramClientError
 from analyst.app import composition
+from analyst.app.live import UNREAD_CHART, WARNING_LOG
 from analyst.config import AnalystSettings
 from analyst.domain.signals.results import Result
 
 PROBES = (8704, 8713, 8920)
 """The smoke's three messages: an announce from the market, a take, a retraction."""
 ANNOUNCE = "📌 ZEN / USDT - 1D\n\nС текущих\n\n#zen_l_1"
+WARNINGS = (f"important: message 8713 (2026-01-19T09:54:18Z): {WARNING_LOG}",)
+"""The warning log of the three probes alone in a session (RES-8, O44): the take's tag was never announced in
+front of the engine, so it is an unborn-deal record — a warning — and the loop logs its message as the record is
+handed over: one line on stderr. The retraction 8920 is the channel's own correction of a wrong tag, not a
+revision of an edit: its record carries no importance (O39 is asked of edits alone)."""
+
+
+def warnings() -> str:
+    """The session's log on stderr when nothing else is logged: the warning line."""
+    return "".join(f"{line}\n" for line in WARNINGS)
 
 
 @pytest.fixture(autouse=True)
@@ -149,7 +160,7 @@ def test_live_takes_the_channel_by_its_username_too(capsys: pytest.CaptureFixtur
 
     code, _, err = run_live_command(capsys, "--live", "--charts", "off", "--summary")
 
-    assert code == 0 and json.loads(err.strip())["live"]["channel"] == "@Mozart_Analyst_Test"
+    assert code == 0 and json.loads(err.strip().splitlines()[-1])["live"]["channel"] == "@Mozart_Analyst_Test"
 
 
 def test_live_refuses_the_export_selections_and_the_export(capsys: pytest.CaptureFixture[str]) -> None:
@@ -214,9 +225,11 @@ def test_live_prints_each_result_as_the_export_would_for_the_same_messages(
     records = load(lines)
     assert all(record["source"] == "telegram" for record in records)
     assert sorted({record["message_id"] for record in records}) == list(PROBES), "each forward is read under its origin's id"
-    summary = json.loads(err.strip())
+    assert err.startswith(warnings()), "the unborn record is logged as it is handed over; the summary follows"
+    (summary_line,) = err.strip().splitlines()[len(WARNINGS):]
+    summary = json.loads(summary_line)
     assert (summary["observations"], summary["context_observations"], summary["results"]) == (3, 0, len(records))
-    assert summary["charts"] is None and summary["deletes"] == 0
+    assert summary["charts"] is None and summary["deletes"] == 0 and summary["important"] == 2, "the warning log is counted in the summary too (RES-8): 8713's unborn record and the unborn record 8920's retraction carries"
     assert summary["live"] == {"channel": TEST_CHAT, "stopped_by": "SIGINT", "ignored_updates": 0, "duplicate_updates": 0, "charts_unread": []}
     assert list(summary)[-1] == "live" and fake.closed is True
     assert TOKEN not in err and TOKEN not in "".join(lines)
@@ -227,7 +240,7 @@ def test_live_without_summary_prints_results_only(capsys: pytest.CaptureFixture[
 
     code, lines, err = run_live_command(capsys, "--live", "--charts", "off")
 
-    assert (code, err) == (0, "") and lines == export_lines()
+    assert (code, err) == (0, warnings()) and lines == export_lines(), "results alone on stdout; the warning log is the only thing on stderr"
 
 
 def test_live_observations_print_each_observation_before_its_results(
@@ -239,7 +252,7 @@ def test_live_observations_print_each_observation_before_its_results(
 
     code, lines, err = run_live_command(capsys, "--live", "--charts", "off", "--observations")
 
-    assert code == 0 and err == ""
+    assert code == 0 and err == warnings()
     records = load(lines)
     observations = [record for record in records if "kind" in record and "message_id" not in record]
     results = [record for record in records if "message_id" in record]
@@ -262,7 +275,7 @@ def test_live_out_takes_the_results_and_the_summary_goes_to_stdout(
 
     code, lines, err = run_live_command(capsys, "--live", "--charts", "off", "--out", str(out), "--summary")
 
-    assert (code, err) == (0, "") and len(lines) == 1
+    assert (code, err) == (0, warnings()) and len(lines) == 1, "the log is always on stderr, whatever stream takes the results"
     summary = json.loads(lines[0])
     assert summary["live"]["stopped_by"] == "SIGINT" and (summary["observations"], summary["results"]) == (3, summary["results"])
     written = out.read_text(encoding="utf-8")
@@ -280,7 +293,7 @@ def test_live_with_charts_on_reads_each_photo_through_the_client(
     code, lines, err = run_live_command(capsys, "--live", "--summary")
 
     assert code == 0 and lines == export_lines(charts="on")
-    summary = json.loads(err.strip())
+    summary = json.loads(err.strip().splitlines()[-1])
     assert summary["charts"] is not None and summary["charts"]["images"] == 2 and summary["charts"]["per_image_seconds"] > 0
     assert len(fake.fetched) == 2, "8704's and 8713's photos, fetched by their file references"
 
@@ -307,8 +320,13 @@ def test_live_logs_a_message_whose_chart_could_not_be_read_as_important(
 
     assert code == 0 and lines == export_lines(), "read from the text alone, the three probes give the text-only records"
     *logged, summary_line = err.strip().splitlines()
-    assert [line.split(": its chart")[0] for line in logged] == ["important: message 8704 (2026-01-14T18:55:03Z)", "important: message 8713 (2026-01-19T09:54:18Z)"], "8704's and 8713's photos are the two the client could not deliver"
-    assert all(line.endswith(": its chart could not be read — the message is read from its text alone and the chart's levels stay unresolved") for line in logged)
+    assert [line.split(": ", 2)[:2] for line in logged] == [
+        ["important", "message 8704 (2026-01-14T18:55:03Z)"],
+        ["important", "message 8713 (2026-01-19T09:54:18Z)"],
+        ["important", "message 8713 (2026-01-19T09:54:18Z)"],
+    ]
+    assert [line.endswith(f": {UNREAD_CHART}") for line in logged] == [True, True, False], "8704's and 8713's photos are the two the client could not deliver; each is logged once its results are printed"
+    assert logged[2] in WARNINGS, "and the unborn record is logged besides — the warning log (O44)"
     summary = json.loads(summary_line)
     assert summary["live"]["charts_unread"] == [8704, 8713] and summary["charts"] is not None and summary["charts"]["images"] == 2
 

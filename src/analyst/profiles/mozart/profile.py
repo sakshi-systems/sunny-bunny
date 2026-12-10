@@ -13,7 +13,11 @@ I/O of its own — so the same stream read twice yields the same facts. Order of
 5. When a chart provider is composed with the profile (``MozartProfile(charts=…)``), every fact that
    left a level to the chart is resolved against the evidence the provider reads off the message's
    chart — the roles the text asked for, arbitrated under O18 and O24 (``charts.resolve``, Phase 5).
-   Without a provider the levels stay unresolved for a later reader, as in Phase 4a.
+   Without a provider the levels stay unresolved for a later reader, as in Phase 4a. A take the text
+   does not price takes the chart's current-price marker as its level: it is at market (O37).
+6. An edit observation — a later revision of a message — is a retraction of its own message carrying
+   the corrected reading (O39): the engine withdraws what the earlier revision's facts did and replays
+   the corrected facts in their place, and logs the record as important.
 
 Within a segment the facts keep the text's reading: the entry first, then the closes, the plan
 changes, the stops and the suppressions (scope item 7 — 8702, 8936, 9113). A take, an exit or a
@@ -30,6 +34,7 @@ an exception inside the profile becomes one too (scope item 8).
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal, cast
 
@@ -61,11 +66,15 @@ from analyst.domain.channel import (
     ZoneRequest,
 )
 from analyst.domain.signals.vocabulary import LevelColor, Marker, Side
-from analyst.ports.extraction import ChartEvidence, SignalExtractionProtocol
-from analyst.ports.profile import ChannelProfileProtocol, InterpretationContext
+from analyst.ports.extraction import SignalExtractionProtocol
+from analyst.ports.profile import (
+    ChannelProfileProtocol,
+    InterpretationContext,
+    LedgerTake,
+)
 from analyst.profiles.mozart import announces, charts, lifecycle, positions
 from analyst.profiles.mozart.announces import AnnounceReading, Instrument, read_announce
-from analyst.profiles.mozart.charts import CHART_NOTE
+from analyst.profiles.mozart.charts import CHART_GIVES_NO_LEVEL, CHART_NOTE
 from analyst.profiles.mozart.lifecycle import Reading
 from analyst.profiles.mozart.positions import PositionReading, Scan
 from analyst.profiles.mozart.tags import Tag, find_tags, parse_tag, tag_token
@@ -179,16 +188,32 @@ class MozartProfile(ChannelProfileProtocol):
 
     def interpret(self, observation: SourceObservation, context: InterpretationContext) -> tuple[Fact, ...]:
         try:
-            return self._read(observation, context)
+            facts = self._read(observation, context)
         except Exception as error:  # noqa: BLE001 — the profile never throws on arbitrary text (scope 8)
             text = observation.text.strip()
-            return (
+            facts = (
                 Unhandled(
                     id=f"{observation.source}:{observation.id}#0",
                     source=self._source(observation),
                     notes=(f"not read: {type(error).__name__}: {error}"[:NOTE_TEXT_LIMIT], text[:NOTE_TEXT_LIMIT]),
                 ),
             )
+        if observation.kind != "edit":
+            return facts
+        # The corrected text is the one the engine acts on (O39: «по исправленной. и ворнинг лог»). The
+        # revision is a retraction of its own message carrying the corrected reading as its replacements:
+        # what the earlier revision's facts did is withdrawn and the corrected facts are replayed in their
+        # place, so the ledger's end state equals acting once on the corrected text — the state the saved
+        # export, which holds the edited text alone, reaches. The engine logs the record as important.
+        return (
+            Retraction(
+                id=f"{observation.source}:{observation.id}#0",
+                source=self._source(observation),
+                withdraws_message_id=observation.id,
+                withdraws_deal=None,
+                replacements=facts,
+            ),
+        )
 
     # ---- the reading ----------------------------------------------------------------------------------
 
@@ -236,15 +261,13 @@ class MozartProfile(ChannelProfileProtocol):
         a manual take carries the plan's take it closed off the ledger with or without a photo (8776)."""
         if self._charts is None:
             return facts
-        wants_chart = any(charts.needs_chart(fact) for fact in facts)
-        # A manual take carries the plan's take it closed by its index off the ledger, with or without a chart.
-        manual = {id(fact) for fact in facts if isinstance(fact, Take) and fact.manual and fact.take_index is not None}
-        if not observation.photos and not manual:
+        if not observation.photos:
             return facts
-        if not wants_chart and not manual:
+        if not any(charts.needs_chart(fact) for fact in facts):
             return facts
-        evidence = self._charts.extract(observation.photos[0]) if wants_chart and observation.photos else ChartEvidence(size=(0, 0), panels=(), levels=(), ticks=())
+        evidence = self._charts.extract(observation.photos[0])
         panels = len(evidence.panels)
+        read = panels > 0
         announces_ = [fact for fact in facts if isinstance(fact, DealAnnounce)]
         by_order = panels > 1 and len(announces_) == panels
         one_panel = panels == 1 and len(announces_) <= 1
@@ -265,13 +288,17 @@ class MozartProfile(ChannelProfileProtocol):
                 notes = (f"{ONE_PANEL_NOTE}: {panels} panel{'s' if panels != 1 else ''} read on the chart for {len(announces_)} announced deals; no panel is attributed to {fact.deal}, and its levels stay unresolved.",)
                 uncertainties = (Uncertainty(kind="panel_mapping_unsettled", detail=f"{fact.deal}: {ONE_PANEL_NOTE}"),)
                 markers = ("panel_mapping_unsettled",)
-            if not charts.needs_chart(fact) and id(fact) not in manual:
+            if not charts.needs_chart(fact):
                 resolved.append(_speak_mapping(fact, notes, uncertainties, markers) if notes else fact)
                 continue
-            held = context.plan(fact.deal) if isinstance(fact, Take | TakePlanChange) else ()
+            held = context.plan(fact.deal) if isinstance(fact, TakePlanChange) else ()
             # A plan change applies after the message's own closes (FACT-17): the level such a take closed
             # is gone by then, as the ledger will hold it once the close is applied.
-            closed_now = [level for earlier in resolved if isinstance(earlier, Take) and earlier.deal == fact.deal for level in earlier.levels if level.price is not None] if isinstance(fact, TakePlanChange) else []
+            if isinstance(fact, TakePlanChange):
+                plan = context.plan(fact.deal)
+                closed_now = [level for earlier in resolved if isinstance(earlier, Take) and earlier.deal == fact.deal for level in _takes_closed(earlier, plan)]
+            else:
+                closed_now = []
             new_fact = charts.resolve(
                 fact,
                 evidence,
@@ -281,6 +308,7 @@ class MozartProfile(ChannelProfileProtocol):
                 plan_changing=fact.deal in plan_changes,
                 closed_now=closed_now,
             )
+            new_fact = _no_level_warning(new_fact, read=read)
             if notes:
                 new_fact = _speak_mapping(new_fact, notes, uncertainties, markers)
             resolved.append(new_fact)
@@ -491,6 +519,11 @@ class MozartProfile(ChannelProfileProtocol):
             levels = (_unresolved_level("entry", "purple"),)
             role = "entry"
             zone_request = None
+        # «поменял отложку» comes with a chart that shows which level changed to what (O41): a change the message
+        # posts without one leaves its level unresolved, and the engine logs the record as important.
+        markers: tuple[Marker, ...] = _markers(numbered.observation, unresolved=True, extra_text=False)
+        if not numbered.observation.media:
+            markers += (CHART_GIVES_NO_LEVEL,)
         return EntryChange(
             id=_PLACEHOLDER_ID,
             source=numbered.source,
@@ -499,7 +532,7 @@ class MozartProfile(ChannelProfileProtocol):
             symbol=tag.symbol,
             timeframe=reading.timeframe,
             size_sp=reading.size_sp,
-            markers=_markers(numbered.observation, unresolved=True, extra_text=False),
+            markers=markers,
             uncertainties=(_unresolved(role),),
             levels=levels,
             zone_request=zone_request,
@@ -582,9 +615,13 @@ class MozartProfile(ChannelProfileProtocol):
         own_markers = _markers(observation, unresolved=False, extra_text=False) + reading.markers
         family = reading.family
         if family == "take":
-            priced = reading.price if not reading.manual else None
-            unresolved = priced is None and not reading.manual
-            level = Level(role="take", price=priced, share=None, origin="text") if priced is not None else _unresolved_level("take", "green")
+            # A price the text states is the close's own: the level of a limit close, or the price a close made by
+            # hand names («по 12.5$ вручную»), carried beside as its reference too (O9) — never a plan level. A
+            # take the text does not price is at market at the chart's current price, which the chart phase reads
+            # into its level (O37) — so an unpriced take, by hand or not, leaves a level to the chart.
+            priced = reading.price
+            unresolved = priced is None
+            level = Level(role="take", price=priced, share=None, origin="text") if priced is not None else _unresolved_level("take", None)
             return Take(
                 id=_PLACEHOLDER_ID,
                 source=numbered.source,
@@ -598,6 +635,7 @@ class MozartProfile(ChannelProfileProtocol):
                 manual=reading.manual,
                 take_index=reading.index,
                 reference_price=reading.price if reading.manual else None,
+                names_take=reading.names_take,
                 notes=reading.notes,
             )
         if family == "exit":
@@ -645,7 +683,8 @@ class MozartProfile(ChannelProfileProtocol):
             )
         if family == "stop_set":
             # «Стоп в БУ» is fixed at breakeven; «Стоп в БУ, на 64330$» and «БУ на 86230 имеется ввиду» state
-            # that breakeven's price (FACT-15) — the basis stays breakeven, the origin the text.
+            # that breakeven's price (FACT-15) — the basis stays breakeven, the origin the text. «Стоп в ГП» and
+            # «гарантированный профит» are a fixed stop with a basis of its own (O42).
             fixed = reading.price is not None
             return StopSet(
                 id=_PLACEHOLDER_ID,
@@ -654,7 +693,7 @@ class MozartProfile(ChannelProfileProtocol):
                 side=target.side,
                 symbol=target.symbol,
                 markers=own_markers,
-                stop=Stop(kind="fixed", basis="breakeven", price=reading.price, timeframe=None, origin="text" if fixed else None),
+                stop=Stop(kind="fixed", basis=reading.stop_basis or "breakeven", price=reading.price, timeframe=None, origin="text" if fixed else None),
                 notes=reading.notes,
             )
         assert family == "stop_suppress", family
@@ -719,6 +758,33 @@ class MozartProfile(ChannelProfileProtocol):
 
     def _unhandled(self, numbered: _Numbered, deal: str | None, notes: tuple[str, ...]) -> Unhandled:
         return Unhandled(id=_PLACEHOLDER_ID, source=numbered.source, deal=deal, markers=_markers(numbered.observation, unresolved=False, extra_text=False), notes=notes)
+
+
+def _takes_closed(take: Take, plan: Sequence[LedgerTake]) -> list[Level]:
+    """The plan's takes a close of this message consumes, as the ledger holds them — what a plan change in the
+    same message finds gone (FACT-17, O24): the take an index names, or the plan's one active take for a close
+    that names none and still lands on it. A close by hand that names no take consumes none (O38)."""
+    if take.manual and not (take.names_take or take.take_index is not None):
+        return []
+    if take.take_index is not None:
+        return [plan[take.take_index - 1].level] if take.take_index <= len(plan) else []
+    actives = [held.level for held in plan if held.state == "active"]
+    return actives[:1] if len(actives) == 1 else []
+
+
+def _no_level_warning(fact: Fact, *, read: bool) -> Fact:
+    """Say on a fact that its chart gave no level the engine can read (O41, O43): an entry change whose new
+    level stayed unresolved, or an announce over a chart that was read and shows no entry. The engine logs the
+    record as important — the warning log (RES-8). A chart that was not read — none on the message, or one the
+    provider could not decode — says nothing here: an unreadable photo is the live loop's notice (MUSA-14)."""
+    levelless = False
+    if isinstance(fact, EntryChange):
+        levelless = any(level.price is None for level in fact.levels if level.role in ("entry", "zone"))
+    elif isinstance(fact, DealAnnounce) and read:
+        levelless = any(level.price is None for level in fact.levels if level.role in ("entry", "zone"))
+    if not levelless or CHART_GIVES_NO_LEVEL in fact.markers:
+        return fact
+    return fact.model_copy(update={"markers": (*fact.markers, CHART_GIVES_NO_LEVEL)})
 
 
 def _prose_deal(text: str) -> str | None:

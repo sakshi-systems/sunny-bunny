@@ -13,8 +13,8 @@ from fact_builder import (
     cc,
     fixed,
     fnum,
+    gp,
     half,
-    no_signal,
     percent,
     run,
     signal,
@@ -102,8 +102,12 @@ def test_an_add_under_a_never_born_tag_extending_a_born_position_lets_later_fact
     assert cancelled.ledger_state == "announced" and cancelled.size_sp == 6 and "withdrawn" not in cancelled.markers, "the position's state and size, and the member's own cancel withdraws nothing"
     assert [(level.role, level.price, level.status) for level in cancelled.levels] == [("zone", None, "cancelled"), ("zone", None, "cancelled")], "the member's own pendings, cancelled and unpriced (O30)"
     assert engine.deals["btc_l_23"].status == "announced" and engine.deals["btc_l_23"].open_pendings, "the blue zones stay pending"
-    logged = no_signal(run(engine, f.deleted(8804, at=T0 + timedelta(minutes=30))))
-    assert logged.kind == "message_deleted" and logged.deal == "btc_l_22" and logged.ledger_state == "announced", "the tombstone names the tag and reports the position's state"
+    logged = run(engine, f.deleted(8804, at=T0 + timedelta(minutes=30)))
+    (withdrawal,) = signals(logged)
+    assert withdrawal.action == "entry_cancel" and len(logged) == 1, "the position holds no open trade: its pendings are withdrawn with the deleted message's blueprint, and the cancel result is the delete's log (O40)"
+    assert {"withdrawn", "source_message_deleted"} <= set(withdrawal.markers) and withdrawal.ledger_state == "announced" and withdrawal.deal == "btc_l_22"
+    assert [(level.role, level.price, level.status) for level in withdrawal.levels] == [("zone", None, "cancelled")] * 2, "the two pendings still pending — the add's own were cancelled at 8810 — withdrawn and unpriced (O30)"
+    assert engine.delete_log[-1].withdrawn == ("btc_l_22",) and not engine.deals["btc_l_23"].open_pendings, "the delete's log names the deal whose pendings it withdrew; none is left"
     announced = signal(run(engine, f.announce(8820, "btc_l_22", entry_price="1", takes=["2"], stop=cc("0.9"), minutes=40)))
     assert "context_before_window" not in announced.markers and engine.deals["btc_l_22"].announced and engine.deals["btc_l_22"].extends_deal is None, "an announce under the tag births it as its own deal"
 
@@ -143,7 +147,7 @@ def test_take_by_the_chart_default_by_take_index_fact12() -> None:
     engine = DealEngine()
     run(engine, f.announce(8841, "zec_l_11", entry_price="310.19", takes=["386.70"], stop=cc("234.50"), timeframe="4H"))
     run(engine, f.fill(8843, "zec_l_11", price="310.19", minutes=1))
-    (single,) = signals(run(engine, f.take(8843, "zec_l_11", price="386.70", minutes=1)))
+    (single,) = signals(run(engine, f.take(8843, "zec_l_11", price="386.70", minutes=1, origin="text")))
     assert single.share is not None and single.share.of_original == 1 and single.closes_deal and single.ledger_state == "open"
     assert single.execution == "limit" and engine.deals["zec_l_11"].status == "closed"
 
@@ -151,8 +155,8 @@ def test_take_by_the_chart_default_by_take_index_fact12() -> None:
     engine2 = DealEngine()
     run(engine2, f2.announce(8769, "sol_l_24", entry_price="106.80", stop=cc("72.80"), size=2, take_deferred=True))
     run(engine2, f2.plan(8793, "sol_l_24", change="equal", prices=["140.30", "121.49"], minutes=1))
-    first = signal(run(engine2, f2.take(9255, "sol_l_24", price="121.49", minutes=2)))
-    second = signal(run(engine2, f2.take(9300, "sol_l_24", price="140.30", minutes=3)))
+    first = signal(run(engine2, f2.take(9255, "sol_l_24", price="121.49", minutes=2, origin="text")))
+    second = signal(run(engine2, f2.take(9300, "sol_l_24", price="140.30", minutes=3, origin="text")))
     assert first.share is not None and first.share.of_original == half().fraction and first.share.of_free_remaining == half().fraction
     assert second.share is not None and second.share.of_original == half().fraction and second.share.of_free_remaining == 1 and second.closes_deal
 
@@ -189,20 +193,75 @@ def test_take_of_the_remainder_records_the_basis_o2() -> None:
     f = Facts()
     engine = DealEngine()
     run(engine, f.announce(8948, "vet_l_5", entry_price="0.006809", takes=["0.007848", "0.009"], stop=cc("0.005763"), kind="market", timeframe="4H"))
-    run(engine, f.take(8950, "vet_l_5", price="0.007848", minutes=1))
+    run(engine, f.take(8950, "vet_l_5", price="0.007848", index=1, minutes=1))
     half_left = signal(run(engine, f.take(8960, "vet_l_5", price="0.009", share=ShareOfRemainder(fraction=Fraction(1, 2)), minutes=2)))
     assert half_left.share is not None and half_left.share.basis == "remainder"
     assert half_left.share.of_original == Fraction(1, 4) and half_left.share.of_free_remaining == Fraction(1, 2)
 
 
-def test_a_manual_take_is_market_and_cancels_its_level_o9() -> None:
+def test_a_manual_take_naming_a_take_is_market_and_cancels_that_take_alone_o9() -> None:
+    """«первый тейк закрыл вручную» (O9): the close is at market, the plan's take it names is cancelled — and no
+    other take is (O38). The record carries the cancelled plan level first, then the close's own level: the
+    current price the message's chart shows (O37)."""
     f = Facts()
     engine = DealEngine()
-    run(engine, f.announce(8753, "cc_l_1", entry_price="0.1677", takes=["0.21390", "0.19780"], stop=cc("0.12040"), kind="market", timeframe="4H"))
-    manual = signal(run(engine, f.take(8776, "cc_l_1", price="0.19780", manual=True, minutes=1)))
-    assert manual.execution == "market" and manual.levels[0].status == "cancelled" and manual.levels[0].price is not None
+    run(engine, f.announce(8753, "cc_l_1", entry_price="0.1677", takes=["0.19780", "0.21390"], stop=cc("0.12040"), kind="market", timeframe="4H"))
+    manual = signal(run(engine, f.take(8776, "cc_l_1", price="0.19000", manual=True, index=1, minutes=1)))
+    assert manual.execution == "market" and manual.levels[0].status == "cancelled" and fnum(manual.levels[0].price) == 0.1978, "the plan's take it names, cancelled"
+    assert manual.levels[1].price == Decimal("0.19000") and manual.levels[1].origin == "chart" and manual.levels[1].status == "active", "the close's own level: the market price"
     assert manual.share is not None and manual.share.of_original == Fraction(1, 2) and wire([manual])[0]["support"] == "supported"
-    assert all(take.state != "active" or fnum(take.level.price) != 0.1978 for take in engine.deals["cc_l_1"].takes), "the take's price is cancelled (O9)"
+    assert {(fnum(take.level.price), take.state) for take in engine.deals["cc_l_1"].takes} == {(0.1978, "cancelled"), (0.2139, "active")}, "the named take is cancelled (O9); the other stands (O38)"
+
+
+def test_a_manual_close_by_hand_that_names_no_take_leaves_the_plan_standing_o38() -> None:
+    """«Закрыл еще половину остатка по текущей цене» (8947, chr_l_5): the close is at market, at the current price
+    the chart shows (O37), of the share the text states — and no take of the plan is cancelled by it: nothing is
+    said of the remaining takes, so they stand as they stood (O38: «если ничего про оставшиеся тэйки не
+    говорится - да»). A later message that names the take («закрыл последний тейк прямо у цели», 8951) takes
+    that one by hand and cancels its level (O9) — and nothing else."""
+    f = Facts()
+    engine = DealEngine()
+    run(engine, f.announce(8879, "chr_l_5", entry_price="0.0162", takes=["0.02335"], stop=cc("0.0146"), kind="market", timeframe="4H"))
+    run(engine, f.take(8931, "chr_l_5", price="0.0195", share=third(), minutes=1))
+    half = signal(run(engine, f.take(8947, "chr_l_5", price="0.02335", share=ShareOfRemainder(fraction=Fraction(1, 2)), manual=True, minutes=2)))
+    assert half.execution == "market" and [(fnum(level.price), level.status) for level in half.levels] == [(0.02335, "active")], "no plan level is cancelled"
+    assert half.share is not None and half.share.basis == "remainder" and half.share.of_original == Fraction(1, 3) and not half.closes_deal
+    (take,) = engine.deals["chr_l_5"].takes
+    assert (take.state, take.filled, take.remaining_share) == ("active", Fraction(2, 3), Fraction(1, 3)), "the take stands — not cancelled — sized to what remains, as any close smaller than its share leaves it (9175)"
+    assert engine.deals["chr_l_5"].remaining == Fraction(1, 3)
+
+    named = signal(run(engine, f.take(8951, "chr_l_5", price="0.02452", manual=True, names_take=True, minutes=3)))
+    assert named.closes_deal and named.execution == "market" and named.levels[0].status == "cancelled" and fnum(named.levels[0].price) == 0.02335
+    assert named.share is not None and named.share.of_original == Fraction(1, 3) and named.share.of_free_remaining == 1, "what remained of the take it names: the position is closed clean"
+    assert "share_above_free_remaining" not in named.markers and engine.deals["chr_l_5"].status == "closed"
+
+
+def test_an_unpriced_take_is_a_market_close_at_the_current_price_never_a_limit_at_the_plan_s_level_o37() -> None:
+    """«такая формулировка - это по маркету, по текущей цене. Маркет тэйк на указанный размер» (O37): «закрыл
+    третий» names no price — the close is market, its level the current price the message's chart shows, never
+    a limit fill at the plan's take level. The plan's take it consumes is found by the index or as the plan's
+    one take; a close named with a price («по 0.1978$») stays limit at that price."""
+    f = Facts()
+    engine = DealEngine()
+    run(engine, f.announce(8770, "cc_l_1", entry_price="0.1677", takes=["0.19780"], stop=cc("0.12040"), kind="market", timeframe="4H"))
+    third_close = signal(run(engine, f.take(8771, "cc_l_1", price="0.18120", share=third(), minutes=1)))
+    assert third_close.execution == "market" and fnum(third_close.levels[0].price) == 0.1812 and third_close.levels[0].origin == "chart"
+    assert third_close.share is not None and third_close.share.of_original == Fraction(1, 3) and "size_note" not in third_close.markers
+    take = engine.deals["cc_l_1"].takes[0]
+    assert take.state == "active" and take.filled == Fraction(1, 3) and fnum(take.level.price) == 0.1978, "the plan's level is not rewritten to the market price"
+    priced = signal(run(engine, f.take(8772, "cc_l_1", price="0.1978", minutes=2, origin="text")))
+    assert priced.execution == "limit" and priced.closes_deal and fnum(priced.levels[0].price) == 0.1978 and priced.levels[0].origin == "text"
+
+
+def test_an_unpriced_take_whose_chart_gives_no_current_price_is_market_and_unresolved_o37() -> None:
+    """The current-price marker is not read (9049 posts no chart): the close is still at market (O37) and its
+    level stays unresolved with the marker and the entry — the uncertainty is carried, never a price invented."""
+    f = Facts()
+    engine = DealEngine()
+    run(engine, f.announce(8770, "cc_l_1", entry_price="0.1677", takes=["0.19780"], stop=cc("0.12040"), kind="market", timeframe="4H"))
+    record = wire(run(engine, f.take(8771, "cc_l_1", price=None, share=half(), minutes=1, markers=("level_unresolved_chart",))))[0]
+    assert record["execution"] == "market" and record["levels"][0]["price"] is None and record["representative_price"] is None
+    assert "level_unresolved_chart" in record["markers"] and record["share"]["of_original"] == 0.5
 
 
 def test_a_take_closed_for_less_than_its_share_stays_active_with_its_remainder_9175() -> None:
@@ -212,12 +271,14 @@ def test_a_take_closed_for_less_than_its_share_stays_active_with_its_remainder_9
     engine = DealEngine()
     f = Facts()
     run(engine, f.announce(8778, "link_l_11", entry_price="8.924", takes=["12.34"], stop=cc("4.715"), size=2))
-    first = signal(run(engine, f.take(9071, "link_l_11", price="12.34", share=half(), minutes=1)))
+    first = signal(run(engine, f.take(9071, "link_l_11", price="10.353", share=half(), minutes=1)))
     assert first.share is not None and first.share.of_original == Fraction(1, 2) and first.share.of_free_remaining == Fraction(1, 2) and not first.closes_deal
+    assert first.execution == "market" and fnum(first.levels[0].price) == 10.353, "«закрыл половину» names no price: market, at the current price (O37)"
     take = engine.deals["link_l_11"].takes[0]
     assert take.state == "active" and take.share == Fraction(1) and take.filled == Fraction(1, 2) and take.remaining_share == Fraction(1, 2)
-    second = signal(run(engine, f.take(9175, "link_l_11", price="12.34", index=2, minutes=2)))
-    assert second.share is not None and second.share.of_original == Fraction(1, 2) and second.share.of_free_remaining == Fraction(1) and second.closes_deal
+    second = signal(run(engine, f.take(9175, "link_l_11", price="11.748", index=1, minutes=2)))
+    assert second.share is not None and second.share.of_original == Fraction(1, 2) and second.share.of_free_remaining == 1 and second.closes_deal
+    assert second.execution == "market" and fnum(second.levels[0].price) == 11.748, "«закрыл второй тейк»: the index names the plan's take, the close is at market (O37)"
     assert engine.deals["link_l_11"].status == "closed" and engine.deals["link_l_11"].takes[0].state == "filled"
     assert [level["share"] for level in wire([second])[0]["levels"]] == [0.5], "the level carries the share this close took of the original"
 
@@ -235,6 +296,47 @@ def test_a_close_above_the_free_remaining_is_kept_and_flagged_never_clamped_ledg
     assert above.share is not None and above.share.of_free_remaining == Fraction(12, 5), "0.8 ÷ 1/3 = 2.4, as is"
     assert "share_above_free_remaining" in above.markers and "share_above_free_remaining" in projected["wire_notes"]
     assert above.closes_deal and above.position_size_sp == 0 and engine.deals["btc_l_22"].status == "closed"
+
+
+def test_an_action_under_a_tag_never_born_is_a_warning_and_nothing_is_done_under_it_o44() -> None:
+    """«это тоже уже разбирали - если начало за пределами видимой области сообщений - это ворнинг и игнор.»
+    (O44): the record of a deal the engine never saw announced is logged as important — the warning log
+    (RES-8) — and nothing is done under it: no deal is born, no position is led, whatever the action."""
+    f = Facts()
+    engine = DealEngine()
+    (first, *rest) = run(engine, f.take(8713, "zen_l_1", price="646.46", share=third(), minutes=1))
+    assert rest == [] and isinstance(first, NoSignal) and first.kind == "unborn_deal"
+    assert first.deal == "zen_l_1" and first.importance == "important" and "context_before_window" in first.markers
+    assert engine.deals == {}, "nothing is done under it"
+    (again, *rest) = run(engine, f.exit(8714, "zen_l_1", minutes=2))
+    assert rest == [] and isinstance(again, NoSignal) and again.kind == "unborn_deal" and again.importance == "important"
+    (still, *rest) = run(engine, f.announce(8715, "zen_l_99", entry_price="1", takes=["2"], stop=cc("0.9"), kind="market"))
+    assert rest == [] and isinstance(still, SignalResult) and still.importance is None, "an announce is never an unborn record: the deal is born"
+    projected = wire([first])[0]
+    assert projected["importance"] == "important" and projected["ledger_state"] == "unknown" and "execution" not in projected
+
+
+def test_o42_a_guaranteed_profit_stop_is_fixed_with_its_own_basis_and_is_never_resolved_at_the_entry() -> None:
+    """«гп (гарантированный профит) отличается от бу (безубыток) тем что стоп может стоять выше точки входа. гп и
+    бу - никогда не триггерные.» (O42): a ГП is a fixed stop of a basis of its own — never resolved at the entry
+    as a БУ is (FACT-15), since it may stand above it. It becomes the position's stop as the channel stated it:
+    unpriced by the text and the chart, carried unresolved with the marker (READY-6), never pulled to the entry."""
+    f = Facts()
+    engine = DealEngine()
+    run(engine, f.announce(8840, "neo_l_3", entry_price="2.835", takes=["3.25"], stop=cc("2.40", "4H"), kind="market", symbol="NEO", timeframe="4H"))
+    unresolved = signal(run(engine, f.stop_set(8841, "neo_l_3", stop=gp(), minutes=1)))
+    assert unresolved.stop is not None and unresolved.stop.kind == "fixed" and unresolved.stop.basis == "guaranteed_profit" and unresolved.stop.price is None
+    assert "stop_price_unresolved" in unresolved.markers and wire([unresolved])[0]["support"] == "unsupported"
+    held = engine.deals["neo_l_3"].stop
+    assert held is not None and held.basis == "guaranteed_profit" and held.price is None, "not the entry's 2.835 and not the old 2.40: the ГП, unresolved until the source fixes it"
+    above = signal(run(engine, f.stop_set(8842, "neo_l_3", stop=gp("3.10"), minutes=2)))
+    assert above.stop is not None and fnum(above.stop.price) == 3.1 and above.stop.origin == "text" and "stop_price_unresolved" not in above.markers
+    assert engine.deals["neo_l_3"].stop is not None and fnum(engine.deals["neo_l_3"].stop.price) == 3.1, "a ГП above the entry 2.835: carried as it stands"
+    entry_known = DealEngine()
+    f2 = Facts()
+    run(entry_known, f2.announce(8845, "jto_l_3", entry_price="0.451", takes=["0.5151"], stop=cc("0.3517", "4H"), kind="market", symbol="JTO", timeframe="4H"))
+    breakeven = signal(run(entry_known, f2.stop_set(8846, "jto_l_3", stop=bu(), minutes=3)))
+    assert breakeven.stop is not None and fnum(breakeven.stop.price) == 0.451, "the same shape under a БУ resolves at the entry (FACT-15): the difference is the ruling's (O42)"
 
 
 def test_a_close_on_a_deal_never_reported_filled_is_emitted_and_marks_the_ledger_ledger13() -> None:
@@ -571,9 +673,9 @@ def test_the_deal_closes_at_remaining_zero_and_cancels_its_remaining_takes() -> 
     f = Facts()
     engine = DealEngine()
     run(engine, f.announce(9100, "a_l_1", entry_price="1", takes=["1.1", "1.2"], stop=cc("0.9"), kind="market", symbol="A"))
-    first = signal(run(engine, f.take(9101, "a_l_1", price="1.1", minutes=1)))
+    first = signal(run(engine, f.take(9101, "a_l_1", price="1.1", minutes=1, origin="text")))
     assert not first.closes_deal and engine.deals["a_l_1"].status == "open"
-    second = signal(run(engine, f.take(9102, "a_l_1", price="1.2", minutes=2)))
+    second = signal(run(engine, f.take(9102, "a_l_1", price="1.2", minutes=2, origin="text")))
     assert second.closes_deal and second.position_size_sp == 0 and engine.deals["a_l_1"].status == "closed"
     assert [take.state for take in engine.deals["a_l_1"].takes] == ["filled", "filled"]
     whole = WholeRemainder()

@@ -142,9 +142,12 @@ class Add(FactBase):
 
 
 class Take(FactBase):
-    """Close a share at a take level, or at market when ``manual`` («вручную» — the level is
-    cancelled, O9). The take is named by its level, or by ``take_index`` (1-based) when the chart is
-    not read. The share is one of FACT-12's kinds or ``None`` for the chart default."""
+    """Close a share at a take level the text prices, or at market (O37: a take the text does not price is at
+    market at the current price; ``manual`` — «вручную» — names a close the text makes by hand, O9). The take
+    is named by its level, or by ``take_index`` (1-based). ``names_take`` says whether the message names a take
+    of the plan — by its index, or as the remaining one («последний тейк») — or only a share: a close by hand
+    that names no take leaves the plan standing (O38). The share is one of FACT-12's kinds or ``None`` for the
+    chart default."""
 
     kind: Literal["TAKE"] = "TAKE"
     levels: tuple[Level, ...] = ()
@@ -152,6 +155,7 @@ class Take(FactBase):
     manual: bool = False
     take_index: int | None = None
     reference_price: Decimal | None = None
+    names_take: bool = False
 
 
 class TakePlanChange(FactBase):
@@ -201,11 +205,14 @@ class StopOut(FactBase):
 
 
 class Retraction(FactBase):
-    """Withdraws the facts of an earlier message and carries the replacements (FACT-8: 8920)."""
+    """Withdraws the facts of an earlier message and carries the replacements (FACT-8: 8920). A revision of an
+    edited message withdraws its own message (O39): ``withdraws_message_id`` is then the revision's own id, and
+    ``withdraws_deal`` names the one deal the withdrawn facts acted under, or none when they named none or
+    several."""
 
     kind: Literal["RETRACTION"] = "RETRACTION"
     withdraws_message_id: int
-    withdraws_deal: str
+    withdraws_deal: str | None
     replacements: tuple["Fact", ...] = ()
 
     @model_validator(mode="after")

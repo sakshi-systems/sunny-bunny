@@ -210,15 +210,17 @@ RESULT_COMMON = ["event_id", "action", "message_id", "source", "sent_at", "obser
 RESULT_SIGNAL = RESULT_COMMON + ["extends_deal", "side", "symbol", "quote", "timeframe", "size_sp", "position_size_sp", "flags", "commodity", "take_deferred", "representative_price", "reference_price", "execution", "share", "closes_deal", "stop", "support", "wire_notes", "ledger_state", "scope"]
 RESULT_NO_SIGNAL = RESULT_COMMON + ["ledger_state"]
 OFF_COUNTS = {
-    "observations": 576, "context_observations": 0, "results": 794,
+    "observations": 576, "context_observations": 0, "results": 793,
     "by_action": {"entry_market": 106, "entry_deferred": 79, "entry_change": 98, "entry_cancel": 43, "entry_filled": 21, "add": 1, "take": 123,
-                  "take_plan_change": 15, "stop_set": 50, "stop_suppress": 41, "exit": 135, "stop_out": 4, "retraction": 1},
+                  "take_plan_change": 15, "stop_set": 50, "stop_suppress": 41, "exit": 134, "stop_out": 4, "retraction": 1},
     "by_reason": {"commentary": 54, "unhandled": 4, "voice_not_signal": 2, "duplicate_announcement": 4, "unborn_deal": 13},
-    "important": 4, "unhandled_messages": 4, "deals": {"announced": 5, "open": 11, "closed": 147, "withdrawn": 21, "members": 1},
+    "important": 17, "unhandled_messages": 4, "deals": {"announced": 5, "open": 11, "closed": 147, "withdrawn": 21, "members": 1},
 }
-"""The text-alone reading of the export, pinned so a drift is seen: 794 results — 717 signals and 77 no-signals;
-four records logged as important (the bulk exits 8712 and 9277 name targets the ledger does not hold, and the two
-«Оставил только …» instructions of MUSA-14 leave nothing concrete to close — O33); the ledger's deals at the end."""
+"""The text-alone reading of the export, pinned so a drift is seen: 793 results — 716 signals and 77 no-signals;
+seventeen records logged as important (RES-8): the thirteen unborn-deal records (O44) and four bulk instructions
+whose targets the ledger does not hold or cannot make concrete (8712, 9277, and the two «Оставил только …» of
+MUSA-14 — O33); the ledger's deals at the end. Since O38 one exit fewer: chr_l_5 closes at 8951, its last take
+taken by hand, and is no longer left for the bulk exit of 9277."""
 
 
 def run_command(capsys: pytest.CaptureFixture[str], *arguments: str) -> tuple[int, list[str], str]:
@@ -247,20 +249,21 @@ def test_run_prints_one_result_per_line_and_the_summary_on_stderr(capsys: pytest
     assert messages == sorted(messages), "the results come in the observations' original order (OBS-4)"
     (summary_line,) = err.strip().splitlines()
     summary = json.loads(summary_line)
-    assert (summary["observations"], summary["context_observations"], summary["results"]) == (576, 0, 794)
+    assert (summary["observations"], summary["context_observations"], summary["results"]) == (576, 0, 793)
     assert summary["signals"]["by_action"] == OFF_COUNTS["by_action"] and summary["no_signals"]["by_reason"] == OFF_COUNTS["by_reason"]
-    assert summary["signals"]["total"] == 717 and summary["no_signals"]["total"] == 77
-    assert summary["important"] == 4 and summary["unhandled_messages"] == 4 and summary["deals"] == OFF_COUNTS["deals"]
+    assert summary["signals"]["total"] == 716 and summary["no_signals"]["total"] == 77
+    assert summary["important"] == 17 and summary["unhandled_messages"] == 4 and summary["deals"] == OFF_COUNTS["deals"]
     assert summary["charts"] is None and summary["deletes"] == 0
     assert set(summary["anomaly_markers"]) == {"ledger_redundant_close", "share_above_free_remaining", "never_announced_deal", "context_before_window", "ledger_no_open_position", "no_stop_in_channel"}
     assert summary["anomaly_markers"]["ledger_redundant_close"] == 13 and summary["anomaly_markers"]["context_before_window"] == 17
-    assert sum(1 for record in records if record.get("importance") == "important") == 4, "the records logged as important are counted on their own line"
-    assert sum(summary["support"].values()) == 717 and summary["divergences"] == {"auto_bu_will_be_applied_by_broker": 41}
+    assert sum(1 for record in records if record.get("importance") == "important") == 17, "the records logged as important are counted on their own line"
+    assert sum(1 for record in records if record["action"] == "unborn_deal" and record.get("importance") == "important") == 13, "every unborn-deal record is a warning (O44)"
+    assert sum(summary["support"].values()) == 716 and summary["divergences"] == {"auto_bu_will_be_applied_by_broker": 41}
 
 
 def test_run_without_summary_prints_results_only(capsys: pytest.CaptureFixture[str]) -> None:
     code, lines, err = run_command(capsys, *OFF)
-    assert (code, err) == (0, "") and len(lines) == 794
+    assert (code, err) == (0, "") and len(lines) == 793
 
 
 def test_run_out_takes_the_results_and_the_summary_goes_to_stdout(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
@@ -268,10 +271,10 @@ def test_run_out_takes_the_results_and_the_summary_goes_to_stdout(capsys: pytest
     code, lines, err = run_command(capsys, *OFF, "--out", str(out), "--summary")
     assert (code, err) == (0, "") and len(lines) == 1
     summary = json.loads(lines[0])
-    assert summary["results"] == 794 and summary["charts"] is None
+    assert summary["results"] == 793 and summary["charts"] is None
     written = out.read_text(encoding="utf-8").splitlines()
-    assert len(written) == 794 and all(json.loads(line)["action"] for line in written)
-    assert out.read_bytes().count(b"\n") == 794 and out.read_bytes().endswith(b"\n")
+    assert len(written) == 793 and all(json.loads(line)["action"] for line in written)
+    assert out.read_bytes().count(b"\n") == 793 and out.read_bytes().endswith(b"\n")
 
 
 def test_run_with_charts_on_reads_the_chart_and_reports_the_per_image_cost(capsys: pytest.CaptureFixture[str]) -> None:

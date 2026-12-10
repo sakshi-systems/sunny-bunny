@@ -215,12 +215,13 @@ def test_otkupilsya_is_a_reported_fill(message_id: int, deal: str) -> None:
 
 
 def test_8843_the_take_beside_the_fill_is_a_take() -> None:
-    """«откупился и быстро закрыл тейк»: the entry fact, then the take at the plan's level (O8); «Готов ✔️» is
-    praise beside the action — a note on the result, never a second close (O16, NOSIG-5)."""
+    """«откупился и быстро закрыл тейк»: the entry fact, then a take the text prices nowhere — at market, its level
+    the chart's current-price marker (O37; O8); «Готов ✔️» is praise beside the action — a note on the result,
+    never a second close (O16, NOSIG-5)."""
     facts = read(8843)
     assert kinds(facts) == ["ENTRY_FILL", "TAKE"]
     take = facts[1]
-    assert isinstance(take, Take) and take.deal == "zec_l_11" and [level_dict(level) for level in take.levels] == [unresolved("take", "green")]
+    assert isinstance(take, Take) and take.deal == "zec_l_11" and [level_dict(level) for level in take.levels] == [unresolved("take", None)]
     assert any("O16" in note for note in take.notes) and "ignored_extra_text" in facts[0].markers
 
 

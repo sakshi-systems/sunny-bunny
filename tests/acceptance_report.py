@@ -78,7 +78,6 @@ WIRE_LIMITS: dict[str, str] = {
     "stop_price_unresolved": "READY-6 — the stop fields have no price to carry",
 }
 """Each wire note and the contract clause that names the limit (§5)."""
-RULINGS_OF_2026_12_09: tuple[str, ...] = tuple(f"O{n}" for n in range(30, 37))
 
 
 def num(value: Any) -> str:  # noqa: ANN401 — a projected record holds plain JSON values
@@ -297,11 +296,11 @@ def anomaly_table(records: list[Record]) -> list[str]:
     unhandled = [record for record in records if record["action"] == "unhandled"]
     lines += [
         "",
-        "### Logged as important (O33), and the messages not processed",
+        "### Logged as important — the warning log (RES-8), and the messages not processed",
         "",
         "| What | Records | Messages |",
         "|---|---|---|",
-        f"| `importance: important` — a bulk instruction whose targets could not be made concrete | {len(important)} | {ids(important) if important else '—'} |",
+        f"| `importance: important` — the warning log: a deal that began outside the visible messages (O44), a bulk instruction whose targets could not be made concrete (O33), an edit's revision (O39), an entry change without its chart (O41), a chart of an unknown grammar (O43) | {len(important)} | {ids(important) if important else '—'} |",
         f"| `unhandled` — outside the standard set, ignored with the note that the message was not processed (O4, O7) | {len(unhandled)} | {ids(unhandled) if unhandled else '—'} |",
         "",
     ]
@@ -352,7 +351,7 @@ def walk(records: list[Record], name: str) -> list[str]:
 
 
 def provenance_tables() -> list[str]:
-    """The corpus's provenance: read against derived, the counts per `derived_from` kind, the contested readings, the delete cases."""
+    """The corpus's provenance: read against derived, the counts per `derived_from` kind, the contested readings, the synthetic cases."""
     every = [(case, index, record) for case in CASES.values() for index, record in expected_records(case)]
     kinds = Counter(record["provenance"]["kind"] for _, _, record in every)
     sources: Counter[str] = Counter()
@@ -380,7 +379,9 @@ def provenance_tables() -> list[str]:
             label = f"`{kind}`"
         most = ", ".join(f"`{entry}` ({count})" for entry, count in named.most_common(4))
         lines.append(f"| {label} | {per_result[kind]} | {len(named)} | {most} |")
-    contested = [case for case in CASES.values() if case.get("uncertainty")]
+    # the cases that carry a reading the source does not settle — an `uncertainty` entry marked `contested_reading`;
+    # a warning of O43 (8795's chart of another grammar) leaves its level unresolved by ruling, not by contest.
+    contested = [case for case in CASES.values() if any(source == "contested_reading" for _, record in expected_records(case) for source in record["provenance"].get("derived_from", []))]
     lines += [
         "",
         "### The contested readings — derived, not individually confirmed",
@@ -398,36 +399,47 @@ def provenance_tables() -> list[str]:
     deletes = [case for case in CASES.values() if case.get("synthetic_observations")]
     lines += [
         "",
-        "### The three delete cases — derived from O29",
+        "### The synthetic cases — the four tombstones derived from O29 and O40, the edit from O39",
         "",
-        "| Case | Starts after | Tombstone (message, observed at) | Expected | Provenance of the expected results |",
+        "| Case | Starts after | Synthetic observation (kind, message, observed at) | Expected | Provenance of the expected results |",
         "|---|---|---|---|---|",
     ]
     for case in deletes:
         (tombstone,) = case["synthetic_observations"]
         provenance = sorted({source for _, record in expected_records(case) for source in record["provenance"].get("derived_from", []) if source.startswith("ruling") or source == "synthetic"})
         expected = "; ".join(f"`{record['action']}` {record.get('deal') or '(no deal)'}" for record in case["expected"])
-        lines.append(f"| `{case['id']}` | `{case['after']}` | {tombstone['message_id']}, {tombstone['observed_at']} | {expected} | {', '.join(provenance)} |")
+        lines.append(f"| `{case['id']}` | `{case['after']}` | {tombstone['kind']}, {tombstone['message_id']}, {tombstone['observed_at']} | {expected} | {', '.join(provenance)} |")
     lines.append("")
     return lines
 
 
+RULINGS_OF_THE_TWO_UPDATES: tuple[str, ...] = tuple(f"O{n}" for n in range(30, 45))
+"""O30–O36: the owner's answers of 2026-12-09 to the engine's seven readings; O37–O44: his answers of 2026-12-10 to the closing card."""
+
+
 def rulings_table() -> list[str]:
-    """For each ruling of 2026-12-09 (O30–O36): the expected results whose `provenance.derived_from` names it, and the cases that cite it."""
+    """For each ruling of 2026-12-09 (O30–O36) and of 2026-12-10 (O37–O44): the expected results whose `provenance.derived_from` names it, and the cases that cite it."""
     lines = [
-        "### The expected results that name each ruling of 2026-12-09",
+        "### The expected results that name each ruling of 2026-12-09 and of 2026-12-10",
         "",
         "Each listed result is `derived` and was not individually confirmed by the owner (N2).",
         "",
         "| Ruling | Expected results naming it | The results (`case` · message · action · deal) | Cases that cite it in `rulings` |",
         "|---|---|---|---|",
     ]
-    for ruling in RULINGS_OF_2026_12_09:
+    for ruling in RULINGS_OF_THE_TWO_UPDATES:
         naming = [(case, record) for case in CASES.values() for _, record in expected_records(case) if f"ruling:{ruling}" in record["provenance"].get("derived_from", [])]
         citing = sorted(case["id"] for case in CASES.values() if ruling in case.get("rulings", []))
         listing = "; ".join(f"`{case['id']}` · {record['message_id']} · `{record['action']}` · {record.get('deal') or '—'}" for case, record in naming)
         lines.append(f"| {ruling} | {len(naming)} | {listing or '—'} | {', '.join(f'`{case_id}`' for case_id in citing) or '—'} |")
-    lines.append("")
+    lines += [
+        "",
+        "O41 and O42 name no expected result: no entry change of the export lacks its chart (O41 — «поменял отложку» without the picture"
+        " that shows the new level is a warning), and none sets a ГП (O42 — a fixed stop with a basis of its own, never a trigger stop)."
+        " Both are pinned by profile and engine tests (`tests/test_mozart_charts.py`, `tests/test_mozart_positions.py`,"
+        " `tests/test_deal_engine_position.py`).",
+        "",
+    ]
     return lines
 
 

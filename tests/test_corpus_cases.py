@@ -50,7 +50,7 @@ def test_case(case_id: str) -> None:
 
 def test_every_builder_is_a_corpus_case_and_the_delete_cases_are_covered() -> None:
     assert set(BUILDERS) <= set(CASES)
-    assert {"delete-open-8704", "delete-no-open-8716", "delete-multi-8833"} <= set(BUILDERS)
+    assert {"delete-open-8704", "delete-no-open-8716", "delete-multi-8833", "delete-pendings-8700", "edit-take-8713"} <= set(BUILDERS)
 
 
 def test_the_corpus_is_covered_except_the_cases_left_to_the_profile() -> None:

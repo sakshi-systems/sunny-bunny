@@ -17,15 +17,16 @@ roles the text asked for and no others (O31: no chart request a message family d
   a text price is never replaced (8755: «по 0.4515$»);
 - an add and the «по … линиям» family ask for the zones of the named color, and for the stop the add's
   chart draws (RES-7, O36);
-- a take in the standard form asks for the take the index names, nearest first — the greens on the
-  message's chart, told apart by the plan in force where the ledger holds one (RES-4: limit at the
-  deal's current take level — 9067); a message that changes the plan prices its close at the plan's
-  level in force and never at a green that change places (FACT-17, 9068);
+- a take the text prices asks nothing but a comparison of the text's price with the chart's greens; a
+  take the text does not price is at market (O37) and asks for one thing: the chart's current-price
+  marker, which becomes the close's level — never a green line, which was the plan's take and is no
+  longer evidence of where the close was made (RES-4);
 - a take plan change asks for the greens its count announces; «поднял тейк повыше» for the one raised;
-- nothing else asks: a cancel's purple line is never read (O30), a manual take has no price to read
-  (O9), a stop-out's or an exit's chart is not consulted (a red line cannot be told from the deal's
-  stop, 9274), and a text price stands — compared with the chart's lines of its role and marked
-  ``price_from_text_overrides_chart`` where they disagree, never replaced.
+- a ГП the text does not price asks for the chart's red line (O42);
+- nothing else asks: a cancel's purple line is never read (O30), a stop-out's or an exit's chart is not
+  consulted (a red line cannot be told from the deal's stop, 9274), and a text price stands — compared
+  with the chart's lines of its role and marked ``price_from_text_overrides_chart`` where they
+  disagree, never replaced.
 
 The arbitration is the owner's (O18, O24). Count arbitration applies only to the «по … линиям» family:
 the plural asks for every zone of that color, the size split equally; the singular with several
@@ -40,6 +41,7 @@ the fact's doubts fold into ``chart_doubt`` with their count (UNC-5, O20).
 from __future__ import annotations
 
 from collections.abc import Sequence
+from decimal import Decimal
 from typing import Literal, cast
 
 from analyst.domain.channel import (
@@ -66,6 +68,9 @@ CHART_NOTE = "the price is on the message's chart and was not read (O8, UNC-1)"
 NO_CANDIDATE_NOTE = "no line of that color on the message's chart"
 PLAN_CHANGING_NOTE = "the message changes the take plan; the close's level is the plan's level in force (RES-4), which this chart no longer draws"
 PLAN_NOTE = "the plan's level in force before this message (RES-4)"
+CURRENT_PRICE_NOTE = "the close is at market (O37) and the chart's current-price marker was not read — its price is unresolved"
+CHART_GIVES_NO_LEVEL: Marker = "chart_gives_no_level"
+"""The marker of a fact whose chart gave no level the engine can read (O41, O43): the record is logged as important."""
 OVERRIDE = "price_from_text_overrides_chart"
 UNCONFIRMED_NOTE = "the line was not found on the chart to confirm the label"
 ZONE_COLORS: tuple[LevelColor, ...] = ("blue", "yellow")
@@ -81,11 +86,14 @@ def needs_chart(fact: FactBase) -> bool:
     """Whether the text left something to the chart for this fact: an unresolved chart level, an
     unresolved chart stop or a zone request — the things the image phase resolves — or a text-priced
     level of a family whose chart lines it is compared against (``price_from_text_overrides_chart``).
-    A cancel never asks (O30) and a manual take has no price to read (O9)."""
+    A cancel never asks (O30); a take the text prices asks only for the comparison; a take it does not
+    price — by hand or not — asks for the chart's current-price marker (O37)."""
     if isinstance(fact, EntryCancel):
         return False
     if isinstance(fact, Take):
-        return not fact.manual
+        # A close by hand with the price the text states asks nothing (O9); every other take asks — for the
+        # comparison of a text price with the greens, or for the current-price marker of a close at market (O37).
+        return not (fact.manual and fact.reference_price is not None)
     if any(level.price is None and level.origin == "chart" for level in getattr(fact, "levels", ())):
         return True
     stop: Stop | None = getattr(fact, "stop", None)
@@ -94,7 +102,7 @@ def needs_chart(fact: FactBase) -> bool:
     if getattr(fact, "zone_request", None) is not None:
         return True
     if isinstance(fact, StopSet):
-        return stop is not None and stop.price is not None and stop.origin == "text"
+        return stop is not None and ((stop.price is not None and stop.origin == "text") or (stop.basis == "guaranteed_profit" and stop.price is None))
     if isinstance(fact, EntryFill) or (isinstance(fact, TakePlanChange) and fact.change != "cancel"):
         return any(level.price is not None and level.origin == "text" for level in fact.levels)
     return False
@@ -205,9 +213,9 @@ def resolve(
     deal's take plan as the ledger holds it, in its order, each take with its state (``LedgerTake``): the
     active takes are what an unindexed close is narrowed to beside several greens (RES-4, 9067), the
     active and the filled ones are the plan in force, and the plan's whole length is what a take's index
-    counts. ``plan_changing`` says the same message changes the plan, so its chart already shows the
-    changed plan; ``closed_now`` are the levels the same message's own closes take, which the plan change
-    that follows finds gone with the cancelled and the filled ones (FACT-17, O24)."""
+    counts. ``plan_changing`` says the same message changes the plan; ``closed_now`` are the levels the same
+    message's own closes take, which the plan change that follows finds gone with the cancelled and the
+    filled ones (FACT-17, O24)."""
     side = fact.side
     if isinstance(fact, DealAnnounce):
         return _announce(fact, evidence, panel, side)
@@ -218,7 +226,7 @@ def resolve(
     if isinstance(fact, Add):
         return _add(fact, evidence, panel)
     if isinstance(fact, Take):
-        return _take(fact, evidence, panel, side, held=held, plan_changing=plan_changing)
+        return _take(fact, evidence, panel)
     if isinstance(fact, TakePlanChange):
         return _plan(fact, evidence, panel, side, gone=[take.level for take in held if take.state in ("cancelled", "filled")] + list(closed_now))
     if isinstance(fact, StopSet):
@@ -360,65 +368,28 @@ def _add(fact: Add, evidence: ChartEvidence, panel: int | None) -> Fact:
     return _merge(fact, levels=levels, uncertainties=uncertainties + stop_uncertainties, markers=markers + stop_markers).model_copy(update={"stop": stop})
 
 
-def _take(fact: Take, evidence: ChartEvidence, panel: int | None, side: Side | None, *, held: Sequence[LedgerTake], plan_changing: bool) -> Fact:
-    """A take at a level (RES-4: limit at the deal's current take level). The candidates are the greens
-    on the message's chart, nearest first; where the ledger knows the plan's take levels and the chart
-    shows several greens, the plan's own — active or filled by an earlier close, the channel keeping
-    that line drawn — are the candidates (9067). A message that changes the plan after this close
-    (FACT-17: the facts apply in the text's order) shows the changed plan on its chart, so its close
-    is at the plan's level in force and never at a green that change places (9068); an index there
-    counts the plan in force in the ledger's order. Without an index one candidate is the take and
-    several are a never-pick (O24: cancelled lines stay drawn, the chart is no count source for takes);
-    an index names the indexed one. A manual take asks nothing of the chart (O9) but carries the plan's
-    take it closed by its index (8776); a text price overrides the chart and says so."""
-    plan = [take.level for take in held if take.state == "active"]
-    taken = [take.level for take in held if take.state == "filled"]
-    if fact.manual:
-        return _manual_take(fact, [take.level for take in held])
-    if fact.levels and fact.levels[0].price is not None:
+def _current_price(evidence: ChartEvidence, panel: int | None) -> Decimal | None:
+    """The current-price marker of the panel — the boxed label with the countdown that the terminal draws at the
+    current price; the price of a close at market (O37)."""
+    if panel is None or panel >= len(evidence.panels):
+        return None
+    return evidence.panels[panel].current_price
+
+
+def _take(fact: Take, evidence: ChartEvidence, panel: int | None) -> Fact:
+    """A take the text prices is ``limit`` at that price, compared with the chart's greens (FACT-10, O8). A take
+    the text does not price is at market (O37: «такая формулировка - это по маркету, по текущей цене») — by
+    hand («по текущим», O9) or in the standard form («закрыл треть») alike — and its one price is the chart's
+    current-price marker. A green line is no candidate: it is the plan's take level, and the screenshot — taken
+    after the close — does not prove the close was limit-filled there. Where no current price was read the level
+    stays unresolved with its marker and entry (UNC-1); the take of the plan the close consumes is the engine's
+    to find, by the take's index or as the plan's one take."""
+    if fact.levels and fact.levels[0].price is not None and fact.levels[0].origin == "text":
         return _text_price_over_chart(fact, evidence, panel, color="green")
-    uncertainties = list(_doubts(doubted(evidence, panel, "green")))
-    markers: list[Marker] = []
-    if plan_changing:
-        source = "the plan in force holds"
-        candidates: list[Level] = [level.model_copy(update={"role": "take", "share": None, "note": PLAN_NOTE}) for level in (plan + taken)]
-        if not candidates:
-            uncertainties.insert(0, unresolved("take", PLAN_CHANGING_NOTE))
-    else:
-        source = "the chart shows"
-        ordered = nearest_first(clean(evidence, panel, "green"), side)
-        if fact.take_index is None:
-            # An unindexed close over several greens: the plan's own levels tell them apart (9067). An index
-            # counts the plan as the chart draws it, nearest first (9175: «второй тейк» is the second green).
-            known = [level.price for level in (*plan, *taken) if level.price is not None]
-            in_plan = [green for green in ordered if known and green.price in known]
-            ordered = in_plan or ordered
-        candidates = [level_of(green, "take") for green in ordered]
-    if fact.take_index is not None and len(candidates) >= fact.take_index:
-        return _merge(fact, levels=[candidates[fact.take_index - 1]], uncertainties=uncertainties, markers=markers)
-    if fact.take_index is None and len(candidates) == 1:
-        return _merge(fact, levels=[candidates[0]], uncertainties=uncertainties, markers=markers)
-    level = fact.levels[0] if fact.levels else _placeholder("take", "green")
-    if candidates:
-        kind: Literal["candidates_not_picked", "level_count_never_pick"] = "level_count_never_pick" if fact.take_index is not None else "candidates_not_picked"
-        markers.append(kind)
-        uncertainties.insert(0, Uncertainty(kind=kind, detail=f"take: the text names {fact.take_index or 1}, {source} {len(candidates)} takes — none picked: {', '.join(str(candidate.price) for candidate in candidates)}"))
-    elif not plan_changing:
-        uncertainties.insert(0, unresolved("take", NO_CANDIDATE_NOTE if panel is not None else CHART_NOTE))
-    return _merge(fact, levels=[level], uncertainties=uncertainties, markers=markers)
-
-
-def _manual_take(fact: Take, numbered: Sequence[Level]) -> Fact:
-    """«первый тейк закрыл вручную»: the close is at market (O9), and the level it cancels is the plan's
-    take the index names, as the ledger knows it — carried priced for the engine to cancel (8776);
-    without an index or a priced plan it stays unresolved. The index counts the plan in the ledger's
-    order, a filled take included: after «закрыл 50% по 0.1978$» took the first, «второй тейк закрыл
-    вручную» names the plan's second (0.21390), not the first back (the Phase 5 review, item 14)."""
-    index = fact.take_index
-    levels = [level for level in numbered if level.price is not None]
-    if index is None or not fact.levels or len(levels) < index:
-        return fact
-    return cast(Fact, fact.model_copy(update={"levels": (levels[index - 1].model_copy(update={"role": "take", "share": None, "note": PLAN_NOTE}),)}))
+    current = _current_price(evidence, panel)
+    if current is not None:
+        return cast(Fact, fact.model_copy(update={"levels": (Level(role="take", price=current, share=None, origin="chart"),), "markers": tuple(marker for marker in fact.markers if marker != "level_unresolved_chart"), "uncertainties": tuple(entry for entry in fact.uncertainties if entry.kind != "level_unresolved_chart")}))
+    return _merge(fact, levels=[_placeholder("take", None)], uncertainties=[unresolved("take", CURRENT_PRICE_NOTE if panel is not None and panel < len(evidence.panels) else CHART_NOTE)], markers=[])
 
 
 def _text_price_over_chart(fact: FactBase, evidence: ChartEvidence, panel: int | None, *, color: LevelColor) -> Fact:
@@ -438,11 +409,24 @@ def _text_price_over_chart(fact: FactBase, evidence: ChartEvidence, panel: int |
 
 
 def _stop_set(fact: StopSet, evidence: ChartEvidence, panel: int | None) -> Fact:
-    """A stop the text prices is compared with the chart's red lines the same way; a БУ, or a chart
-    without a red line, says nothing."""
+    """A stop the text prices is compared with the chart's red lines the same way; a БУ, or a chart without a
+    red line, says nothing. A ГП the text does not price (O42) is read off the chart's red line — the color the
+    channel draws a stop in; none or several leave it unresolved with the reason, and the engine marks the
+    record's stop unresolved. It is never resolved at the entry, as a БУ is: it may stand above it."""
     stop = fact.stop
     candidates = clean(evidence, panel, "red")
-    if stop.price is None or stop.origin != "text" or not candidates or any(candidate.price == stop.price for candidate in candidates):
+    if stop.price is None:
+        if stop.basis != "guaranteed_profit":
+            return fact
+        doubts = list(_doubts(doubted(evidence, panel, "red")))
+        if len(candidates) == 1:
+            return fact.model_copy(update={"stop": stop.model_copy(update={"price": candidates[0].price, "origin": "chart"}), "uncertainties": (*fact.uncertainties, *doubts), "notes": (*fact.notes, *((f"{CHART_DOUBT_COUNT}: {len(doubts)}",) if doubts else ()))})
+        if candidates:
+            doubts.insert(0, Uncertainty(kind="level_count_never_pick", detail=f"stop: one ГП expected, the chart shows {len(candidates)} red lines — none picked: {_priced(candidates)}"))
+            return fact.model_copy(update={"uncertainties": (*fact.uncertainties, *doubts), "markers": (*fact.markers, "level_count_never_pick")})
+        doubts.insert(0, unresolved("stop", NO_CANDIDATE_NOTE if panel is not None else CHART_NOTE))
+        return fact.model_copy(update={"uncertainties": (*fact.uncertainties, *doubts), "markers": (*fact.markers, "level_unresolved_chart")})
+    if stop.origin != "text" or not candidates or any(candidate.price == stop.price for candidate in candidates):
         return fact
     return fact.model_copy(update={"notes": (*fact.notes, f"{OVERRIDE}: the text's stop {stop.price} over the chart's {_priced(candidates)}"), "markers": (*fact.markers, OVERRIDE)})
 

@@ -83,12 +83,14 @@ class TakeLevel:
 
 @dataclass
 class DeletedMessage:
-    """The delete's log (LEDGER-14, O29): the tombstone, the deals its message fed and the ones closed."""
+    """The delete's log (LEDGER-14, O29, O40): the tombstone, the deals its message fed, the ones it closed and
+    the ones whose pendings it withdrew."""
 
     message_id: int
     observed_at: datetime
     deals: tuple[str, ...]
     closed: tuple[str, ...]
+    withdrawn: tuple[str, ...] = ()
 
 
 @dataclass

@@ -43,8 +43,9 @@ ExecutionType = Literal["market", "limit", "unsettled"]
 SupportMark = Literal["supported", "informational", "unsupported"]
 LedgerState = Literal["open", "announced", "withdrawn", "closed", "unknown"]
 Importance = Literal["important"]
-"""The importance a record is logged with when the engine could not make an instruction concrete
-(O33): ``important`` is the owner's «в лог как важное»; ``None`` is every other record (RES-8)."""
+"""The importance a record is logged with when the engine could not make an instruction concrete, or when the
+owner asked for a warning: ``important`` is his «в лог как важное» (O33) and his «ворнинг» (O39, O41, O43, O44) —
+one warning log; ``None`` is every other record (RES-8)."""
 
 # The deal's life (LEDGER-1) and the states of its entries and takes.
 DealStatus = Literal["announced", "open", "closed", "withdrawn"]
@@ -60,7 +61,9 @@ LevelColor = Literal["purple", "green", "red", "blue", "yellow"]
 LevelStatus = Literal["active", "cancelled"]
 ShareBasis = Literal["original", "remainder"]
 StopKind = Literal["fixed", "candle_close"]
-StopBasis = Literal["breakeven", "price"]
+StopBasis = Literal["breakeven", "guaranteed_profit", "price"]
+"""``guaranteed_profit``: ГП — a fixed stop with a basis of its own, which may stand above the entry and is never a
+trigger stop (O42); it is never resolved at the entry as a БУ is."""
 ScopeKind = Literal["all_open_pendings", "all_open_longs", "all_open_shorts", "listed_tags", "unclear"]
 """``all_open_longs`` and ``all_open_shorts``: every open position of that side minus the excluded tags — a
 bulk exit carries the kind of its side (RES-12; 8940 «Из хэдж-шортов оставляю только #btc_s_6» is the shorts').
@@ -97,6 +100,7 @@ Marker = Literal[
     "candidates_not_picked",
     "level_count_never_pick",
     "chart_doubt",
+    "chart_gives_no_level",
     "message_not_processed",
     "ignored_extra_text",
     "size_note",

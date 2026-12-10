@@ -57,7 +57,10 @@ from analyst.domain.signals.results import Result
 from analyst.domain.signals.vocabulary import Marker
 
 SCRIPT = ROOT / "tests" / "fixtures" / "ocr" / "export_readings.json.gz"
-DELETE_CASES = {"delete-open-8704", "delete-no-open-8716", "delete-multi-8833"}
+DELETE_CASES = {"delete-open-8704", "delete-no-open-8716", "delete-multi-8833", "delete-pendings-8700"}
+EDIT_CASES = {"edit-take-8713"}
+SYNTHETIC_CASES = DELETE_CASES | EDIT_CASES
+"""The cases fed a synthetic observation after their anchor: four tombstones (O29, O40) and one edit (O39)."""
 SCOPED_RECORD_ONLY = {"bulk-cancel-9001", "bulk-cancel-9046", "keep-only-9025"}
 """The bulk-cancel cases pin the scoped record alone; the per-deal expansion is the ledger's (RES-12). So does
 9025: its scope is unclear and the engine emits the scoped record alone (O33)."""
@@ -116,23 +119,30 @@ def tombstone_time(case_id: str) -> datetime:
     return datetime.fromisoformat(synthetic["observed_at"].replace("Z", "+00:00"))
 
 
-def tombstone(case_id: str) -> SourceObservation:
+def synthetic_observation(pipeline: SignalPipeline, case_id: str) -> SourceObservation:
+    """The case's synthetic observation: a tombstone — kind ``delete``, the message id and the delete time, nothing
+    else — or an edit (O39): the export's own observation of the message under the same id, with the corrected text
+    at the edit's observed time."""
     synthetic = CASES[case_id]["synthetic_observations"][0]
     moment = tombstone_time(case_id)
+    if synthetic["kind"] == "edit":
+        original = export_observations(pipeline, synthetic["message_id"])[-1]
+        return original.model_copy(update={"kind": "edit", "observed_at": moment, "edited": True, "edited_at": moment, "text": synthetic["text"]})
     return SourceObservation(source="export", kind="delete", id=synthetic["message_id"], sent_at=moment, observed_at=moment)
 
 
 def actual_records(composed: Composed, case_id: str) -> list[dict[str, Any]]:
-    """The engine's records for the case, in the case's order: the messages' records off the one run, or —
-    for a delete case — a fresh fold of the export up to the anchored case's end and the tombstone, taking
-    the tombstone's own records (the deleted message's id is the tombstone's)."""
+    """The engine's records for the case, in the case's order: the messages' records off the one run, or — for a
+    synthetic case — a fresh fold of the export up to the anchored case's end and the synthetic observation, taking
+    the synthetic observation's own records (the tombstone's id is the deleted message's; an edit's id is the edited
+    message's, at the edit's time)."""
     case = CASES[case_id]
-    if case_id in DELETE_CASES:
+    if case_id in SYNTHETIC_CASES:
         pipeline = compose_replaying()
         anchor = CASES[case["after"]]["message_ids"][0]
-        run = fold(pipeline, [*export_observations(pipeline, anchor), tombstone(case_id)])
-        moment = tombstone_time(case_id)
-        return [project(result) for result in run.results if result.source.message_id == case["synthetic_observations"][0]["message_id"] and result.source.observed_at == moment]
+        fed = synthetic_observation(pipeline, case_id)
+        run = fold(pipeline, [*export_observations(pipeline, anchor), fed])
+        return [project(result) for result in run.results if result.source.message_id == fed.id and result.source.observed_at == fed.observed_at]
     records = [record for message_id in case["message_ids"] for record in composed.by_message.get(message_id, [])]
     if case_id in SCOPED_RECORD_ONLY:
         records = records[:1]
@@ -249,9 +259,9 @@ def test_case(composed: Composed, case_id: str) -> None:
 
 
 def test_the_corpus_is_the_whole_set_and_every_case_ran() -> None:
-    """Every case of the corpus is compared here, the three tombstone cases included, and the harness's
-    declarations name cases and records the corpus holds."""
-    assert len(CASES) == 95 and DELETE_CASES <= set(CASES)
+    """Every case of the corpus is compared here, the five synthetic cases included (four tombstones and the edit),
+    and the harness's declarations name cases and records the corpus holds."""
+    assert len(CASES) == 100 and SYNTHETIC_CASES <= set(CASES)
     for case_id, records in KNOWN.items():
         assert case_id in CASES, case_id
         for index, fields in records.items():
@@ -306,14 +316,16 @@ def test_bnb_l_19_is_three_unborn_records_and_one_commentary(composed: Composed)
 def test_charts_off_differs_from_charts_on_by_one_record_the_bulk_exit_of_link_l_11_at_9277(composed: Composed) -> None:
     """The report says the charts-off run holds one result more than the charts-on run and says where it
     falls: at 9277, the bulk exit that closes ``link_l_11`` — a deal 9175 left open when its «второй тейк»
-    found no second take without the chart. 9175 yields one record either way; no other message differs."""
+    found no second take without the chart. 9175 yields one record either way; no other message differs.
+    9277's own count is 21 on and 22 off since O38 (MUSA-15): ``chr_l_5`` no longer reaches the bulk exit —
+    8947 leaves its last take standing and 8951 closes it — where before it was one of the exits."""
     pipeline = compose(AnalystSettings(export_path=EXPORT, charts="off"))
     assert pipeline.source is not None
     off = fold(pipeline, pipeline.source.observations())
     assert len(off.results) == len(composed.results) + 1
     on_counts = Counter(record["message_id"] for records in composed.by_message.values() for record in records)
     off_counts = Counter(record["message_id"] for records in off.by_message.values() for record in records)
-    assert {message: (on_counts[message], off_counts[message]) for message in sorted(set(on_counts) | set(off_counts)) if on_counts[message] != off_counts[message]} == {9277: (22, 23)}
+    assert {message: (on_counts[message], off_counts[message]) for message in sorted(set(on_counts) | set(off_counts)) if on_counts[message] != off_counts[message]} == {9277: (21, 22)}
     (extra,) = [record for record in off.by_message[9277] if record.get("deal") == "link_l_11"]
     assert (extra["action"], extra["closes_deal"]) == ("exit", True)
     assert not any(record.get("deal") == "link_l_11" for record in composed.by_message[9277])
@@ -321,16 +333,22 @@ def test_charts_off_differs_from_charts_on_by_one_record_the_bulk_exit_of_link_l
     assert [(record["action"], record.get("closes_deal")) for record in off.by_message[9175]] == [("take", False)]
 
 
-def test_8951_carries_candidates_not_picked_and_no_record_carries_level_count_never_pick_since_8981_resolved(composed: Composed) -> None:
-    """The report's defect 3 cites the uncertainty rule 8951's record carries: ``candidates_not_picked`` —
-    several greens, none of the plan's left (UNC-3). ``level_count_never_pick`` (UNC-4) was carried by 8981
-    alone until MUSA-14, item 5: the chart arbitrates the count of the levels in force, and the green the
-    message's own take closed is no candidate — its plan change is two takes (acceptance defect 5, O24)."""
+def test_8951_closes_the_deal_at_the_last_take_and_no_record_carries_level_count_never_pick_since_8981_resolved(composed: Composed) -> None:
+    """O37 and O38 (MUSA-15) close acceptance defect 3, where 8951's record carried ``candidates_not_picked`` and
+    closed nothing: «Закрыл еще половину остатка по текущей цене» (8947) is a hand close naming no take, so the plan's
+    take 8931 raised stands (O38), and «закрыл последний тейк прямо у цели» (8951) takes it — at market, at the current
+    price (O37) — and closes the deal. ``level_count_never_pick`` (UNC-4) was carried by 8981 alone until MUSA-14,
+    item 5: the chart arbitrates the count of the levels in force, and the green the message's own take closed is no
+    candidate — its plan change is two takes (acceptance defect 5, O24)."""
+    (take_8947,) = [record for record in composed.by_message[8947] if record["action"] == "take"]
+    assert take_8947["execution"] == "market" and take_8947["levels"] == [{"role": "take", "price": 0.02335, "share": 0.166667, "origin": "chart"}], "O37: at market, at the current price of the message's chart, no plan level cancelled (O38)"
+    assert take_8947["share"]["basis"] == "remainder" and take_8947["share"]["of_free_remaining"] == 0.5 and take_8947["closes_deal"] is False
     (record_8951,) = [record for record in composed.by_message[8951] if record["action"] == "take"]
-    assert "candidates_not_picked" in record_8951["markers"] and "level_count_never_pick" not in record_8951["markers"]
+    assert record_8951["markers"] == ["ignored_extra_text"] and "candidates_not_picked" not in record_8951["markers"]
+    assert record_8951["execution"] == "market" and record_8951["levels"] == [{"role": "take", "price": 0.02452, "share": 0.166667, "origin": "chart"}]
     share: dict[str, Any] = record_8951["share"]
-    assert share["of_original"] is None and share["of_free_remaining"] is None, "nothing is closed"
-    assert record_8951.get("closes_deal") is False
+    assert share["of_original"] == 0.166667 and share["of_free_remaining"] == 1.0, "all that remains of the take 8947 left standing"
+    assert record_8951.get("closes_deal") is True and record_8951["position_size_sp"] == 0
     assert sorted(record["message_id"] for records in composed.by_message.values() for record in records if "level_count_never_pick" in record["markers"]) == []
     (plan_8981,) = [record for record in composed.by_message[8981] if record["action"] == "take_plan_change"]
     assert plan_8981["plan_change"] == "equal" and sorted(level["price"] for level in plan_8981["levels"]) == [4.844, 5.83, 6.49]

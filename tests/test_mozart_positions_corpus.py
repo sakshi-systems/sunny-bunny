@@ -3,8 +3,9 @@
 Two readings of the cases in ``reference/telegram-signals/expectations/cases.json``:
 
 1. Over the export: the whole export runs through the profile and the engine in order, and the results of
-   each case's messages are compared with the expected records — every case but the three synthetic
-   tombstones, the entry cases Phase 4a pinned included.
+   each case's messages are compared with the expected records — every case but the synthetic ones (the four
+   tombstones and the edit, driven by ``test_corpus_cases`` with the builders), the entry cases Phase 4a pinned
+   included.
 2. With the builders' context (``tests/corpus_facts.py`` builds it by hand, chart prices included): every
    fact of a position case's own messages comes from the profile reading the export's text — substituted
    for the builder's fact of the same kind — before the engine folds them.
@@ -20,6 +21,7 @@ fails as loudly as an undeclared one. The corpus is test input only.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Sequence
+from datetime import datetime
 from typing import Any, cast
 
 import corpus_facts
@@ -111,16 +113,20 @@ def compare(case_id: str, results: Sequence[Result], *, known: dict[int, set[str
 
 # ---- 1. every case over the export ------------------------------------------------------------------------------
 
-DELETE_CASES = {"delete-open-8704", "delete-no-open-8716", "delete-multi-8833"}
-"""The corpus's three tombstone cases: synthetic delete observations, driven by ``test_corpus_cases``."""
+DELETE_CASES = {"delete-open-8704", "delete-no-open-8716", "delete-multi-8833", "delete-pendings-8700"}
+"""The corpus's four tombstone cases: synthetic delete observations, driven by ``test_corpus_cases``."""
+EDIT_CASES = {"edit-take-8713"}
+"""The corpus's one edit case (O39): a synthetic edit observation, driven by ``test_corpus_cases``."""
+SYNTHETIC_CASES = DELETE_CASES | EDIT_CASES
+"""The cases the export's own stream cannot produce: fed a synthetic observation after their anchor."""
 
 
-@pytest.mark.parametrize("case_id", sorted(set(CASES) - DELETE_CASES))
+@pytest.mark.parametrize("case_id", sorted(set(CASES) - SYNTHETIC_CASES))
 def test_every_case_reads_through_profile_and_engine_over_the_export(stream: Stream, case_id: str) -> None:
-    """Every corpus case but the three delete cases, read over the whole export: the case's messages through the
-    profile and the engine equal the expected records — the chart's prices and the profile's prose marker aside,
-    and the differences ``KNOWN_EXPORT`` declares per case, each with its reason."""
-    assert len(CASES) - len(DELETE_CASES) == 92
+    """Every corpus case but the synthetic ones (the tombstones and the edit), read over the whole export: the case's
+    messages through the profile and the engine equal the expected records — the chart's prices and the profile's
+    prose marker aside, and the differences ``KNOWN_EXPORT`` declares per case, each with its reason."""
+    assert len(CASES) - len(SYNTHETIC_CASES) == 95
     message_ids = CASES[case_id]["message_ids"]
     results = [result for message_id, results in stream if message_id in message_ids for result in results]
     compare(case_id, results, known=KNOWN_EXPORT.get(case_id), only_first=case_id in SCOPED_ONLY)
@@ -140,11 +146,22 @@ of the same kind goes."""
 class _Hybrid:
     """The builders' ``Facts`` with the case messages' facts taken from the profile, by kind."""
 
-    def __init__(self, case_ids: set[int]) -> None:
-        self.case_ids = case_ids
+    def __init__(self, case: dict[str, Any]) -> None:
+        self.case = case
+        self.case_ids = set(case["message_ids"])
         self.engine: DealEngine | None = None
         self.read: dict[int, list[Fact]] = {}
-        self.used: dict[int, set[int]] = {message_id: set() for message_id in case_ids}
+        self.used: dict[int, set[int]] = {message_id: set() for message_id in self.case_ids}
+
+    def observation(self, message_id: int) -> Any:  # noqa: ANN401 — the export's observation model
+        """The export's message; for the edit case, the edit of it — the corrected text at its own observed time
+        (O39): the revision the engine acts on is the corrected one."""
+        original = corpus()[message_id]
+        for synthetic in self.case.get("synthetic_observations", []):
+            if synthetic["kind"] == "edit" and synthetic["message_id"] == message_id:
+                moment = datetime.fromisoformat(synthetic["observed_at"].replace("Z", "+00:00"))
+                return original.model_copy(update={"kind": "edit", "observed_at": moment, "edited": True, "edited_at": moment, "text": synthetic["text"]})
+        return original
 
     def install(self, monkeypatch: pytest.MonkeyPatch) -> None:
         hybrid = self
@@ -166,8 +183,7 @@ class _Hybrid:
                     if message_id not in hybrid.case_ids or hybrid.engine is None:
                         return build(message_id, *args, **kwargs)
                     if message_id not in hybrid.read:
-                        observation = corpus()[message_id]
-                        hybrid.read[message_id] = list(PROFILE.interpret(observation, InterpretationContext.from_ledger(hybrid.engine.deals, hybrid.engine.journal)))
+                        hybrid.read[message_id] = list(PROFILE.interpret(hybrid.observation(message_id), InterpretationContext.from_ledger(hybrid.engine.deals, hybrid.engine.journal)))
                     picked = [index for index in range(len(hybrid.read[message_id])) if index not in hybrid.used[message_id] and hybrid.read[message_id][index].kind == kind]
                     if not picked:
                         return build(message_id, *args, **kwargs)  # the builder's own: a replacement's fact, a context fact
@@ -184,6 +200,8 @@ SYNTHETIC_POSITION_CASES = sorted(
     case_id for case_id, case in CASES.items()
     if case_id in BUILDERS and case_id not in DELETE_CASES and any(record["action"] in POSITION_ACTIONS for record in case["expected"])
 )
+"""The position cases with the builders' context; the edit case (O39) is among them — its revision is read by the
+profile off the synthetic edit — and the tombstone cases are not: ``test_corpus_cases`` drives those."""
 
 
 @pytest.mark.parametrize("case_id", SYNTHETIC_POSITION_CASES)
@@ -193,12 +211,12 @@ def test_the_position_cases_read_through_profile_and_engine_with_the_builders_co
     aside, and the differences ``KNOWN`` declares, each with its reason. Every fact the profile reads for a case
     message takes the place of a builder's fact of the same kind, and none is left over."""
     case = CASES[case_id]
-    hybrid = _Hybrid(set(case["message_ids"]))
+    hybrid = _Hybrid(case)
     hybrid.install(monkeypatch)
     results = BUILDERS[case_id]()
     assert hybrid.engine is not None
     produced = {message_id: [fact.kind for fact in facts] for message_id, facts in hybrid.read.items()}
-    for message_id in case["message_ids"]:
+    for message_id in sorted(set(case["message_ids"])):
         read = hybrid.read.get(message_id, [])
         assert len(hybrid.used[message_id]) == len(read), (case_id, message_id, produced.get(message_id, "not read"))
         assert any(fact.kind in POSITION_KINDS for fact in read), (case_id, message_id, kinds(read))
@@ -211,6 +229,7 @@ def test_the_position_cases_driven_through_the_profile_are_named() -> None:
     assert SYNTHETIC_POSITION_CASES == [
         "bulk-exit-8712", "bulk-exit-8734", "bulk-exit-9164", "bulk-exit-9171",
         "cancel-fill-plan-8752",
+        "edit-take-8713",
         "exit-8807", "exit-8936", "exit-9014", "exit-9020", "exit-shorts-8811", "exit-shorts-8937-8939",
         "fill-take-8843", "fill-take-no-bu-9113",
         "keep-only-8940", "keep-only-9025",
@@ -219,7 +238,7 @@ def test_the_position_cases_driven_through_the_profile_are_named() -> None:
         "split-take-8756", "split-take-8757", "split-take-8763", "split-take-8791", "split-take-8792",
         "stop-out-9090", "stop-out-9274", "stop-out-and-announce-8723",
         "stop-set-9066",
-        "take-8713", "take-8915", "take-9050", "take-9067", "take-9068", "take-9077", "take-9175", "take-9255",
+        "take-8713", "take-8915", "take-8947", "take-8951", "take-9050", "take-9067", "take-9068", "take-9077", "take-9175", "take-9255",
         "take-manual-8776", "take-no-bu-8925", "take-no-bu-8991", "take-no-bu-9032",
         "two-takes-8793",
     ]
@@ -258,6 +277,10 @@ KNOWN: dict[str, dict[int, set[str]]] = {
     # 8763 (MUSA-14): the profile reads the split's takes off the text alone — one new level is priced where the
     # corpus, fed the chart, lists two — so the multi-level note waits for the chart here too.
     "split-take-8763": {0: UNRESOLVED_PRICES},
+    # 8713's edit (MUSA-15, O39): the corrected close is read off the edit's text, which names no price — over the
+    # text alone its level is unresolved (``level_unresolved_chart``); the chart supplies the current price, as for
+    # 8920's replacement.
+    "edit-take-8713": {0: {"retraction.replacement_results[0].levels", "retraction.replacement_results[0].markers", "retraction.replacement_results[0].representative_price"}},
     # 9175: the builder's announce lists its takes far-to-near (12.34, then 10.36); the engine numbers a plan's
     # takes in the announce's order, so «второй тейк» names the take 8851 already filled and the close falls back
     # to the chart default. The channel counts from the entry outward: the image phase must read the chart's
@@ -305,6 +328,12 @@ KNOWN_EXPORT: dict[str, dict[int, set[str]]] = {
     # 9077 (MUSA-14): «Стоп в БУ» — the БУ is the entry, which the announce's chart alone states (0.13070); over
     # the text alone it is carried unresolved (``stop_price_unresolved``, READY-6), as 8713's and 8915's are.
     "take-9077": {1: {"markers", "stop", "support", "wire_notes"}},
+    # The cases added on 2026-12-10 (MUSA-15), over the text alone: the БУ of 8947 and 8951 is the entry the
+    # announce's chart alone states (0.0182); 8795's chart is of another grammar, and over the text alone the stop is
+    # left to the chart as an unresolved red level and the warning itself is the chart phase's to raise.
+    "take-8947": {0: {"stop"}},
+    "take-8951": {0: {"stop"}},
+    "announce-s-lines-8795": {0: {"divergences", "importance", "levels", "markers", "stop", "wire_notes"}},
     "stop-out-and-announce-8723": {0: {"stop"}, 1: {"quote"}},
     "stop-set-9066": {0: {"markers", "stop", "support", "wire_notes"}},
     "take-8713": {1: {"markers", "stop", "support", "wire_notes"}},
@@ -335,7 +364,7 @@ def test_the_declared_differences_are_named() -> None:
     """A declared difference that no longer exists fails its case (``compare`` checks both ways); a declaration
     for an unknown case is a mistake of this file."""
     assert set(KNOWN) <= set(SYNTHETIC_POSITION_CASES)
-    assert set(KNOWN_EXPORT) <= set(CASES) - DELETE_CASES
+    assert set(KNOWN_EXPORT) <= set(CASES) - SYNTHETIC_CASES
 
 
 @pytest.mark.parametrize(("case_id", "excepted"), [("bulk-cancel-9001", ["commodities"]), ("bulk-cancel-9046", [])])

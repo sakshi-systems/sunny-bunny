@@ -27,6 +27,16 @@ review comment:
   never one presumed from the broker's law; a stop-out carries the БУ its message states or draws,
   else the one the channel last stated, else none (RES-6, O31).
 - A cancelled pending carries no price on a cancel result, whatever the ledger holds or the fact names (RES-3, O30).
+- A take the text does not price is at market (O37): its level is the chart's current price as the fact carries
+  it, and it is never matched against the plan by that price — only the text's price or the take's index names
+  a take of the plan. A close by hand cancels the take it names — by its index, or as the remaining one — and
+  no other (O9, O38); a smaller close leaves the take it lands on active with its remainder.
+- A delete withdraws the blueprint (O40): a deleted message whose deal holds no open position but pendings has
+  them cancelled, each on an ``entry_cancel`` result that is the delete's log.
+- A revision of an edited message is a retraction of its own message (O39): it is logged as important.
+- The unborn-deal record is a warning (O44), logged as important — as are an entry change whose chart gives no
+  level (O41) and an announce over a chart of another grammar (O43), each by its fact's marker.
+- A ГП is never resolved at the entry (O42): its price is the fact's, or unresolved.
 - A bulk instruction's scoped record carries the quote the ledger learned from the announces it
   has seen, and is logged as important when its targets could not be made concrete (RES-12, O33).
 - A second announce under a live tag with the same content is a ``duplicate_announcement``
@@ -128,11 +138,22 @@ _NO_POSITION_MARKERS: tuple[Marker, ...] = (
     "price_from_text_overrides_chart",
     "panel_mapping_by_order",
     "stop_price_unresolved",
+    "chart_gives_no_level",
 )
 """The markers that describe a level or a stop of the fact: an unborn-deal record carries neither, so
 they stay with the fact (NOSIG-8)."""
 _NO_POSITION_UNCERTAINTY_KINDS = ("level_unresolved_chart", "timeframe_unresolved", "candidates_not_picked", "level_count_never_pick", "chart_doubt")
 """As the markers: the uncertainty entries about a level the record does not carry."""
+WARNING_MARKERS: tuple[Marker, ...] = ("chart_gives_no_level",)
+"""The markers of a fact whose record the engine logs as important — the warning log (RES-8): the profile raises
+them where the owner asked for a warning (O41, O43); the unborn record (O44), the revision of an edit (O39) and
+an unclear bulk instruction (O33) are logged by the engine's own rule."""
+BY_HAND_NOTE = "the plan's take the message names, taken by hand: its level is cancelled (O9), and the plan's other takes stand (O38)"
+REVISION_NOTE = (
+    "The edited message's earlier revision is withdrawn and its corrected text replays in its place (O39): "
+    "the ledger's end state equals acting once on the corrected text; the results the earlier revision already "
+    "emitted stand in the stream (RES-10)."
+)
 Closing = Literal["take", "exit", "stop_out"]
 
 
@@ -237,7 +258,8 @@ class DealEngine:
         announce exists anywhere, else ``context_before_window`` — and is the log of the action that
         found no position to act on. It carries no position value (no size, no share, no level, no
         stop), so the markers and uncertainty entries that describe a level or a stop the fact read
-        stay with the fact: there is nothing on the record for them to be true of."""
+        stay with the fact: there is nothing on the record for them to be true of. The record is a
+        warning (O44): it is logged as important, and nothing is done under it."""
         tag = self._named(fact)
         markers: list[Marker] = [marker for marker in fact.markers if marker not in _NO_POSITION_MARKERS]
         markers.append("never_announced_deal" if "never_announced_deal" in fact.markers else "context_before_window")
@@ -248,6 +270,7 @@ class DealEngine:
             deal=tag,
             markers=tuple(_unique(markers)),
             ledger_state="unknown",
+            importance=IMPORTANT,
             uncertainties=tuple(entry for entry in fact.uncertainties if entry.kind not in _NO_POSITION_UNCERTAINTY_KINDS),
             notes=(UNBORN_NOTE.format(kind=fact.kind, tag=tag),) + fact.notes,
         )
@@ -459,6 +482,7 @@ class DealEngine:
         divergences: Sequence[Divergence] = (),
         notes: Sequence[str] = (),
         uncertainties: Sequence[Uncertainty] | None = None,
+        importance: Importance | None = None,
     ) -> SignalResult:
         return SignalResult(
             event_id="",
@@ -485,9 +509,15 @@ class DealEngine:
             markers=tuple(_unique(markers)),
             divergences=tuple(divergences),
             ledger_state=ledger_state,
+            importance=importance,
             uncertainties=fact.uncertainties if uncertainties is None else tuple(uncertainties),
             notes=tuple(notes) + fact.notes,
         )
+
+    @staticmethod
+    def _warning(fact: FactBase) -> Importance | None:
+        """A fact that carries a warning marker is logged as important (RES-8, O41, O43)."""
+        return IMPORTANT if any(marker in fact.markers for marker in WARNING_MARKERS) else None
 
     def _position_after(self, lead: Deal, action: RecordAction, *, always: bool = False) -> Fraction | None:
         """The accumulated position the ledger holds after the result (RES-11): null while the deal is
@@ -586,6 +616,7 @@ class DealEngine:
                 position_size_sp=self._position_after(deal, "entry_market" if market else "entry_deferred"),
                 stop=stop,
                 divergences=divergences,
+                importance=self._warning(fact),
             )
         ]
 
@@ -640,6 +671,7 @@ class DealEngine:
                 position_size_sp=self._position_after(lead, "entry_change"),
                 stop=lead.stop,
                 divergences=divergences,
+                importance=self._warning(fact),
             )
         ]
 
@@ -978,12 +1010,17 @@ class DealEngine:
         self._touch(deal, fact)
         self._touch(lead, fact)
         stop = fact.stop
-        if stop.kind == "fixed" and stop.basis == "breakeven" and stop.price is None:
-            entry = self._entry_average(lead)
-            if entry is None:
-                markers.append("stop_price_unresolved")
+        if stop.kind == "fixed" and stop.price is None:
+            if stop.basis == "breakeven":
+                entry = self._entry_average(lead)
+                if entry is None:
+                    markers.append("stop_price_unresolved")
+                else:
+                    stop = stop.model_copy(update={"price": entry.price, "origin": entry.origin})
             else:
-                stop = stop.model_copy(update={"price": entry.price, "origin": entry.origin})
+                # A ГП is never resolved at the entry (O42): it may stand above it. Its price is the text's or the
+                # chart's, as the fact carries it; unresolved until the source fixes it.
+                markers.append("stop_price_unresolved")
         stop, stop_markers = self._resolve_stop(stop, deal, lead)
         assert stop is not None
         lead.stop = stop
@@ -1084,14 +1121,18 @@ class DealEngine:
             position = self._position_after(lead, action)
             notes.append(problem)
         if action == "take" and plan_take is not None and problem is None:
-            manual = isinstance(fact, Take) and fact.manual
-            if not manual and fields.of_original is not None and fields.of_original < plan_take.remaining_share:
+            by_hand = isinstance(fact, Take) and fact.manual and (fact.names_take or fact.take_index is not None)
+            if by_hand:
+                # The plan's take the message names, taken by hand: its level is cancelled (O9) — and no other
+                # take is (O38): a close by hand that names no take leaves the plan standing.
+                plan_take.state = "cancelled"
+            elif fields.of_original is not None and fields.of_original < plan_take.remaining_share:
                 # A close smaller than the take's share leaves the take active with its remainder: the
                 # channel keeps the line drawn and what remains of the level is still a take (9175 —
                 # «закрыл половину» at the plan's one take, then «закрыл второй тейк» at what is left).
                 plan_take.filled += fields.of_original
             else:
-                plan_take.state = "cancelled" if manual else "filled"
+                plan_take.state = "filled"
         if action == "take" and fields.of_original is not None:
             levels = [level.model_copy(update={"share": fields.of_original}) for level in levels]
         result = self._record(
@@ -1116,18 +1157,29 @@ class DealEngine:
         if deal is None:
             return [self._unborn(fact)]
         lead = self._lead(deal)
-        plan_take = self._find_take(lead, [level.price for level in fact.levels if level.role == "take"], fact.take_index)
+        # The plan's take the message names is found by the text's price or by its index. A take at market (O37)
+        # carries the chart's current price, which is no plan level, and a close by hand carries its own price
+        # outside the plan (O9): neither is ever matched against the plan.
+        prices = [] if fact.manual else [level.price for level in fact.levels if level.role == "take" and level.origin == "text" and level.price is not None]
+        plan_take = self._find_take(lead, prices, fact.take_index)
         if plan_take is None and fact.take_index is not None:
             # The plan's numbering counts the takes already filled: «закрыл второй тейк» after the first is the
             # plan's second — the one take still active (9175).
             named = self._find_take(lead, [], fact.take_index, anywhere=True)
             plan_take = named if named is not None and named.state == "active" else None
         if plan_take is None and fact.take_index is None and len(lead.active_takes) == 1:
-            # A take the plan does not price-match still closes the plan's one take (9056: the message's
-            # chart is drawn on another scale than the announce's); the level stays the message's.
+            # A close that names no take still lands on the plan's one take (9056: the message's chart is drawn
+            # on another scale than the announce's); the level stays the message's. A close by hand lands there
+            # too (O38): the take is not cancelled — it stands, sized to what remains of the position, as any
+            # close smaller than its share leaves it (9175).
             plan_take = lead.active_takes[0]
         share: Share | None = fact.share if fact.share is not None else ShareChartDefault()
-        levels = [level.model_copy(update={"status": "cancelled"}) if fact.manual else level for level in fact.levels]
+        levels = list(fact.levels)
+        if fact.manual and plan_take is not None and (fact.names_take or fact.take_index is not None):
+            # «первый тейк закрыл вручную» (O9): the plan's take the message names is cancelled, carried as the
+            # ledger knows it, before the close's own level — the market price the fact carries (O37). A close
+            # by hand that names no take cancels nothing (O38).
+            levels.insert(0, plan_take.level.model_copy(update={"role": "take", "share": None, "status": "cancelled", "note": BY_HAND_NOTE}))
         # The take carries the position's stop as the channel last stated or drew it at this instant — the
         # same message's «без БУ» reference, an earlier STOP_SET, or the announce's while nothing replaced
         # it; never one presumed from the broker's law (RES-6, O31). Where the same message sets the stop,
@@ -1135,7 +1187,7 @@ class DealEngine:
         return self._closing(
             fact, deal, "take",
             share=share, plan_take=plan_take, levels=levels,
-            execution="market" if fact.manual else "limit",
+            execution="limit" if prices else "market",
             stop=lead.stop, reference_price=fact.reference_price,
         )
 
@@ -1270,6 +1322,7 @@ class DealEngine:
         traced = [self._deals[tag] for tag in tags if tag in self._deals]
         results: list[Result] = []
         closed: list[str] = []
+        withdrawn: list[str] = []
         used: set[str] = set()
         for deal in traced:
             lead = self._lead(deal)
@@ -1293,7 +1346,39 @@ class DealEngine:
                     closes_deal=True,
                 )
             )
-        self._deletes.append(DeletedMessage(message_id=message_id, observed_at=fact.source.observed_at, deals=tuple(tags), closed=tuple(closed)))
+        for deal in traced:
+            # A delete withdraws the blueprint (O40): a deal the message fed that holds no open position but
+            # pendings has them cancelled — an unfilled pending is the position's blueprint, and the blueprint
+            # is deleted with the message. A deal nothing of which ever filled is withdrawn; one already closed
+            # keeps its state. A delete that closed the position leaves the pendings that remain, as any final
+            # close does (an open point).
+            lead = self._lead(deal)
+            if lead.status == "open" or lead.tag in used:
+                continue
+            pendings = [entry for entry in self._group_entries(lead) if entry.state == "pending"]
+            if not pendings:
+                continue
+            used.add(lead.tag)
+            before = lead.status
+            for entry in pendings:
+                entry.state = "cancelled"
+            markers = self._markers(fact, deal) + ["source_message_deleted"]
+            if before == "announced":
+                lead.status = "withdrawn"
+                markers.append("withdrawn")
+            withdrawn.append(deal.tag)
+            results.append(
+                self._record(
+                    fact, deal, lead,
+                    action="entry_cancel",
+                    ledger_state=before,
+                    markers=markers,
+                    levels=[entry.level.model_copy(update={"status": "cancelled", "price": None}) for entry in pendings],
+                    size_sp=lead.allocated,
+                    position_size_sp=self._position_after(lead, "entry_cancel"),
+                )
+            )
+        self._deletes.append(DeletedMessage(message_id=message_id, observed_at=fact.source.observed_at, deals=tuple(tags), closed=tuple(closed), withdrawn=tuple(withdrawn)))
         if results:
             return results
         deal = traced[0] if traced else None
@@ -1322,6 +1407,11 @@ class DealEngine:
             for index, entry in enumerate(self._journal)
             if entry.source.message_id == fact.withdraws_message_id and entry.source.source == fact.source.source
         ]
+        # A revision of an edited message withdraws its own message (O39): the end state equals acting once on
+        # the corrected text, and the record is logged as important — the warning log.
+        revision = fact.withdraws_message_id == fact.source.message_id
+        withdrawn_deals = list(dict.fromkeys(self._journal[index].deal for index in withdrawn if self._journal[index].deal is not None))
+        withdraws_deal = fact.withdraws_deal if fact.withdraws_deal is not None else (withdrawn_deals[0] if len(withdrawn_deals) == 1 else None)
         at = withdrawn[0] if withdrawn else len(self._journal)
         kept = [entry for index, entry in enumerate(self._journal) if index not in set(withdrawn)]
         replacements = [
@@ -1353,12 +1443,13 @@ class DealEngine:
             size_sp=lead.allocated if lead is not None else (first.size_sp if first is not None else None),
             levels=(),
             ledger_state="unknown",
+            importance=IMPORTANT if revision else None,
             markers=fact.markers,
             uncertainties=fact.uncertainties,
-            notes=fact.notes,
+            notes=tuple(fact.notes) + ((REVISION_NOTE,) if revision else ()),
             retraction=RetractionRecord(
                 withdraws_message_id=fact.withdraws_message_id,
-                withdraws_deal=fact.withdraws_deal,
+                withdraws_deal=withdraws_deal,
                 replacement_results=tuple(tail),
             ),
         )

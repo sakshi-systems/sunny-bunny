@@ -699,6 +699,7 @@
           "action": "unborn_deal",
           "message_id": 8774,
           "deal": "eth_l_19",
+          "importance": "important",
           "levels": [],
           "wire_notes": [],
           "markers": [
@@ -707,7 +708,8 @@
           "divergences": [],
           "ledger_state": "unknown",
           "notes": [
-            "«поменял параметры добора и увеличил объем добора до 3 СП» is not processed as a position result: the engine never observed eth_l_19's announce, so the ledger holds no pending to replace and no position to add to (O32, LEDGER-8, NOSIG-8)."
+            "«поменял параметры добора и увеличил объем добора до 3 СП» is not processed as a position result: the engine never observed eth_l_19's announce, so the ledger holds no pending to replace and no position to add to (O32, LEDGER-8, NOSIG-8).",
+            "Logged as important — the warning log (O44, RES-8): a deal that began outside the visible messages is a warning, and ignored. Marked on 2026-12-10 under O44; the owner did not check this record (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -715,7 +717,8 @@
               "ruling:O32",
               "rule:LEDGER-8",
               "rule:LEDGER-10",
-              "rule:NOSIG-8"
+              "rule:NOSIG-8",
+              "ruling:O44"
             ]
           }
         }
@@ -730,20 +733,133 @@
       ],
       "rulings": [
         "O17",
-        "O32"
+        "O32",
+        "O44"
       ],
       "rules": [
         "OBS-7",
         "FACT-3",
         "LEDGER-8",
         "LEDGER-10",
-        "NOSIG-8"
+        "NOSIG-8",
+        "RES-8"
       ],
       "status": "accepted",
       "notes": [
         "The message replies to 8683, a message before the export window: the tag was never born in the engine (O32).",
         "Re-derived on 2026-12-09 under O32: the earlier expectation replaced the pendings of a relatively tracked position and split 3 СП over two zones; the owner did not check this case (N2)."
       ]
+    },
+    {
+      "id": "announce-s-lines-8795",
+      "message_ids": [
+        8795
+      ],
+      "deals": [
+        "eth_l_20"
+      ],
+      "scenario": "«Новая отложка, на 3 СП, пока без тейка» over a chart of another grammar — orange S1–S4 lines, a channel, boxed cyan levels, no purple line: the entry is not guessed, it stays unresolved, and the record is a warning (O43).",
+      "expected": [
+        {
+          "action": "entry_deferred",
+          "message_id": 8795,
+          "deal": "eth_l_20",
+          "quote": "USDT",
+          "side": "long",
+          "symbol": "ETH",
+          "timeframe": "1D",
+          "importance": "important",
+          "size_sp": 3.0,
+          "commodity": false,
+          "levels": [
+            {
+              "role": "entry",
+              "price": null,
+              "share": 1.0,
+              "origin": "chart",
+              "color": "purple"
+            }
+          ],
+          "flags": [],
+          "execution": "limit",
+          "share": {
+            "basis": "original",
+            "of_original": null,
+            "of_free_remaining": null
+          },
+          "closes_deal": false,
+          "stop": null,
+          "support": "unsupported",
+          "wire_notes": [
+            "source_relative_size_override_not_carryable",
+            "stop_required_by_wire_input"
+          ],
+          "markers": [
+            "level_unresolved_chart",
+            "chart_gives_no_level",
+            "no_stop_in_channel"
+          ],
+          "divergences": [
+            {
+              "marker": "broker_requires_stop",
+              "prediction": "The entry is emitted as the channel gave it, without a stop; the broker's current input requires one, so the position will not be accepted as it stands."
+            }
+          ],
+          "ledger_state": "announced",
+          "notes": [
+            "O43: the chart is of a grammar the engine does not know how to read — orange S1–S4 lines, a channel and boxed cyan levels, no purple line — so it is not guessed: the entry stays unresolved (`level_unresolved_chart`) and the record is a warning (`chart_gives_no_level`, logged as important, RES-8).",
+            "«Новая отложка, на 3 СП, пока без тейка»: a deferred entry of 3 СП, its take deferred; no stop anywhere on the chart or in the text (`no_stop_in_channel`)."
+          ],
+          "take_deferred": true,
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O43",
+              "rule:FACT-11",
+              "rule:RES-7",
+              "rule:RES-8",
+              "rule:RES-9",
+              "rule:READY-7"
+            ]
+          }
+        }
+      ],
+      "chart_evidence": [
+        {
+          "message_id": 8795,
+          "photo_id": 5833,
+          "lines": "orange S1, S2, S3 and S4 (support labels, no prices); cyan boxes 2,123.00 and 1,508.99; a rising channel; no purple and no red line; the 2,364.79 box is the current-price marker",
+          "hand_verified": true
+        }
+      ],
+      "uncertainty": [
+        {
+          "kind": "level_unresolved_chart",
+          "detail": "entry: no line of that color on the message's chart"
+        }
+      ],
+      "rulings": [
+        "O43",
+        "O18",
+        "O19"
+      ],
+      "rules": [
+        "FACT-2",
+        "FACT-10",
+        "FACT-11",
+        "RES-7",
+        "RES-8",
+        "RES-9",
+        "READY-4",
+        "READY-7",
+        "READY-8",
+        "READY-9",
+        "LEDGER-1"
+      ],
+      "notes": [
+        "Added on 2026-12-10 (MUSA-15) under O43: the owner was asked what the S1–S4 lines of this chart mark and answered «ворнингом такие случаи» — such cases go with a warning. The chart's cyan boxes are not the channel's zone color and its orange lines carry no prices; the engine reads neither, and the announce is logged as important instead of guessed. The owner did not check this case (N2)."
+      ],
+      "status": "proposed"
     },
     {
       "id": "fill-manual-8755",
@@ -1100,6 +1216,7 @@
           "action": "unborn_deal",
           "message_id": 8706,
           "deal": "wlfi_l_1",
+          "importance": "important",
           "levels": [],
           "wire_notes": [],
           "markers": [
@@ -1109,7 +1226,8 @@
           "divergences": [],
           "ledger_state": "unknown",
           "notes": [
-            "«снял отложку» of a pending the engine never saw: the cancel is an action under a tag never born in the engine, so no pending is cancelled and no deal is withdrawn — the record is the log (O32, LEDGER-8, NOSIG-8)."
+            "«снял отложку» of a pending the engine never saw: the cancel is an action under a tag never born in the engine, so no pending is cancelled and no deal is withdrawn — the record is the log (O32, LEDGER-8, NOSIG-8).",
+            "Logged as important — the warning log (O44, RES-8): a deal that began outside the visible messages is a warning, and ignored. Marked on 2026-12-10 under O44; the owner did not check this record (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -1117,7 +1235,8 @@
               "ruling:O32",
               "rule:LEDGER-8",
               "rule:LEDGER-10",
-              "rule:NOSIG-8"
+              "rule:NOSIG-8",
+              "ruling:O44"
             ]
           }
         }
@@ -1125,13 +1244,15 @@
       "rulings": [
         "O17",
         "O22",
-        "O32"
+        "O32",
+        "O44"
       ],
       "rules": [
         "FACT-3",
         "LEDGER-8",
         "LEDGER-10",
-        "NOSIG-8"
+        "NOSIG-8",
+        "RES-8"
       ],
       "notes": [
         "The announce predates the export window (8706 replies to nothing in the window): the tag was never born in the engine (O32).",
@@ -2454,6 +2575,7 @@
           "action": "unborn_deal",
           "message_id": 8779,
           "deal": "bnb_l_19",
+          "importance": "important",
           "levels": [],
           "wire_notes": [],
           "markers": [
@@ -2462,7 +2584,8 @@
           "divergences": [],
           "ledger_state": "unknown",
           "notes": [
-            "«по голубым линиям добавлюсь еще на 2 СП. Без тейка» is not processed as a position result: the engine never observed bnb_l_19's announce, so the ledger holds no position to add to (O32, LEDGER-8, NOSIG-8)."
+            "«по голубым линиям добавлюсь еще на 2 СП. Без тейка» is not processed as a position result: the engine never observed bnb_l_19's announce, so the ledger holds no position to add to (O32, LEDGER-8, NOSIG-8).",
+            "Logged as important — the warning log (O44, RES-8): a deal that began outside the visible messages is a warning, and ignored. Marked on 2026-12-10 under O44; the owner did not check this record (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -2470,7 +2593,8 @@
               "ruling:O32",
               "rule:LEDGER-8",
               "rule:LEDGER-10",
-              "rule:NOSIG-8"
+              "rule:NOSIG-8",
+              "ruling:O44"
             ]
           }
         }
@@ -2484,13 +2608,15 @@
         }
       ],
       "rulings": [
-        "O32"
+        "O32",
+        "O44"
       ],
       "rules": [
         "FACT-4",
         "LEDGER-8",
         "LEDGER-10",
-        "NOSIG-8"
+        "NOSIG-8",
+        "RES-8"
       ],
       "status": "accepted",
       "notes": [
@@ -2762,6 +2888,7 @@
           "action": "unborn_deal",
           "message_id": 8702,
           "deal": "btc_l_22",
+          "importance": "important",
           "levels": [],
           "wire_notes": [],
           "markers": [
@@ -2770,7 +2897,8 @@
           "divergences": [],
           "ledger_state": "unknown",
           "notes": [
-            "The take of 2/3 at 97000$ is not processed as a position result: the engine never observed btc_l_22's announce, so the ledger holds no position under the tag (O32, LEDGER-8, NOSIG-8)."
+            "The take of 2/3 at 97000$ is not processed as a position result: the engine never observed btc_l_22's announce, so the ledger holds no position under the tag (O32, LEDGER-8, NOSIG-8).",
+            "Logged as important — the warning log (O44, RES-8): a deal that began outside the visible messages is a warning, and ignored. Marked on 2026-12-10 under O44; the owner did not check this record (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -2778,7 +2906,8 @@
               "ruling:O32",
               "rule:LEDGER-8",
               "rule:LEDGER-10",
-              "rule:NOSIG-8"
+              "rule:NOSIG-8",
+              "ruling:O44"
             ]
           }
         },
@@ -2786,6 +2915,7 @@
           "action": "unborn_deal",
           "message_id": 8702,
           "deal": "btc_l_22",
+          "importance": "important",
           "levels": [],
           "wire_notes": [],
           "markers": [
@@ -2794,7 +2924,8 @@
           "divergences": [],
           "ledger_state": "unknown",
           "notes": [
-            "The take set on the remainder (103890$) is not processed as a position result for the same reason (O32): no position was born, so there is nothing to plan."
+            "The take set on the remainder (103890$) is not processed as a position result for the same reason (O32): no position was born, so there is nothing to plan.",
+            "Logged as important — the warning log (O44, RES-8): a deal that began outside the visible messages is a warning, and ignored. Marked on 2026-12-10 under O44; the owner did not check this record (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -2802,7 +2933,8 @@
               "ruling:O32",
               "rule:LEDGER-8",
               "rule:LEDGER-10",
-              "rule:NOSIG-8"
+              "rule:NOSIG-8",
+              "ruling:O44"
             ]
           }
         },
@@ -2810,6 +2942,7 @@
           "action": "unborn_deal",
           "message_id": 8702,
           "deal": "btc_l_22",
+          "importance": "important",
           "levels": [],
           "wire_notes": [],
           "markers": [
@@ -2818,7 +2951,8 @@
           "divergences": [],
           "ledger_state": "unknown",
           "notes": [
-            "«Стоп в БУ» is not processed as a stop change for the same reason (O32): no БУ is resolved at an entry the ledger never saw."
+            "«Стоп в БУ» is not processed as a stop change for the same reason (O32): no БУ is resolved at an entry the ledger never saw.",
+            "Logged as important — the warning log (O44, RES-8): a deal that began outside the visible messages is a warning, and ignored. Marked on 2026-12-10 under O44; the owner did not check this record (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -2826,7 +2960,8 @@
               "ruling:O32",
               "rule:LEDGER-8",
               "rule:LEDGER-10",
-              "rule:NOSIG-8"
+              "rule:NOSIG-8",
+              "ruling:O44"
             ]
           }
         },
@@ -2834,6 +2969,7 @@
           "action": "unborn_deal",
           "message_id": 8703,
           "deal": "btc_l_22",
+          "importance": "important",
           "levels": [],
           "wire_notes": [],
           "markers": [
@@ -2842,7 +2978,8 @@
           "divergences": [],
           "ledger_state": "unknown",
           "notes": [
-            "«БУ на 86230 имеется ввиду» is not processed for the same reason (O32)."
+            "«БУ на 86230 имеется ввиду» is not processed for the same reason (O32).",
+            "Logged as important — the warning log (O44, RES-8): a deal that began outside the visible messages is a warning, and ignored. Marked on 2026-12-10 under O44; the owner did not check this record (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -2850,13 +2987,15 @@
               "ruling:O32",
               "rule:LEDGER-8",
               "rule:LEDGER-10",
-              "rule:NOSIG-8"
+              "rule:NOSIG-8",
+              "ruling:O44"
             ]
           }
         }
       ],
       "rulings": [
-        "O32"
+        "O32",
+        "O44"
       ],
       "rules": [
         "OBS-7",
@@ -2864,7 +3003,8 @@
         "FACT-6",
         "LEDGER-8",
         "LEDGER-10",
-        "NOSIG-8"
+        "NOSIG-8",
+        "RES-8"
       ],
       "notes": [
         "8702 replies to 8682, a message before the export window: the engine never observed btc_l_22's announce, so the tag was never born in it (O32). Each fact of 8702 and of 8703 yields the unborn-deal record; no size, share, stop or state is reconstructed for the deal.",
@@ -2886,6 +3026,7 @@
           "action": "unborn_deal",
           "message_id": 8741,
           "deal": "btc_l_22",
+          "importance": "important",
           "levels": [],
           "wire_notes": [],
           "markers": [
@@ -2895,7 +3036,8 @@
           "divergences": [],
           "ledger_state": "unknown",
           "notes": [
-            "«закрыл оставшуюся 1/3 лонга … по текущей цене» is not processed as a position result: the engine never observed btc_l_22's announce (its messages begin before the export window), so the ledger holds no position under the tag — nothing to close (O32, LEDGER-8, NOSIG-8). The approximate reference price (~87900$) travels on the record as the fact states it."
+            "«закрыл оставшуюся 1/3 лонга … по текущей цене» is not processed as a position result: the engine never observed btc_l_22's announce (its messages begin before the export window), so the ledger holds no position under the tag — nothing to close (O32, LEDGER-8, NOSIG-8). The approximate reference price (~87900$) travels on the record as the fact states it.",
+            "Logged as important — the warning log (O44, RES-8): a deal that began outside the visible messages is a warning, and ignored. Marked on 2026-12-10 under O44; the owner did not check this record (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -2903,20 +3045,23 @@
               "ruling:O32",
               "rule:LEDGER-8",
               "rule:LEDGER-10",
-              "rule:NOSIG-8"
+              "rule:NOSIG-8",
+              "ruling:O44"
             ]
           }
         }
       ],
       "rulings": [
         "O21",
-        "O32"
+        "O32",
+        "O44"
       ],
       "rules": [
         "FACT-7",
         "LEDGER-8",
         "LEDGER-10",
-        "NOSIG-8"
+        "NOSIG-8",
+        "RES-8"
       ],
       "status": "accepted",
       "notes": [
@@ -2945,14 +3090,13 @@
           "levels": [
             {
               "role": "take",
-              "price": 712.3,
+              "price": 646.46,
               "share": 0.75,
-              "origin": "chart",
-              "color": "green"
+              "origin": "chart"
             }
           ],
-          "representative_price": 712.3,
-          "execution": "limit",
+          "representative_price": 646.46,
+          "execution": "market",
           "share": {
             "basis": "original",
             "of_original": 0.75,
@@ -2975,7 +3119,8 @@
           "ledger_state": "announced",
           "notes": [
             "The pending 8707 was never reported filled; the ledger infers the position from this close and says so.",
-            "The take carries the stop in force at its instant (RES-6, O31): the red 419.45 the announce 8707's chart (photo 5763) draws. Read off the photo on 2026-12-10 (MUSA-14); the record left it null on an incomplete hand-read. The owner did not check this correction (N2)."
+            "The take carries the stop in force at its instant (RES-6, O31): the red 419.45 the announce 8707's chart (photo 5763) draws. Read off the photo on 2026-12-10 (MUSA-14); the record left it null on an incomplete hand-read. The owner did not check this correction (N2).",
+            "O37: «закрыл 75% позы» names a share and no price — the take is at market, at the current price the message's own chart shows (photo 5767: the 646.46 box), of 75% of the original position: 0.75 of the original and of the free volume, a quarter left. Re-derived on 2026-12-10 under O37 (the earlier record was a limit fill at the plan's take 712.30); the owner did not check this case (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -2984,7 +3129,8 @@
               "rule:RES-4",
               "ledger_state",
               "ruling:O31",
-              "rule:RES-6"
+              "rule:RES-6",
+              "ruling:O37"
             ]
           }
         },
@@ -3049,7 +3195,8 @@
         "O2",
         "O15",
         "PIN-4",
-        "O31"
+        "O31",
+        "O37"
       ],
       "rules": [
         "FACT-5",
@@ -3063,6 +3210,165 @@
         "RES-6"
       ],
       "status": "accepted"
+    },
+    {
+      "id": "edit-take-8713",
+      "message_ids": [
+        8713,
+        8713
+      ],
+      "deals": [
+        "xmr_l_2"
+      ],
+      "after": "take-8713",
+      "scenario": "«#xmr_l_2 - закрыл 75% позы / Стоп в БУ» is edited one hour later to «#xmr_l_2 - закрыл половину»: the engine acts on the corrected text alone — the first revision's results are withdrawn and the corrected close replays in their place — and the edit goes to the warning log (O39).",
+      "synthetic_observations": [
+        {
+          "kind": "edit",
+          "message_id": 8713,
+          "observed_at": "2026-01-19T10:54:18Z",
+          "text": "#xmr_l_2 - закрыл половину"
+        }
+      ],
+      "expected": [
+        {
+          "action": "retraction",
+          "message_id": 8713,
+          "deal": "xmr_l_2",
+          "quote": "USDT",
+          "side": "long",
+          "symbol": "XMR",
+          "timeframe": "1D",
+          "importance": "important",
+          "size_sp": 1.0,
+          "commodity": false,
+          "levels": [],
+          "flags": [],
+          "retraction": {
+            "withdraws_message_id": 8713,
+            "withdraws_deal": "xmr_l_2",
+            "replacement_results": [
+              {
+                "action": "take",
+                "message_id": 8713,
+                "deal": "xmr_l_2",
+                "quote": "USDT",
+                "side": "long",
+                "symbol": "XMR",
+                "timeframe": "1D",
+                "size_sp": 1.0,
+                "commodity": false,
+                "levels": [
+                  {
+                    "role": "take",
+                    "price": 646.46,
+                    "share": 0.5,
+                    "origin": "chart"
+                  }
+                ],
+                "position_size_sp": 0.5,
+                "flags": [],
+                "representative_price": 646.46,
+                "execution": "market",
+                "share": {
+                  "basis": "original",
+                  "of_original": 0.5,
+                  "of_free_remaining": 0.5
+                },
+                "closes_deal": false,
+                "stop": {
+                  "kind": "candle_close",
+                  "basis": null,
+                  "price": 419.45,
+                  "timeframe": "1D",
+                  "origin": "chart"
+                },
+                "support": "supported",
+                "wire_notes": [],
+                "markers": [
+                  "ledger_no_open_position"
+                ],
+                "divergences": [],
+                "ledger_state": "announced",
+                "notes": [
+                  "The corrected text, «закрыл половину»: a take of half at market, at the current price of the message's chart (photo 5767: the 646.46 box, O37)."
+                ],
+                "take_deferred": false,
+                "provenance": {
+                  "kind": "derived",
+                  "derived_from": [
+                    "ruling:O37",
+                    "ruling:O39",
+                    "rule:FACT-8",
+                    "rule:RES-4",
+                    "rule:RES-5",
+                    "ledger_state",
+                    "synthetic"
+                  ]
+                }
+              }
+            ]
+          },
+          "execution": null,
+          "closes_deal": false,
+          "stop": null,
+          "support": "informational",
+          "wire_notes": [],
+          "markers": [],
+          "divergences": [],
+          "ledger_state": "unknown",
+          "notes": [
+            "O39: «по исправленной. и ворнинг лог» — the edit's revision is a retraction of its own message: what the first revision did (the take of 75%, the stop to БУ) is withdrawn and the corrected text replays in its place, so the ledger's end state equals acting once on the corrected text.",
+            "The record is logged as important — the warning log (O39, RES-8).",
+            "The results the first revision already emitted stand in the stream as emitted (RES-10); the retraction shares their id (export:8713#0) and is told apart by its observed time."
+          ],
+          "take_deferred": false,
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O39",
+              "rule:FACT-8",
+              "rule:RES-1",
+              "rule:RES-10",
+              "ledger_state",
+              "synthetic"
+            ]
+          }
+        }
+      ],
+      "chart_evidence": [
+        {
+          "message_id": 8713,
+          "photo_id": 5767,
+          "lines": "green 712.30 (take); purple 566.77 (entry); the 646.46 box is the current-price marker",
+          "hand_verified": true
+        }
+      ],
+      "rulings": [
+        "O39",
+        "O37"
+      ],
+      "rules": [
+        "OBS-2",
+        "FACT-8",
+        "RES-1",
+        "RES-8",
+        "RES-10",
+        "LEDGER-13"
+      ],
+      "notes": [
+        "Added on 2026-12-10 (MUSA-15) under O39: «по исправленной. и ворнинг лог». The export holds no edits of an action message, so the edit is synthetic: 8713 was posted at 19.01.2026 15:54:18 UTC+06:00 (2026-01-19 09:54:18 UTC) and the edit is observed one hour later, 2026-01-19 10:54:18 UTC. The engine starts from the end state of take-8713: the take of 75% and the stop to БУ are applied.",
+        "The mechanism is the team's reading, stated in the contract (OBS-2): the end state equals acting once on the corrected text — what the first revision's results did is withdrawn and the corrected facts are replayed in their place, the retraction path doing this — with the warning. The owner's words settle the corrected revision and the warning log, not the mechanism. The owner did not check this case (N2).",
+        "message_ids lists the subject message and, again, its edit; the expected result's message_id is the edited id, at the edit's observed time."
+      ],
+      "status": "proposed",
+      "provenance": {
+        "kind": "derived",
+        "derived_from": [
+          "ruling:O39",
+          "synthetic"
+        ]
+      }
     },
     {
       "id": "take-manual-8776",
@@ -3091,8 +3397,15 @@
               "origin": "chart",
               "color": "green",
               "status": "cancelled"
+            },
+            {
+              "role": "take",
+              "price": 0.19304,
+              "share": 0.5,
+              "origin": "chart"
             }
           ],
+          "representative_price": 0.19304,
           "execution": "market",
           "share": {
             "basis": "original",
@@ -3114,7 +3427,9 @@
           "ledger_state": "open",
           "notes": [
             "O9: the take's price is cancelled and the take is executed at market instead. Two take levels close half each.",
-            "The take carries the position's stop as the channel last drew it at this instant — the announce's red 0.12040 — and not the БУ the same message sets: that lives on the stop_set result (O31). Corrected on 2026-12-09 under O31 (the earlier record carried none); the owner did not check this case (N2)."
+            "The take carries the position's stop as the channel last drew it at this instant — the announce's red 0.12040 — and not the БУ the same message sets: that lives on the stop_set result (O31). Corrected on 2026-12-09 under O31 (the earlier record carried none); the owner did not check this case (N2).",
+            "O37: «по текущей цене» names no price for the close; the close's own level is the current price the message's chart shows (photo 5822: the 0.19304 box). Re-derived on 2026-12-10 under O37 (the earlier record carried the cancelled level alone and no price); the owner did not check this case (N2).",
+            "O38: the message names the take it takes and says nothing of the other — the second take (0.21390) stands; no level of the plan is cancelled besides the one named."
           ],
           "provenance": {
             "kind": "derived",
@@ -3124,7 +3439,8 @@
               "ledger_state",
               "default",
               "ruling:O31",
-              "rule:RES-6"
+              "rule:RES-6",
+              "ruling:O37"
             ]
           }
         },
@@ -3186,7 +3502,8 @@
         "O9",
         "O15",
         "PIN-4",
-        "O31"
+        "O31",
+        "O37"
       ],
       "rules": [
         "FACT-5",
@@ -3779,14 +4096,13 @@
           "levels": [
             {
               "role": "take",
-              "price": 1.55,
+              "price": 1.429,
               "share": 0.333333,
-              "origin": "chart",
-              "color": "green"
+              "origin": "chart"
             }
           ],
-          "representative_price": 1.55,
-          "execution": "limit",
+          "representative_price": 1.429,
+          "execution": "market",
           "share": {
             "basis": "original",
             "of_original": 0.333333,
@@ -3807,13 +4123,17 @@
           ],
           "divergences": [],
           "ledger_state": "announced",
+          "notes": [
+            "O37: «закрыл треть» names a share and no price — the take is at market, at the current price the message's own chart shows (photo 5932: the 1.429 box), of a third of the original position. Re-derived on 2026-12-10 under O37 (the earlier record was a limit fill at the plan's take 1.550); the owner did not check this case (N2)."
+          ],
           "provenance": {
             "kind": "derived",
             "derived_from": [
               "ruling:O2",
               "rule:LEDGER-13",
               "rule:RES-4",
-              "ledger_state"
+              "ledger_state",
+              "ruling:O37"
             ]
           }
         },
@@ -3891,7 +4211,8 @@
         "O3",
         "O15",
         "O19",
-        "PIN-4"
+        "PIN-4",
+        "O37"
       ],
       "rules": [
         "FACT-3",
@@ -3934,14 +4255,13 @@
           "levels": [
             {
               "role": "take",
-              "price": 0.5525,
+              "price": 0.4943,
               "share": 0.333333,
-              "origin": "chart",
-              "color": "green"
+              "origin": "chart"
             }
           ],
-          "representative_price": 0.5525,
-          "execution": "limit",
+          "representative_price": 0.4943,
+          "execution": "market",
           "share": {
             "basis": "original",
             "of_original": 0.333333,
@@ -3960,12 +4280,16 @@
           "markers": [],
           "divergences": [],
           "ledger_state": "open",
+          "notes": [
+            "O37: «закрыл треть» names a share and no price — the take is at market, at the current price the message's own chart shows (photo 5991: the 0.4943 box), of a third of the original position. Re-derived on 2026-12-10 under O37 (the earlier record was a limit fill at the plan's take 0.5525); the owner did not check this case (N2)."
+          ],
           "provenance": {
             "kind": "derived",
             "derived_from": [
               "ruling:O2",
               "rule:RES-4",
-              "ledger_state"
+              "ledger_state",
+              "ruling:O37"
             ]
           }
         },
@@ -4037,7 +4361,8 @@
         "O3",
         "O15",
         "O19",
-        "PIN-4"
+        "PIN-4",
+        "O37"
       ],
       "rules": [
         "FACT-5",
@@ -4079,14 +4404,13 @@
           "levels": [
             {
               "role": "take",
-              "price": 0.03029,
+              "price": 0.02729,
               "share": 0.5,
-              "origin": "chart",
-              "color": "green"
+              "origin": "chart"
             }
           ],
-          "representative_price": 0.03029,
-          "execution": "limit",
+          "representative_price": 0.02729,
+          "execution": "market",
           "share": {
             "basis": "original",
             "of_original": 0.5,
@@ -4105,11 +4429,15 @@
           "markers": [],
           "divergences": [],
           "ledger_state": "open",
+          "notes": [
+            "O37: «закрыл половину» names a share and no price — the take is at market, at the current price the message's own chart shows (photo 6020: the 0.02729 box), of half of the original position. Re-derived on 2026-12-10 under O37 (the earlier record was a limit fill at the plan's take 0.03029); the owner did not check this case (N2)."
+          ],
           "provenance": {
             "kind": "derived",
             "derived_from": [
               "rule:RES-4",
-              "ledger_state"
+              "ledger_state",
+              "ruling:O37"
             ]
           }
         },
@@ -4181,7 +4509,8 @@
         "O3",
         "O15",
         "O19",
-        "PIN-4"
+        "PIN-4",
+        "O37"
       ],
       "rules": [
         "FACT-5",
@@ -4295,14 +4624,13 @@
           "levels": [
             {
               "role": "take",
-              "price": 4.329,
+              "price": 4.042,
               "share": 0.17,
-              "origin": "chart",
-              "color": "green"
+              "origin": "chart"
             }
           ],
-          "representative_price": 4.329,
-          "execution": "limit",
+          "representative_price": 4.042,
+          "execution": "market",
           "share": {
             "basis": "original",
             "of_original": 0.17,
@@ -4325,7 +4653,7 @@
           "ledger_state": "open",
           "notes": [
             "17% of the original position is 0.17 / (2/3) = 0.255 of the free remaining volume. «на руках осталась половина» reconciles 2/3 − 0.17 ≈ 0.497 and yields no result.",
-            "The plan's single take (4.329) is the only level; the explicit share overrides the chart default."
+            "O37: the message names a share and no price — the take is at market, at the current price the message's own chart shows (photo 6045: the 4.042 box); the explicit share overrides the chart default. Re-derived on 2026-12-10 under O37 (the earlier record was a limit fill at the plan's single take 4.329); the owner did not check this case (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -4334,7 +4662,8 @@
               "rule:RES-4",
               "rule:RES-5",
               "rule:RES-11",
-              "ledger_state"
+              "ledger_state",
+              "ruling:O37"
             ]
           }
         }
@@ -4345,11 +4674,18 @@
           "photo_id": 6022,
           "lines": "green 4.329 (the plan's single take); purple 3.604 (entry); red 2.858",
           "hand_verified": true
+        },
+        {
+          "message_id": 9067,
+          "photo_id": 6045,
+          "lines": "green 4.329 and 3.890 (the plan's take and the first take's line); purple 3.604 (entry); no red line on the visible crop; the 4.042 box is the current-price marker",
+          "hand_verified": true
         }
       ],
       "rulings": [
         "O2",
-        "O8"
+        "O8",
+        "O37"
       ],
       "rules": [
         "FACT-5",
@@ -4384,14 +4720,13 @@
           "levels": [
             {
               "role": "take",
-              "price": 1.289,
+              "price": 1.246,
               "share": 0.8,
-              "origin": "chart",
-              "color": "green"
+              "origin": "chart"
             }
           ],
-          "representative_price": 1.289,
-          "execution": "limit",
+          "representative_price": 1.246,
+          "execution": "market",
           "share": {
             "basis": "original",
             "of_original": 0.8,
@@ -4411,8 +4746,8 @@
           "divergences": [],
           "ledger_state": "open",
           "notes": [
-            "The plan's single take (1.289) is the level; the explicit 80% overrides the chart default.",
-            "The take carries the position's stop as the channel last drew it at this instant — the announce's red 0.844 — and not the БУ the same message sets: that lives on the stop_set result (O31). Corrected on 2026-12-09 under O31 (the earlier record carried none); the owner did not check this case (N2)."
+            "The take carries the position's stop as the channel last drew it at this instant — the announce's red 0.844 — and not the БУ the same message sets: that lives on the stop_set result (O31). Corrected on 2026-12-09 under O31 (the earlier record carried none); the owner did not check this case (N2).",
+            "O37: «закрыл 80%» names a share and no price — the take is at market, at the current price the message's own chart shows (photo 6046: the 1.246 box), of 80% of the original position; the explicit share overrides the chart default. Re-derived on 2026-12-10 under O37 (the earlier record was a limit fill at the plan's take 1.289); the owner did not check this case (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -4422,7 +4757,8 @@
               "rule:RES-11",
               "ledger_state",
               "ruling:O31",
-              "rule:RES-6"
+              "rule:RES-6",
+              "ruling:O37"
             ]
           }
         },
@@ -4548,7 +4884,8 @@
         "O8",
         "O15",
         "PIN-4",
-        "O31"
+        "O31",
+        "O37"
       ],
       "rules": [
         "FACT-5",
@@ -4636,14 +4973,13 @@
           "levels": [
             {
               "role": "take",
-              "price": 93.61,
+              "price": 86.97,
               "share": 0.333333,
-              "origin": "chart",
-              "color": "green"
+              "origin": "chart"
             }
           ],
-          "representative_price": 93.61,
-          "execution": "limit",
+          "representative_price": 86.97,
+          "execution": "market",
           "share": {
             "basis": "original",
             "of_original": 0.333333,
@@ -4668,11 +5004,13 @@
               "rule:RES-4",
               "ledger_state",
               "ruling:O31",
-              "rule:RES-6"
+              "rule:RES-6",
+              "ruling:O37"
             ]
           },
           "notes": [
-            "The take carries the stop the same message's «Без БУ» refers to — the announce's red 72.96 — as 8925, 8991, 9032 and 9255 do (O31). Corrected on 2026-12-09 under O31 (the earlier record carried none); the owner did not check this case (N2)."
+            "The take carries the stop the same message's «Без БУ» refers to — the announce's red 72.96 — as 8925, 8991, 9032 and 9255 do (O31). Corrected on 2026-12-09 under O31 (the earlier record carried none); the owner did not check this case (N2).",
+            "O37: «закрыл треть» names a share and no price — the take is at market, at the current price the message's own chart shows (photo 6088: the 86.97 box), of a third of the original position. Re-derived on 2026-12-10 under O37 (the earlier record was a limit fill at the plan's take 93.61); the owner did not check this case (N2)."
           ]
         },
         {
@@ -4747,7 +5085,8 @@
         "O3",
         "O8",
         "O19",
-        "O31"
+        "O31",
+        "O37"
       ],
       "rules": [
         "FACT-3",
@@ -4788,14 +5127,13 @@
           "levels": [
             {
               "role": "take",
-              "price": 12.34,
+              "price": 11.748,
               "share": 0.5,
-              "origin": "chart",
-              "color": "green"
+              "origin": "chart"
             }
           ],
-          "representative_price": 12.34,
-          "execution": "limit",
+          "representative_price": 11.748,
+          "execution": "market",
           "share": {
             "basis": "original",
             "of_original": 0.5,
@@ -4817,7 +5155,9 @@
           "divergences": [],
           "ledger_state": "open",
           "notes": [
-            "«+1.5 СП (в сделке было 2СП)» is a size note, not an instruction. The BU was set at 9071 at the fill price 8.526."
+            "«+1.5 СП (в сделке было 2СП)» is a size note, not an instruction. The BU was set at 9071 at the fill price 8.526.",
+            "«второй тейк» names the plan's second take; nothing is left of the first — 9071 closed half of the position at market (O37) — so the close takes all that remains and closes the deal.",
+            "O37: the message names no price — the take is at market, at the current price the message's own chart shows (photo 6133: the 11.748 box). Re-derived on 2026-12-10 under O37 (the earlier record was a limit fill at the plan's take 12.34); the owner did not check this case (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -4826,7 +5166,8 @@
               "rule:RES-5",
               "rule:RES-11",
               "ledger_state",
-              "default"
+              "default",
+              "ruling:O37"
             ]
           }
         }
@@ -4841,7 +5182,8 @@
       ],
       "rulings": [
         "O2",
-        "O15"
+        "O15",
+        "O37"
       ],
       "rules": [
         "FACT-5",
@@ -4877,14 +5219,13 @@
           "levels": [
             {
               "role": "take",
-              "price": 0.007848,
+              "price": 0.007439,
               "share": 0.5,
-              "origin": "chart",
-              "color": "green"
+              "origin": "chart"
             }
           ],
-          "representative_price": 0.007848,
-          "execution": "limit",
+          "representative_price": 0.007439,
+          "execution": "market",
           "share": {
             "basis": "original",
             "of_original": 0.5,
@@ -4897,11 +5238,15 @@
           "markers": [],
           "divergences": [],
           "ledger_state": "open",
+          "notes": [
+            "O37: «закрыл половину» names a share and no price — the take is at market, at the current price the message's own chart shows (photo 5924: the 0.007439 box), of half of the original position. Re-derived on 2026-12-10 under O37 (the earlier record was a limit fill at the plan's take 0.007848); the owner did not check this case (N2)."
+          ],
           "provenance": {
             "kind": "derived",
             "derived_from": [
               "rule:RES-4",
-              "ledger_state"
+              "ledger_state",
+              "ruling:O37"
             ]
           }
         },
@@ -4955,7 +5300,8 @@
       ],
       "rulings": [
         "O15",
-        "PIN-4"
+        "PIN-4",
+        "O37"
       ],
       "rules": [
         "FACT-5",
@@ -4992,14 +5338,13 @@
           "levels": [
             {
               "role": "take",
-              "price": 121.49,
+              "price": 121.21,
               "share": 0.5,
-              "origin": "chart",
-              "color": "green"
+              "origin": "chart"
             }
           ],
-          "representative_price": 121.49,
-          "execution": "limit",
+          "representative_price": 121.21,
+          "execution": "market",
           "share": {
             "basis": "original",
             "of_original": 0.5,
@@ -5022,7 +5367,8 @@
           "divergences": [],
           "ledger_state": "withdrawn",
           "notes": [
-            "The first take is the lower one (121.49). The deferred 8769 was never reported filled and its pending was cancelled at 9001 (24 April), so the ledger shows the deal withdrawn when this close arrives (LEDGER-1, LEDGER-13); the ledger infers the position from this close. «В сделке 2 СП» restates the announce's size."
+            "The first take is the lower one (121.49). The deferred 8769 was never reported filled and its pending was cancelled at 9001 (24 April), so the ledger shows the deal withdrawn when this close arrives (LEDGER-1, LEDGER-13); the ledger infers the position from this close. «В сделке 2 СП» restates the announce's size.",
+            "O37: the message names no price — the take is at market, at the current price the message's own chart shows (photo 6202: the 121.21 box). Re-derived on 2026-12-10 under O37 (the earlier record was a limit fill at the plan's take 121.49); the owner did not check this case (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -5033,7 +5379,8 @@
               "rule:LEDGER-13",
               "rule:RES-4",
               "rule:RES-11",
-              "ledger_state"
+              "ledger_state",
+              "ruling:O37"
             ]
           }
         },
@@ -5106,7 +5453,8 @@
         "O3",
         "O13",
         "O15",
-        "O19"
+        "O19",
+        "O37"
       ],
       "rules": [
         "FACT-5",
@@ -5305,6 +5653,229 @@
       "status": "accepted"
     },
     {
+      "id": "take-8947",
+      "message_ids": [
+        8947
+      ],
+      "deals": [
+        "chr_l_5"
+      ],
+      "scenario": "«эх, каплю не достало до верхнего ТП на байбите / Закрыл еще половину остатка по текущей цене»: a partial close by hand — half of what remains, at the current price — that names no take; the plan's take stands and nothing of it is cancelled (O37, O38).",
+      "expected": [
+        {
+          "action": "take",
+          "message_id": 8947,
+          "deal": "chr_l_5",
+          "quote": "USDT",
+          "side": "long",
+          "symbol": "CHR",
+          "timeframe": "4H",
+          "size_sp": 1.0,
+          "commodity": false,
+          "levels": [
+            {
+              "role": "take",
+              "price": 0.02335,
+              "share": 0.166667,
+              "origin": "chart"
+            }
+          ],
+          "position_size_sp": 0.166667,
+          "flags": [],
+          "representative_price": 0.02335,
+          "execution": "market",
+          "share": {
+            "basis": "remainder",
+            "of_original": 0.166667,
+            "of_free_remaining": 0.5
+          },
+          "closes_deal": false,
+          "stop": {
+            "kind": "fixed",
+            "basis": "breakeven",
+            "price": 0.0182,
+            "timeframe": null,
+            "origin": "chart"
+          },
+          "support": "supported",
+          "wire_notes": [],
+          "markers": [],
+          "divergences": [],
+          "ledger_state": "open",
+          "notes": [
+            "O37: «по текущей цене» names no price for the close — the take is at market, at the current price the message's own chart shows (photo 5952: the 0.02335 box).",
+            "O38: the close names no take and says nothing of the remaining ones, so the plan's take stands — the one 8931 raised to 0.02455 — and none of it is cancelled; the half of the remainder closed by hand comes off that take's unfilled share (1/3 − 1/6 = 1/6 of the original left on it).",
+            "The share is half of the remainder: 1/6 of the original, 0.5 of the free remaining volume; the position goes from 1/3 to 1/6.",
+            "«эх, каплю не достало до верхнего ТП на байбите» is a remark beside the action, dropped (FACT-18).",
+            "The stop is the БУ set at 8931 — the entry 0.0182 the announce's chart shows (photo 5889)."
+          ],
+          "take_deferred": false,
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O37",
+              "ruling:O38",
+              "rule:RES-4",
+              "rule:RES-5",
+              "ledger_state"
+            ]
+          }
+        }
+      ],
+      "chart_evidence": [
+        {
+          "message_id": 8879,
+          "photo_id": 5889,
+          "lines": "purple 0.0182 (entry); green 0.0235 (take); red 0.0130 (stop); the 0.0182 box is the current-price marker",
+          "hand_verified": true
+        },
+        {
+          "message_id": 8931,
+          "photo_id": 5938,
+          "lines": "green 0.02455 (the raised take); purple 0.01824; the red 0.02174 box is the current-price marker",
+          "hand_verified": true
+        },
+        {
+          "message_id": 8947,
+          "photo_id": 5952,
+          "lines": "green 0.02455, 0.02345 and 0.02175; no purple and no red line; the 0.02335 box is the current-price marker",
+          "hand_verified": true
+        }
+      ],
+      "rulings": [
+        "O37",
+        "O38"
+      ],
+      "rules": [
+        "FACT-5",
+        "FACT-17",
+        "FACT-18",
+        "LEDGER-4",
+        "LEDGER-11",
+        "RES-4",
+        "RES-5",
+        "RES-6"
+      ],
+      "notes": [
+        "Added on 2026-12-10 (MUSA-15) under O37 and O38 (acceptance defect 3). The context is the export's own: the announce 8879 «С текущих» (photo 5889), then 8931 «закрыл 2/3 позы / На остаток поднял тейк повыше / Стоп в БУ» — two thirds closed at the current price 0.02174 (O37), the take raised to 0.02455, the stop to БУ; the position is 1/3 of 1 СП.",
+        "That a hand close naming no take leaves the plan's take standing is the owner's (O38); that it comes off the take's unfilled share rather than rescaling or cancelling anything is the engine's rule for any close smaller than a take's share (LEDGER-11, as 9175) — the team's reading, not asked. The owner did not check this case (N2)."
+      ],
+      "status": "proposed"
+    },
+    {
+      "id": "take-8951",
+      "message_ids": [
+        8951
+      ],
+      "deals": [
+        "chr_l_5"
+      ],
+      "scenario": "«закрыл последний тейк прямо у цели / Готово ✔️»: the plan's last take, named and unpriced, is closed at the current price — the position closes; the plan's other takes were left standing at 8947 (O37, O38).",
+      "expected": [
+        {
+          "action": "take",
+          "message_id": 8951,
+          "deal": "chr_l_5",
+          "quote": "USDT",
+          "side": "long",
+          "symbol": "CHR",
+          "timeframe": "4H",
+          "size_sp": 1.0,
+          "commodity": false,
+          "levels": [
+            {
+              "role": "take",
+              "price": 0.02452,
+              "share": 0.166667,
+              "origin": "chart"
+            }
+          ],
+          "position_size_sp": 0.0,
+          "flags": [],
+          "representative_price": 0.02452,
+          "execution": "market",
+          "share": {
+            "basis": "original",
+            "of_original": 0.166667,
+            "of_free_remaining": 1.0
+          },
+          "closes_deal": true,
+          "stop": {
+            "kind": "fixed",
+            "basis": "breakeven",
+            "price": 0.0182,
+            "timeframe": null,
+            "origin": "chart"
+          },
+          "support": "supported",
+          "wire_notes": [],
+          "markers": [],
+          "divergences": [],
+          "ledger_state": "open",
+          "notes": [
+            "O37: «закрыл последний тейк прямо у цели» names the plan's last take and no price — the take is at market, at the current price the message's own chart shows (photo 5956: the 0.02452 box, just under the target 0.02455).",
+            "The take the message names is the one 8947 left standing with 1/6 of the original unfilled (O38): the close takes all that remains — 1/6 of the original, 1.0 of the free volume — and closes the deal.",
+            "«Готово ✔️» is a completion remark beside the action, never a second close (O16, FACT-18).",
+            "The stop is the БУ set at 8931 — the entry 0.0182 the announce's chart shows (photo 5889)."
+          ],
+          "take_deferred": false,
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O37",
+              "ruling:O38",
+              "rule:RES-4",
+              "rule:RES-5",
+              "ledger_state"
+            ]
+          }
+        }
+      ],
+      "chart_evidence": [
+        {
+          "message_id": 8879,
+          "photo_id": 5889,
+          "lines": "purple 0.0182 (entry); green 0.0235 (take); red 0.0130 (stop); the 0.0182 box is the current-price marker",
+          "hand_verified": true
+        },
+        {
+          "message_id": 8931,
+          "photo_id": 5938,
+          "lines": "green 0.02455 (the raised take); purple 0.01824; the red 0.02174 box is the current-price marker",
+          "hand_verified": true
+        },
+        {
+          "message_id": 8947,
+          "photo_id": 5952,
+          "lines": "green 0.02455, 0.02345 and 0.02175; no purple and no red line; the 0.02335 box is the current-price marker",
+          "hand_verified": true
+        },
+        {
+          "message_id": 8951,
+          "photo_id": 5956,
+          "lines": "green 0.02455, 0.02345 and 0.02175; purple 0.01824; the 0.02452 box is the current-price marker",
+          "hand_verified": true
+        }
+      ],
+      "rulings": [
+        "O37",
+        "O38"
+      ],
+      "rules": [
+        "FACT-5",
+        "FACT-16",
+        "FACT-18",
+        "LEDGER-6",
+        "RES-4",
+        "RES-5",
+        "RES-6"
+      ],
+      "notes": [
+        "Added on 2026-12-10 (MUSA-15) under O37 and O38 (acceptance defect 3): the target stood — 8931's chart (photo 5938) draws the raised take 0.02455 — and the last take is taken just under it, at 0.02452. Before O38 the engine cancelled the plan's take at 8947 and found nothing left to close here (the record carried `candidates_not_picked`); now 8947 leaves the take standing with 1/6 of the original unfilled, and this close takes it. The owner did not check this case (N2)."
+      ],
+      "status": "proposed"
+    },
+    {
       "id": "late-report-9056",
       "message_ids": [
         9056
@@ -5384,14 +5955,13 @@
           "levels": [
             {
               "role": "take",
-              "price": 6.0838,
+              "price": 6.09938,
               "share": 1,
-              "origin": "chart",
-              "color": "green"
+              "origin": "chart"
             }
           ],
-          "representative_price": 6.0838,
-          "execution": "limit",
+          "representative_price": 6.09938,
+          "execution": "market",
           "share": {
             "basis": "original",
             "of_original": 1.0,
@@ -5415,7 +5985,8 @@
           "ledger_state": "open",
           "notes": [
             "Reported on 7 May: filled on 4 May and the single take closed the day before; nothing is backdated (O26). The ledger had cancelled this pending at 9046 and showed the deal withdrawn; the fill report of this same message (the entry_filled emitted before this result) teaches it the fill (LEDGER-2), so the ledger holds the position when this close is emitted and no ledger_no_open_position is raised.",
-            "The take carries the position's stop as the channel last drew it at this instant — the 4H red 5.51060 the fill of the same message reported, which replaced the announce's 24H stop (O31); and timeframe_changed, like every result of the message (O34). Corrected on 2026-12-09 (the earlier record carried neither); the owner did not check this case (N2)."
+            "The take carries the position's stop as the channel last drew it at this instant — the 4H red 5.51060 the fill of the same message reported, which replaced the announce's 24H stop (O31); and timeframe_changed, like every result of the message (O34). Corrected on 2026-12-09 (the earlier record carried neither); the owner did not check this case (N2).",
+            "O37: «Вчера закрылся единственный тейк» names the plan's single take and no price — the take is at market, at the current price the message's own chart shows (photo 6035: the 6.09938 box), and closes the deal. Re-derived on 2026-12-10 under O37 (the earlier record was a limit fill at the plan's take 6.08380); the owner did not check this case (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -5429,7 +6000,8 @@
               "default",
               "ruling:O31",
               "ruling:O34",
-              "rule:RES-6"
+              "rule:RES-6",
+              "ruling:O37"
             ]
           }
         }
@@ -5446,7 +6018,8 @@
         "O26",
         "O23",
         "O31",
-        "O34"
+        "O34",
+        "O37"
       ],
       "rules": [
         "OBS-4",
@@ -7533,14 +8106,13 @@
           "levels": [
             {
               "role": "take",
-              "price": 386.7,
+              "price": 365.38,
               "share": 1,
-              "origin": "chart",
-              "color": "green"
+              "origin": "chart"
             }
           ],
-          "representative_price": 386.7,
-          "execution": "limit",
+          "representative_price": 365.38,
+          "execution": "market",
           "share": {
             "basis": "original",
             "of_original": 1.0,
@@ -7560,7 +8132,8 @@
           "divergences": [],
           "ledger_state": "open",
           "notes": [
-            "One take on the plan closes all; «Готово ✔️» is commentary within the action message and yields no second result. The chart attached to 8843 (photo 5856) re-draws the announce's take 386.70 and entry 310.19 on the announce chart's own scale, with the take reached."
+            "One take on the plan closes all; «Готово ✔️» is commentary within the action message and yields no second result. The chart attached to 8843 (photo 5856) re-draws the announce's take 386.70 and entry 310.19 on the announce chart's own scale, with the take reached.",
+            "O37: «закрыл тейк» names no price — the take is at market, at the current price the message's own chart shows (photo 5856: the 365.38 box) — and closes the deal. Re-derived on 2026-12-10 under O37 (the earlier record was a limit fill at the plan's take 386.70); the owner did not check this case (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -7571,7 +8144,8 @@
               "rule:RES-5",
               "rule:RES-11",
               "ledger_state",
-              "default"
+              "default",
+              "ruling:O37"
             ]
           }
         }
@@ -7592,7 +8166,8 @@
         }
       ],
       "rulings": [
-        "O8"
+        "O8",
+        "O37"
       ],
       "rules": [
         "FACT-3",
@@ -7624,6 +8199,7 @@
           "action": "unborn_deal",
           "message_id": 8794,
           "deal": "eth_l_19",
+          "importance": "important",
           "levels": [],
           "wire_notes": [],
           "markers": [
@@ -7632,7 +8208,8 @@
           "divergences": [],
           "ledger_state": "unknown",
           "notes": [
-            "«здесь вышел по 2375$, около ноля» is not processed as a position result: the engine never observed eth_l_19's announce, so the ledger holds no position under the tag — nothing to close (O32, LEDGER-8, NOSIG-8)."
+            "«здесь вышел по 2375$, около ноля» is not processed as a position result: the engine never observed eth_l_19's announce, so the ledger holds no position under the tag — nothing to close (O32, LEDGER-8, NOSIG-8).",
+            "Logged as important — the warning log (O44, RES-8): a deal that began outside the visible messages is a warning, and ignored. Marked on 2026-12-10 under O44; the owner did not check this record (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -7640,21 +8217,24 @@
               "ruling:O32",
               "rule:LEDGER-8",
               "rule:LEDGER-10",
-              "rule:NOSIG-8"
+              "rule:NOSIG-8",
+              "ruling:O44"
             ]
           }
         }
       ],
       "rulings": [
         "O21",
-        "O32"
+        "O32",
+        "O44"
       ],
       "rules": [
         "FACT-7",
         "FACT-18",
         "LEDGER-8",
         "LEDGER-10",
-        "NOSIG-8"
+        "NOSIG-8",
+        "RES-8"
       ],
       "status": "accepted",
       "notes": [
@@ -8382,14 +8962,13 @@
                 "levels": [
                   {
                     "role": "take",
-                    "price": 0.007848,
+                    "price": 0.007439,
                     "share": 0.5,
-                    "origin": "chart",
-                    "color": "green"
+                    "origin": "chart"
                   }
                 ],
-                "representative_price": 0.007848,
-                "execution": "limit",
+                "representative_price": 0.007439,
+                "execution": "market",
                 "share": {
                   "basis": "original",
                   "of_original": 0.5,
@@ -8412,7 +8991,8 @@
                 "ledger_state": "announced",
                 "notes": [
                   "The levels are those of the chart attached to 8915; the deferred 8854 was never reported filled, so the ledger infers the position from this close.",
-                  "The replacement take carries the position's stop as the channel last drew it — vet_l_5's announce red 0.005763 (8854) — and not the БУ the replacement sets (O31). Corrected on 2026-12-09 under O31 (the earlier record carried none); the owner did not check this case (N2)."
+                  "The replacement take carries the position's stop as the channel last drew it — vet_l_5's announce red 0.005763 (8854) — and not the БУ the replacement sets (O31). Corrected on 2026-12-09 under O31 (the earlier record carried none); the owner did not check this case (N2).",
+                  "O37: the re-issued close names a share and no price — the take is at market, at the current price of the chart attached to the withdrawn 8915 (photo 5924: the 0.007439 box). Re-derived on 2026-12-10 under O37 (the earlier record was a limit fill at the plan's take 0.007848); the owner did not check this case (N2)."
                 ],
                 "provenance": {
                   "kind": "derived",
@@ -8422,7 +9002,8 @@
                     "rule:RES-4",
                     "ledger_state",
                     "ruling:O31",
-                    "rule:RES-6"
+                    "rule:RES-6",
+                    "ruling:O37"
                   ]
                 }
               },
@@ -8490,13 +9071,14 @@
         {
           "message_id": 8915,
           "photo_id": 5924,
-          "lines": "green 0.007848; purple 0.006809 (the chart attached to the withdrawn 8915)",
+          "lines": "green 0.007848; purple 0.006809; the 0.007439 box is the current-price marker (the chart attached to the withdrawn 8915)",
           "hand_verified": true
         }
       ],
       "rulings": [
         "O15",
-        "O31"
+        "O31",
+        "O37"
       ],
       "rules": [
         "OBS-7",
@@ -9435,16 +10017,15 @@
           "commodity": false,
           "deal": "dusk_l_7",
           "divergences": [],
-          "execution": "limit",
+          "execution": "market",
           "flags": [],
           "ledger_state": "open",
           "levels": [
             {
               "role": "take",
-              "price": 0.16378,
+              "price": 0.15086,
               "share": 0.333333,
-              "origin": "chart",
-              "color": "green"
+              "origin": "chart"
             }
           ],
           "markers": [
@@ -9453,7 +10034,7 @@
           "message_id": 9077,
           "position_size_sp": 0.333333,
           "quote": "USDT",
-          "representative_price": 0.16378,
+          "representative_price": 0.15086,
           "share": {
             "basis": "original",
             "of_original": 0.333333,
@@ -9474,7 +10055,7 @@
           "timeframe": "4H",
           "wire_notes": [],
           "notes": [
-            "A third of the original position — all that was left after 9050 — at the plan's take 0.16378, the green the message's chart (photo 6054) draws beside 0.14500 (RES-4, RES-5). Added on 2026-12-10 (MUSA-14) with the re-derived context of dusk_l_7; the owner did not check this case (N2)."
+            "A third of the original position — all that was left after 9050. O37: «закрыл еще треть» names a share and no price — the take is at market, at the current price the message's own chart shows (photo 6054: the 0.15086 box). Re-derived on 2026-12-10 under O37 (the earlier record was a limit fill at the plan's take 0.16378); the owner did not check this case (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -9483,7 +10064,8 @@
               "rule:RES-4",
               "rule:RES-5",
               "ledger_state",
-              "default"
+              "default",
+              "ruling:O37"
             ]
           },
           "extends_deal": null
@@ -9539,7 +10121,8 @@
       ],
       "rulings": [
         "O2",
-        "O15"
+        "O15",
+        "O37"
       ],
       "rules": [
         "FACT-7",
@@ -9947,7 +10530,8 @@
           "ledger_state": "withdrawn",
           "notes": [
             "Logged: the deleted message fed the cancel that withdrew dusk_l_4; the deal holds no open position, so nothing is closed (LEDGER-14, NOSIG-7).",
-            "Nothing is restored: the cancelled pending is not revived (OBS-2, RES-10)."
+            "Nothing is restored: the cancelled pending is not revived (OBS-2, RES-10).",
+            "O40 (2026-12-10): a delete withdraws the blueprint — the pendings a deal still holds. Here none is left to withdraw: the deleted message is the cancel itself, which already withdrew the pending (O30), and nothing is restored. The record stands as it was; it is re-read under O40 and the owner did not check it (N2). The withdrawal itself is pinned by delete-pendings-8700."
           ],
           "provenance": {
             "kind": "derived",
@@ -9957,14 +10541,16 @@
               "rule:NOSIG-7",
               "ledger_state",
               "synthetic",
-              "ruling:O32"
+              "ruling:O32",
+              "ruling:O40"
             ]
           }
         }
       ],
       "rulings": [
         "O29",
-        "O32"
+        "O32",
+        "O40"
       ],
       "rules": [
         "OBS-3",
@@ -9973,7 +10559,8 @@
       ],
       "notes": [
         "Re-pinned on 2026-12-09 under O32. The first subject, 8706 after cancel-8706, no longer holds: wlfi_l_1's announce lies before the export window, so under O32 the cancel 8706 is an action under a tag never born in the engine — it leaves no deal in the ledger for a tombstone to name. The subject is now 8716 after its own cancel: the engine saw dusk_l_4's announce (8711), the cancel withdraws it, and nothing under the tag follows in the export before 8732 re-activates it three days later — an unambiguous no-open state at the tombstone. (The earlier first choice, 8700 after cancel-8706, does not hold either: that cancel is wlfi_l_1's, not 8700's 1000pepe_l_25, whose pending is still live after entry-change-8701.) The owner did not check this case (N2).",
-        "8716 was posted at 19.01.2026 15:58:21 UTC+06:00 (2026-01-19 09:58:21 UTC); the delete is observed one hour later, 2026-01-19 10:58:21 UTC."
+        "8716 was posted at 19.01.2026 15:58:21 UTC+06:00 (2026-01-19 09:58:21 UTC); the delete is observed one hour later, 2026-01-19 10:58:21 UTC.",
+        "Re-read on 2026-12-10 under O40 (a delete withdraws the blueprint): the record stands — at the tombstone dusk_l_4 holds no pending, the cancel having withdrawn it; a tombstone over a live pending is the new case delete-pendings-8700. The owner did not check this case (N2)."
       ],
       "provenance": {
         "kind": "derived",
@@ -10154,6 +10741,124 @@
         ]
       },
       "status": "accepted"
+    },
+    {
+      "id": "delete-pendings-8700",
+      "message_ids": [
+        8700,
+        8700
+      ],
+      "deals": [
+        "1000pepe_l_25"
+      ],
+      "after": "entry-change-8701",
+      "scenario": "The tombstone of the deferred announce 8700, one hour after its pending was re-placed at 8701, while 1000pepe_l_25 holds an unfilled pending and no position: the blueprint is withdrawn with the message and the delete is logged on the withdrawal (O40).",
+      "synthetic_observations": [
+        {
+          "kind": "delete",
+          "message_id": 8700,
+          "observed_at": "2026-01-08T08:04:23Z"
+        }
+      ],
+      "expected": [
+        {
+          "action": "entry_cancel",
+          "message_id": 8700,
+          "deal": "1000pepe_l_25",
+          "quote": "USDT",
+          "side": "long",
+          "symbol": "1000PEPE",
+          "timeframe": "1D",
+          "size_sp": 1.0,
+          "commodity": false,
+          "levels": [
+            {
+              "role": "entry",
+              "price": null,
+              "share": 1.0,
+              "origin": "chart",
+              "color": "purple",
+              "status": "cancelled"
+            }
+          ],
+          "flags": [],
+          "execution": null,
+          "share": {
+            "basis": "original",
+            "of_original": null,
+            "of_free_remaining": null
+          },
+          "closes_deal": false,
+          "stop": null,
+          "support": "unsupported",
+          "wire_notes": [
+            "cancel_not_carryable"
+          ],
+          "markers": [
+            "source_message_deleted",
+            "withdrawn"
+          ],
+          "divergences": [],
+          "ledger_state": "announced",
+          "notes": [
+            "O40: «отложка, которая ещё не исполнилась - это блюпринт позиции» — the deleted announce's pending is the position's blueprint, and the blueprint is deleted with the message: the pending 8701 re-placed (0.005999) is withdrawn, cancelled and so standing for no price (O30, RES-3).",
+            "The deal was never filled: nothing of it ever executed, so it is withdrawn from this result on and the result carries `withdrawn`; the marker `source_message_deleted` is the delete's log, and no `message_deleted` no-signal accompanies it (NOSIG-7).",
+            "The tombstone carries no text and no chart, and a cancellation has no price in any case: the cancelled pending is carried at no price (O30, RES-3); nothing is closed, no position being open (LEDGER-14)."
+          ],
+          "take_deferred": false,
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O40",
+              "ruling:O29",
+              "ruling:O30",
+              "rule:LEDGER-14",
+              "rule:RES-3",
+              "ledger_state",
+              "synthetic"
+            ]
+          }
+        }
+      ],
+      "chart_evidence": [
+        {
+          "message_id": 8700,
+          "photo_id": 5759,
+          "lines": "purple 0.006244 (entry); green 0.008815 (take); red 0.003720 (stop); the red 0.006747 box is the current-price marker",
+          "hand_verified": true
+        },
+        {
+          "message_id": 8701,
+          "photo_id": 5760,
+          "lines": "purple 0.005999 (new entry); green 0.008570; red 0.003475; the red 0.006415 box is the current-price marker",
+          "hand_verified": true
+        }
+      ],
+      "rulings": [
+        "O29",
+        "O30",
+        "O40"
+      ],
+      "rules": [
+        "OBS-3",
+        "LEDGER-14",
+        "RES-3",
+        "NOSIG-7"
+      ],
+      "notes": [
+        "Added on 2026-12-10 (MUSA-15) under O40: «отложка, которая ещё не исполнилась - это блюпринт позиции. Про это писал.» The export holds no deletions, so the tombstone is synthetic: 8700 was posted at 05.01.2026 20:21:32 UTC+06:00 (2026-01-05 14:21:32 UTC) and the delete is observed one hour after the change 8701. The engine starts from the end state of entry-change-8701: the pending 0.006244 was cancelled and re-placed at 0.005999 with the take 0.008570 and the stop 0.003475; nothing under the tag fills or cancels it, so the state at the delete time is unambiguous — one unfilled pending, no position.",
+        "The retraction the owner's O30 names («Блюпринт удаляется») meets O40 here: the cancelled level is carried at no price — the ledger's price of the pending is not a price of the cancellation.",
+        "message_ids lists the subject message and, again, its tombstone; the expected result's message_id is the deleted id."
+      ],
+      "status": "proposed",
+      "provenance": {
+        "kind": "derived",
+        "derived_from": [
+          "ruling:O29",
+          "ruling:O40",
+          "synthetic"
+        ]
+      }
     }
   ]
 }

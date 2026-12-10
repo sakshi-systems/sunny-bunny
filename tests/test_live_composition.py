@@ -318,7 +318,7 @@ def test_a_fake_live_source_yields_the_same_results_as_the_export_reader_for_equ
     """The whole export, message for message, through the live source and the saved-export reader into the
     same composed pipeline: the same results, line for line — the source name aside. Charts on read
     every chart: from the bytes the client hands over on one side, from the export's file on the other,
-    over the same replayed OCR. 794 results with charts off (the pinned text-alone reading) and 793 with
+    over the same replayed OCR. 793 results with charts off (the pinned text-alone reading) and 792 with
     them on: the two readings of the export differ by one result, and each is the same on both sides."""
     replay = None if charts == "off" else FakeImageText.from_json(REPLAY, EXPORT)
     export = compose(AnalystSettings(export_path=EXPORT, charts=charts), image_text=replay)
@@ -334,7 +334,7 @@ def test_a_fake_live_source_yields_the_same_results_as_the_export_reader_for_equ
     assert all(observation.source == "telegram" for observation in observations)
     assert live.source.ignored_updates == 0 and live.source.duplicate_updates == 0, "every message of the channel was offered, and none twice"
     assert fake.offsets[-1] == observations[-1].id + 1, "the last batch was confirmed once every post in it had been offered"
-    assert len(from_export) == len(from_live) == (794 if charts == "off" else 793)
+    assert len(from_export) == len(from_live) == (793 if charts == "off" else 792)
     assert lines(from_live, "telegram") == lines(from_export, "export")
     assert all(result.source.source == "telegram" for result in from_live)
     if charts == "on":

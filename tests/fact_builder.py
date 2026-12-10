@@ -93,6 +93,11 @@ def fixed(price: str, *, origin: str = "text") -> Stop:
     return Stop(kind="fixed", basis="price", price=Decimal(price), origin=origin)  # type: ignore[arg-type]
 
 
+def gp(price: Price = None, *, origin: str = "text") -> Stop:
+    """ГП: a fixed stop at a guaranteed profit — a basis of its own, never resolved at the entry (O42)."""
+    return Stop(kind="fixed", basis="guaranteed_profit", price=dec(price), origin=origin)  # type: ignore[arg-type]
+
+
 def third() -> ShareOfOriginal:
     return ShareOfOriginal(fraction=Fraction(1, 3))
 
@@ -187,8 +192,15 @@ class Facts:
 
     # ---- closes (FACT-5, FACT-7) -----------------------------------------------------------------------
 
-    def take(self, message_id: int, deal: str, *, price: Price, share: Share | None = None, manual: bool = False, minutes: int = 0, index: int | None = None, origin: str = "chart", **fields: Any) -> Take:  # noqa: ANN401 — test helper
-        return Take(**self._base(message_id, minutes, deal, levels=(take(price, origin),), share=share, manual=manual, take_index=index, **fields))
+    def take(self, message_id: int, deal: str, *, price: Price, share: Share | None = None, manual: bool = False, minutes: int = 0, index: int | None = None, origin: str = "chart", names_take: bool | None = None, reference: Price = None, **fields: Any) -> Take:  # noqa: ANN401 — test helper
+        """A take (O37): ``price`` is the text's when ``origin`` is ``text`` — a limit close at that price — and
+        the chart's current price otherwise: a close at market. ``index`` names the plan's take, and so does
+        ``names_take`` («последний тейк»); a close by hand that names no take leaves the plan standing (O38).
+        ``reference`` is a price the text states for a manual close, carried beside the levels (O9)."""
+        # O37: a chart-origin level of a take fact is the chart's current price — the close's own level, not a
+        # plan level — and carries no color; an announce's plan takes stay green (``take``).
+        level = take(price, origin).model_copy(update={"color": None}) if origin == "chart" else take(price, origin)
+        return Take(**self._base(message_id, minutes, deal, levels=(level,), share=share, manual=manual, take_index=index, names_take=index is not None if names_take is None else names_take, reference_price=dec(reference), **fields))
 
     def plan(self, message_id: int, deal: str, *, change: str, prices: Sequence[Price] = (), replaces: Price = None, minutes: int = 0, origin: str = "chart", index: int | None = None, **fields: Any) -> TakePlanChange:  # noqa: ANN401 — test helper
         return TakePlanChange(
@@ -212,9 +224,11 @@ class Facts:
 
     # ---- control records (FACT-8, FACT-9, OBS-3) ---------------------------------------------------------
 
-    def retract(self, message_id: int, *, withdraws: int, withdraws_deal: str, deal: str | None, replacements: Sequence[Fact], minutes: int = 0, reply_to: int | None = None) -> Retraction:
-        """A retraction (FACT-8): ``withdraws`` the message, ``withdraws_deal`` the deal it withdraws,
-        ``deal`` the replacement's deal; the replacements are numbered under the retraction's own id."""
+    def retract(self, message_id: int, *, withdraws: int, withdraws_deal: str | None, deal: str | None, replacements: Sequence[Fact], minutes: int = 0, reply_to: int | None = None) -> Retraction:
+        """A retraction (FACT-8): ``withdraws`` the message, ``withdraws_deal`` the deal it withdraws — or ``None``
+        for the engine to name the one deal the withdrawn facts acted under, as a revision of an edited
+        message does (O39); ``deal`` the replacement's deal; the replacements are numbered under the retraction's
+        own id."""
         # The retraction is the message's own fact — its first; the replacements were built by the caller and
         # are numbered under it, as the engine numbers them.
         identifier = f"export:{message_id}#0"
@@ -287,6 +301,7 @@ __all__ = [
     "fixed",
     "frac",
     "fnum",
+    "gp",
     "half",
     "lv",
     "no_signal",

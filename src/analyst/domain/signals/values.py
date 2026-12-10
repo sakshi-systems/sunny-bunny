@@ -82,9 +82,10 @@ class Level(_Value):
 
 
 class Stop(_Value):
-    """A stop (FACT-15): ``fixed`` at breakeven (БУ, ГП — O4) or at an explicit price, or
-    ``candle_close`` with its timeframe. A БУ stop may come without a price: the engine resolves it
-    at the entry, or carries it unresolved (FACT-15, 8702 → 8703)."""
+    """A stop (FACT-15): ``fixed`` at breakeven (БУ, O4), at a guaranteed profit (ГП — a basis of its own,
+    O42) or at an explicit price, or ``candle_close`` with its timeframe. A БУ stop may come without a price: the
+    engine resolves it at the entry, or carries it unresolved (FACT-15, 8702 → 8703). A ГП is never resolved at
+    the entry: its price is the text's or the chart's, else unresolved (O42)."""
 
     kind: StopKind
     basis: StopBasis | None = None
@@ -97,7 +98,7 @@ class Stop(_Value):
         if self.kind == "candle_close" and self.basis is not None:
             raise ValueError("a candle-close stop has no fixed basis")
         if self.kind == "fixed" and self.basis is None:
-            raise ValueError("a fixed stop is at breakeven or at a price")
+            raise ValueError("a fixed stop is at breakeven, at a guaranteed profit or at a price")
         return self
 
 

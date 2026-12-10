@@ -12,6 +12,7 @@ from mozart_support import EMPTY, PROFILE, T0, corpus, message, tombstone
 from analyst.domain.channel import (
     Commentary,
     MessageDeleted,
+    Retraction,
     SourceObservation,
     Take,
     Unhandled,
@@ -108,7 +109,8 @@ def test_the_context_is_built_from_the_ledgers_public_snapshot() -> None:
 
 def test_the_facts_carry_the_observation_markers_and_the_edit_time() -> None:
     """An edit the source marks without its time (OBS-2): the revision is observed at its send time and the
-    fact carries the marker (the vocabulary includes the observation-level markers)."""
+    corrected fact carries the marker (the vocabulary includes the observation-level markers). A revision is a
+    retraction of its own message carrying the corrected reading (O39)."""
     observation = SourceObservation(
         source="export",
         id=8700,
@@ -119,7 +121,10 @@ def test_the_facts_carry_the_observation_markers_and_the_edit_time() -> None:
         edited=True,
         markers=("edit_time_unknown", "time_interpolated"),
     )
-    (fact,) = PROFILE.interpret(observation, EMPTY)
+    (revision,) = PROFILE.interpret(observation, EMPTY)
+    assert isinstance(revision, Retraction) and revision.withdraws_message_id == 8700 and revision.withdraws_deal is None
+    assert revision.id == "export:8700#0" and revision.source.observed_at == T0 + timedelta(minutes=5) and revision.source.sent_at == T0
+    (fact,) = revision.replacements
     assert fact.source.observed_at == T0 + timedelta(minutes=5) and fact.source.sent_at == T0
     assert "edit_time_unknown" in fact.markers and "time_interpolated" in fact.markers
 

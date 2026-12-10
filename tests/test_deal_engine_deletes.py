@@ -6,7 +6,19 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from fractions import Fraction
 
-from fact_builder import T0, Facts, bu, cc, half, no_signal, run, signal, signals, wire
+from fact_builder import (
+    T0,
+    Facts,
+    bu,
+    cc,
+    half,
+    no_signal,
+    run,
+    signal,
+    signals,
+    third,
+    wire,
+)
 
 from analyst.domain.channel import DealEngine
 from analyst.domain.signals import NoSignal
@@ -62,14 +74,38 @@ def test_a_tombstone_for_a_withdrawn_deal_is_logged_and_closes_nothing_nosig7() 
     assert engine.delete_log[0].closed == () and wire([logged])[0].get("execution") is None
 
 
-def test_a_tombstone_whose_deal_holds_only_pendings_leaves_them_as_they_are() -> None:
+def test_a_tombstone_whose_deal_holds_only_pendings_withdraws_the_blueprint_o40() -> None:
+    """«отложка, которая ещё не исполнилась - это блюпринт позиции. Про это писал.» (O40): a deleted message whose
+    deal holds no open position but an unfilled pending has it withdrawn — the blueprint is deleted with the
+    message — and the delete is logged on the cancel result (LEDGER-14). The pending carries no price on it, as
+    on any cancel (O30)."""
     engine = DealEngine()
     f = Facts()
     run(engine, f.announce(8700, "pepe_l_25", entry_price="0.006244", takes=["0.008815"], stop=cc("0.00372")))
-    logged = no_signal(run(engine, f.deleted(8700, at=T0 + timedelta(hours=1))))
-    assert logged.kind == "message_deleted" and logged.ledger_state == "announced"
+    results = run(engine, f.deleted(8700, at=T0 + timedelta(hours=1)))
+    (withdrawal,) = signals(results)
+    assert len(results) == 1 and withdrawal.action == "entry_cancel" and withdrawal.deal == "pepe_l_25" and withdrawal.ledger_state == "announced"
+    assert {"withdrawn", "source_message_deleted"} <= set(withdrawal.markers) and not withdrawal.closes_deal, "the withdraw it causes, recorded at that instant"
+    assert [(level.role, level.price, level.status) for level in withdrawal.levels] == [("entry", None, "cancelled")], "the pending, cancelled and unpriced (O30)"
+    record = wire(results)[0]
+    assert record["execution"] is None and record["representative_price"] is None and record["observed_at"] == (T0 + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
     deal = engine.deals["pepe_l_25"]
-    assert deal.status == "announced" and [entry.state for entry in deal.entries] == ["pending"], "the open point of LEDGER-14: logged, nothing withdrawn"
+    assert deal.status == "withdrawn" and [entry.state for entry in deal.entries] == ["cancelled"] and not deal.open_pendings
+    log = engine.delete_log[0]
+    assert log.message_id == 8700 and log.deals == ("pepe_l_25",) and log.closed == () and log.withdrawn == ("pepe_l_25",)
+    again = no_signal(run(engine, f.deleted(8700, at=T0 + timedelta(hours=2))))
+    assert again.kind == "message_deleted" and again.ledger_state == "withdrawn", "nothing is left to withdraw: the delete is logged and nothing else is emitted (NOSIG-7)"
+    assert len(engine.delete_log) == 2 and engine.delete_log[1].withdrawn == ()
+
+
+def test_a_tombstone_for_a_deal_already_withdrawn_logs_and_withdraws_nothing_nosig7() -> None:
+    """A deal whose pendings another message already cancelled holds none to withdraw: the delete is logged and
+    nothing but the no-signal is emitted (NOSIG-7)."""
+    engine = DealEngine()
+    f = Facts()
+    run(engine, f.announce(8700, "pepe_l_25", entry_price="0.006244", takes=["0.008815"], stop=cc("0.00372")), f.cancel(8701, "pepe_l_25", minutes=1))
+    logged = no_signal(run(engine, f.deleted(8700, at=T0 + timedelta(hours=2))))
+    assert logged.kind == "message_deleted" and logged.ledger_state == "withdrawn" and engine.delete_log[0].withdrawn == ()
 
 
 def test_a_message_that_fed_several_deals_closes_each_open_one_as_its_own_result_o29() -> None:
@@ -276,6 +312,72 @@ def test_a_retraction_whose_replacement_falls_under_a_tag_never_born_carries_the
     projected = wire([record])[0]
     assert projected["retraction"]["replacement_results"][0]["action"] == "unborn_deal" and projected["retraction"]["replacement_results"][0]["ledger_state"] == "unknown"
     assert engine.deals["neo_l_3"].remaining == 1 and "vet_l_5" not in engine.deals
+
+
+def test_a_revision_of_an_edited_message_withdraws_its_own_message_and_replays_the_corrected_text_o39() -> None:
+    """«по исправленной. и ворнинг лог» (O39): a later revision of a message the engine already applied is a
+    retraction of its own message — what the first revision's facts did is withdrawn and the corrected facts are
+    replayed in their place, so the ledger's end state equals acting once on the corrected text; and the record is
+    logged as important, the warning log (RES-8). The results the first revision already emitted stand in the
+    stream (RES-10): the record takes their event id and is told apart by its own observed time (RES-1)."""
+    engine = DealEngine()
+    f = Facts()
+    zen_open(f, engine)
+    first = signal(run(engine, f.take(8702, "zen_l_1", price="12.500", share=third(), minutes=1)))
+    assert engine.deals["zen_l_1"].remaining == Fraction(2, 3)
+    corrected_at = T0 + timedelta(minutes=5)
+    revision = signal(run(engine, f.retract(8702, withdraws=8702, withdraws_deal=None, deal=None, minutes=5, replacements=(f.take(8702, "zen_l_1", price="12.600", share=half(), minutes=5),))))
+    assert revision.action == "retraction" and revision.importance == "important", "the warning log"
+    assert revision.event_id == first.event_id == "export:8702#0" and revision.source.observed_at == corrected_at
+    assert revision.deal == "zen_l_1" and revision.ledger_state == "unknown" and wire([revision])[0]["support"] == "informational"
+    assert revision.retraction is not None and revision.retraction.withdraws_message_id == 8702 and revision.retraction.withdraws_deal == "zen_l_1", "the revision names the one deal the withdrawn facts acted under"
+    (replacement,) = signals(revision.retraction.replacement_results)
+    assert replacement.action == "take" and replacement.event_id == "export:8702#0.1" and replacement.source.observed_at == corrected_at
+    assert replacement.share is not None and replacement.share.of_original == Fraction(1, 2) and replacement.execution == "market", "the corrected close — unpriced, so at market (O37)"
+    assert engine.deals["zen_l_1"].remaining == Fraction(1, 2), "acting once on the corrected text: a half, not a third and a half"
+    assert [fact.id for fact in engine.journal][-1] == "export:8702#0.1" and "export:8702#0" not in engine.deals["zen_l_1"].fact_ids
+    assert any("O39" in note for note in revision.notes), revision.notes
+
+
+def test_a_revision_whose_earlier_reading_named_no_deal_names_none_and_is_still_logged_o39() -> None:
+    """The withdrawn facts of a revision named no deal (nothing of the message was a deal fact), one tag never
+    born, or several deals: the record is logged as important all the same. One tag names itself on the record
+    though the record carries no deal; several are none; a replacement under a tag never born carries the
+    unborn-deal record — itself a warning (O44) — and nothing is done under it."""
+    engine = DealEngine()
+    f = Facts()
+    (first,) = run(engine, f.take(8702, "btc_l_22", price="97000", share=third(), minutes=1))
+    assert isinstance(first, NoSignal) and first.kind == "unborn_deal" and first.importance == "important"
+    record = signal(run(engine, f.retract(8702, withdraws=8702, withdraws_deal=None, deal=None, minutes=5, replacements=(f.take(8702, "btc_l_22", price="97100", share=half(), minutes=5),))))
+    assert record.importance == "important" and record.deal is None and record.event_id == "export:8702#0"
+    assert record.retraction is not None and record.retraction.withdraws_deal == "btc_l_22", "the one tag the withdrawn fact named; the record itself carries no deal, its replacement being no position result"
+    (replacement,) = record.retraction.replacement_results
+    assert isinstance(replacement, NoSignal) and replacement.kind == "unborn_deal" and replacement.importance == "important"
+    assert engine.deals == {}
+
+    several = DealEngine()
+    f2 = Facts()
+    run(
+        several,
+        f2.announce(8833, "btc_s_6", entry_price="68450", takes=["55100"], stop=cc("82100"), kind="market", side="short", symbol="BTC", size=3),
+        f2.announce(8833, "eth_s_5", entry_price="2045", takes=["1410"], stop=cc("2690"), kind="market", side="short", symbol="ETH", size=3),
+        f2.exit(8834, scope=f2.scope("listed_tags", tags=("btc_s_6", "eth_s_5")), minutes=1),
+    )
+    revision = signal(run(several, f2.retract(8834, withdraws=8834, withdraws_deal=None, deal=None, minutes=2, replacements=())))
+    assert revision.importance == "important" and revision.deal is None, "two deals acted under: none is named"
+    assert revision.retraction is not None and revision.retraction.withdraws_deal is None and revision.retraction.replacement_results == ()
+    assert all(deal.status == "open" for deal in several.deals.values()), "the corrected message closes nothing: the exits are withdrawn"
+
+
+def test_a_retraction_that_is_no_revision_keeps_its_plain_record() -> None:
+    """Only a revision of an edited message is logged as important (O39): the channel's own correction of a
+    wrong tag (8920, retracting 8915) carries the deal it names and no importance."""
+    engine = DealEngine()
+    f = Facts()
+    vet_neo(f, engine)
+    record = signal(run(engine, f.retract(8920, withdraws=8915, withdraws_deal="neo_l_3", deal="vet_l_5", minutes=2, reply_to=8915, replacements=(f.take(8920, "vet_l_5", price="0.007848", share=half(), minutes=2),))))
+    assert record.importance is None and record.retraction is not None and record.retraction.withdraws_deal == "neo_l_3"
+    assert not any("O39" in note for note in record.notes)
 
 
 def test_a_tombstone_after_a_retraction_follows_the_rebuilt_ledger() -> None:

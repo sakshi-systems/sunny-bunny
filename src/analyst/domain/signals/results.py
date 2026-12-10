@@ -67,12 +67,13 @@ class ShareFields(_Record):
 
 
 class Retraction(_Record):
-    """The retraction record (FACT-8, RES-2): the message and deal it withdraws and the replacement
-    results at the retraction's own time — signal records, and the no-signal of a replacement that
-    falls under a deal the engine never saw born (NOSIG-8): nothing a replacement yields is dropped."""
+    """The retraction record (FACT-8, RES-2): the message and deal it withdraws — no deal when the withdrawn
+    facts named none or several (a revision of an edited message, O39) — and the replacement results at the
+    retraction's own time: signal records, and the no-signal of a replacement that falls under a deal the
+    engine never saw born (NOSIG-8): nothing a replacement yields is dropped."""
 
     withdraws_message_id: int
-    withdraws_deal: str
+    withdraws_deal: str | None
     replacement_results: tuple[SignalResult | NoSignal, ...]
 
 

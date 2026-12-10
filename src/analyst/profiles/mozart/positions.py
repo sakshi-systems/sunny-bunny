@@ -6,7 +6,10 @@ order, and leaves the rest of each line as prose. What the text states is carrie
 nothing is inferred: the share in its own basis (O2: «треть» is 1/3 of the original, «половину остатка» a
 share of the remainder), the price from the text when it names one and an unresolved chart level when it
 does not (O8), market execution only where the text makes the close manual («вручную», «руками», «по
-текущим» — the take level is cancelled, O9) or where the trader describes the close by its result (O21).
+текущим» — O9, O21) or where the trader describes the close by its result (O21); a take the text does not
+price is at market all the same, at the chart's current price (O37). A close that names a take of the plan
+says so on its reading («первый тейк закрыл вручную», «у последнего тейка, закрыл его руками»): a close by
+hand that names no take leaves the plan standing (O38).
 
 The grammatical subject decides a stop-out from a manual close (LEDGER-9, O15, O21): «оставшаяся треть
 вылетела в БУ», «эта … вышла в ноль» — the position is the subject, the stop fired (``STOP_OUT``); «вышел
@@ -39,7 +42,7 @@ from analyst.domain.signals.values import (
     ShareOfRemainder,
     WholeRemainder,
 )
-from analyst.domain.signals.vocabulary import Marker, Side
+from analyst.domain.signals.vocabulary import Marker, Side, StopBasis
 from analyst.profiles.mozart.text import price
 
 _NUM = r"\d+(?:[.,]\d+)?"
@@ -116,7 +119,10 @@ REMARKS = (
 # ---- the families -------------------------------------------------------------------------------------------------
 
 _BU = r"(?:БУ|ГП)"
-"""The channel's two spellings of breakeven: БУ and ГП (guaranteed profit) — «ГП» reads as BU (O4, PIN-4)."""
+"""The channel's two spellings of breakeven as a word a suppression names: БУ and ГП (O3, O42)."""
+_STOP_WORD = r"(?:БУ|ГП|гарантированный\s+профит|безубыток)"
+"""The words a stated stop is read by: БУ (breakeven) and ГП, «гарантированный профит» (guaranteed profit — a
+fixed stop with a basis of its own, which may stand above the entry and is never a trigger stop, O42)."""
 SUPPRESS = (
     re.compile(rf"стоп\s+в\s+{_BU}\s+пока\s+(?:что\s+)?не\s+перевожу", flags=re.IGNORECASE),
     re.compile(rf"(?:пока\s+(?:что\s+)?)?без\s+{_BU}\b(?:\s+пока\s+(?:что)?)?", flags=re.IGNORECASE),
@@ -124,13 +130,14 @@ SUPPRESS = (
 """«Стоп в БУ пока что НЕ перевожу», «Без БУ пока что», «Пока что без БУ», «без БУ»: take now, do not move to BU
 (O3, O19-A). Read before the plain «Стоп в БУ» it contains."""
 STOP_SET = (
-    re.compile(rf"стоп\s+(?:сразу\s+)?в\s+{_BU}(?:\s+здесь)?(?:,?\s+на\s+(?P<num>{_NUM})\s*\$)?", flags=re.IGNORECASE),
-    re.compile(rf"стоп\s+(?:перевел|стоит)\s+в\s+{_BU}", flags=re.IGNORECASE),
-    re.compile(rf"{_BU}\s+на\s+(?P<num>{_NUM})\s*\$?\s*имеется\s*в\s*виду", flags=re.IGNORECASE),
+    re.compile(rf"стоп\s+(?:сразу\s+)?в\s+(?P<stop>{_STOP_WORD})(?:\s+здесь)?(?:,?\s+на\s+(?P<num>{_NUM})\s*\$)?", flags=re.IGNORECASE),
+    re.compile(rf"стоп\s+(?:перевел|стоит)\s+в\s+(?P<stop>{_STOP_WORD})", flags=re.IGNORECASE),
+    re.compile(rf"(?P<stop>{_STOP_WORD})\s+на\s+(?P<num>{_NUM})\s*\$?\s*имеется\s*в\s*виду", flags=re.IGNORECASE),
 )
 """«Стоп в БУ», «Стоп сразу в БУ», «стоп перевел в БУ», «Стоп стоит в БУ», «Стоп в БУ здесь» — fixed at the entry,
 the engine resolves it (FACT-15, PIN-4); «Стоп в БУ, на 64330$», «БУ на 86230 имеется ввиду» — fixed at the stated
-price, a follow-up that fixes the price of an earlier BU (8703). «ГП» reads the same (O4)."""
+price, a follow-up that fixes the price of an earlier BU (8703). «ГП» and «гарантированный профит» are a fixed
+stop with a basis of its own, never resolved at the entry and never a trigger stop (O42)."""
 PLAN = (
     re.compile(r"(?:разделил|разбил)\s+тейк\s+пополам", flags=re.IGNORECASE),
     re.compile(r"разделил\s+на\s+(?P<n>\d+)\s+тейк\w*", flags=re.IGNORECASE),
@@ -164,9 +171,9 @@ TAKE_LEVEL = (
     re.compile(rf"у\s+(?P<idx>{_INDEX_WORD})\s+тейка,?\s+закрыл\s+его\s+(?P<manual>вручную|руками)", flags=re.IGNORECASE),
 )
 """A close that names a take: «закрыл тейк», «закрыл первый / второй / финальный / последний тейк», «закрыт первый
-тейк», «закрылся единственный тейк», «прошил / ударил в финальный тейк», «зацепил последний тейк» — at the plan's take
-level; «первый тейк закрыл вручную», «у последнего тейка, закрыл его руками» — the level cancelled and the take at
-market (O9)."""
+тейк», «закрылся единственный тейк», «прошил / ударил в финальный тейк», «зацепил последний тейк» — the plan's take
+it names, at market at the current price the text does not state (O37); «первый тейк закрыл вручную», «у последнего
+тейка, закрыл его руками» — by hand: that take's level is cancelled and no other (O9, O38)."""
 _REMAINDER = rf"(?:остат\w*|(?:оставш\w+\s+|последн\w+\s+)?(?:{_SHARE}))"
 """What a stop-out's verb may name: the remainder, or a share of it — «остатки», «последнюю треть»."""
 STOP_OUT = (
@@ -272,6 +279,10 @@ class Reading:
     """A «кроме:» whose exceptions are the tags listed after the clause (the segment's listed tags)."""
     markers: tuple[Marker, ...] = ()
     notes: tuple[str, ...] = ()
+    names_take: bool = False
+    """A take that names a take of the plan — by its index, or as the remaining one — beside a share it may state."""
+    stop_basis: StopBasis | None = None
+    """The basis a stated stop names: ``breakeven`` (БУ) or ``guaranteed_profit`` (ГП — O42)."""
     scope_unclear: bool = False
     """A bulk instruction whose set the text narrows without naming it («из последних лонгов»): which of the
     side's open positions are meant is not said, and the engine resolves no target (O33)."""
@@ -448,8 +459,8 @@ def _trader_close(rest: str, match: re.Match[str]) -> Reading | None:
             # An exit at market: a close described by its result or being made now («закрываю 80%» — O21), or made by
             # hand of all that remains («закрыл последнюю треть по текущим» — the close that is named).
             return Reading(family="exit", start=start, end=end, share=share, price=reference_price, approximate=bool(approximate), markers=markers, notes=notes)
-        # Otherwise a take: at the text's price when it names one, else at the plan's level; by hand («закрыл половину по
-        # текущим») it is at market and the level is cancelled (O9).
+        # Otherwise a take: at the text's price when it names one (limit), else at market at the chart's current
+        # price (O37). By hand («закрыл половину по текущим») it names no take of the plan: the plan stands (O38).
         return Reading(family="take", start=start, end=end, share=share, manual=manual, price=price(priced.group("num")) if priced else None, markers=markers, notes=notes)
     if whole is not None:
         if whole.string is after:
@@ -507,7 +518,8 @@ def _read_line(text: str) -> _Line:
     for pattern in STOP_SET:
         for found in pattern.finditer(rest):
             if free(found):
-                take(found, Reading(family="stop_set", start=found.start(), end=found.end(), price=price(found.group("num")) if found.groupdict().get("num") else None))
+                word = (found.groupdict().get("stop") or "").lower()
+                take(found, Reading(family="stop_set", start=found.start(), end=found.end(), price=price(found.group("num")) if found.groupdict().get("num") else None, stop_basis="guaranteed_profit" if word.startswith(("гп", "гарантирован")) else "breakeven"))
     changes: tuple[PlanChange, ...] = ("split", "split", "equal", "equal", "raise", "raise", "set", "set")
     for pattern, change in zip(PLAN, changes, strict=True):
         for found in pattern.finditer(rest):
@@ -520,7 +532,7 @@ def _read_line(text: str) -> _Line:
     for pattern in TAKE_LEVEL:
         for found in pattern.finditer(rest):
             if free(found):
-                take(found, Reading(family="take", start=found.start(), end=found.end(), manual=bool(found.groupdict().get("manual")) or bool(_MANUAL.search(rest)), index=_index(found.groupdict().get("idx"))))
+                take(found, Reading(family="take", start=found.start(), end=found.end(), manual=bool(found.groupdict().get("manual")) or bool(_MANUAL.search(rest)), index=_index(found.groupdict().get("idx")), names_take=True))
     for found in _TRADER_VERB.finditer(rest):
         if not free(found) or _NEGATED.search(rest[max(0, found.start() - 4) : found.start()]):
             continue

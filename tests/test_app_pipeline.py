@@ -166,7 +166,9 @@ def test_the_state_is_the_ledger_at_the_end_and_each_run_leaves_its_own() -> Non
 def test_the_flow_knows_no_source_a_live_shaped_stream_folds_the_same_way() -> None:
     """A live-shaped stream — source ``telegram``, an edit, a delete — through the same composition: the
     flow reads the port's observations and nothing of their origin (the live adapter supplies these,
-    ``test_live_composition.py``; a delete never comes from it: the Bot API reports none)."""
+    ``test_live_composition.py``; a delete never comes from it: the Bot API reports none). The edit is a
+    revision (O39): what the first revision did is withdrawn and the corrected text replays in its place,
+    logged as important; the delete of the message then traces the corrected reading alone."""
     pipeline = compose(settings(charts="off"))
 
     class Once:
@@ -178,9 +180,15 @@ def test_the_flow_knows_no_source_a_live_shaped_stream_folds_the_same_way() -> N
 
     source: SourceObservationProtocol = Once()
     results = pipeline.run(source.observations())
-    assert actions(results) == ["entry_market", "take", "exit"] and all(result.source.source == "telegram" for result in results)
-    close = results[-1]
-    assert isinstance(close, SignalResult) and close.markers == ("source_message_deleted",)
+    assert actions(results) == ["entry_market", "retraction", "message_deleted"] and all(result.source.source == "telegram" for result in results)
+    announce, revision, logged = results
+    assert isinstance(announce, SignalResult) and announce.deal == "x_l_1", "the first revision's result stands in the stream (RES-10)"
+    assert isinstance(revision, SignalResult) and revision.importance == "important" and revision.source.observed_at == T0 + timedelta(minutes=1)
+    assert revision.retraction is not None and (revision.retraction.withdraws_message_id, revision.retraction.withdraws_deal) == (7, "x_l_1")
+    (replacement,) = revision.retraction.replacement_results
+    assert isinstance(replacement, NoSignal) and replacement.kind == "unborn_deal", "the corrected text closes a deal the engine no longer saw announced: the announce is withdrawn (O32, O44)"
+    assert isinstance(logged, NoSignal) and logged.kind == "message_deleted" and logged.deal is None, "nothing traces to the message any more: the announce was withdrawn with its first revision, and the corrected reading fed no deal"
+    assert pipeline.state is not None and not [deal for deal in pipeline.state.deals.values() if deal.announced], "the announce is gone from the ledger"
 
 
 # ---- the chart reads and the settings ------------------------------------------------------------------------------

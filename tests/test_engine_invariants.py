@@ -154,7 +154,7 @@ def test_sizes_and_shares_are_exact_fractions_all_the_way_through() -> None:
     f = Facts()
     engine = DealEngine()
     run(engine, f.announce(8808, "hype_s_1", entry_price="26.42", takes=["21.17", "16.611", "15"], stop=cc("36.21"), kind="market", side="short", symbol="HYPE", size="1.5"))
-    taken = signal(run(engine, f.take(8809, "hype_s_1", price="21.17", minutes=1)))
+    taken = signal(run(engine, f.take(8809, "hype_s_1", price="21.17", minutes=1, origin="text")))
     assert isinstance(taken.size_sp, Fraction) and taken.size_sp == Fraction(3, 2)
     assert taken.share is not None and taken.share.of_free_remaining == Fraction(1, 3)
     deal = engine.deals["hype_s_1"]

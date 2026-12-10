@@ -44,8 +44,8 @@ MARKER = Literal[
     "ledger_redundant_close", "late_report", "auto_bu_suppressed", "no_stop_in_channel",
     "share_above_free_remaining", "tag_of_closed_deal", "withdrawn", "reactivated",
     "timeframe_changed", "stop_price_unresolved", "level_unresolved_chart",
-    "timeframe_unresolved", "candidates_not_picked", "level_count_never_pick",
-    "chart_doubt", "message_not_processed", "ignored_extra_text", "size_note",
+    "timeframe_unresolved", "candidates_not_picked", "level_count_never_pick", "chart_doubt",
+    "chart_gives_no_level", "message_not_processed", "ignored_extra_text", "size_note",
     "reconciliation_note", "reference_price_approximate", "bulk_targets_outside_ledger",
     "manual_activation", "reading_contested", "panel_mapping_unsettled",
     "panel_mapping_by_order", "price_from_text_overrides_chart", "time_interpolated",
@@ -65,9 +65,10 @@ UNCERTAINTY = Literal[
     "panel_mapping_unsettled", "entry_kind_not_stated",
 ]
 RULE_PREFIX = r"(?:OBS|FACT|LEDGER|RES|READY|NOSIG|UNC)"
-RULINGS = tuple(f"O{n}" for n in range(1, 37)) + ("O13a", "N1", "N2", "N3", "N4")
-RULING_ID = r"(?:O(?:[1-9]|[1-3][0-9])|O13a|N[1-4]|PIN-[1-8])"
-DELETE_CASES = ("delete-open-8704", "delete-no-open-8716", "delete-multi-8833")
+RULINGS = tuple(f"O{n}" for n in range(1, 45)) + ("O13a", "N1", "N2", "N3", "N4", "N5")
+RULING_ID = r"(?:O(?:[1-9]|[1-3][0-9]|4[0-4])|O13a|N[1-5]|PIN-[1-8])"
+DELETE_CASES = ("delete-open-8704", "delete-no-open-8716", "delete-multi-8833", "delete-pendings-8700")
+EDIT_CASES = ("edit-take-8713",)
 # The records re-derived or re-marked under the owner's answers of 2026-12-09, by the ruling each names in its
 # provenance (O30–O36): the case id, the ruling, and the indices of its expected records (every one when omitted);
 # the README's section of the same name lists what changed case by case.
@@ -96,6 +97,47 @@ REDERIVED_UNDER: tuple[tuple[str, str, tuple[int, ...]], ...] = (
     ("keep-only-8940", "O33", (0,)),
     ("keep-only-9025", "O33", (0,)),
 )
+# The records re-derived, re-marked or added under the owner's answers to the closing card of 2026-12-10, by the
+# ruling each names in its provenance (O37–O44): the case id, the ruling, and the indices of its expected records
+# (every one when omitted); the README's section of the same name lists what changed case by case.
+REDERIVED_UNDER_2026_12_10: tuple[tuple[str, str, tuple[int, ...]], ...] = (
+    # O37: an unpriced take is a market close at the current price of the message's chart.
+    ("take-8713", "O37", (0,)),
+    ("take-manual-8776", "O37", (0,)),
+    ("take-no-bu-8925", "O37", (0,)),
+    ("take-no-bu-8991", "O37", (0,)),
+    ("take-no-bu-9032", "O37", (0,)),
+    ("take-9067", "O37", (0,)),
+    ("take-9068", "O37", (0,)),
+    ("fill-take-no-bu-9113", "O37", (1,)),
+    ("take-9175", "O37", (0,)),
+    ("take-8915", "O37", (0,)),
+    ("take-9255", "O37", (0,)),
+    ("late-report-9056", "O37", (1,)),
+    ("fill-take-8843", "O37", (1,)),
+    ("take-9077", "O37", (0,)),
+    # O44: a deal that began outside the visible messages is a warning, and ignored — logged as important.
+    ("take-plan-stop-8702-8703", "O44", ()),
+    ("exit-remainder-8741", "O44", ()),
+    ("cancel-8706", "O44", ()),
+    ("entry-change-8774", "O44", ()),
+    ("add-8779", "O44", ()),
+    ("exit-8794", "O44", ()),
+    # O40: a delete withdraws the blueprint.
+    ("delete-no-open-8716", "O40", (0,)),
+    ("delete-pendings-8700", "O40", (0,)),
+    # O38: a manual close leaves the plan standing.
+    ("take-8947", "O38", (0,)),
+    ("take-8951", "O38", (0,)),
+    # O39: an edit acts on the corrected text, with a warning.
+    ("edit-take-8713", "O39", (0,)),
+    # O43: a chart of an unknown grammar is a warning.
+    ("announce-s-lines-8795", "O43", (0,)),
+)
+REDERIVED_2026_12_10 = {case_id for case_id, _, _ in REDERIVED_UNDER_2026_12_10} | {"retraction-8920"}
+WARNING_LOG_CASES = ("bulk-exit-8712", "keep-only-8940", "keep-only-9025", "announce-s-lines-8795", "edit-take-8713")
+"""The cases beside the unborn ones whose record is logged as important (RES-8): the bulk instructions of O33, the
+unknown chart of O43 and the edit's revision of O39."""
 UNBORN_CASES = ("take-plan-stop-8702-8703", "exit-remainder-8741", "cancel-8706", "entry-change-8774", "add-8779", "exit-8794")
 
 # The provenance vocabulary: where a derived value comes from (the corpus README defines each kind).
@@ -129,14 +171,17 @@ class Provenance(BaseModel):
 
 
 class SyntheticObservation(BaseModel):
-    kind: Literal["delete"]
+    kind: Literal["delete", "edit"]
     message_id: int
     observed_at: datetime
+    text: str | None = None
 
     @model_validator(mode="after")
     def observed_in_utc(self) -> Self:
         if self.observed_at.tzinfo is None or self.observed_at.utcoffset() != timedelta(0):
-            raise ValueError(f"the tombstone of message {self.message_id} is not observed in UTC")
+            raise ValueError(f"the synthetic observation of message {self.message_id} is not observed in UTC")
+        if (self.kind == "edit") != (self.text is not None):
+            raise ValueError(f"the {self.kind} of message {self.message_id} {'carries no corrected text' if self.kind == 'edit' else 'carries a text'}")
         return self
 
 
@@ -158,7 +203,7 @@ class Share(BaseModel):
 
 class Stop(BaseModel):
     kind: Literal["fixed", "candle_close"] | None
-    basis: Literal["breakeven", "price"] | None
+    basis: Literal["breakeven", "guaranteed_profit", "price"] | None
     price: float | None
     timeframe: str | None
     origin: Literal["text", "chart"]
@@ -252,7 +297,7 @@ class ExpectedResult(BaseModel):
 
 class Retraction(BaseModel):
     withdraws_message_id: int
-    withdraws_deal: str
+    withdraws_deal: str | None
     replacement_results: list[ExpectedResult]
 
 
@@ -500,27 +545,33 @@ def test_a_derived_source_must_be_governed(corpus: Corpus) -> None:
 
 def test_every_case_is_accepted_by_the_owner(corpus: Corpus) -> None:
     """N2: the owner accepted the corpus as it stands. A case may not silently regress to `proposed`; the only
-    cases not yet put to him are the five the closing pass added on 2026-12-10 (MUSA-14), named here."""
+    cases not yet put to him are the five the closing pass added on 2026-12-10 (MUSA-14) and the five added under
+    his answers to the closing card the same day (MUSA-15), named here."""
     proposed = sorted(case.id for case in corpus.cases if case.status != "accepted")
-    assert proposed == sorted(["take-9050", "take-9077", "split-take-8763", "keep-only-8940", "keep-only-9025"]), f"cases not accepted: {proposed}"
+    assert proposed == sorted(
+        ["take-9050", "take-9077", "split-take-8763", "keep-only-8940", "keep-only-9025", "take-8947", "take-8951", "announce-s-lines-8795", "edit-take-8713", "delete-pendings-8700"]
+    ), f"cases not accepted: {proposed}"
+
+
+def delete_cases(corpus: Corpus) -> list[Case]:
+    return [case for case in corpus.cases if any(observation.kind == "delete" for observation in case.synthetic_observations)]
 
 
 def test_every_delete_case_pins_the_delete_ruling(corpus: Corpus) -> None:
-    delete_cases = [case for case in corpus.cases if case.synthetic_observations]
-    assert tuple(case.id for case in delete_cases) == DELETE_CASES
-    for case in delete_cases:
+    tombstone_cases = delete_cases(corpus)
+    assert tuple(case.id for case in tombstone_cases) == DELETE_CASES
+    for case in tombstone_cases:
         assert "O29" in case.rulings, f"case {case.id} does not cite the delete ruling"
         assert {"OBS-3", "LEDGER-14"} <= set(case.rules), f"case {case.id} does not cite the contract's delete rule"
         assert case.provenance is not None and case.provenance.kind == "derived"
         assert {"ruling:O29", "synthetic"} <= set(case.provenance.derived_from)
-        assert case.status == "accepted"
         tombstones = {observation.message_id for observation in case.synthetic_observations}
-        assert all(observation.kind == "delete" for observation in case.synthetic_observations)
         for result in Corpus.walk(case.expected):
             assert result.message_id in tombstones, f"case {case.id}: a result of a message that is not the tombstone"
             assert "ruling:O29" in result.provenance.derived_from
             assert "synthetic" in result.provenance.derived_from
-    by_id = {case.id: case for case in delete_cases}
+    by_id = {case.id: case for case in tombstone_cases}
+    assert all(by_id[case_id].status == "accepted" for case_id in DELETE_CASES[:3]), "the three tombstone cases of 2026-01 were accepted; delete-pendings-8700 is proposed (2026-12-10)"
 
     open_case = by_id["delete-open-8704"]
     assert open_case.after == "announce-market-8704"
@@ -538,6 +589,17 @@ def test_every_delete_case_pins_the_delete_ruling(corpus: Corpus) -> None:
     (logged,) = no_open.expected
     assert logged.action == "message_deleted" and logged.deal == "dusk_l_4"
     assert logged.ledger_state == "withdrawn", "the tombstone finds a withdrawn deal: logged, nothing closed"
+    assert "ruling:O40" in logged.provenance.derived_from and "O40" in no_open.rulings, "re-read under O40 (2026-12-10): no pending is left to withdraw — the cancel itself withdrew it"
+
+    pendings = by_id["delete-pendings-8700"]
+    assert pendings.after == "entry-change-8701" and pendings.status == "proposed"
+    assert {"O29", "O30", "O40"} <= set(pendings.rulings) and {"OBS-3", "LEDGER-14", "RES-3"} <= set(pendings.rules)
+    (withdrawal,) = pendings.expected
+    assert withdrawal.action == "entry_cancel" and withdrawal.deal == "1000pepe_l_25" and withdrawal.message_id == 8700
+    assert {"withdrawn", "source_message_deleted"} <= set(withdrawal.markers), "O40: the blueprint is withdrawn and the delete is logged on the withdrawal — no message_deleted no-signal"
+    assert withdrawal.ledger_state == "announced" and not withdrawal.closes_deal and len(pendings.expected) == 1
+    assert [(level.role, level.price, level.status) for level in withdrawal.levels] == [("entry", None, "cancelled")], "the pending re-placed at 8701 is withdrawn, carried at no price (O30, RES-3)"
+    assert {"ruling:O40", "synthetic"} <= set(withdrawal.provenance.derived_from)
 
     multi = by_id["delete-multi-8833"]
     assert multi.after == "shorts-8833"
@@ -571,7 +633,7 @@ def test_the_records_rederived_under_the_rulings_of_2026_12_09_name_their_ruling
     claimed_elsewhere = [
         (case.id, source)
         for case in corpus.cases
-        if case.id not in {case_id for case_id, _, _ in REDERIVED_UNDER} | {"retraction-8920"}
+        if case.id not in {case_id for case_id, _, _ in REDERIVED_UNDER} | {"retraction-8920"} | REDERIVED_2026_12_10
         for result in case.expected
         for source in result.provenance.derived_from
         if source.startswith("ruling:") and source[7:] in rulings_of_the_day
@@ -587,6 +649,78 @@ def test_the_records_rederived_under_the_rulings_of_2026_12_09_name_their_ruling
     assert all(by_id[case_id].expected[0].quote == "USDT" for case_id in ("bulk-cancel-9001", "bulk-cancel-9046", "bulk-exit-8712"))
     assert by_id["bulk-exit-8712"].expected[0].importance == "important"
     assert all(by_id[case_id].expected[0].importance is None for case_id in ("bulk-cancel-9001", "bulk-cancel-9046"))
+
+
+def test_the_records_rederived_under_the_rulings_of_2026_12_10_name_their_ruling(corpus: Corpus) -> None:
+    """O37–O44: every expected result the team re-derived, re-marked or added under the owner's answers to the
+    closing card names the ruling in its provenance (N2). O37: a take without a text price is a market close whose
+    price is read off a photo the case cites. O44: the unborn-deal records are logged as important, and the warning
+    log holds them and the five other records of its cases alone. No other record claims a ruling of that day."""
+    by_id = {case.id: case for case in corpus.cases}
+    for case_id, ruling, indices in REDERIVED_UNDER_2026_12_10:
+        records = list(Corpus.walk(by_id[case_id].expected)) if not indices else [by_id[case_id].expected[index] for index in indices]
+        assert records, case_id
+        for result in records:
+            assert f"ruling:{ruling}" in result.provenance.derived_from, (case_id, result.message_id)
+        assert ruling in by_id[case_id].rulings, f"case {case_id} does not cite {ruling}"
+    # 8920's re-derived record is its nested replacement take.
+    replacement = by_id["retraction-8920"].expected[0].retraction
+    assert replacement is not None and "ruling:O37" in replacement.replacement_results[0].provenance.derived_from and "O37" in by_id["retraction-8920"].rulings
+    for case in corpus.cases:
+        for result in Corpus.walk(case.expected):
+            if result.action == "take" and not any(level.origin == "text" for level in result.levels):
+                closed = [level for level in result.levels if level.status != "cancelled"]
+                assert result.execution == "market" and closed and all(level.color is None and level.price is not None for level in closed), (case.id, result.message_id)
+                cited = {str(level.price) for evidence in case.chart_evidence for level in closed if str(level.price) in evidence.lines}
+                assert {str(level.price) for level in closed} <= cited, (case.id, result.message_id, "the market price is read off a photo the case cites")
+    important = sorted((case.id, result.message_id) for case in corpus.cases for result in Corpus.walk(case.expected) if result.importance == "important")
+    assert len(important) == 9 + len(WARNING_LOG_CASES)
+    assert all(result.importance == "important" for case_id in UNBORN_CASES for result in by_id[case_id].expected), "O44: every unborn-deal record is logged as important"
+    assert important == sorted([*((case_id, result.message_id) for case_id in UNBORN_CASES for result in by_id[case_id].expected), *((case_id, by_id[case_id].expected[0].message_id) for case_id in WARNING_LOG_CASES)]), "the warning log: the unborn records and the bulk, unknown-chart and edit records, nothing else"
+    rulings_of_the_day = {f"O{n}" for n in range(37, 45)}
+    claimed_elsewhere = [
+        (case.id, source)
+        for case in corpus.cases
+        if case.id not in REDERIVED_2026_12_10
+        for result in Corpus.walk(case.expected)
+        for source in result.provenance.derived_from
+        if source.startswith("ruling:") and source[7:] in rulings_of_the_day
+    ]
+    assert claimed_elsewhere == [], "no other record claims a ruling of 2026-12-10"
+
+
+def test_the_edit_case_pins_the_edit_ruling(corpus: Corpus) -> None:
+    """O39: the corpus's one edit case is synthetic, anchored after the case whose end state it revises, and pins
+    a retraction of the edited message's own id — logged as important — that carries the corrected text's result."""
+    edits = [case for case in corpus.cases if any(observation.kind == "edit" for observation in case.synthetic_observations)]
+    assert [case.id for case in edits] == list(EDIT_CASES)
+    case = edits[0]
+    assert case.after == "take-8713" and case.status == "proposed" and case.message_ids == [8713, 8713]
+    assert case.provenance is not None and {"ruling:O39", "synthetic"} <= set(case.provenance.derived_from)
+    (edit,) = case.synthetic_observations
+    assert edit.message_id == 8713 and edit.text == "#xmr_l_2 - закрыл половину"
+    (revision,) = case.expected
+    assert revision.action == "retraction" and revision.importance == "important" and revision.deal == "xmr_l_2" and revision.message_id == 8713
+    assert revision.retraction is not None and (revision.retraction.withdraws_message_id, revision.retraction.withdraws_deal) == (8713, "xmr_l_2"), "the revision withdraws its own message"
+    (replacement,) = revision.retraction.replacement_results
+    assert replacement.action == "take" and replacement.execution == "market" and replacement.share is not None and replacement.share.of_original == 0.5
+    assert all({"ruling:O39", "synthetic"} <= set(result.provenance.derived_from) for result in (revision, replacement))
+
+
+def test_a_synthetic_observation_of_the_wrong_shape_is_caught(corpus_document: dict[str, Any], schema: dict[str, Any]) -> None:
+    """An edit without its corrected text and a tombstone with one are refused by the model and the schema alike."""
+    for drop in ("text", "kind"):
+        broken = json.loads(json.dumps(corpus_document))
+        case = next(case for case in broken["cases"] if case["id"] == EDIT_CASES[0])
+        if drop == "text":
+            del case["synthetic_observations"][0]["text"]
+            with pytest.raises(ValidationError, match="carries no corrected text"):
+                Corpus.model_validate(broken)
+        else:
+            case["synthetic_observations"][0]["kind"] = "delete"
+            with pytest.raises(ValidationError, match="carries a text"):
+                Corpus.model_validate(broken)
+        assert schema_errors(schema, broken), "the schema refuses it too"
 
 
 def test_an_unborn_record_without_a_cause_or_with_signal_fields_is_caught(corpus_document: dict[str, Any]) -> None:

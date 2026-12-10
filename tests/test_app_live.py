@@ -16,10 +16,12 @@ import threading
 import time
 from collections.abc import Iterator, Sequence
 from datetime import timedelta
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
 import pytest
+from fact_builder import signals
 from mozart_support import EXPORT, T0, message
 from pydantic import SecretStr
 from telegram_support import (
@@ -37,6 +39,7 @@ from analyst.adapters.telegram.live import TelegramClient
 from analyst.app.composition import compose
 from analyst.app.live import (
     UNREAD_CHART,
+    WARNING_LOG,
     LiveError,
     LiveInterrupted,
     LiveState,
@@ -223,44 +226,87 @@ def test_a_start_leads_no_deal_whose_announce_it_did_not_receive(soft_signals: N
     assert state.run.observations == 3 and state.run.deals["zen_l_1"].status == "open"
 
 
-def test_an_edit_is_a_revision_under_the_same_message_id(soft_signals: None) -> None:
-    """The results of an edit are a revision: the same message id as the original, at the edit's own
-    observed time — the earlier result stands, nothing is rewritten or backdated (OBS-2, RES-10)."""
+def test_an_edit_acts_on_the_corrected_text_alone_and_is_logged_as_a_warning_o39(soft_signals: None) -> None:
+    """«по исправленной. и ворнинг лог» (O39): the results of an edit are a retraction of its own message — the
+    same message id as the original, at the edit's own observed time — carrying the corrected reading, and the
+    record is logged as important. The deal was never announced here: the earlier revision's unborn record
+    stands in the stream (RES-10), the revision replays the corrected text as an unborn record too — a warning
+    itself (O44) — and nothing is acted on. Each record the engine logs as important makes the loop log its
+    message once its results are handed over."""
     edit_at = T0 + timedelta(minutes=5)
     fake = FakeTelegramClient(
         (post(8702, update_id=10, at=T0, text="#btc_l_22 - закрыл 2/3 позы"), post(8702, update_id=11, at=T0, text="#btc_l_22 - закрыл 1/2 позы", edited_at=edit_at)),
         stop_when_dry=True,
     )
     results: list[Result] = []
+    log: list[str] = []
 
-    state = run_live(live_pipeline(fake), on_result=results.append)
+    state = run_live(live_pipeline(fake), on_result=results.append, on_important=lambda observation, reason: log.append(f"important {observation.id}: {reason}"))
 
     assert state.stopped_by == "SIGINT"
-    assert actions(results) == ["unborn_deal", "unborn_deal"], "the deal was never announced here: each revision is logged, neither acted on"
-    assert all(isinstance(result, NoSignal) and result.source.message_id == 8702 for result in results)
+    assert actions(results) == ["unborn_deal", "retraction"], "the corrected text is not folded as a second close: it revises the first"
+    first, revision = results
+    assert isinstance(first, NoSignal) and isinstance(revision, SignalResult)
+    assert first.source.message_id == revision.source.message_id == 8702
     assert [result.source.observed_at for result in results] == [T0, edit_at]
-    assert [result.event_id for result in results] == ["telegram:8702#0", "telegram:8702#0"], "the revision's id is the original's: same source, message and fact"
+    assert revision.event_id == first.event_id == "telegram:8702#0", "the revision's id is the original's: same source, message and fact (RES-1)"
+    assert first.importance == "important" and revision.importance == "important", "the unborn record and the revision are both the warning log (RES-8)"
+    assert revision.deal is None and revision.retraction is not None
+    assert (revision.retraction.withdraws_message_id, revision.retraction.withdraws_deal) == (8702, "btc_l_22"), "the revision withdraws its own message and names the one tag its earlier reading named"
+    (replacement,) = revision.retraction.replacement_results
+    assert isinstance(replacement, NoSignal) and replacement.kind == "unborn_deal" and replacement.event_id == "telegram:8702#0.1" and replacement.source.observed_at == edit_at
+    assert state.run.deals == {}, "nothing is done under a tag never announced"
+    assert log == [f"important 8702: {WARNING_LOG}", f"important 8702: {WARNING_LOG}"] and state.warned == (8702, 8702) and state.important == ()
 
 
-def test_an_edit_of_an_announced_deal_s_message_is_a_revision_that_acts_on_the_position(soft_signals: None) -> None:
+def test_an_edit_of_an_action_message_leaves_the_state_the_corrected_text_alone_produces_o39(soft_signals: None) -> None:
+    """O39 as a live session meets it: a take of a third is folded, then the message is edited to say a half.
+    The ledger's end state equals acting once on the corrected text — the state the same session reaches
+    where only the corrected text ever arrives — never the two revisions' closes piled on each other; the
+    revision's record is a retraction of its own message, logged as important, carrying the corrected take."""
     edit_at = LATER + timedelta(minutes=5)
+    corrected = "#zen_l_1 - закрыл 1/2 позы"
     fake = FakeTelegramClient(
         (post(8704, update_id=10, at=T0, text=ANNOUNCE),),
         (post(8702, update_id=11, at=LATER, text="#zen_l_1 - закрыл 1/3 позы"),),
-        (post(8702, update_id=12, at=LATER, text="#zen_l_1 - закрыл 1/2 позы", edited_at=edit_at),),
+        (post(8702, update_id=12, at=LATER, text=corrected, edited_at=edit_at),),
         stop_when_dry=True,
     )
     results: list[Result] = []
+    log: list[str] = []
 
-    state = run_live(live_pipeline(fake), on_result=results.append)
+    state = run_live(live_pipeline(fake), on_result=results.append, on_important=lambda observation, reason: log.append(f"important {observation.id}: {reason}"))
 
-    assert actions(results) == ["entry_market", "take", "take"]
+    assert actions(results) == ["entry_market", "take", "retraction"], "the corrected text is not folded as a second close: it revises the first"
     first, revision = results[1], results[2]
     assert isinstance(first, SignalResult) and isinstance(revision, SignalResult)
     assert (first.source.message_id, revision.source.message_id) == (8702, 8702)
     assert (first.source.observed_at, revision.source.observed_at) == (LATER, edit_at)
     assert revision.event_id == first.event_id == "telegram:8702#0"
-    assert state.run.deals["zen_l_1"].status == "open", "two partial closes, a third and a half of the original: the deal stays open"
+    assert revision.importance == "important" and revision.deal == "zen_l_1"
+    assert revision.retraction is not None and (revision.retraction.withdraws_message_id, revision.retraction.withdraws_deal) == (8702, "zen_l_1")
+    (replacement,) = signals(revision.retraction.replacement_results)
+    assert replacement.action == "take" and replacement.event_id == "telegram:8702#0.1" and replacement.source.observed_at == edit_at
+    assert replacement.share is not None and replacement.share.of_original == Fraction(1, 2), "the corrected close, at its own time"
+    assert state.run.deals["zen_l_1"].remaining == Fraction(1, 2), "acting once on the corrected text: a half is left, not a third of a third"
+
+    alone = FakeTelegramClient((post(8704, update_id=10, at=T0, text=ANNOUNCE),), (post(8702, update_id=11, at=edit_at, text=corrected),), stop_when_dry=True)
+    control = run_live(live_pipeline(alone), on_result=lambda result: None)
+    assert ledger_shape(state) == ledger_shape(control), "the end state is the state the corrected text alone produces"
+    assert log == [f"important 8702: {WARNING_LOG}"] and state.warned == (8702,) and state.important == ()
+
+
+def ledger_shape(state: LiveState) -> dict[str, tuple[object, ...]]:
+    """The ledger as the O39 test compares it: every deal's life, size, entries, takes and stop."""
+    return {
+        tag: (
+            deal.status, deal.allocated, deal.remaining,
+            tuple((entry.state, entry.level.price) for entry in deal.entries),
+            tuple((take.level.price, take.state, take.filled) for take in deal.takes),
+            deal.stop,
+        )
+        for tag, deal in state.run.deals.items()
+    }
 
 
 # ---- the fold the export runs -------------------------------------------------------------------------------------
@@ -268,7 +314,7 @@ def test_an_edit_of_an_announced_deal_s_message_is_a_revision_that_acts_on_the_p
 
 def test_the_live_fold_is_the_export_fold_observation_by_observation() -> None:
     """The same observations, one at a time with the engine kept, yield exactly what ``run`` folds in one
-    go — the whole export, charts off: 794 results, equal one for one, and equal with a window's context
+    go — the whole export, charts off: 793 results, equal one for one, and equal with a window's context
     carried."""
     pipeline = compose(AnalystSettings(export_path=EXPORT, charts="off"))
     assert pipeline.source is not None
@@ -280,7 +326,7 @@ def test_the_live_fold_is_the_export_fold_observation_by_observation() -> None:
     for observation in observations:
         stepped.extend(fold.step(observation))
 
-    assert [result.event_id for result in stepped] == [result.event_id for result in whole] and len(stepped) == 794
+    assert [result.event_id for result in stepped] == [result.event_id for result in whole] and len(stepped) == 793
     assert stepped == whole
     assert fold.state.observations == 576 and fold.state.context_observations == 0
     assert pipeline.state is not None
