@@ -713,10 +713,11 @@ The live smoke's token is the board's answer, not a ruling (N5): the board bound
 2. **The live smoke** through the test bot was performed on 2026-12-10 ([docs/live-smoke.md](live-smoke.md),
    session D): the Bot API's delivery of a real post to `getUpdates` and the photo fetch are shown. What the
    smoke could not show stays: a deletion is not observable on the Bot API path, and everything only a real
-   channel in production delivers — its own posts as they are posted (the probes were forwards of saved
-   messages), a run unattended for longer than the smoke's session of 22.6 minutes, and a reconnect in mid-run
-   (no update came twice: `duplicate_updates` 0 — a repeated delivery is exercised on the scripted transport
-   alone, `tests/test_telegram_live_source.py::test_a_reconnect_that_delivers_the_same_update_again_yields_no_duplicate`).
+   channel in production delivers — its own posts as they are posted (seven probes were forwards of saved
+   messages; the eighth was a plain copy of 9053, posted by the board), a run unattended for longer than the
+   smoke's session of 22.6 minutes, and a reconnect in mid-run (no update came twice: `duplicate_updates` 0 —
+   a repeated delivery is exercised on the scripted transport alone,
+   `tests/test_telegram_live_source.py::test_a_reconnect_that_delivers_the_same_update_again_yields_no_duplicate`).
 3. **Deletions** on any live path. The pending case is ruled and pinned since the rulings update (O40,
    `delete-pendings-8700`), and the rule's reach — a deal's pendings are withdrawn through any message of it
    that is deleted, a cancel or a stop set before the fill included (LEDGER-14) — is the team's reading of the
