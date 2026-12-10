@@ -67,7 +67,9 @@ UNCERTAINTY = Literal[
 RULE_PREFIX = r"(?:OBS|FACT|LEDGER|RES|READY|NOSIG|UNC)"
 RULINGS = tuple(f"O{n}" for n in range(1, 45)) + ("O46", "O13a", "N1", "N2", "N3", "N4", "N5")
 """Every ruling the contract's §7 index carries. O45 is not used: the board numbered the owner gate's answer O46 (owner-answers.md)."""
-RULING_ID = r"(?:O(?:[1-9]|[1-3][0-9]|4[0-4])|O13a|N[1-5]|PIN-[1-8])"
+RULING_ID = r"(?:O(?:[1-9]|[1-3][0-9]|4[0-4]|46)|O13a|N[1-5]|PIN-[1-8])"
+"""The same rulings as a pattern, for a provenance source ``ruling:<id>``: O46 admitted and the unused O45 refused,
+as in the corpus schema's two ruling patterns (``test_the_corpus_admits_o46_and_refuses_the_unused_o45``)."""
 DELETE_CASES = ("delete-open-8704", "delete-no-open-8716", "delete-multi-8833", "delete-pendings-8700")
 EDIT_CASES = ("edit-take-8713",)
 # The records re-derived or re-marked under the owner's answers of 2026-12-09, by the ruling each names in its
@@ -495,6 +497,32 @@ def test_an_unknown_action_class_is_caught(corpus_document: dict[str, Any], sche
     with pytest.raises(ValidationError, match="entry_limit"):
         Corpus.model_validate(broken)
     assert any("entry_limit" in error.message for error in schema_errors(schema, broken))
+
+
+def test_the_corpus_admits_o46_and_refuses_the_unused_o45(corpus_document: dict[str, Any], schema: dict[str, Any]) -> None:
+    """MUSA-20, item 5: the corpus admits O46 — the owner's answer to the owner gate of 2026-12-10 — in a case's
+    ``rulings`` and in a provenance source ``ruling:O46``. The schema's two ruling patterns and the typed model's
+    ``RULING_ID`` admit every ruling the contract's §7 index carries and refuse O45, which the board left unused,
+    and a record naming O46 passes both validators of the corpus. No corpus record names it yet: O46 settles no
+    expected result of its own."""
+    defs = schema["$defs"]
+    (cited, named) = (defs["ruling"]["pattern"], next(own["pattern"] for own in defs["provenanceSource"]["anyOf"] if "pattern" in own and own["pattern"].startswith("^ruling:")))
+    indexed = contract_rulings_index()
+    assert "O46" in indexed and "O45" not in indexed
+    for ruling in sorted(indexed):
+        assert re.fullmatch(cited, ruling) and re.fullmatch(named, f"ruling:{ruling}") and PROVENANCE_SOURCE.fullmatch(f"ruling:{ruling}"), ruling
+    for refused in ("O45", "O0", "O47"):
+        assert re.fullmatch(cited, refused) is None and re.fullmatch(named, f"ruling:{refused}") is None and PROVENANCE_SOURCE.fullmatch(f"ruling:{refused}") is None, refused
+    citing = json.loads(json.dumps(corpus_document))
+    record = citing["cases"][0]["expected"][0]
+    record["provenance"] = {"kind": "derived", "derived_from": [*record["provenance"].get("derived_from", []), "ruling:O46"]}
+    citing["cases"][0]["rulings"] = [*citing["cases"][0]["rulings"], "O46"]
+    assert not schema_errors(schema, citing)
+    assert "O46" in Corpus.model_validate(citing).cases[0].rulings
+    unused = json.loads(json.dumps(citing))
+    unused["cases"][0]["rulings"][-1] = "O45"
+    unused["cases"][0]["expected"][0]["provenance"]["derived_from"][-1] = "ruling:O45"
+    assert schema_errors(schema, unused) and "O45" not in RULING_ID
 
 
 def test_every_rule_and_ruling_reference_is_governed(corpus: Corpus) -> None:

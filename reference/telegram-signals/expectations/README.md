@@ -23,7 +23,7 @@ scenario      one line
 expected      one record per result the engine must produce, in order
 uncertainty   explicit entries where the source leaves something unsettled
 chart_evidence the photos a person read for the case, with the lines read
-rulings       the owner's rulings (O1–O44, O13a, PIN-n) the expectation rests on
+rulings       the owner's rulings (O1–O44 and O46, O13a, PIN-n; O45 is unused) the expectation rests on
 rules         the contract rules (FACT-n, LEDGER-n, …) it rests on
 notes         the derivation, in prose
 provenance    the case's own provenance, when it rests on something beyond its messages (the delete cases: derived from ruling:O29 and synthetic)

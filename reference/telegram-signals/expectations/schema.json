@@ -80,13 +80,13 @@
     },
     "ruling": {
       "type": "string",
-      "pattern": "^(O([1-9]|[1-3][0-9]|4[0-4])|O13a|N[1-5]|PIN-[1-8])$"
+      "pattern": "^(O([1-9]|[1-3][0-9]|4[0-4]|46)|O13a|N[1-5]|PIN-[1-8])$"
     },
     "provenanceSource": {
       "description": "Where a value of a derived result comes from (the README defines each): an owner's ruling as ruling:<id>, a contract rule as rule:<id>, the ledger's record of the deal (ledger_state), a default (default), a contested reading (contested_reading), the hand trace of a bulk instruction (bulk_trace), or a synthetic observation (synthetic).",
       "anyOf": [
         {"enum": ["ledger_state", "default", "contested_reading", "bulk_trace", "synthetic"]},
-        {"type": "string", "pattern": "^ruling:(O([1-9]|[1-3][0-9]|4[0-4])|O13a|N[1-5]|PIN-[1-8])$"},
+        {"type": "string", "pattern": "^ruling:(O([1-9]|[1-3][0-9]|4[0-4]|46)|O13a|N[1-5]|PIN-[1-8])$"},
         {"type": "string", "pattern": "^rule:(OBS|FACT|LEDGER|RES|READY|NOSIG|UNC)-[0-9]+$"}
       ]
     },
