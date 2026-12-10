@@ -17,7 +17,10 @@ I/O of its own — so the same stream read twice yields the same facts. Order of
    does not price takes the chart's current-price marker as its level: it is at market (O37).
 6. An edit observation — a later revision of a message — is a retraction of its own message carrying
    the corrected reading (O39): the engine withdraws what the earlier revision's facts did and replays
-   the corrected facts in their place, and logs the record as important.
+   the corrected facts in their place, and logs the record as important. Where the corrected text is
+   itself a correction of a wrong tag, that correction is the revision — it withdraws the earlier revision
+   of its own message beside the message it corrects — and the other facts of the corrected text follow
+   it as the message's own (FACT-8). The engine reads a revision it meets first as the message itself.
 
 Within a segment the facts keep the text's reading: the entry first, then the closes, the plan
 changes, the stops and the suppressions (scope item 7 — 8702, 8936, 9113). A take, an exit or a
@@ -189,26 +192,37 @@ class MozartProfile(ChannelProfileProtocol):
     def interpret(self, observation: SourceObservation, context: InterpretationContext) -> tuple[Fact, ...]:
         try:
             facts = self._read(observation, context)
+            return self._revise(observation, facts) if observation.kind == "edit" else facts
         except Exception as error:  # noqa: BLE001 — the profile never throws on arbitrary text (scope 8)
             text = observation.text.strip()
-            facts = (
+            unread = (
                 Unhandled(
                     id=f"{observation.source}:{observation.id}#0",
                     source=self._source(observation),
                     notes=(f"not read: {type(error).__name__}: {error}"[:NOTE_TEXT_LIMIT], text[:NOTE_TEXT_LIMIT]),
                 ),
             )
-        if observation.kind != "edit":
-            return facts
-        # The corrected text is the one the engine acts on (O39: «по исправленной. и ворнинг лог»). The
-        # revision is a retraction of its own message carrying the corrected reading as its replacements:
-        # what the earlier revision's facts did is withdrawn and the corrected facts are replayed in their
-        # place, so the ledger's end state equals acting once on the corrected text — the state the saved
-        # export, which holds the edited text alone, reaches. The engine logs the record as important.
+            return self._revise(observation, unread) if observation.kind == "edit" else unread
+
+    @staticmethod
+    def _revise(observation: SourceObservation, facts: tuple[Fact, ...]) -> tuple[Fact, ...]:
+        """An edit observation — a later revision of a message — as facts (O39: «по исправленной. и ворнинг
+        лог»). The corrected text is the one the engine acts on. The revision is a retraction of its own message
+        carrying the corrected reading as its replacements: what the earlier revision's facts did is withdrawn
+        and the corrected facts are replayed in their place, so the ledger's end state equals acting once on the
+        corrected text — the state the saved export, which holds the edited text alone, reaches. The engine logs
+        the record as important. Where the corrected text is itself a correction of a wrong tag (FACT-8), a
+        retraction cannot carry it as a replacement: the correction is the revision — it withdraws the earlier
+        revision of its own message beside the message it corrects — and it leads the corrected text's other
+        facts, which follow it as the message's own."""
+        corrections = [fact for fact in facts if isinstance(fact, Retraction)]
+        if corrections:
+            first = corrections[0]
+            return (first.model_copy(update={"revises_message_id": observation.id}), *(fact for fact in facts if fact is not first))
         return (
             Retraction(
                 id=f"{observation.source}:{observation.id}#0",
-                source=self._source(observation),
+                source=MozartProfile._source(observation),
                 withdraws_message_id=observation.id,
                 withdraws_deal=None,
                 replacements=facts,
@@ -255,10 +269,11 @@ class MozartProfile(ChannelProfileProtocol):
         text's order, with the marker ``panel_mapping_by_order`` beside the standing
         ``panel_mapping_unsettled`` (UNC-7); a fact that cannot be mapped to a panel — several
         announces over one panel, a chart whose panels do not match the enumerated deals — keeps its
-        levels unresolved. A take's candidates are told apart by the plan in force the ledger holds
-        (RES-4, 9067), and a message that changes the plan never prices its own close at the changed
-        plan's greens (FACT-17, 9068). No provider leaves the facts as the text alone produced them;
-        a manual take carries the plan's take it closed off the ledger with or without a photo (8776)."""
+        levels unresolved. A take the text does not price asks the chart for one thing, the current-price
+        marker — its level at market (O37); one the text prices is compared with the chart's greens, never
+        re-priced; and the plan a plan change draws finds gone the takes the same message's own closes took
+        (FACT-17, 9068). An entry change or an announce whose level a chart that was read gives none is
+        marked ``chart_gives_no_level`` — the warning log (O41, O43; ``_no_level_warning``)."""
         if self._charts is None:
             return facts
         if not observation.photos:
@@ -774,9 +789,11 @@ def _takes_closed(take: Take, plan: Sequence[LedgerTake]) -> list[Level]:
 
 def _no_level_warning(fact: Fact, *, read: bool) -> Fact:
     """Say on a fact that its chart gave no level the engine can read (O41, O43): an entry change whose new
-    level stayed unresolved, or an announce over a chart that was read and shows no entry. The engine logs the
-    record as important — the warning log (RES-8). A chart that was not read — none on the message, or one the
-    provider could not decode — says nothing here: an unreadable photo is the live loop's notice (MUSA-14)."""
+    level stayed unresolved, or an announce over a chart that was read and shows it no entry or zone — a chart
+    of another grammar (8795), or a panel that cannot be attributed to one of several announces (UNC-7). The
+    engine logs the record as important — the warning log (RES-8). A chart that was not read — none on the
+    message, or one the provider could not decode — says nothing here: an unreadable photo is the live loop's
+    notice (MUSA-14)."""
     levelless = False
     if isinstance(fact, EntryChange):
         levelless = any(level.price is None for level in fact.levels if level.role in ("entry", "zone"))

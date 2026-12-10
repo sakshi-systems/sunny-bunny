@@ -208,17 +208,29 @@ class Retraction(FactBase):
     """Withdraws the facts of an earlier message and carries the replacements (FACT-8: 8920). A revision of an
     edited message withdraws its own message (O39): ``withdraws_message_id`` is then the revision's own id, and
     ``withdraws_deal`` names the one deal the withdrawn facts acted under, or none when they named none or
-    several."""
+    several. Where the corrected text of an edited message is itself a correction, that correction is the
+    revision (O39, FACT-8): ``revises_message_id`` then names the edited message, whose earlier revision is
+    withdrawn together with the facts of the message the correction withdraws."""
 
     kind: Literal["RETRACTION"] = "RETRACTION"
     withdraws_message_id: int
     withdraws_deal: str | None
     replacements: tuple["Fact", ...] = ()
+    revises_message_id: int | None = None
 
     @model_validator(mode="after")
     def replacements_are_not_retractions(self) -> Self:
         if any(isinstance(replacement, Retraction) for replacement in self.replacements):
             raise ValueError("a retraction's replacements are deal facts, not another retraction (FACT-8)")
+        return self
+
+    @model_validator(mode="after")
+    def the_revised_message_is_another(self) -> Self:
+        if self.revises_message_id == self.withdraws_message_id:
+            raise ValueError(
+                "a retraction withdraws the message it corrects and revises another: `revises_message_id` repeats `withdraws_message_id`, "
+                "and a revision of a message's own text withdraws that message and carries no second field"
+            )
         return self
 
 

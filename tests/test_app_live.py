@@ -22,7 +22,7 @@ from typing import Any
 
 import pytest
 from fact_builder import signals
-from mozart_support import EXPORT, T0, message
+from mozart_support import EXPORT, T0, corpus, message
 from pydantic import SecretStr
 from telegram_support import (
     TEST_CHAT,
@@ -35,6 +35,7 @@ from telegram_support import (
     stop_after,
 )
 
+from analyst.adapters.telegram.export import ExportReader
 from analyst.adapters.telegram.live import TelegramClient
 from analyst.app.composition import compose
 from analyst.app.live import (
@@ -294,6 +295,102 @@ def test_an_edit_of_an_action_message_leaves_the_state_the_corrected_text_alone_
     control = run_live(live_pipeline(alone), on_result=lambda result: None)
     assert ledger_shape(state) == ledger_shape(control), "the end state is the state the corrected text alone produces"
     assert log == [f"important 8702: {WARNING_LOG}"] and state.warned == (8702,) and state.important == ()
+
+
+def test_a_revision_the_loop_meets_first_is_read_as_the_message_itself_o39(soft_signals: None) -> None:
+    """OBS-2 at the loop — review finding 2 of MUSA-15: a revision the engine meets first (a live start after the
+    original post; here the client delivers the edit alone) is read as the message itself. The corrected text's
+    results are emitted as a message's are — no retraction record — and nothing is logged: the engine applied no
+    earlier revision, so nothing was withdrawn and nobody acted on the earlier text. A further edit of the same
+    message is met, and is a revision."""
+    edit_at = T0 + timedelta(minutes=5)
+    fake = FakeTelegramClient((post(8704, update_id=10, at=T0, text=ANNOUNCE, edited_at=edit_at),), stop_when_dry=True)
+    results: list[Result] = []
+    log: list[str] = []
+    state = run_live(live_pipeline(fake), on_result=results.append, on_important=lambda observation, reason: log.append(f"important {observation.id}: {reason}"))
+    assert actions(results) == ["entry_market"], "the corrected text acts as the message's, and no retraction is emitted"
+    (record,) = results
+    assert isinstance(record, SignalResult) and record.event_id == "telegram:8704#0" and record.importance is None and record.source.observed_at == edit_at
+    assert state.warned == () and log == [] and state.run.deals["zen_l_1"].status == "open"
+
+    later = edit_at + timedelta(minutes=5)
+    fake = FakeTelegramClient(
+        (post(8704, update_id=10, at=T0, text=ANNOUNCE),),
+        (post(8702, update_id=11, at=edit_at, text=TAKE, edited_at=edit_at),),
+        (post(8702, update_id=12, at=later, text="#zen_l_1 - закрыл 1/3 позы", edited_at=later),),
+        stop_when_dry=True,
+    )
+    results = []
+    log = []
+    state = run_live(live_pipeline(fake), on_result=results.append, on_important=lambda observation, reason: log.append(f"important {observation.id}: {reason}"))
+    assert actions(results) == ["entry_market", "take", "retraction"], "the first edit was the message itself; the second revises it"
+    assert state.warned == (8702,) and log == [f"important 8702: {WARNING_LOG}"]
+    assert state.run.deals["zen_l_1"].remaining == Fraction(2, 3), "a half taken by the first edit, revised to a third"
+
+
+def test_an_edit_of_a_correction_message_is_that_correction_and_ends_in_the_state_it_alone_produces_o39(soft_signals: None) -> None:
+    """Review finding 1 of MUSA-15 at the loop: an edited message whose corrected text is itself a correction
+    (FACT-8) does not end the session — the correction is the revision. What the earlier revision did is
+    withdrawn, the corrected message's announce is re-issued under the right tag, one record is emitted and
+    logged as important, and the ledger's end state is the one the correction posted alone produces."""
+    edit_at = LATER + timedelta(minutes=5)
+    correction = "извиняюсь, это #zen_l_2, а не #zen_l_1"
+    fake = FakeTelegramClient(
+        (post(8704, update_id=10, at=T0, text=ANNOUNCE),),
+        (post(8705, update_id=11, at=LATER, text="#zen_l_1 - закрыл 1/3 позы", reply_to=8704),),
+        (post(8705, update_id=12, at=LATER, text=correction, reply_to=8704, edited_at=edit_at),),
+        stop_when_dry=True,
+    )
+    results: list[Result] = []
+    log: list[str] = []
+
+    state = run_live(live_pipeline(fake), on_result=results.append, on_important=lambda observation, reason: log.append(f"important {observation.id}: {reason}"))
+
+    assert actions(results) == ["entry_market", "take", "retraction"], "the earlier revision's close is not left standing: the correction revises it"
+    first, revision = results[1], results[2]
+    assert isinstance(first, SignalResult) and isinstance(revision, SignalResult)
+    assert (first.source.message_id, revision.source.message_id) == (8705, 8705) and (first.source.observed_at, revision.source.observed_at) == (LATER, edit_at)
+    assert revision.importance == "important" and revision.deal == "zen_l_2" and revision.event_id == first.event_id == "telegram:8705#0"
+    assert revision.retraction is not None and (revision.retraction.withdraws_message_id, revision.retraction.withdraws_deal) == (8704, "zen_l_1"), "the correction names the message and the tag it withdraws"
+    (replacement,) = signals(revision.retraction.replacement_results)
+    assert replacement.action == "entry_market" and replacement.deal == "zen_l_2" and replacement.event_id == "telegram:8705#0.1"
+    assert "zen_l_1" not in state.run.deals and state.run.deals["zen_l_2"].status == "open" and state.run.deals["zen_l_2"].remaining == 1
+
+    alone = FakeTelegramClient((post(8704, update_id=10, at=T0, text=ANNOUNCE),), (post(8705, update_id=11, at=edit_at, text=correction, reply_to=8704),), stop_when_dry=True)
+    control = run_live(live_pipeline(alone), on_result=lambda result: None)
+    assert ledger_shape(state) == ledger_shape(control), "acting once on the corrected text"
+    assert log == [f"important 8705: {WARNING_LOG}"] and state.warned == (8705,) and state.important == ()
+
+
+def test_the_export_s_own_correction_edited_is_the_revision_or_a_plain_correction_by_what_the_engine_met_o39() -> None:
+    """The reviewer's repro of MUSA-15's finding 1, end to end: the export up to 8920, then that message edited
+    into the correction it holds. The loop does not end on an exception. Met first — the session began after the
+    original post — the edit is the message itself: the correction acts as any correction does and is not
+    logged. Met after an earlier revision the engine applied, the correction is the revision: one record, logged
+    as important. Both end in the ledger the correction posted alone produces."""
+    profile = compose(AnalystSettings(export_path=EXPORT, charts="off")).profile
+    before = [observation for observation in ExportReader(EXPORT).observations() if observation.id < 8920]
+    original = corpus()[8920]
+    edit_at = original.observed_at + timedelta(hours=1)
+    edit = original.model_copy(update={"kind": "edit", "edited": True, "edited_at": edit_at, "observed_at": edit_at})
+
+    results: list[Result] = []
+    met_first = run_live(SignalPipeline(profile, source=Stream([*before, edit])), on_result=results.append)
+    last = results[-1]
+    assert isinstance(last, SignalResult) and last.action == "retraction" and last.importance is None and last.deal == "vet_l_5"
+    assert last.retraction is not None and last.retraction.withdraws_message_id == 8915 and last.source.observed_at == edit_at
+    assert 8920 not in met_first.warned and met_first.stopped_by is None
+
+    first_revision = original.model_copy(update={"kind": "message", "edited": False, "edited_at": None, "text": "#neo_l_3 - закрыл половину"})
+    results = []
+    revised = run_live(SignalPipeline(profile, source=Stream([*before, first_revision, edit])), on_result=results.append)
+    assert actions(results)[-2:] == ["take", "retraction"] and 8920 in revised.warned
+    (revision, *rest) = [result for result in results if isinstance(result, SignalResult) and result.action == "retraction" and result.source.message_id == 8920]
+    assert rest == [] and revision.importance == "important" and revision.deal == "vet_l_5"
+    assert revision.retraction is not None and (revision.retraction.withdraws_message_id, revision.retraction.withdraws_deal) == (8915, "neo_l_3")
+
+    control = run_live(SignalPipeline(profile, source=Stream([*before, original])), on_result=lambda result: None)
+    assert ledger_shape(revised) == ledger_shape(control) and ledger_shape(met_first) == ledger_shape(control), "both end as the correction posted alone does"
 
 
 def ledger_shape(state: LiveState) -> dict[str, tuple[object, ...]]:

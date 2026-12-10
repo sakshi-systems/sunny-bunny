@@ -211,11 +211,11 @@ def resolve(
     ``entry_color`` is the color the deal's pendings are drawn in when the text names none — the zones'
     color for a deal announced on zones, purple for a pending entry (``None``: purple). ``held`` is the
     deal's take plan as the ledger holds it, in its order, each take with its state (``LedgerTake``): the
-    active takes are what an unindexed close is narrowed to beside several greens (RES-4, 9067), the
-    active and the filled ones are the plan in force, and the plan's whole length is what a take's index
-    counts. ``plan_changing`` says the same message changes the plan; ``closed_now`` are the levels the same
-    message's own closes take, which the plan change that follows finds gone with the cancelled and the
-    filled ones (FACT-17, O24)."""
+    cancelled and the filled ones are gone from the plan a plan change draws (FACT-17, O24), and the plan's
+    whole length is what a take's index counts. ``plan_changing`` says the same message changes the plan;
+    ``closed_now`` are the levels the same message's own closes take, which the plan change that follows
+    finds gone with the cancelled and the filled ones (FACT-17, O24). An unpriced close is not narrowed to a
+    green at all: it is at market, at the chart's current-price marker (O37)."""
     side = fact.side
     if isinstance(fact, DealAnnounce):
         return _announce(fact, evidence, panel, side)

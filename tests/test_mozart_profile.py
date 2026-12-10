@@ -11,6 +11,7 @@ from mozart_support import EMPTY, PROFILE, T0, corpus, message, tombstone
 
 from analyst.domain.channel import (
     Commentary,
+    DealEngine,
     MessageDeleted,
     Retraction,
     SourceObservation,
@@ -127,6 +128,43 @@ def test_the_facts_carry_the_observation_markers_and_the_edit_time() -> None:
     (fact,) = revision.replacements
     assert fact.source.observed_at == T0 + timedelta(minutes=5) and fact.source.sent_at == T0
     assert "edit_time_unknown" in fact.markers and "time_interpolated" in fact.markers
+
+
+def test_an_edit_whose_corrected_text_is_a_correction_is_that_correction_and_the_profile_yields_o39() -> None:
+    """Review finding 1 of MUSA-15: the profile yields facts for any edit. An edited message whose corrected text
+    is itself a correction of a wrong tag (8920: «извиняюсь, это #vet_l_5, а не #neo_l_3», a reply to 8915)
+    cannot carry the correction as a replacement — a retraction's replacements are deal facts, not another
+    retraction (FACT-8). The correction is the revision: it names the message it revises in ``revises_message_id``
+    beside the message it corrects, and it leads; the other facts of the corrected text follow it as the
+    message's own."""
+    from fact_builder import Facts, bu, half, run
+
+    engine = DealEngine()
+    f = Facts()
+    run(
+        engine,
+        f.announce(8854, "vet_l_5", entry_price="0.006809", takes=["0.007848"], symbol="VET", timeframe="4H"),
+        f.announce(8840, "neo_l_3", entry_price="0.006809", takes=["0.007848"], kind="market", symbol="NEO", timeframe="4H"),
+        f.take(8915, "neo_l_3", price="0.007848", share=half(), minutes=1),
+        f.stop_set(8915, "neo_l_3", stop=bu(), minutes=1),
+    )
+    context = InterpretationContext.from_ledger(engine.deals, engine.journal)
+    original = corpus()[8920]
+    edit_at = original.observed_at + timedelta(hours=1)
+    edit = original.model_copy(update={"kind": "edit", "edited": True, "edited_at": edit_at, "observed_at": edit_at})
+
+    (revision, *rest) = PROFILE.interpret(edit, context)
+
+    assert rest == [] and isinstance(revision, Retraction), "the corrected text is the correction alone"
+    assert (revision.withdraws_message_id, revision.withdraws_deal, revision.deal, revision.revises_message_id) == (8915, "neo_l_3", "vet_l_5", 8920)
+    assert [fact.kind for fact in revision.replacements] == ["TAKE", "STOP_SET"] and all(fact.deal == "vet_l_5" for fact in revision.replacements), "the correction's reading stands: 8915's facts re-issued under vet_l_5"
+    assert revision.id == "export:8920#0" and revision.source.message_id == 8920 and revision.source.observed_at == edit_at and revision.revises_message_id != revision.withdraws_message_id
+
+    at = T0 + timedelta(minutes=5)
+    mixed = message("извиняюсь, это #vet_l_5, а не #neo_l_3\n#vet_l_5 - закрыл половину", message_id=8920, reply_to=8915).model_copy(update={"kind": "edit", "edited": True, "edited_at": at, "observed_at": at})
+    leading, *rest = PROFILE.interpret(mixed, context)
+    assert isinstance(leading, Retraction) and leading.revises_message_id == 8920 and leading.withdraws_message_id == 8915
+    assert [fact.kind for fact in rest] == ["TAKE"] and rest[0].deal == "vet_l_5", "the correction leads; the other fact follows it unwrapped, as the message's own"
 
 
 def test_a_delete_of_any_message_is_the_tombstone_alone() -> None:

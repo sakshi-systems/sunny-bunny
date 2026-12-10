@@ -154,6 +154,11 @@ REVISION_NOTE = (
     "the ledger's end state equals acting once on the corrected text; the results the earlier revision already "
     "emitted stand in the stream (RES-10)."
 )
+REVISION_OF_NOTE = (
+    "This correction is the corrected text of an edited message: the earlier revision of message {message_id} is "
+    "withdrawn together with the facts of the message it corrects (O39, FACT-8), and the results that revision "
+    "already emitted stand in the stream (RES-10)."
+)
 Closing = Literal["take", "exit", "stop_out"]
 
 
@@ -1401,18 +1406,33 @@ class DealEngine:
         The replacements take the withdrawn message's place in the journal, so the rebuild is «as if the
         corrected message had been posted»: the facts that came between it and the retraction replay on
         top of the replacements, not under them. The replacement results keep the retraction's own time —
-        every result a replacement yields, the unborn-deal record of one under a tag never born included."""
-        withdrawn = [
-            index
-            for index, entry in enumerate(self._journal)
-            if entry.source.message_id == fact.withdraws_message_id and entry.source.source == fact.source.source
-        ]
-        # A revision of an edited message withdraws its own message (O39): the end state equals acting once on
-        # the corrected text, and the record is logged as important — the warning log.
-        revision = fact.withdraws_message_id == fact.source.message_id
+        every result a replacement yields, the unborn-deal record of one under a tag never born included.
+
+        A revision of an edited message (O39) either withdraws its own message — the carrier of a corrected
+        text — or, where that text is itself a correction, it is that correction and withdraws its own
+        message's earlier revision beside the message corrected (FACT-8): the replacements then take the
+        corrected message's place. The end state equals acting once on the corrected text, and the record
+        is logged as important — the warning log. A revision the engine meets first, no fact of the edited
+        message being in its journal, is read as the message itself (OBS-2): nothing is withdrawn and
+        nothing is logged, the corrected text's facts act as a message's do, and a correction acts as any
+        correction does."""
+
+        def held(message_id: int | None) -> list[int]:
+            return [] if message_id is None else [index for index, entry in enumerate(self._journal) if entry.source.message_id == message_id and entry.source.source == fact.source.source]
+
+        corrected = held(fact.withdraws_message_id)
+        earlier = held(fact.revises_message_id)
+        revising = fact.revises_message_id is not None or fact.withdraws_message_id == fact.source.message_id
+        met = bool(earlier if fact.revises_message_id is not None else corrected)
+        if revising and not met:
+            if fact.revises_message_id is None and fact.replacements:
+                return tuple(result for replacement in fact.replacements for result in self.apply(replacement))
+            revising = False
+        revision = revising
+        withdrawn = sorted(set(corrected) | set(earlier))
         withdrawn_deals = list(dict.fromkeys(self._journal[index].deal for index in withdrawn if self._journal[index].deal is not None))
         withdraws_deal = fact.withdraws_deal if fact.withdraws_deal is not None else (withdrawn_deals[0] if len(withdrawn_deals) == 1 else None)
-        at = withdrawn[0] if withdrawn else len(self._journal)
+        at = corrected[0] if corrected else len(self._journal)
         kept = [entry for index, entry in enumerate(self._journal) if index not in set(withdrawn)]
         replacements = [
             replacement.model_copy(update={"id": f"{fact.id}.{n}", "source": fact.source})
@@ -1446,7 +1466,9 @@ class DealEngine:
             importance=IMPORTANT if revision else None,
             markers=fact.markers,
             uncertainties=fact.uncertainties,
-            notes=tuple(fact.notes) + ((REVISION_NOTE,) if revision else ()),
+            notes=tuple(fact.notes)
+            + ((REVISION_NOTE,) if revision else ())
+            + ((REVISION_OF_NOTE.format(message_id=fact.revises_message_id),) if revision and fact.revises_message_id is not None else ()),
             retraction=RetractionRecord(
                 withdraws_message_id=fact.withdraws_message_id,
                 withdraws_deal=withdraws_deal,

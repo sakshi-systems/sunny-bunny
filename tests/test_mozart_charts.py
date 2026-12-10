@@ -623,7 +623,10 @@ def test_o18_the_singular_on_a_change_is_a_never_pick() -> None:
 
 def test_several_announces_over_one_panel_keep_their_levels_unresolved() -> None:
     """Finding 12: two announces over a single-panel chart — no panel is attributed by guesswork, both
-    keep their levels unresolved and neither is marked mapped."""
+    keep their levels unresolved and neither is marked mapped. The chart was read and gives neither announce
+    a level, so both carry ``chart_gives_no_level`` and the engine logs both records as important — the
+    warning reaches every announce whose chart was read and gives it none (O43 as the team reads it: an
+    open point of the contract, beside the other-grammar family the owner was asked of)."""
     scripted = Scripted({SYNTHETIC: evidence([("purple", "68450.0", 0, 100), ("red", "82100.0", 0, 200)], panels=1)})
     text = "📌 Открыл хэдж-шорты на 1D-ТФ:\n\n1) BTC - на 3 СП\n2) ETH - на 3 СП\n\n#btc_s_6 | #eth_s_5"
     facts = MozartProfile(scripted).interpret(with_photo(text, SYNTHETIC), EMPTY)
@@ -632,7 +635,11 @@ def test_several_announces_over_one_panel_keep_their_levels_unresolved() -> None
     for announce in announces:
         assert [level.price for level in announce.levels] == [None, None] and "panel_mapping_by_order" not in announce.markers
         assert "panel_mapping_unsettled" in {entry.kind for entry in announce.uncertainties}
+        assert "chart_gives_no_level" in announce.markers, "a chart was read and gives this announce no level"
     assert scripted.reads == [SYNTHETIC]
+    logged = records(DealEngine(), facts)
+    assert [record["action"] for record in logged] == ["entry_market", "entry_market"], "«Открыл …» is a market announce"
+    assert all(record["importance"] == "important" and "chart_gives_no_level" in record["markers"] for record in logged), "both records are the warning log (RES-8)"
 
 
 def test_a_text_priced_plan_change_and_stop_are_compared_with_the_chart() -> None:

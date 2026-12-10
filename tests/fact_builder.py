@@ -224,17 +224,18 @@ class Facts:
 
     # ---- control records (FACT-8, FACT-9, OBS-3) ---------------------------------------------------------
 
-    def retract(self, message_id: int, *, withdraws: int, withdraws_deal: str | None, deal: str | None, replacements: Sequence[Fact], minutes: int = 0, reply_to: int | None = None) -> Retraction:
+    def retract(self, message_id: int, *, withdraws: int, withdraws_deal: str | None, deal: str | None, replacements: Sequence[Fact], minutes: int = 0, reply_to: int | None = None, revises: int | None = None) -> Retraction:
         """A retraction (FACT-8): ``withdraws`` the message, ``withdraws_deal`` the deal it withdraws — or ``None``
         for the engine to name the one deal the withdrawn facts acted under, as a revision of an edited
         message does (O39); ``deal`` the replacement's deal; the replacements are numbered under the retraction's
-        own id."""
+        own id. ``revises`` makes the retraction the corrected text of an edited message — a correction that is
+        the revision (O39, FACT-8): the earlier revision of that message is withdrawn with the corrected one."""
         # The retraction is the message's own fact — its first; the replacements were built by the caller and
         # are numbered under it, as the engine numbers them.
         identifier = f"export:{message_id}#0"
         self._index[message_id] = 1
         numbered = [replacement.model_copy(update={"id": f"{identifier}.{n}"}) for n, replacement in enumerate(replacements, start=1)]
-        base = self._base(message_id, minutes, deal, withdraws_message_id=withdraws, withdraws_deal=withdraws_deal, replacements=tuple(numbered), reply_to=reply_to)
+        base = self._base(message_id, minutes, deal, withdraws_message_id=withdraws, withdraws_deal=withdraws_deal, replacements=tuple(numbered), reply_to=reply_to, revises_message_id=revises)
         base["id"] = identifier
         return Retraction(**base)
 

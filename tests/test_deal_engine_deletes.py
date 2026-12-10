@@ -20,7 +20,7 @@ from fact_builder import (
     wire,
 )
 
-from analyst.domain.channel import DealEngine
+from analyst.domain.channel import DealEngine, Retraction, SourceReference
 from analyst.domain.signals import NoSignal
 
 
@@ -96,6 +96,31 @@ def test_a_tombstone_whose_deal_holds_only_pendings_withdraws_the_blueprint_o40(
     again = no_signal(run(engine, f.deleted(8700, at=T0 + timedelta(hours=2))))
     assert again.kind == "message_deleted" and again.ledger_state == "withdrawn", "nothing is left to withdraw: the delete is logged and nothing else is emitted (NOSIG-7)"
     assert len(engine.delete_log) == 2 and engine.delete_log[1].withdrawn == ()
+
+
+def test_a_delete_reaches_every_deal_the_message_fed_whatever_the_message_said_o40() -> None:
+    """The reach of LEDGER-14 (the review's note on O40): the rule is asked of the deals a deleted message fed,
+    whatever the message said. A deleted «снял отложку» of one of two pendings withdraws the one that still stood
+    and restores nothing — the cancelled one stays cancelled; a deleted stop set before the fill withdraws the
+    announce's pending. Each is one `entry_cancel` carrying `withdrawn` and `source_message_deleted` — the record
+    a consumer cancels on."""
+    engine = DealEngine()
+    f = Facts()
+    run(engine, f.announce(8700, "pepe_l_25", zones=["0.006244", "0.006000"], takes=["0.008815"], stop=cc("0.00372"), size=2))
+    (cancel,) = signals(run(engine, f.cancel(8701, "pepe_l_25", prices=["0.006000"], minutes=1)))
+    assert cancel.action == "entry_cancel" and engine.deals["pepe_l_25"].status == "announced"
+    assert {entry.level.price: entry.state for entry in engine.deals["pepe_l_25"].entries} == {Decimal("0.006244"): "pending", Decimal("0.006000"): "cancelled"}
+    (withdrawal,) = signals(run(engine, f.deleted(8701, at=T0 + timedelta(hours=1))))
+    assert withdrawal.action == "entry_cancel" and withdrawal.ledger_state == "announced" and {"withdrawn", "source_message_deleted"} <= set(withdrawal.markers)
+    assert [(level.role, level.price, level.status) for level in withdrawal.levels] == [("zone", None, "cancelled")], "the pending that still stood, and only it, at no price (O30)"
+    assert engine.deals["pepe_l_25"].status == "withdrawn" and [entry.state for entry in engine.deals["pepe_l_25"].entries] == ["cancelled", "cancelled"]
+
+    engine = DealEngine()
+    run(engine, f.announce(8700, "pepe_l_25", entry_price="0.006244", takes=["0.008815"], stop=cc("0.00372")), f.stop_set(8702, "pepe_l_25", stop=bu(), minutes=1))
+    assert engine.deals["pepe_l_25"].status == "announced", "a stop set before the fill leaves the pending standing"
+    (withdrawal,) = signals(run(engine, f.deleted(8702, at=T0 + timedelta(hours=1))))
+    assert withdrawal.action == "entry_cancel" and {"withdrawn", "source_message_deleted"} <= set(withdrawal.markers)
+    assert engine.deals["pepe_l_25"].status == "withdrawn" and engine.delete_log[0].withdrawn == ("pepe_l_25",)
 
 
 def test_a_tombstone_for_a_deal_already_withdrawn_logs_and_withdraws_nothing_nosig7() -> None:
@@ -378,6 +403,104 @@ def test_a_retraction_that_is_no_revision_keeps_its_plain_record() -> None:
     record = signal(run(engine, f.retract(8920, withdraws=8915, withdraws_deal="neo_l_3", deal="vet_l_5", minutes=2, reply_to=8915, replacements=(f.take(8920, "vet_l_5", price="0.007848", share=half(), minutes=2),))))
     assert record.importance is None and record.retraction is not None and record.retraction.withdraws_deal == "neo_l_3"
     assert not any("O39" in note for note in record.notes)
+
+
+def test_a_correction_that_is_the_corrected_text_of_an_edit_withdraws_both_messages_and_is_logged_o39() -> None:
+    """Review finding 1 of MUSA-15, at the engine: an edited message whose corrected text is itself a correction
+    (FACT-8) is that correction and the revision in one. What the earlier revision's facts did is withdrawn, the
+    corrected message's facts are re-issued under the right tag in their place, the ledger's end state equals
+    acting once on the corrected text, and the one record is logged as important (O39). The record names the
+    message the correction withdraws, as any correction's does; the one it revises is its own source."""
+    engine = DealEngine()
+    f = Facts()
+    vet_neo(f, engine)
+    first = signal(run(engine, f.take(8920, "neo_l_3", price="0.007848", share=third(), minutes=2)))
+    assert engine.deals["neo_l_3"].remaining == Fraction(1, 6), "8915's half, then the earlier revision's third of the original"
+    corrected_at = T0 + timedelta(minutes=10)
+    revision = signal(
+        run(
+            engine,
+            f.retract(
+                8920,
+                withdraws=8915,
+                withdraws_deal="neo_l_3",
+                deal="vet_l_5",
+                minutes=10,
+                reply_to=8915,
+                revises=8920,
+                replacements=(f.take(8920, "vet_l_5", price="0.007848", share=half(), minutes=10), f.stop_set(8920, "vet_l_5", stop=bu(), minutes=10)),
+            ),
+        )
+    )
+    assert revision.action == "retraction" and revision.importance == "important", "the warning log"
+    assert revision.deal == "vet_l_5" and revision.event_id == first.event_id == "export:8920#0" and revision.source.observed_at == corrected_at
+    assert revision.retraction is not None and (revision.retraction.withdraws_message_id, revision.retraction.withdraws_deal) == (8915, "neo_l_3"), "the correction names the message and the deal it withdraws"
+    (take, stop) = signals(revision.retraction.replacement_results)
+    assert [take.action, stop.action] == ["take", "stop_set"] and take.deal == stop.deal == "vet_l_5"
+    assert [take.event_id, stop.event_id] == ["export:8920#0.1", "export:8920#0.2"], "the correction's own results, numbered under the revision (RES-1)"
+    assert engine.deals["neo_l_3"].remaining == 1 and engine.deals["neo_l_3"].status == "open", "8915's half and the earlier revision's third are both gone"
+    assert engine.deals["vet_l_5"].remaining == Fraction(1, 2) and engine.deals["vet_l_5"].status == "open"
+    assert "export:8920#0" not in engine.deals["neo_l_3"].fact_ids and all(fact.source.message_id != 8920 or fact.id.startswith("export:8920#0.") for fact in engine.journal)
+    assert any("O39" in note and "8920" in note for note in revision.notes), revision.notes
+
+    alone = DealEngine()
+    f2 = Facts()
+    vet_neo(f2, alone)
+    plain = signal(run(alone, f2.retract(8920, withdraws=8915, withdraws_deal="neo_l_3", deal="vet_l_5", minutes=10, reply_to=8915, replacements=(f2.take(8920, "vet_l_5", price="0.007848", share=half(), minutes=10), f2.stop_set(8920, "vet_l_5", stop=bu(), minutes=10)))))
+    assert plain.importance is None and (alone.deals["neo_l_3"].remaining, alone.deals["vet_l_5"].remaining, alone.deals["vet_l_5"].status) == (1, Fraction(1, 2), "open"), "the same end state as the correction posted alone"
+    assert alone.deals == engine.deals and [fact.id for fact in alone.journal] == [fact.id for fact in engine.journal]
+
+
+def test_a_correction_that_revises_a_message_the_engine_never_met_is_a_plain_correction_o39() -> None:
+    """The engine applied no fact of the edited message — a live start after its original post: the correction
+    is read as the message itself (OBS-2). It acts as any correction does and is not logged: nothing of an
+    earlier revision was held, so nothing was withdrawn and nobody acted on the earlier text."""
+    engine = DealEngine()
+    f = Facts()
+    vet_neo(f, engine)
+    record = signal(run(engine, f.retract(8920, withdraws=8915, withdraws_deal="neo_l_3", deal="vet_l_5", minutes=10, reply_to=8915, revises=8920, replacements=(f.take(8920, "vet_l_5", price="0.007848", share=half(), minutes=10),))))
+    assert record.action == "retraction" and record.importance is None and not any("O39" in note for note in record.notes)
+    assert record.retraction is not None and (record.retraction.withdraws_message_id, record.retraction.withdraws_deal) == (8915, "neo_l_3")
+    assert engine.deals["neo_l_3"].remaining == 1 and engine.deals["vet_l_5"].remaining == Fraction(1, 2)
+
+
+def test_a_revision_of_a_message_the_engine_never_met_is_read_as_the_message_itself_o39() -> None:
+    """OBS-2 — review finding 2 of MUSA-15: a revision the engine meets first (a live start after the original
+    post) is read as the message itself. Nothing is withdrawn, no retraction record is emitted and nothing is
+    logged; the corrected facts act as a message's do, under their own ids. A later revision of the same message
+    is met, and is handled as every revision is."""
+    engine = DealEngine()
+    f = Facts()
+    announce = f.announce(8704, "zen_l_1", entry_price="12.160", takes=["16.380"], stop=cc("7.93"), kind="market", symbol="ZEN", timeframe="1D")
+    close = f.take(8702, "zen_l_1", price="12.600", share=half(), minutes=1)
+    # Built as the profile numbers a corrected text, not as the builder numbers replacements: its facts keep
+    # the ids a message's facts would have.
+    first_edit = Retraction(
+        id="export:8704#0",
+        source=SourceReference(source="export", message_id=8704, observed_at=T0 + timedelta(minutes=5)),
+        withdraws_message_id=8704,
+        withdraws_deal=None,
+        replacements=(announce.model_copy(update={"id": "export:8704#0"}), close.model_copy(update={"id": "export:8702#0"})),
+    )
+    results = run(engine, first_edit)
+    assert [r.action for r in signals(results)] == ["entry_market", "take"], "the corrected text's results, and no retraction among them"
+    assert [r.event_id for r in results] == ["export:8704#0", "export:8702#0"] and all(r.importance is None for r in results)
+    assert engine.deals["zen_l_1"].status == "open" and engine.deals["zen_l_1"].remaining == Fraction(1, 2)
+    assert [fact.id for fact in engine.journal] == ["export:8704#0", "export:8702#0"], "the corrected facts are the message's, as a message's are"
+
+    revision = signal(run(engine, f.retract(8702, withdraws=8702, withdraws_deal=None, deal=None, minutes=5, replacements=(f.take(8702, "zen_l_1", price="12.700", share=third(), minutes=5),))))
+    assert revision.action == "retraction" and revision.importance == "important" and revision.event_id == "export:8702#0"
+    assert revision.retraction is not None and revision.retraction.withdraws_deal == "zen_l_1"
+    assert engine.deals["zen_l_1"].remaining == Fraction(2, 3), "met now: the corrected close replaces the first"
+
+
+def test_a_correction_cannot_revise_the_message_it_withdraws_by_two_fields_fact8() -> None:
+    import pytest
+    from pydantic import ValidationError
+
+    f = Facts()
+    with pytest.raises(ValidationError, match="revises"):
+        f.retract(8920, withdraws=8920, withdraws_deal=None, deal=None, revises=8920, replacements=())
 
 
 def test_a_tombstone_after_a_retraction_follows_the_rebuilt_ledger() -> None:
