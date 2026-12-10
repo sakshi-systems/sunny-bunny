@@ -41,11 +41,13 @@ from datetime import datetime
 from typing import Any
 
 import pytest
+from acceptance_report import BEGIN, END, render
 from corpus_support import CASES, differences
 from mozart_support import EXPORT, ROOT
 
+from analyst.adapters.cli.run import summarize
 from analyst.adapters.ocr.rapidocr import FakeImageText
-from analyst.adapters.output.json import project
+from analyst.adapters.output.json import json_line, project
 from analyst.app.composition import compose
 from analyst.app.pipeline import SignalPipeline
 from analyst.config import AnalystSettings
@@ -271,3 +273,55 @@ def test_the_composed_run_reads_the_whole_export(composed: Composed) -> None:
     assert charts is not None and charts.images >= 400, "the chart provider read the export's charts"
     assert not any(record["action"] == "unhandled" and any(note.startswith("not read") for note in record["notes"]) for records in composed.by_message.values() for record in records)
     assert sum(1 for deal in state.deals.values() if deal.extends_deal is None) == 184 and sum(1 for deal in state.deals.values() if deal.extends_deal is not None) == 1
+
+
+# ---- Phase 8: the run is reproducible, and the acceptance report is this run's --------------------------------
+
+
+def test_the_same_input_gives_an_identical_output_on_a_bounded_slice(composed: Composed) -> None:
+    """Reproducibility (Phase 8, scope item 1) on the composed path, charts on: the same bounded slice read
+    by two fresh pipelines gives the same JSON lines, and those are the lines the whole export gives for the
+    same messages — the engine never looks ahead (O26), so a prefix of the stream is the stream's prefix."""
+    pipeline = compose_replaying()
+    assert pipeline.source is not None
+    head: list[SourceObservation] = []
+    for observation in pipeline.source.observations():
+        head.append(observation)
+        if len(head) == 13:
+            break
+    first = [json_line(result) for result in compose_replaying().run(head)]
+    second = [json_line(result) for result in compose_replaying().run(head)]
+    whole = [json_line(result) for result in composed.results]
+    assert first and first == second
+    assert whole[: len(first)] == first
+
+
+def test_the_acceptance_report_s_tables_are_rendered_from_this_run(composed: Composed) -> None:
+    """``docs/acceptance.md`` is versioned with the build (Phase 8, scope item 2): the region between its two
+    markers is what ``tests/acceptance_report.py`` renders from the composed run — every count and every
+    message list of the report's tables — so a change in the run or in the corpus fails here until the
+    report is rendered again."""
+    text = (ROOT / "docs" / "acceptance.md").read_text(encoding="utf-8")
+    assert text.count(BEGIN) == 1 and text.count(END) == 1
+    committed = text.split(BEGIN)[1].split(END)[0]
+    rendered = render([project(result) for result in composed.results], known=KNOWN)
+    assert committed.strip("\n") == rendered.strip("\n")
+
+
+def test_the_acceptance_report_s_summary_is_this_run_s_summary(composed: Composed) -> None:
+    """The summary ``docs/acceptance.md`` quotes from the measured run is the summary of the composed run —
+    every tally — the measured seconds and the chart timing aside: those alone depend on the machine."""
+    text = (ROOT / "docs" / "acceptance.md").read_text(encoding="utf-8")
+    marker = "<!-- acceptance:summary -->\n```json\n"
+    assert text.count(marker) == 1
+    reported: dict[str, Any] = json.loads(text.split(marker)[1].split("```")[0])
+    state = composed.pipeline.state
+    assert state is not None
+    summary: dict[str, Any] = summarize([project(result) for result in composed.results], state, charts=composed.pipeline.charts, seconds=0.0)
+    for block in (reported, summary):
+        block.pop("seconds")
+        charts: dict[str, Any] = block["charts"]
+        assert charts is not None
+        charts.pop("seconds")
+        charts.pop("per_image_seconds")
+    assert reported == summary
