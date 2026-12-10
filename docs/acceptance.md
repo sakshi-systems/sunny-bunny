@@ -11,15 +11,18 @@ test. The prose around the tables is read by hand against the same records.
 **Verdict of this acceptance, in one paragraph.** The composed product passes: all 100 cases of the accepted
 corpus pass the harness (88 field for field, 12 over declared differences, each named with its cause and the
 rule or ruling the engine follows where one decides it — none is an expectation corrected to match the
-engine), the run is reproducible, the fake-client live suite is green, and the three gates pass. The corpus,
-the engine, the profile and the live path were realigned to the owner's answers to the closing card
-(O37–O44) before this measure: 27 cases were re-derived, re-marked or added under them. What is *not* verified is stated in the last section and is not small: the
-owner's verdict on the built product was never given (N3), the live smoke through the test bot has not
-been performed (the board binds the bot token and the channel and has not yet said they are in place — N5),
-deletions cannot be observed on the Bot API path, and acceptance still carries places where the product
-answers «uncertain» where a reader of the channel would act, or words one thing beside another — each is
-written down with the message ids and a proposed follow-up, none was guessed away; two of the four found at
-the first acceptance were settled by those answers.
+engine), the run is reproducible, the fake-client live suite is green, the live smoke against the test channel
+was performed, and the three gates pass. The corpus, the engine, the profile and the live path were realigned to
+the owner's answers to the closing card (O37–O44) before this measure: 27 cases were re-derived, re-marked or
+added under them. **The live smoke was performed on 2026-12-10**, against «Mozart Analyst Test», in session D, at
+`784ffa9`: the eight probes read — nine observation lines with the edit — five photos fetched and read, eleven
+result lines; the deal `inj_l_5` was led from its announce to its final take, and the edit's warning was logged.
+The evidence is in [docs/live-smoke.md](live-smoke.md). What is *not* verified is stated in the last section and
+is not small: the owner's verdict on the built product was never given (N3), a deletion cannot be observed on the
+Bot API path, everything only a real channel in production delivers is unshown, and acceptance still carries
+places where the product answers «uncertain» where a reader of the channel would act, or words one thing beside
+another — each is written down with the message ids and a proposed follow-up, none was guessed away; two of the
+four found at the first acceptance were settled by those answers.
 
 ## 1. The run
 
@@ -634,7 +637,7 @@ The three open points of the contract these readings were listed under are gone:
 rule, marked. The readings his words left the team to derive that the gate did not put stay the team's, in the
 contract's rules and open points — item 7 of «What remains unverified».
 
-The live smoke's token is the board's answer, not a ruling (N5): the board binds the bot token and the channel to the agents' environment and says on MUSA-1 when they are in place; then the team runs the smoke and appends the evidence to [docs/live-smoke.md](live-smoke.md).
+The live smoke's token is the board's answer, not a ruling (N5): the board bound the bot token and the channel to the agents' environment and said so on MUSA-1 on 2026-12-10 (05:05 UTC), and the team ran the smoke the same day — session D, [docs/live-smoke.md](live-smoke.md).
 
 ## The live boundary
 
@@ -646,11 +649,17 @@ The live smoke's token is the board's answer, not a ruling (N5): the board binds
   message leaves the state the corrected text alone produces, and the session logs its message (O39); a
   revision the loop meets without the original is the message itself, neither withdrawn from anything nor
   logged, and an edit into a correction of a wrong tag is that correction, on one record.
-- **The live smoke through the test bot in «Mozart Analyst Test» has not been performed** (Phase 7, N4). The
-  board's answer to the closing card (N5) is that it binds the bot token and the channel to the agents'
-  environment, as for the first build, and says on MUSA-1 when they are in place; that word has not come at
-  this measure. What the smoke will show is rehearsed on the export's own bytes in
-  [docs/live-smoke.md](live-smoke.md), re-run under the rulings update.
+- **The live smoke through the test bot in «Mozart Analyst Test» was performed on 2026-12-10** (Phase 7, N4), in
+  session D of [docs/live-smoke.md](live-smoke.md), at `784ffa9` on a clean tree: the run listened while the
+  board posted the eight probes from the owner's account, and then edited the plain copy of 9053. Nine
+  observation lines and eleven result lines — the eight probes read, five photos fetched through the Bot API
+  and read, the deal `inj_l_5` led from its announce to its final take, the two warnings for a deal the session
+  never heard announced (`xmr_l_2`, O44) and the edit's warning (O39). The seven forwarded, unedited probes give
+  the export path's records line for line, the source name and `reply_to` aside; the whole session gives the
+  scripted path's eleven lines, line for line, and the ledger after the edit is the one the corrected text alone
+  produces. No defect was found in the code, and nothing was changed for the smoke. What the smoke could not
+  show: a deletion — not observable on the Bot API path — and everything only a real channel in production
+  delivers (item 2 of the last section). The rehearsal on the export's own bytes stays in the same file.
 - **Deletions are unobservable on that path.** The Bot API reports none; the adapter asks for none and simulates
   none. O29 and O40 are therefore accepted here **on the corpus's four delete cases** alone (`delete-open-8704`,
   `delete-no-open-8716`, `delete-multi-8833`, `delete-pendings-8700`), which feed synthetic tombstones through the
@@ -672,8 +681,13 @@ The live smoke's token is the board's answer, not a ruling (N5): the board binds
 
 1. **The owner's verdict on the built product** — never given (N3: «это наверное после мтпрото сделаем»). This
    acceptance is the team's, against a corpus he accepted without an individual check.
-2. **The live smoke** through the test bot (above), and everything only a real channel post can show: the
-   Bot API's delivery of a real post to `getUpdates`, the photo fetch, a reconnect.
+2. **The live smoke** through the test bot was performed on 2026-12-10 ([docs/live-smoke.md](live-smoke.md),
+   session D): the Bot API's delivery of a real post to `getUpdates` and the photo fetch are shown. What the
+   smoke could not show stays: a deletion is not observable on the Bot API path, and everything only a real
+   channel in production delivers — its own posts as they are posted (the probes were forwards of saved
+   messages), a run unattended for longer than the smoke's session of 22.6 minutes, and a reconnect in mid-run
+   (no update came twice: `duplicate_updates` 0 — a repeated delivery is exercised on the scripted transport
+   alone, `tests/test_telegram_live_source.py::test_a_reconnect_that_delivers_the_same_update_again_yields_no_duplicate`).
 3. **Deletions** on any live path. The pending case is ruled and pinned since the rulings update (O40,
    `delete-pendings-8700`), and the rule's reach — a deal's pendings are withdrawn through any message of it
    that is deleted, a cancel or a stop set before the fill included (LEDGER-14) — is the team's reading of the
