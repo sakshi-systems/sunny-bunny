@@ -35,6 +35,7 @@ none on a cancel since O30). The corpus is test input, never an engine dependenc
 from __future__ import annotations
 
 import json
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
@@ -294,6 +295,48 @@ def test_the_same_input_gives_an_identical_output_on_a_bounded_slice(composed: C
     whole = [json_line(result) for result in composed.results]
     assert first and first == second
     assert whole[: len(first)] == first
+
+
+# ---- the facts the report's prose states, held to the run (the review of Phase 8 found three misstated) --------
+
+
+def test_bnb_l_19_is_three_unborn_records_and_one_commentary(composed: Composed) -> None:
+    """The report's lifecycle reading says ``bnb_l_19`` is not led at all: four records name the tag — three
+    ``unborn_deal`` (8779, and two at 9227: the take and «Без БУ») and one commentary (9190)."""
+    records = [record for records in composed.by_message.values() for record in records if record.get("deal") == "bnb_l_19"]
+    assert Counter((record["message_id"], record["action"]) for record in records) == Counter(
+        {(8779, "unborn_deal"): 1, (9190, "commentary"): 1, (9227, "unborn_deal"): 2}
+    )
+
+
+def test_charts_off_differs_from_charts_on_by_one_record_the_bulk_exit_of_link_l_11_at_9277(composed: Composed) -> None:
+    """The report says the charts-off run holds one result more than the charts-on run and says where it
+    falls: at 9277, the bulk exit that closes ``link_l_11`` — a deal 9175 left open when its «второй тейк»
+    found no second take without the chart. 9175 yields one record either way; no other message differs."""
+    pipeline = compose(AnalystSettings(export_path=EXPORT, charts="off"))
+    assert pipeline.source is not None
+    off = fold(pipeline, pipeline.source.observations())
+    assert len(off.results) == len(composed.results) + 1
+    on_counts = Counter(record["message_id"] for records in composed.by_message.values() for record in records)
+    off_counts = Counter(record["message_id"] for records in off.by_message.values() for record in records)
+    assert {message: (on_counts[message], off_counts[message]) for message in sorted(set(on_counts) | set(off_counts)) if on_counts[message] != off_counts[message]} == {9277: (22, 23)}
+    (extra,) = [record for record in off.by_message[9277] if record.get("deal") == "link_l_11"]
+    assert (extra["action"], extra["closes_deal"]) == ("exit", True)
+    assert not any(record.get("deal") == "link_l_11" for record in composed.by_message[9277])
+    assert [(record["action"], record.get("closes_deal")) for record in composed.by_message[9175]] == [("take", True)]
+    assert [(record["action"], record.get("closes_deal")) for record in off.by_message[9175]] == [("take", False)]
+
+
+def test_8951_carries_candidates_not_picked_and_8981_alone_carries_level_count_never_pick(composed: Composed) -> None:
+    """The report's defect 3 cites the uncertainty rule 8951's record carries: ``candidates_not_picked`` —
+    several greens, none of the plan's left (UNC-3). ``level_count_never_pick`` (UNC-4) is carried by 8981
+    alone."""
+    (record_8951,) = [record for record in composed.by_message[8951] if record["action"] == "take"]
+    assert "candidates_not_picked" in record_8951["markers"] and "level_count_never_pick" not in record_8951["markers"]
+    share: dict[str, Any] = record_8951["share"]
+    assert share["of_original"] is None and share["of_free_remaining"] is None, "nothing is closed"
+    assert record_8951.get("closes_deal") is False
+    assert sorted(record["message_id"] for records in composed.by_message.values() for record in records if "level_count_never_pick" in record["markers"]) == [8981]
 
 
 def test_the_acceptance_report_s_tables_are_rendered_from_this_run(composed: Composed) -> None:
