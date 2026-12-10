@@ -580,6 +580,40 @@ def test_a_correction_edited_keeps_the_corrected_message_s_place_over_the_earlie
     assert engine.deals["neo_l_3"].remaining == 1, "the earlier revision's take under the wrong tag is withdrawn too"
 
 
+def test_a_message_corrected_by_another_message_before_the_edit_into_the_same_correction_applies_both_fact8() -> None:
+    """A shape FACT-8's sentence does not reach by its letter (the review of MUSA-17; recorded as the acceptance
+    report's item 8 — no rule moves): the corrected message's facts are gone because *another* message corrected
+    them before the revised message is edited into the same correction. 8915 (half and БУ under the wrong tag) is
+    corrected by 8921; 8920 — whose first text was a take under the wrong tag — is then edited into the same
+    correction. The engine anchors the edit's replacements on 8920's earlier revision, the corrected message
+    leaving no fact in the journal, and both corrections' replacements apply: `vet_l_5` is closed at 0 and
+    `neo_l_3` stands whole. No test reached the shape before; this pins the end state as it stands."""
+    engine = DealEngine()
+    f = Facts()
+    run(engine, *vet_two_announces(f), f.take(8915, "neo_l_3", price="0.007848", share=half(), minutes=1), f.stop_set(8915, "neo_l_3", stop=bu(), minutes=1), f.take(8920, "neo_l_3", price="0.007848", share=third(), minutes=2))
+    other = signal(
+        run(
+            engine,
+            f.retract(
+                8921,
+                withdraws=8915,
+                withdraws_deal="neo_l_3",
+                deal="vet_l_5",
+                minutes=3,
+                reply_to=8915,
+                replacements=(f.take(8921, "vet_l_5", price="0.007848", share=half(), minutes=3), f.stop_set(8921, "vet_l_5", stop=bu(), minutes=3)),
+            ),
+        )
+    )
+    assert other.importance is None, "a plain correction is not the warning log: O39 is the revision's"
+    revision = signal(run(engine, vet_correction(f, revises=8920, minutes=10)))
+    assert revision.importance == "important" and revision.retraction is not None
+    assert (revision.retraction.withdraws_message_id, revision.retraction.withdraws_deal) == (8915, "neo_l_3"), "the edit is that correction: it names the message it corrects"
+    assert journal_ids(engine) == ["export:8854#0", "export:8840#0", "export:8921#0.1", "export:8921#0.2", "export:8920#0.1", "export:8920#0.2"], "the other correction's at 8915's place, the edit's at 8920's earlier revision's"
+    assert (engine.deals["vet_l_5"].status, engine.deals["vet_l_5"].remaining) == ("closed", Fraction(0)), "the two corrections' half-takes both apply"
+    assert (engine.deals["neo_l_3"].status, engine.deals["neo_l_3"].remaining) == ("open", Fraction(1)), "nothing under the wrong tag stands"
+
+
 def test_the_place_of_the_replacements_is_counted_in_the_rebuilt_journal_fact8() -> None:
     """The rule of item 7, where its one-token anchor does not reach: the corrected message's *place* is
     where its facts sat in the journal rebuilt without the withdrawn facts. The revised message's earlier

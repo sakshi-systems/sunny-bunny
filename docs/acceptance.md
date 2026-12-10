@@ -530,10 +530,12 @@ assignment five lines above «never a command line»; the smoke's `live.jsonl` w
 `PhotoLoader` docstring said a failed fetch is never an exception where the live fetch re-raises a transient
 one on purpose; the restart note did not say that a network failure ends a live session with exit 2.
 
-**Found here, recorded with a proposed follow-up — not fixed, because each is a reading the source or a ruling
-leaves open, not a slip of code.** Readings 3 and 4 were settled by the owner's answers of 2026-12-10; they stay listed with what was found and what settled them.
+**Found here, recorded with a proposed follow-up — not fixed when found, because each is a reading the source or a
+ruling leaves open, not a slip of code.** Each item says what closed it since, or that it stands: 3 by the owner's
+answer O38 and 4 by O43 (2026-12-10); 7's live part by the smoke of the same day, and its third point by a fix in
+code; 5 and 6 stand; 8 is a record, by decision. 3 and 4 stay listed with what was found and what settled them.
 
-3. *Settled by the owner's answers to the closing card (MUSA-15, O38 with O37); it read:* **8947 and 8951
+3. *Closed by the owner's answers to the closing card (MUSA-15, O38 with O37); it read:* **8947 and 8951
    `chr_l_5`: a manual close of part of the remainder cancelled the plan's last take, and the next message then
    closed nothing.** The owner ruled that a partial close by hand that says nothing of the remaining takes
    leaves them standing, and that an unpriced take is at market at the current price. So 8947 «Закрыл еще
@@ -541,7 +543,7 @@ leaves open, not a slip of code.** Readings 3 and 4 were settled by the owner's 
    прямо у цели» takes it — at market, at 0.02452 — and closes the deal; the last sixth no longer waits for
    9277's bulk exit. Corpus: `take-8947`, `take-8951`; test
    `tests/test_deal_engine_position.py::test_a_manual_close_by_hand_that_names_no_take_leaves_the_plan_standing_o38`.
-4. *Settled by the owner's answers to the closing card (MUSA-15, O43); it read:* **8795 `eth_l_20` is a chart of
+4. *Closed by the owner's answers to the closing card (MUSA-15, O43); it read:* **8795 `eth_l_20` is a chart of
    another grammar.** Asked what the S1–S4 lines mark, the owner answered «ворнингом такие случаи»: such cases go
    with a warning. The entry is still not guessed — it stays unresolved and the deal has no stop — and the record
    is now logged as important. Corpus: `announce-s-lines-8795`; test
@@ -558,17 +560,43 @@ leaves open, not a slip of code.** Readings 3 and 4 were settled by the owner's 
    `level_count_never_pick` any more. The three above keep their never-pick: the level the ledger holds for
    each — the take the message itself closed — is not among the greens its chart draws (8916: 117.70 closed,
    108.40 and 121.39 drawn; 8948: 0.3997 closed, 0.4385 and 0.4834 drawn; 9007: 0.05259 closed, three drawn),
-   so nothing is set aside and a raise over several live greens is a never-pick, as before.
+   so nothing is set aside and a raise over several live greens is a never-pick, as before. **It stands:** no
+   later ruling touched the three (8916, 8948, 9007).
 6. **9144 `atom_l_5`: the wording of one uncertainty entry.** The announce's green line 2.562 is read with a
    doubted confidence and the take is carried unresolved — right — but the entry's text says «no line of that
    color on the message's chart» beside a `chart_doubt` entry that names the line. Small; it sits in the same
    chart-resolution path as 3 and 5 and is left for that pass so the reading is changed once. *Proposed
    follow-up:* say «every line of that color on the chart is doubted» when the candidates were all doubted.
+   **It stands:** no later ruling touched it; the wording is still the follow-up's.
 7. **Structural, on the live path** (raised at the Phase 7 review, none blocks a smoke): a live `--summary`
    keeps every result of the session in memory — right for a smoke, not for an unattended run of days; a channel
    the bot cannot see is polled in silence, where a `getChat` at start would fail fast; a photo the network
    fails to deliver logs the message as not read and its signal is lost for the session. *Proposed follow-up:* a
-   live-adapter task with these three and 8 below.
+   live-adapter task with these three and item 8 of «What remains unverified» below (the MTProto relay). **Its
+   live part is closed by the smoke of 2026-12-10**
+   ([docs/live-smoke.md](live-smoke.md), session D): the live path read what the real Bot API delivers and gave the
+   export path's records, and no defect was found in the code. Of its three points the first two stand — with
+   `--summary` the session's results are kept in memory, and the run still asks no `getChat` (the procedure's
+   step 1 checks the rights by hand before a session) — and the third was fixed in code, not by a ruling, at
+   `601099b` (2026-12-10): a photo the network fails to deliver now leaves its chart unread, the message is read
+   from its text, the loop logs it and the summary names it under `charts_unread`
+   (`tests/test_live_composition.py::test_a_photo_the_network_fails_to_deliver_is_read_from_its_text_and_the_chart_kept_unread`).
+   The proposed follow-up stands for the first two.
+8. **A fifth shape of a correction, which FACT-8's sentence does not reach by its letter** (recorded at the review
+   of [MUSA-17](/MUSA/issues/MUSA-17), «Verified, for the record», 2026-12-10 13:29 UTC; the task setter's
+   decision — no rule moves). FACT-8 places a revision's replacements at the corrected message's place or, where
+   its facts are already gone, «withdrawn by an earlier revision of the same message», at the revised message's
+   earlier revision's. The shape it does not name: the corrected message's facts are gone because **another
+   message corrected them before the edit into the same correction**. As probed on the engine (the review's ids,
+   the suite's fact builder): 8854 and 8840 announce `vet_l_5` and `neo_l_3`; 8915 takes half under the wrong tag
+   `neo_l_3` and sets БУ; 8920's first text is a take under `neo_l_3`; 8921 — another message — corrects 8915
+   into `vet_l_5`; then 8920 is edited into the same correction. The engine takes the second anchor all the same
+   (the corrected message leaves no fact in the journal) and the end state is sane: both corrections'
+   replacements apply — `8921#0.1` and `8921#0.2` at 8915's place, `8920#0.1` and `8920#0.2` at 8920's earlier
+   revision's — `vet_l_5` is closed at 0 and `neo_l_3` stands whole; pinned as it stands by
+   `tests/test_deal_engine_deletes.py::test_a_message_corrected_by_another_message_before_the_edit_into_the_same_correction_applies_both_fact8`.
+   **No instance on the source:** the export holds no edit (its own 8921 is a commentary). Nothing is changed;
+   the sentence's letter is what this item records.
 
 **Open readings carried from earlier reviews, for the task setter** (none changes a pinned result): the
 summary counting the retraction under `signals`; a `set` carrying READY-1's note where nothing was cancelled
