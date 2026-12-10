@@ -12,12 +12,14 @@ Checked on 2026-12-10, by the implementing run:
 - The metadata route `GET /api/agents/me/secrets` refused the run's credential with `403 — Agent secret
   access requires a run-bound agent token`: the shell carries the agent's own key, not a run-bound token.
 - The company's secret catalog (`GET /api/companies/{companyId}/secrets/catalog` — names and status, never
-  values) holds six secrets and none is the bot token; the agent's environment binding is empty.
+  values) holds six secrets and none is the bot token, and none of the agent's environment bindings is
+  `ANALYST_TELEGRAM_BOT_TOKEN`.
 
 With no token the bot's rights in the test channel could not be read either (`getChatMember` needs it).
 
 **The one human action that unblocks it:** enter the token of `@mozart_analyst_2_bot` as a company secret
-and bind it to Angmar's environment as `ANALYST_TELEGRAM_BOT_TOKEN`. The smoke then follows
+(New secret on the company's Settings → Secrets page) and bind it to Angmar's environment as
+`ANALYST_TELEGRAM_BOT_TOKEN`. The smoke then follows
 [the procedure in the README](../README.md#the-smoke-procedure-for-the-test-channel): the run waits with
 `analyst run --live` while the owner forwards 8704, 8713 and 8920 from the real channel into the test
 channel, and its evidence is appended below — observation lines, result lines, the summary's `live` block
