@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import re
 from bisect import bisect_left
+from collections.abc import Callable
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import cast
@@ -136,6 +137,10 @@ BGR = npt.NDArray[np.uint8]
 Mask = npt.NDArray[np.uint8]
 Readings = tuple[tuple[str, float, Box], ...]
 """The provider's text lines as the extractor consumes them: text, confidence, box."""
+
+PhotoLoader = Callable[[MediaReference], bytes | None]
+"""How the extractor resolves a media reference to its bytes outside the saved export: the composition
+hands the live adapter's photo fetch; a reference it cannot resolve is ``None``, never an exception."""
 
 
 def parse_price(text: str) -> Decimal | None:
@@ -333,13 +338,18 @@ class _Strip:
 class ChartExtractor:
     """``SignalExtractionProtocol`` over an image-text provider: reads the colored level labels, the
     axis scale and the panels of the chart an observation references. ``root`` is the directory the
-    media reference's path is relative to — the export's for the saved export; a live adapter composes
-    its own. The extractor never raises on a bad image: unreadable bytes, a missing file or a chart
-    without an axis yield empty evidence with the marker that says why."""
+    media reference's path is relative to — the export's for the saved export; ``loader`` resolves a
+    reference the composition's source gives differently — the live adapter's photo, fetched from the
+    Bot API — to its bytes, and stands over ``root`` where both are given. The extractor never raises on
+    a bad image: unreadable bytes, a missing file or a chart without an axis yield empty evidence with
+    the marker that says why."""
 
-    def __init__(self, text: ImageTextProtocol | None = None, *, root: Path | None = None) -> None:
+    def __init__(
+        self, text: ImageTextProtocol | None = None, *, root: Path | None = None, loader: PhotoLoader | None = None
+    ) -> None:
         self._text: ImageTextProtocol = RapidOcrEngine() if text is None else text
         self._root = root
+        self._loader = loader
 
     def extract(self, image: MediaReference) -> ChartEvidence:
         data = self._bytes(image)
@@ -419,10 +429,12 @@ class ChartExtractor:
     # ---- loading --------------------------------------------------------------------------------------
 
     def _bytes(self, image: MediaReference) -> bytes | None:
-        """The image's bytes: the reference's path under the composed root; ``None`` when the source
-        names no file or the file cannot be read."""
+        """The image's bytes: through the composed loader when there is one, else the reference's path
+        under the composed root; ``None`` when the source names no file or the file cannot be read."""
         if image.path is None:
             return None
+        if self._loader is not None:
+            return self._loader(image)
         path = Path(image.path)
         if self._root is not None and not path.is_absolute():
             path = self._root / path
