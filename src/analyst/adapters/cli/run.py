@@ -1,5 +1,6 @@
 """``analyst run``: the saved export through the composed pipeline — one JSON line per result, or a summary
-of the run (roadmap Phase 6).
+of the run (roadmap Phase 6); with ``--live``, the channel read as it posts (roadmap Phase 7 — the live
+command is ``adapters/cli/live.py``).
 
 The command is a thin composition over the application's composition root (``analyst.app.compose``): it
 resolves the export directory and the chart switch from the arguments or the environment, composes the
@@ -13,7 +14,8 @@ Selection. Without ``--since``, ``--until`` or ``--id`` every observation of the
 flow through the engine — the selected ones are emitted, every other one before or between them is carried
 as context — so the ledger the selected messages meet is the one a full run builds; ``--no-context`` feeds
 the selected ids alone. A carried observation yields no line: the stream holds the selected messages'
-results alone, and the summary says how many observations were carried.
+results alone, and the summary says how many observations were carried. These selections read a saved
+export; ``--live`` accepts none of them.
 
 The summary (``--summary``) is one JSON object over the lines the run emitted and the ledger at its end:
 results by action class, no-signals by reason, the records logged as important on their own line (O33),
@@ -26,16 +28,14 @@ stream of results is always one JSON object per line and nothing else.
 Errors. A usage error exits 2 with one message on stderr and no result: no export to read, a window
 whose ``--since`` is not before ``--until``, an ``--id`` that is not a positive integer or names no
 message of the export (an empty stream is not a result), an ``--out`` whose directory does not exist,
-a settings value the environment got wrong. What the arguments alone tell is told before anything is
-read.
+a settings value the environment got wrong, a ``--live`` environment read without ``--live``. What the
+arguments alone tell is told before anything is read.
 """
 
 from __future__ import annotations
 
 import argparse
-import io
 import json
-import sys
 import time
 from collections import Counter
 from collections.abc import Sequence
@@ -49,6 +49,7 @@ from analyst.adapters.cli.common import (
     positive_int,
     rfc3339,
     write_lines,
+    write_stderr_line,
 )
 from analyst.adapters.output.json import json_line
 from analyst.app.composition import compose
@@ -90,12 +91,29 @@ def register(subparsers: Any) -> None:
     """Add the ``run`` command to the parser's subcommands."""
     parser = subparsers.add_parser(
         "run",
-        help="run the saved export through the engine and print the results",
+        help="run the saved export through the engine and print the results, or read the channel live",
         description=(
             "Read a saved Telegram HTML export through the composed engine — profile, chart evidence, "
             "engine — and print one JSON object per line: a signal or a no-signal. With --summary, one "
-            "JSON object of tallies (on stderr, or on stdout with --out). No network, no credentials."
+            "JSON object of tallies (on stderr, or on stdout with --out). With --live, read the channel "
+            "as it posts over the Telegram Bot API instead (ANALYST_TELEGRAM_BOT_TOKEN, "
+            "ANALYST_CHANNEL_ID); stop with Ctrl-C or SIGTERM. The export needs no network and no "
+            "credentials."
         ),
+    )
+    parser.add_argument(
+        "--live",
+        action="store_true",
+        help=(
+            "read the channel as it posts over the Telegram Bot API — ANALYST_TELEGRAM_BOT_TOKEN and "
+            "ANALYST_CHANNEL_ID from the environment — and print each result as it comes; takes no "
+            "--export, --id, --since, --until or --no-context"
+        ),
+    )
+    parser.add_argument(
+        "--observations",
+        action="store_true",
+        help="with --live: print each observation as it is read, before its results, as `analyst observations` does",
     )
     parser.add_argument(
         "--export",
@@ -149,6 +167,14 @@ def register(subparsers: Any) -> None:
 
 
 def run(args: argparse.Namespace) -> int:
+    if args.live:
+        from analyst.adapters.cli import (
+            live,  # imported here: the live command summarizes through this module
+        )
+
+        return live.run_live_command(args)
+    if args.observations:
+        raise CliUsageError("--observations prints what a --live run reads; a saved export's are `analyst observations`")
     settings = resolved_settings(args)
     out: Path | None = args.out
     if out is not None and not out.parent.is_dir():
@@ -176,7 +202,7 @@ def run(args: argparse.Namespace) -> int:
             separators=(",", ":"),
         )
         if out is None:
-            _write_stderr(line)
+            write_stderr_line(line)
         else:
             write_lines([line])
     return 0
@@ -186,6 +212,11 @@ def resolved_settings(args: argparse.Namespace) -> AnalystSettings:
     """The environment's settings with the command's overrides: ``--export`` and ``--charts`` stand over
     ``ANALYST_EXPORT_PATH`` and ``ANALYST_CHARTS``; everything else is the environment's."""
     settings = AnalystSettings()
+    if settings.source_mode == "telegram":
+        raise CliUsageError(
+            "ANALYST_SOURCE_MODE is telegram: pass --live to read the channel as it posts, "
+            "or set ANALYST_SOURCE_MODE=export to read a saved export"
+        )
     export: Path | None = args.export
     if export is None and settings.export_path is None:
         raise CliUsageError("--export is required when ANALYST_EXPORT_PATH is unset")
@@ -273,15 +304,6 @@ def summarize(records: Sequence[dict[str, Any]], state: RunState, *, charts: Cha
         },
         "seconds": round(seconds, 3),
     }
-
-
-def _write_stderr(line: str) -> None:
-    """One UTF-8 line on stderr whatever the terminal's locale."""
-    stream = sys.stderr
-    if isinstance(stream, io.TextIOWrapper):
-        stream.reconfigure(encoding="utf-8", newline="\n")
-    stream.write(f"{line}\n")
-    stream.flush()
 
 
 __all__ = ["ANOMALY_MARKERS", "register", "run", "select", "summarize"]

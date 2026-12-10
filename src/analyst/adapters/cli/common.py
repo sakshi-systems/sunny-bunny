@@ -52,4 +52,13 @@ def write_lines(lines: Iterable[str]) -> None:
         print(line)
 
 
-__all__ = ["CliUsageError", "RFC3339_UTC", "instant", "json_line", "positive_int", "rfc3339", "write_lines"]
+def write_stderr_line(line: str) -> None:
+    """One UTF-8 line on stderr whatever the terminal's locale — the summary when the results go to stdout."""
+    stream = sys.stderr
+    if isinstance(stream, io.TextIOWrapper):
+        stream.reconfigure(encoding="utf-8", newline="\n")
+    stream.write(f"{line}\n")
+    stream.flush()
+
+
+__all__ = ["CliUsageError", "RFC3339_UTC", "instant", "json_line", "positive_int", "rfc3339", "write_lines", "write_stderr_line"]

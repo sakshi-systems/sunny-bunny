@@ -1,0 +1,539 @@
+"""The live loop of the application (Phase 7): results as they come, the engine kept across observations,
+the fold the export runs, a stop signal taken where the loop waits, and a clean end however the loop ends.
+
+The source's own reading of Bot API updates is ``test_telegram_live_source.py``; what the composition
+selects for a live run is ``test_live_composition.py``.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import signal
+import subprocess
+import sys
+import threading
+import time
+from collections.abc import Iterator, Sequence
+from datetime import timedelta
+from pathlib import Path
+from typing import Any
+
+import pytest
+from mozart_support import EXPORT, T0, message
+from pydantic import SecretStr
+from telegram_support import (
+    TEST_CHAT,
+    FakeTelegramClient,
+    ScriptExhausted,
+    StubTransport,
+    client,
+    me,
+    post,
+    stop_after,
+)
+
+from analyst.adapters.telegram.live import TelegramClient
+from analyst.app.composition import compose
+from analyst.app.live import LiveError, LiveInterrupted, LiveState, run_live
+from analyst.app.pipeline import LiveFold, SignalPipeline
+from analyst.config import AnalystSettings
+from analyst.domain.channel import SourceObservation
+from analyst.domain.signals.results import NoSignal, Result, SignalResult
+from analyst.ports import ChannelProfileProtocol, InterpretationContext
+
+ANNOUNCE = "📌 ZEN / USDT - 1D\n\nС текущих\n\n#zen_l_1"
+TAKE = "#zen_l_1 - закрыл половину"
+LATER = T0 + timedelta(days=20)
+
+
+def live_pipeline(telegram_client: TelegramClient, **settings: Any) -> SignalPipeline:
+    return compose(
+        AnalystSettings(source_mode="telegram", channel_id=TEST_CHAT, telegram_bot_token=SecretStr("1:abc"), charts="off", **settings),
+        telegram_client=telegram_client,
+    )
+
+
+def actions(results: Sequence[Result]) -> list[str]:
+    return [result.action if isinstance(result, SignalResult) else result.kind for result in results]
+
+
+class Stream:
+    """A source over a fixed stream of observations, each pulled when the loop asks for it — the pulls are
+    logged beside what the loop hands back, to see that nothing is held until the end."""
+
+    def __init__(self, observations: Sequence[SourceObservation], log: list[str] | None = None, *, delay: float = 0.0) -> None:
+        self.observations_to_pull = list(observations)
+        self.log: list[str] = [] if log is None else log
+        self.delay = delay
+        self.closed = False
+
+    def observations(self) -> Iterator[SourceObservation]:
+        for observation in self.observations_to_pull:
+            if self.delay:
+                time.sleep(self.delay)
+            self.log.append(f"pull {observation.id}")
+            yield observation
+
+    def close(self) -> None:
+        self.closed = True
+        self.log.append("closed")
+
+
+class Slow:
+    """A profile that takes its time over a marked observation — a chart being read."""
+
+    def __init__(self, inner: ChannelProfileProtocol, slow_over: int, seconds: float) -> None:
+        self.inner = inner
+        self.slow_over = slow_over
+        self.seconds = seconds
+        self.folds: list[int] = []
+
+    def interpret(self, observation: SourceObservation, context: InterpretationContext) -> Any:
+        self.folds.append(observation.id)
+        if observation.id == self.slow_over:
+            time.sleep(self.seconds)
+        return self.inner.interpret(observation, context)
+
+
+@pytest.fixture(autouse=True)
+def clear_settings_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in tuple(os.environ):
+        if name.startswith("ANALYST_"):
+            monkeypatch.delenv(name)
+
+
+@pytest.fixture
+def soft_signals():
+    """A stop signal that arrives outside a live loop — a test's own mistake — must not kill the test run."""
+    before = {number: signal.getsignal(number) for number in (signal.SIGINT, signal.SIGTERM)}
+    for number in before:
+        signal.signal(number, lambda number, frame: None)
+    yield
+    for number, handler in before.items():
+        signal.signal(number, handler)
+
+
+# ---- results as they come, the engine kept ------------------------------------------------------------------------
+
+
+def test_results_are_handed_over_as_they_come_nothing_is_held_until_the_end() -> None:
+    profile = compose(AnalystSettings(export_path=EXPORT, charts="off")).profile
+    observations = [
+        message(ANNOUNCE, message_id=8704, minutes=0, source="telegram"),
+        message(TAKE, message_id=8713, minutes=10, source="telegram"),
+    ]
+    log: list[str] = []
+    results: list[Result] = []
+    stream = Stream(observations, log)
+
+    def on_result(result: Result) -> None:
+        results.append(result)
+        log.append(f"result {result.action if isinstance(result, SignalResult) else result.kind}")
+
+    state = run_live(SignalPipeline(profile, source=stream), on_result=on_result)
+
+    assert log == ["pull 8704", "result entry_market", "pull 8713", "result take", "closed"], "each result follows its own observation, before the next one is pulled"
+    assert actions(results) == ["entry_market", "take"], "the take lands on the position the announce opened: the engine was kept across the two"
+    assert all(result.source.source == "telegram" for result in results)
+    assert state.stopped_by is None and stream.closed is True
+    assert state.run.observations == 2 and state.run.deals["zen_l_1"].status == "open", "a close of half leaves the other half open"
+
+
+def test_each_observation_is_shown_before_its_results() -> None:
+    profile = compose(AnalystSettings(export_path=EXPORT, charts="off")).profile
+    stream = Stream([message(ANNOUNCE, message_id=8704, source="telegram")])
+    seen: list[str] = []
+    run_live(
+        SignalPipeline(profile, source=stream),
+        on_result=lambda result: seen.append(result.action if isinstance(result, SignalResult) else result.kind),
+        on_observation=lambda observation: seen.append(f"observation {observation.id}"),
+    )
+
+    assert seen == ["observation 8704", "entry_market"]
+
+
+def test_a_fresh_fold_would_not_have_led_the_deal() -> None:
+    """What the kept engine buys: the same take read alone, from a fresh engine, finds no position — the
+    announce it belongs to was never received (O32)."""
+    profile = compose(AnalystSettings(export_path=EXPORT, charts="off")).profile
+    (alone, *rest) = SignalPipeline(profile).run([message(TAKE, message_id=8713, source="telegram")])
+
+    assert rest == [] and isinstance(alone, NoSignal) and alone.kind == "unborn_deal"
+
+
+def test_a_start_leads_no_deal_whose_announce_it_did_not_receive(soft_signals: None) -> None:
+    """O32, as a live session meets it: a take arriving before any announce is logged, not acted on; the
+    announce that arrives after it is the deal's first message, and what follows acts on it. The script
+    run dry, the fake sends the stop signal an operator would."""
+    fake = FakeTelegramClient(
+        (post(8713, update_id=10, at=T0, text=TAKE),),
+        (post(8704, update_id=11, at=LATER, text=ANNOUNCE),),
+        (post(8714, update_id=12, at=LATER + timedelta(minutes=1), text=TAKE),),
+        stop_when_dry=True,
+    )
+    results: list[Result] = []
+
+    state = run_live(live_pipeline(fake), on_result=results.append)
+
+    assert state.stopped_by == "SIGINT" and fake.closed is True
+    assert actions(results) == ["unborn_deal", "entry_market", "take"]
+    assert state.run.observations == 3 and state.run.deals["zen_l_1"].status == "open"
+
+
+def test_an_edit_is_a_revision_under_the_same_message_id(soft_signals: None) -> None:
+    """The results of an edit are a revision: the same message id as the original, at the edit's own
+    observed time — the earlier result stands, nothing is rewritten or backdated (OBS-2, RES-10)."""
+    edit_at = T0 + timedelta(minutes=5)
+    fake = FakeTelegramClient(
+        (post(8702, update_id=10, at=T0, text="#btc_l_22 - закрыл 2/3 позы"), post(8702, update_id=11, at=T0, text="#btc_l_22 - закрыл 1/2 позы", edited_at=edit_at)),
+        stop_when_dry=True,
+    )
+    results: list[Result] = []
+
+    state = run_live(live_pipeline(fake), on_result=results.append)
+
+    assert state.stopped_by == "SIGINT"
+    assert actions(results) == ["unborn_deal", "unborn_deal"], "the deal was never announced here: each revision is logged, neither acted on"
+    assert all(isinstance(result, NoSignal) and result.source.message_id == 8702 for result in results)
+    assert [result.source.observed_at for result in results] == [T0, edit_at]
+    assert [result.event_id for result in results] == ["telegram:8702#0", "telegram:8702#0"], "the revision's id is the original's: same source, message and fact"
+
+
+def test_an_edit_of_an_announced_deal_s_message_is_a_revision_that_acts_on_the_position(soft_signals: None) -> None:
+    edit_at = LATER + timedelta(minutes=5)
+    fake = FakeTelegramClient(
+        (post(8704, update_id=10, at=T0, text=ANNOUNCE),),
+        (post(8702, update_id=11, at=LATER, text="#zen_l_1 - закрыл 1/3 позы"),),
+        (post(8702, update_id=12, at=LATER, text="#zen_l_1 - закрыл 1/2 позы", edited_at=edit_at),),
+        stop_when_dry=True,
+    )
+    results: list[Result] = []
+
+    state = run_live(live_pipeline(fake), on_result=results.append)
+
+    assert actions(results) == ["entry_market", "take", "take"]
+    first, revision = results[1], results[2]
+    assert isinstance(first, SignalResult) and isinstance(revision, SignalResult)
+    assert (first.source.message_id, revision.source.message_id) == (8702, 8702)
+    assert (first.source.observed_at, revision.source.observed_at) == (LATER, edit_at)
+    assert revision.event_id == first.event_id == "telegram:8702#0"
+    assert state.run.deals["zen_l_1"].status == "open", "two partial closes, a third and a half of the original: the deal stays open"
+
+
+# ---- the fold the export runs -------------------------------------------------------------------------------------
+
+
+def test_the_live_fold_is_the_export_fold_observation_by_observation() -> None:
+    """The same observations, one at a time with the engine kept, yield exactly what ``run`` folds in one
+    go — the whole export, charts off: 794 results, equal one for one, and equal with a window's context
+    carried."""
+    pipeline = compose(AnalystSettings(export_path=EXPORT, charts="off"))
+    assert pipeline.source is not None
+    observations = list(pipeline.source.observations())
+
+    whole = pipeline.run(observations)
+    fold = pipeline.live()
+    stepped: list[Result] = []
+    for observation in observations:
+        stepped.extend(fold.step(observation))
+
+    assert [result.event_id for result in stepped] == [result.event_id for result in whole] and len(stepped) == 794
+    assert stepped == whole
+    assert fold.state.observations == 576 and fold.state.context_observations == 0
+    assert pipeline.state is not None
+    assert {tag: deal.status for tag, deal in fold.state.deals.items()} == {tag: deal.status for tag, deal in pipeline.state.deals.items()}
+
+    window = [observation.model_copy(update={"context_only": True}) for observation in observations[:213]] + observations[213:242]
+    assert len(window) == 242 and sum(observation.context_only for observation in window) == 213
+    run_window = pipeline.run(window)
+    fold = pipeline.live()
+    stepped: list[Result] = []
+    for observation in window:
+        stepped.extend(fold.step(observation))
+
+    assert stepped == run_window and len(stepped) == 40 and fold.state.context_observations == 213
+
+
+def test_the_state_of_a_live_fold_is_a_copy_of_the_ledger() -> None:
+    """The ledger a live fold reports is a copy: what the caller does with it does not reach the fold."""
+    fold = LiveFold(compose(AnalystSettings(export_path=EXPORT, charts="off")).profile)
+    fold.step(message(ANNOUNCE, message_id=1))
+    first = fold.state
+    assert first.deals["zen_l_1"].status == "open"
+
+    first.deals["zen_l_1"].status = "closed"
+    first.deals["gone"] = first.deals["zen_l_1"]
+    fold.step(message(TAKE, message_id=2, minutes=1))
+
+    again = fold.state
+    assert again.deals["zen_l_1"].status == "open" and "gone" not in again.deals
+    assert again.observations == 2 and again is not first
+
+
+def test_a_context_observation_is_carried_into_the_ledger_and_says_nothing() -> None:
+    fold = LiveFold(compose(AnalystSettings(export_path=EXPORT, charts="off")).profile)
+    context = message(ANNOUNCE, message_id=1).model_copy(update={"context_only": True})
+
+    assert fold.step(context) == []
+    (take, *rest) = fold.step(message(TAKE, message_id=2, minutes=1))
+
+    assert rest == [] and isinstance(take, SignalResult) and take.action == "take"
+    assert fold.state.context_observations == 1 and fold.state.observations == 2
+
+
+# ---- stopping -----------------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("number", [signal.SIGINT, signal.SIGTERM], ids=["SIGINT", "SIGTERM"])
+def test_a_stop_signal_ends_the_loop_where_it_waits_and_everything_is_closed_and_restored(
+    soft_signals: None, number: int
+) -> None:
+    """SIGINT and SIGTERM stop a loop that sits in an idle poll: the observation in flight is complete,
+    the source is closed, the handlers the process had are back, and the loop reports what stopped it."""
+    fake = FakeTelegramClient((post(8704, update_id=10, at=T0, text=ANNOUNCE),), block_when_idle=True)
+    results: list[Result] = []
+    timer = stop_after(0.4, number)
+    before = {other: signal.getsignal(other) for other in (signal.SIGINT, signal.SIGTERM)}
+    timer.start()
+    try:
+        started = time.perf_counter()
+        state = run_live(live_pipeline(fake), on_result=results.append)
+    finally:
+        timer.cancel()
+    assert time.perf_counter() - started < 5, "the signal is taken at once, not when the long poll times out"
+
+    assert state.stopped_by == signal.Signals(number).name and actions(results) == ["entry_market"]
+    assert state.run.observations == 1 and fake.closed is True and fake.calls == [(None, 25.0), (11, 25.0)]
+    assert {other: signal.getsignal(other) for other in before} == before
+
+
+def test_a_signal_during_a_fold_is_honored_once_the_observation_is_complete(soft_signals: None) -> None:
+    """A signal that lands while an observation is being folded does not cut it: its results are all
+    handed over, the next observation is not started, and the loop then stops."""
+    profile = Slow(compose(AnalystSettings(export_path=EXPORT, charts="off")).profile, slow_over=8704, seconds=0.8)
+    stream = Stream([message(ANNOUNCE, message_id=8704, source="telegram"), message(TAKE, message_id=8713, minutes=1, source="telegram")])
+    results: list[Result] = []
+    timer = stop_after(0.3, signal.SIGTERM)
+    timer.start()
+    try:
+        state = run_live(SignalPipeline(profile, source=stream), on_result=results.append)
+    finally:
+        timer.cancel()
+
+    assert state.stopped_by == "SIGTERM" and actions(results) == ["entry_market"]
+    assert profile.folds == [8704], "the take after the slow announce was never folded"
+    assert state.run.observations == 1 and stream.closed is True and stream.log[-1] == "closed"
+
+
+def test_a_signal_the_parent_process_had_ignored_stays_ignored(soft_signals: None) -> None:
+    """A process started with the stop signals ignored — a background job of a non-interactive shell —
+    keeps them ignored: a signal the stream sends itself in mid-flow changes nothing and the loop runs to
+    the source's end."""
+    stream = Signalling(
+        [message(ANNOUNCE, message_id=1, source="telegram"), message(TAKE, message_id=2, minutes=1, source="telegram")], signal.SIGINT
+    )
+    profile = compose(AnalystSettings(export_path=EXPORT, charts="off")).profile
+    before = signal.getsignal(signal.SIGINT)
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+    try:
+        results: list[Result] = []
+        state = run_live(SignalPipeline(profile, source=stream), on_result=results.append)
+        ignored = signal.getsignal(signal.SIGINT) is signal.SIG_IGN
+    finally:
+        signal.signal(signal.SIGINT, before)
+
+    assert ignored and state.stopped_by is None and actions(results) == ["entry_market", "take"]
+    assert stream.sent == [signal.SIGINT]
+
+
+class Signalling(Stream):
+    """A stream that sends a signal to its own process before it hands over the second observation."""
+
+    def __init__(self, observations: Sequence[SourceObservation], number: int) -> None:
+        super().__init__(observations)
+        self.number = number
+        self.sent: list[int] = []
+
+    def observations(self) -> Iterator[SourceObservation]:
+        for index, observation in enumerate(self.observations_to_pull):
+            if index == 1:
+                signal.raise_signal(self.number)
+                self.sent.append(self.number)
+            yield observation
+
+
+def test_a_signal_the_loop_sends_itself_while_it_waits_is_taken_at_once(soft_signals: None) -> None:
+    """A stop signal that arrives while the loop waits for the next observation is taken there and then:
+    the observation being pulled is not handed over and nothing after it is folded."""
+    stream = Signalling([message(ANNOUNCE, message_id=1, source="telegram"), message(TAKE, message_id=2, minutes=1, source="telegram")], signal.SIGTERM)
+    profile = compose(AnalystSettings(export_path=EXPORT, charts="off")).profile
+    results: list[Result] = []
+
+    state = run_live(SignalPipeline(profile, source=stream), on_result=results.append)
+
+    assert state.stopped_by == "SIGTERM" and actions(results) == ["entry_market"]
+    assert state.run.observations == 1 and stream.closed is True
+
+
+def test_a_real_stop_signal_ends_the_long_poll_the_real_client_is_blocked_in(soft_signals: None) -> None:
+    """The stop path as the command runs it, over the real client: the main thread sits in a long poll the
+    server is holding — a wait on the client's own thread — and a SIGTERM takes it at once; the poll is
+    cancelled and the Bot API session shut down. No network: the transport holds the request in place of
+    a server."""
+
+    class Holding(StubTransport):
+        def __init__(self) -> None:
+            super().__init__()
+            self.held = threading.Event()
+            self.released = False
+
+        async def post(self, url: str, request_data: Any, **timeouts: Any) -> Any:
+            if url.endswith("getUpdates"):
+                self.calls.append(("getUpdates", dict(request_data.parameters)))
+                self.held.set()
+                try:
+                    await asyncio.Event().wait()  # the server holds the connection open
+                finally:
+                    self.released = True
+            return await super().post(url, request_data, **timeouts)
+
+    transport = Holding()
+    transport.queue("getMe", me())
+    real = client(transport)
+    pipeline = live_pipeline(real)
+    results: list[Result] = []
+
+    def insist() -> None:
+        transport.held.wait(timeout=60)  # only once the poll is in flight
+        os.kill(os.getpid(), signal.SIGTERM)
+
+    threading.Thread(target=insist, daemon=True).start()
+
+    state = run_live(pipeline, on_result=results.append)
+
+    assert state.stopped_by == "SIGTERM" and results == [] and state.run.observations == 0
+    assert len(transport.asked("getUpdates")) == 1 and transport.held.is_set()
+    assert transport.released is True, "the poll the interrupted caller left in flight is cancelled, not outliving the loop"
+    assert transport.shut_down == 2 and real.closed is True, "the session shut down — each of the bot's two request objects"
+
+
+def test_a_custom_handler_the_process_had_is_put_back(soft_signals: None) -> None:
+    calls: list[int] = []
+
+    def custom(number: int, frame: object) -> None:
+        calls.append(number)
+
+    signal.signal(signal.SIGTERM, custom)
+    try:
+        stream = Stream([message(ANNOUNCE, message_id=1, source="telegram")])
+        state = run_live(SignalPipeline(compose(AnalystSettings(export_path=EXPORT, charts="off")).profile, source=stream), on_result=lambda result: None)
+        assert state.stopped_by is None
+        assert signal.getsignal(signal.SIGTERM) is custom
+    finally:
+        signal.signal(signal.SIGTERM, signal.SIG_DFL)
+
+    assert calls == []
+
+
+# ---- however the loop ends ----------------------------------------------------------------------------------------
+
+
+def test_a_pipeline_without_a_source_cannot_run_live() -> None:
+    with pytest.raises(LiveError, match="no source"):
+        run_live(SignalPipeline(compose(AnalystSettings(export_path=EXPORT, charts="off")).profile), on_result=lambda result: None)
+
+
+def test_the_source_is_closed_when_its_stream_fails() -> None:
+    """A final error of the client ends the loop and still closes the source; the cause reaches the caller."""
+
+    class Failing(Stream):
+        def observations(self) -> Iterator[SourceObservation]:
+            yield self.observations_to_pull[0]
+            raise RuntimeError("the network is gone")
+
+    stream = Failing([message(ANNOUNCE, message_id=1, source="telegram")])
+    results: list[Result] = []
+    profile = compose(AnalystSettings(export_path=EXPORT, charts="off")).profile
+
+    with pytest.raises(RuntimeError, match="network is gone"):
+        run_live(SignalPipeline(profile, source=stream), on_result=results.append)
+
+    assert actions(results) == ["entry_market"] and stream.closed is True
+
+
+def test_a_dry_script_ends_the_loop_with_its_error_and_the_client_closed() -> None:
+    """The scripted client's own end of stream: an error raised where a real one raises its last."""
+    fake = FakeTelegramClient((post(8704, update_id=10, at=T0, text=ANNOUNCE),))
+    results: list[Result] = []
+
+    with pytest.raises(ScriptExhausted):
+        run_live(live_pipeline(fake), on_result=results.append)
+
+    assert actions(results) == ["entry_market"] and fake.closed is True
+
+
+def test_the_interrupt_is_not_an_exception_a_guard_on_the_way_can_swallow() -> None:
+    """``LiveInterrupted`` derives from ``BaseException``: the profile's own guard against throwing is an
+    ``except Exception``, and a stop request raised through it must come out the other side."""
+    profile = compose(AnalystSettings(export_path=EXPORT, charts="off")).profile
+
+    with pytest.raises(LiveInterrupted):
+        profile.interpret(_explode(), InterpretationContext.empty())
+    assert isinstance(LiveInterrupted(signal.SIGINT), BaseException) and not isinstance(LiveInterrupted(signal.SIGINT), Exception)
+
+
+def _explode() -> SourceObservation:
+    class Text(str):
+        def strip(self, chars: str | None = None) -> str:
+            raise LiveInterrupted(signal.SIGINT)
+
+    return message("text", message_id=1).model_copy(update={"text": Text("text")})
+
+
+def test_a_second_signal_while_one_is_kept_insists() -> None:
+    """In a process of its own: a signal during a slow fold is kept, and a second one while the first is
+    kept hands the process to the default action instead of waiting for the fold."""
+    program = """
+import signal, sys, time
+from analyst.app.composition import compose
+from analyst.app.live import run_live
+from analyst.app.pipeline import SignalPipeline
+from analyst.config import AnalystSettings
+from analyst.domain.channel import SourceObservation
+from datetime import datetime, timezone
+
+class Slow:
+    def __init__(self, inner): self.inner = inner
+    def interpret(self, observation, context):
+        time.sleep(4)
+        return self.inner.interpret(observation, context)
+
+class Once:
+    def observations(self):
+        yield SourceObservation(source="telegram", id=1, sent_at=datetime(2026, 1, 1, tzinfo=timezone.utc), observed_at=datetime(2026, 1, 1, tzinfo=timezone.utc), text="a post")
+
+profile = compose(AnalystSettings(export_path=%r, charts="off")).profile
+state = run_live(SignalPipeline(Slow(profile), source=Once()), on_result=lambda result: None)
+print("finished", state.stopped_by)
+""" % str(EXPORT)
+    process = subprocess.Popen([sys.executable, "-c", program], cwd=Path(__file__).resolve().parents[1], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    try:
+        time.sleep(1.5)
+        process.send_signal(signal.SIGINT)
+        time.sleep(1.0)
+        assert process.poll() is None, "the first signal is kept while the observation is folded"
+        process.send_signal(signal.SIGINT)
+        out, err = process.communicate(timeout=20)
+    finally:
+        if process.poll() is None:
+            process.kill()
+    assert process.returncode not in (0, None) and "finished" not in out, (process.returncode, out, err[-500:])
+
+
+def test_an_empty_source_ends_at_once_with_an_empty_ledger() -> None:
+    stream = Stream([])
+    state = run_live(SignalPipeline(compose(AnalystSettings(export_path=EXPORT, charts="off")).profile, source=stream), on_result=lambda result: None)
+
+    assert isinstance(state, LiveState) and state.stopped_by is None
+    assert state.run.observations == 0 and state.run.deals == {} and state.run.delete_log == ()
