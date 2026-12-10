@@ -33,7 +33,7 @@ uv run analyst run --export reference/telegram-signals/ChatExport_2026-11-02_sam
 | Chart reads | 415 images, 269.3 s, **0.65 s per image** — the run is the OCR's cost |
 | Peak memory | 476,516 kB (465 MiB) |
 | Run at | 2026-12-10, 05:06:50 → 05:11:21 UTC, alone on a 4-core machine |
-| Tree | `601099b` (the closing pass's live-path commit) with the rest of MUSA-14's edits — the engine, the profile and the chart arbitration are in the run's path, and the committed tree is bound to this report by `tests/test_acceptance.py` |
+| Tree | `8994f01`'s tree, measured before its commit (the closing pass's edits); re-measured after the review round on `e01c0af` and on `675baf7` — the same SHA-256 each time (below). The committed tree is bound to this report by `tests/test_acceptance.py` |
 | `results.jsonl` | SHA-256 `2267e6d9dc10ef7a994f0c2f7eb58975e9dcd1657968ae4cf674ceacc5bd96d0` |
 
 **Reproducible — the same input gives an identical output.** Three independent checks:
@@ -50,6 +50,14 @@ uv run analyst run --export reference/telegram-signals/ChatExport_2026-11-02_sam
    equal to the first lines of the whole export's run (the engine never looks ahead, O26);
    `tests/test_cli.py::test_the_same_command_run_twice_gives_an_identical_output` runs the command twice in two
    processes and holds the result files byte-identical and the summaries equal.
+
+After the review round the command was run twice more, each time alone on the machine and on a clean tree — on
+`e01c0af` (06:24:05 → 06:28:35 UTC, 4:29.78 wall, 269.3 s in-process) and on `675baf7` (06:33:41 → 06:38:07 UTC,
+4:26.14 wall, 265.6 s in-process). Both wrote the same SHA-256, 793 lines, and **0 of 793 records differ** from the
+first measure's file. The round's two changes to the profile — the «Оставил только …» family narrowed to the two
+export messages it was drafted from, and one panel-mapping entry per announce where several share a chart that
+gives none — the first matches no export text but 8940 and 9025, the second takes no export path at all; the
+generated region renders identically from the new file, so it was not rewritten.
 
 The summary of the measured run, as the command printed it:
 
