@@ -81,7 +81,9 @@ Every result carries the contract's meaning unnarrowed — the levels, the share
 `analyst run --live` reads the channel as it posts and prints the same result lines as the export, each as it comes. It is the same composed engine — the first channel's profile over the chart extractor, the temporal deal engine — fed by another source: the live adapter does nothing but turn what Telegram delivers into the observations the export reader produces. The path is the Telegram **Bot API** through the bot that administers the channel (the owner's decision N4; for the smoke, `@mozart_analyst_2_bot` in «Mozart Analyst Test»), read through the library `python-telegram-bot`, which is loaded when a live run starts and at no other time.
 
 ```sh
-ANALYST_TELEGRAM_BOT_TOKEN=… ANALYST_CHANNEL_ID=@mozart_analyst_test uv run analyst run --live --observations --summary
+# ANALYST_TELEGRAM_BOT_TOKEN and ANALYST_CHANNEL_ID come from the environment (the token is a Paperclip
+# secret bound to it) — never from a command line
+uv run analyst run --live --observations --summary
 ```
 
 **The two settings.** `ANALYST_TELEGRAM_BOT_TOKEN` is the Bot API token of the bot and `ANALYST_CHANNEL_ID` the channel to read — its numeric id or its `@username`; both are required in telegram mode and validation fails without them. Updates from any other chat are ignored. `--live` stands over `ANALYST_SOURCE_MODE`; with `ANALYST_SOURCE_MODE=telegram` set, `analyst run` without `--live` refuses and says which of the two was meant.
@@ -92,7 +94,7 @@ ANALYST_TELEGRAM_BOT_TOKEN=… ANALYST_CHANNEL_ID=@mozart_analyst_test uv run an
 
 **A start leads only what it hears.** The update offset is kept in memory only: a restart sees only what Telegram still delivers. A start — first or after a restart — therefore leads no deal whose announce it did not receive (O32, [LEDGER-8](docs/workloads/telegram-signals-contract.md#3-the-temporal-ledger-rules-channel-independent)): the channel's later messages about such a deal are logged, not acted on — an action under it is the `unborn_deal` record. If the announce itself arrives later — a forward of it — the deal is led from that arrival on. A deal's whole history is the export's to read.
 
-**While it runs.** Nothing of the channel is persisted: the engine's context is in memory for the session and the original observations stay the source of truth. A post is processed when it arrives, at its own time; posts delivered together are read in their original order, and nothing already logged is reordered. Each price the text leaves to the chart is read off the photo as it arrives; a photo the Bot API has no file to give leaves its chart unread — the levels stay unresolved, with their marker — and a photo the network fails to deliver logs the message as not read, with the cause. The same update delivered twice — a reconnect — yields one observation, recognized by channel, message id and observed time. Ctrl-C or SIGTERM ends the loop where it waits, the result in flight is finished and printed, and the session closes; the exit code is 0.
+**While it runs.** Nothing of the channel is persisted: the engine's context is in memory for the session and the original observations stay the source of truth. A post is processed when it arrives, at its own time; posts delivered together are read in their original order, and nothing already logged is reordered. Each price the text leaves to the chart is read off the photo as it arrives; a photo the Bot API has no file to give leaves its chart unread — the levels stay unresolved, with their marker — and a photo the network fails to deliver logs the message as not read, with the cause. The same update delivered twice — a reconnect — yields one observation, recognized by channel, message id and observed time. Ctrl-C or SIGTERM ends the loop where it waits, the result in flight is finished and printed, and the session closes; the exit code is 0. A network failure that outlasts the client's three retries (14 s in all) ends the session with one line and exit 2: a restart resumes on what Telegram still delivers, and leads no deal whose announce it did not receive in that session.
 
 **The options.** `--observations` prints each observation as it is read, in the form of `analyst observations`, before its results. `--out FILE` and `--summary` behave as in export mode; the summary ends with a `live` block — the channel, what stopped the loop, the updates ignored as other chats' and the duplicates. The export's selections — `--export`, `--id`, `--since`, `--until`, `--no-context` — are refused with `--live`, as is `--observations` without it.
 
@@ -106,5 +108,17 @@ ANALYST_TELEGRAM_BOT_TOKEN=… ANALYST_CHANNEL_ID=@mozart_analyst_test uv run an
 6. Compare the two streams. They are the same records, the source named `telegram` in one and `export` in the other.
 
 [docs/live-smoke.md](docs/live-smoke.md) holds the evidence of the smoke and its status.
+
+## Acceptance
+
+[docs/acceptance.md](docs/acceptance.md) is the acceptance report of the composed product (roadmap Phase 8): the results by action class beside the accepted corpus, the declared differences, the uncertain and the unsupported outcomes with their messages, the anomaly markers, the lifecycles of the deals the task names, the corpus's provenance and the rulings that bind it. Its tables are rendered from an actual run and held to the build by tests, so the report cannot drift from the engine unnoticed:
+
+```sh
+uv run analyst run --export reference/telegram-signals/ChatExport_2026-11-02_sample --summary --out results.jsonl   # about 4 min 30 s, charts on
+uv run python tests/acceptance_report.py results.jsonl                      # print the report's tables for that run
+uv run python tests/acceptance_report.py results.jsonl --in-place docs/acceptance.md   # write them back between the report's markers
+```
+
+The same input gives an identical output: two runs of the command write byte-identical files, the acceptance harness's replay of the recorded OCR readings equals the real run record for record, and `uv run pytest tests/test_acceptance.py` asserts both the corpus agreement and that the report's tables and summary are the composed run's own.
 
 Start with [CLAUDE.md](CLAUDE.md) for the project context and documentation index.
