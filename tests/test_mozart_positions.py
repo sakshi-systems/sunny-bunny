@@ -668,7 +668,13 @@ def test_ostavil_tolko_is_a_bulk_exit_of_the_side_minus_the_listed() -> None:
     #btc_s_6» (8940) is an EXIT of every other open hedge short — a scope of the shorts' side minus the tag
     written whole; «из последних лонгов оставил только ICP» (9025) is the longs' instruction, and its «последних»
     narrows the set to positions the text does not name: that scope is unclear and resolves no target (O33).
-    Neither is a remark any more, and a text that names no set before the verb is not this family."""
+    Neither is a remark any more.
+
+    The family is what those two messages are and nothing wider (the MUSA-14 review, finding 1): with two open
+    longs and two open shorts in the ledger, a remark on one deal in the singular, a conditional and a pronoun for
+    the kept deal close nothing — an UNHANDLED fact, no Exit of either side, every deal still open (FACT-9, O4;
+    FACT-18 for the conditional). The kept list may hold several whole tags or bare tickers, and a sentence-final
+    point may follow it."""
     read_facts = read(8940)
     (exit_, *rest) = read_facts
     assert rest == [] and isinstance(exit_, Exit) and exit_.deal is None and exit_.side == "short" and exit_.share is None
@@ -679,8 +685,37 @@ def test_ostavil_tolko_is_a_bulk_exit_of_the_side_minus_the_listed() -> None:
     assert rest == [] and isinstance(exit_, Exit) and exit_.side == "long" and exit_.scope is not None
     assert exit_.scope.kind == "unclear" and exit_.scope.excludes == ("ICP",), "a bare ticker is mapped against the ledger, never here"
     assert "«последних»" in (exit_.scope.note or ""), exit_.scope.note
-    for text in ("#zen_l_1 - оставил только один тейк", "#zen_l_1 - тейк оставил только один", "#zen_l_1\n\nЛонги закрыл, кроме: #dash_l_5"):
-        assert not any(isinstance(fact, Exit) and fact.scope is not None and fact.side == "short" for fact in facts(text)), text
+    for text, side, kind, excludes in (
+        ("#btc_s_6\n\nИз хэдж-шортов оставляю только #btc_s_6 и #eth_s_5.", "short", "all_open_shorts", ("btc_s_6", "eth_s_5")),
+        ("из лонгов оставил только ZEN, DASH", "long", "all_open_longs", ("ZEN", "DASH")),
+    ):
+        (exit_, *rest) = facts(text, tagged=False)
+        assert rest == [] and isinstance(exit_, Exit) and exit_.side == side and exit_.scope is not None, text
+        assert (exit_.scope.kind, exit_.scope.excludes) == (kind, excludes), text
+    engine = DealEngine()
+    builder = Facts()
+    for fact in (
+        builder.announce(9000, "zen_l_1", entry_price="10", takes=["12"], kind="market", symbol="ZEN", timeframe="4H"),
+        builder.announce(9001, "dash_l_5", entry_price="20", takes=["24"], kind="market", symbol="DASH", timeframe="4H"),
+        builder.announce(9002, "btc_s_6", entry_price="60000", takes=["55000"], kind="market", side="short", symbol="BTC", timeframe="4H"),
+        builder.announce(9003, "eth_s_5", entry_price="3000", takes=["2800"], kind="market", side="short", symbol="ETH", timeframe="4H"),
+    ):
+        engine.apply(fact)
+    assert len(engine.deals) == 4 and {deal.status for deal in engine.deals.values()} == {"open"}
+    context = InterpretationContext.from_ledger(engine.deals, engine.journal)
+    for text in (
+        "#zen_l_1 - лонг оставил только один тейк",
+        "#zen_l_1 - от лонга оставил только половину",
+        "#btc_s_6 - хэдж-шорт оставляю только если биток не пробьёт 70к",
+        "#btc_s_6 - из хэдж-шортов оставляю только его",
+        "#zen_l_1 - оставил только один тейк",
+        "#zen_l_1 - тейк оставил только один",
+    ):
+        read_facts = facts(text, context=context, message_id=9100)
+        assert [fact.kind for fact in read_facts] == ["UNHANDLED"], (text, [fact.kind for fact in read_facts])
+        records = [project(result) for fact in read_facts for result in engine.apply(fact)]
+        assert [record["action"] for record in records] == ["unhandled"], (text, records)
+    assert {deal.status for deal in engine.deals.values()} == {"open"}, "no deal of either side was closed"
 
 
 def test_a_remark_names_the_deal_its_prose_names_by_tag() -> None:

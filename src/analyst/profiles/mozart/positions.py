@@ -211,14 +211,25 @@ BULK_SCOPE = re.compile(
 """«Вышел из всех лонгов, кроме:» with the tags listed after the clause, «Закрыл все оставшиеся лонги, КРОМЕ: BTC, ETH,
 BNB, …» with bare tickers (O7): every open long except the named ones — a scope, not a deal (RES-12)."""
 LIST_SEPARATOR = re.compile(r"\s*(?:,|и)\s*", flags=re.IGNORECASE)
+_KEPT_ITEM = r"(?:#[A-Za-z0-9]+_[ls]_\d+|[A-Za-z0-9]{1,10})"
+"""One name a «оставил только …» list may hold: a whole tag (#btc_s_6) or a bare ticker (ICP), as BULK_SCOPE's
+lists are — never a pronoun, a share or a count."""
 KEEP_ONLY = re.compile(
-    r"(?:из\s+)?(?P<set>(?P<latest>(?:последних\s+|недавних\s+))?(?P<side>(?:хэдж-)?шорт\w*|лонг\w*))\s+(?:что\s+)?(?:оставил|оставляю|оставил\s+открытым|оставляю\s+открытым)\s+только\s+(?P<list>[^.\n]*)$",
+    rf"(?:^|(?<=\s))из\s+(?:(?P<latest>последних)\s+)?(?P<set>(?:хэдж-)?(?P<side>лонгов|шортов))\s+(?P<verb>оставил|оставляю)\s+только\s+(?P<list>{_KEPT_ITEM}(?:\s*(?:,|и)\s*{_KEPT_ITEM})*)[.!]?[ \t]*$",
     flags=re.IGNORECASE | re.MULTILINE,
 )
 """«Из последних лонгов оставил только ICP» (9025), «Из хэдж-шортов оставляю только #btc_s_6» (8940): of the
 side's open positions only the listed stay open — every other open long, or hedge short, is closed (O7, on the
 owner's «массовый выход - да, по последним состояниям»): a scope of the side minus the listed, not a status remark.
-The set is named before the verb (лонг, шорт); «оставил только один тейк» names no set and is not this family."""
+
+The family is exactly what those two messages are, and nothing wider (the MUSA-14 review): «из» opens it, the set
+is named in the genitive plural — лонгов, шортов, хэдж-шортов — with «последних» as its only qualifier, the verb
+is «оставил» or «оставляю», and the kept list is whole tags or bare tickers that end their line (a sentence-final
+point may follow). Anything else
+is not this family and falls through to today's path: a remark on one deal in the singular («лонг оставил только
+один тейк», «от лонга оставил только половину»), a conditional («хэдж-шорт оставляю только если …», which yields
+no fact — FACT-18), a pronoun for the kept deal («из хэдж-шортов оставляю только его») — never a bulk exit that
+closes a side (FACT-9, O4: never guessed into a deal action)."""
 RETRACTION = re.compile(r"^извиняюсь,?\s+это\s+(?P<new>#\w+?),?\s+а\s+не\s+(?P<old>#\w+?)\s*[.!]?$", flags=re.IGNORECASE)
 """«извиняюсь, это #vet_l_5, а не #neo_l_3» (8920, a reply to 8915): the replied-to message's facts are withdrawn and
 re-attributed to the right tag (FACT-8)."""
@@ -554,7 +565,7 @@ def _bulk_scope(clause: str) -> Reading | None:
         piece = piece.strip(" .,:;()") if piece else ""
         if piece:
             names.append(piece)
-    side = "short" if "шорт" in kept.group("side").lower() else "long"
+    side = "short" if "шорт" in kept.group("side") else "long"
     latest = kept.group("latest")
     if latest:
         # «из последних лонгов»: the text narrows the set to the latest positions and does not say which
