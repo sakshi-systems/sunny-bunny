@@ -217,7 +217,7 @@ O35 and O36 changed no record: the corpus already carried `supported` on every `
 
 ## Readings re-derived under the rulings of 2026-12-10 (O37–O44, MUSA-15)
 
-The owner's answers to the closing card ([O37–O44](../owner-answers.md)) overturned one rule of the corpus outright — an unpriced take is a market close, never a limit fill at the plan's level — and settled the rest. Twenty-two cases were re-derived or re-marked and five were added; the five carry `status: "proposed"`. **He did not check any of the cases below** (N2): every changed record names its ruling in `provenance.derived_from` and is marked `derived`, and where his words left the team to derive the rule, the contract says so in its open points.
+The owner's answers to the closing card ([O37–O44](../owner-answers.md)) overturned one rule of the corpus outright — an unpriced take is a market close, never a limit fill at the plan's level — and settled the rest. Twenty-two cases were re-derived or re-marked and five were added; the five carry `status: "proposed"`. **He did not check any of the cases below** (N2): every changed record names its ruling in `provenance.derived_from` and is marked `derived`, and where his words left the team to derive the rule, the contract says so — in its open points, or, for the readings the owner gate of 2026-12-10 left standing (O46, which changed no record here), in the rule itself, marked `derived` with `ruling:O46`.
 
 | Case | Ruling | What changed |
 |---|---|---|

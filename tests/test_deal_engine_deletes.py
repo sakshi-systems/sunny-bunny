@@ -131,6 +131,46 @@ def test_a_delete_reaches_every_deal_the_message_fed_whatever_the_message_said_o
     assert engine.deals["pepe_l_25"].status == "withdrawn" and engine.delete_log[0].withdrawn == ("pepe_l_25",)
 
 
+def test_a_delete_that_closes_an_open_position_leaves_the_unfilled_pending_standing_o46() -> None:
+    """The owner gate's third reading, left standing under O46 («пусть остаётся как есть или сам реши.» — the team's
+    reading, `derived`, not his ruling): a deleted message of a deal that already holds an open position and still
+    an unfilled pending — here a second zone an add placed and nothing filled. O29 closes the position; the pending
+    is not withdrawn with the message — O40 reaches a deal that holds no open position — it stays, as any final
+    close leaves it. One `exit` carrying `source_message_deleted` and no `entry_cancel`, whether the tombstone
+    falls on the announce or on the message that placed the pending itself; the delete's log names the close and
+    no withdrawal."""
+    standing = [(Decimal("0.006244"), "filled"), (Decimal("0.006000"), "pending")]
+
+    def open_with_a_pending(f: Facts) -> DealEngine:
+        engine = DealEngine()
+        run(
+            engine,
+            f.announce(8700, "pepe_l_25", entry_price="0.006244", takes=["0.008815"], stop=cc("0.00372")),
+            f.fill(8703, "pepe_l_25", price="0.006244", minutes=1),
+            f.add(8704, "pepe_l_25", zones=["0.006000"], minutes=2),
+        )
+        deal = engine.deals["pepe_l_25"]
+        assert deal.status == "open" and [(entry.level.price, entry.state) for entry in deal.entries] == standing, "an open position, and a second zone not filled"
+        return engine
+
+    for deleted in (8700, 8704):
+        f = Facts()
+        engine = open_with_a_pending(f)
+        results = run(engine, f.deleted(deleted, at=T0 + timedelta(hours=1)))
+        (close,) = signals(results)
+        assert len(results) == 1 and close.action == "exit" and close.closes_deal and close.execution == "unsettled"
+        assert "source_message_deleted" in close.markers, "O29: the position closes at the tombstone, and the delete is logged on the close"
+        deal = engine.deals["pepe_l_25"]
+        assert deal.status == "closed" and [(entry.level.price, entry.state) for entry in deal.entries] == standing, "O46: the unfilled pending is not withdrawn with the message — it stays, as after any final close"
+        assert [entry.level.price for entry in deal.open_pendings] == [Decimal("0.006000")] and [take.state for take in deal.takes] == ["cancelled"]
+        assert engine.delete_log[0].closed == ("pepe_l_25",) and engine.delete_log[0].withdrawn == (), "logged on the close; nothing is withdrawn"
+
+    f = Facts()
+    engine = open_with_a_pending(f)
+    (final_close,) = signals(run(engine, f.exit(8710, "pepe_l_25", minutes=3)))
+    assert final_close.closes_deal and [(entry.level.price, entry.state) for entry in engine.deals["pepe_l_25"].entries] == standing, "as any final close leaves it"
+
+
 def test_a_tombstone_for_a_deal_already_withdrawn_logs_and_withdraws_nothing_nosig7() -> None:
     """A deal whose pendings another message already cancelled holds none to withdraw: the delete is logged and
     nothing but the no-signal is emitted (NOSIG-7)."""

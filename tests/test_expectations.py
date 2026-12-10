@@ -65,7 +65,8 @@ UNCERTAINTY = Literal[
     "panel_mapping_unsettled", "entry_kind_not_stated",
 ]
 RULE_PREFIX = r"(?:OBS|FACT|LEDGER|RES|READY|NOSIG|UNC)"
-RULINGS = tuple(f"O{n}" for n in range(1, 45)) + ("O13a", "N1", "N2", "N3", "N4", "N5")
+RULINGS = tuple(f"O{n}" for n in range(1, 45)) + ("O46", "O13a", "N1", "N2", "N3", "N4", "N5")
+"""Every ruling the contract's §7 index carries. O45 is not used: the board numbered the owner gate's answer O46 (owner-answers.md)."""
 RULING_ID = r"(?:O(?:[1-9]|[1-3][0-9]|4[0-4])|O13a|N[1-5]|PIN-[1-8])"
 DELETE_CASES = ("delete-open-8704", "delete-no-open-8716", "delete-multi-8833", "delete-pendings-8700")
 EDIT_CASES = ("edit-take-8713",)

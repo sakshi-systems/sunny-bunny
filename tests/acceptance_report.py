@@ -413,12 +413,12 @@ def provenance_tables() -> list[str]:
     return lines
 
 
-RULINGS_OF_THE_TWO_UPDATES: tuple[str, ...] = tuple(f"O{n}" for n in range(30, 45))
-"""O30–O36: the owner's answers of 2026-12-09 to the engine's seven readings; O37–O44: his answers of 2026-12-10 to the closing card."""
+RULINGS_OF_THE_TWO_UPDATES: tuple[str, ...] = tuple(f"O{n}" for n in range(30, 45)) + ("O46",)
+"""O30–O36: the owner's answers of 2026-12-09 to the engine's seven readings; O37–O44: his answers of 2026-12-10 to the closing card; O46: his answer of 2026-12-10 to the owner gate, which leaves five readings standing and names no expected result."""
 
 
 def rulings_table() -> list[str]:
-    """For each ruling of 2026-12-09 (O30–O36) and of 2026-12-10 (O37–O44): the expected results whose `provenance.derived_from` names it, and the cases that cite it."""
+    """For each ruling of 2026-12-09 (O30–O36), of 2026-12-10 (O37–O44) and of the owner gate (O46): the expected results whose `provenance.derived_from` names it, and the cases that cite it."""
     lines = [
         "### The expected results that name each ruling of 2026-12-09 and of 2026-12-10",
         "",
@@ -434,10 +434,12 @@ def rulings_table() -> list[str]:
         lines.append(f"| {ruling} | {len(naming)} | {listing or '—'} | {', '.join(f'`{case_id}`' for case_id in citing) or '—'} |")
     lines += [
         "",
-        "O41 and O42 name no expected result: no entry change of the export lacks its chart (O41 — «поменял отложку» without the picture"
-        " that shows the new level is a warning), and none sets a ГП (O42 — a fixed stop with a basis of its own, never a trigger stop)."
-        " Both are pinned by profile and engine tests (`tests/test_mozart_charts.py`, `tests/test_mozart_positions.py`,"
-        " `tests/test_deal_engine_position.py`).",
+        "O41, O42 and O46 name no expected result: no entry change of the export lacks its chart (O41 — «поменял отложку» without the picture"
+        " that shows the new level is a warning), none sets a ГП (O42 — a fixed stop with a basis of its own, never a trigger stop),"
+        " and O46 is the owner's answer to the owner gate — «пусть остаётся как есть или сам реши.» under each of its five questions —"
+        " which leaves five of the team's readings standing as built and settles no expected result of its own."
+        " O41 and O42 are pinned by profile and engine tests (`tests/test_mozart_charts.py`, `tests/test_mozart_positions.py`,"
+        " `tests/test_deal_engine_position.py`); each reading O46 leaves standing is pinned by a test that states it.",
         "",
     ]
     return lines

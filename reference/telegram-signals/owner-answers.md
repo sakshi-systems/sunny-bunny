@@ -6,7 +6,7 @@ This file records the questions an earlier run put to the owner about the channe
 
 Two agents of one system, a manager (Hermes) and an implementer (Musafir), built the first workload on a branch of this repository, `hermes/build`, which stays frozen at the tag `hermes-final`. The manager talked with the owner in a Telegram chat. It put its questions in its own messages; the owner answered by pasting the questions, copied from its memory files, into his own message and writing his answer under each, or by answering in a free message. This file is rebuilt from that chat, so the answers are his own messages, copied unchanged, typos included. The chat's times are as the chat export shows them, six hours ahead of the UTC times of the frozen branch's commits (the owner's local time); "chat message N" is the id of the message in the chat export, not a message of the channel.
 
-Hermes also wrote his answers down in `hermes/ORACLE.md` of the frozen branch as the rulings `O1`..`O28`; the numbers below follow it up to `O44`: `O29` a later run added from the owner's answer on an acceptance card (2026-12-09), `O30`..`O36` from his answers to the seven readings of the Phase 3 review, relayed by the board the same day, and `O37`..`O44` from his answers to the closing card on MUSA-1 (2026-12-10), recorded in the card as his words verbatim. Each entry names where the ruling was recorded. What is copied here is the chat, not ORACLE's wording.
+Hermes also wrote his answers down in `hermes/ORACLE.md` of the frozen branch as the rulings `O1`..`O28`; the numbers below are `O1`..`O44` and `O46`: `O29` a later run added from the owner's answer on an acceptance card (2026-12-09), `O30`..`O36` from his answers to the seven readings of the Phase 3 review, relayed by the board the same day, `O37`..`O44` from his answers to the closing card on MUSA-1 (2026-12-10), recorded in the card as his words verbatim, and `O46` from his answer to the owner gate on MUSA-18 (2026-12-10), recorded in the card as his words verbatim. `O45` is not used: the board's summary gave that answer the number `O46`, and nothing here is renumbered to fill the gap. Each entry names where the ruling was recorded. What is copied here is the chat, not ORACLE's wording.
 
 ## How to read an entry
 
@@ -958,6 +958,8 @@ The team's translation, not his words: "When a message is deleted: if an open tr
 
 *Cross-reference:* O40 (2026-12-10) — a deleted message whose deal holds no open position but unfilled pendings withdraws them: the pending is the position's blueprint and the blueprint is deleted with the message; see «Answers to the closing card (O37–O44, 2026-12-10)».
 
+*Cross-reference:* O46 (2026-12-10) — a delete that closes an open position leaves the pendings that remain standing, as any final close does: the team's derivation under O46, put to the owner and left standing, not his ruling; see «Answers to the owner gate (O46, 2026-12-10)».
+
 ## Answers to the Phase 3 readings (O30–O36, 2026-12-09)
 
 When the deal engine's phase closed (the task MUSA-4), the reviewer put seven readings to the owner on a question card: five where the engine departs from the accepted corpus, two where a brief or a contract sentence disagrees with the corpus the engine follows. The card asked him to select the readings he confirmed as the engine's and to leave unselected the ones where the corpus or the contract sentence should stand. It expired unanswered when MUSA-4 closed. He answered afterwards in the chat with the board, and the board relayed his answers as a comment on MUSA-1 (2026-12-09, 15:18 UTC), one answer per reading — «his words verbatim, per reading as Khamul named them» — closing with «Route what these change as you see fit.» The card's option under each entry is the team's wording, copied as the team wrote it; the answer is his own message as the board relayed it, copied unchanged, typos included. The number each answer gets is the team's.
@@ -1144,6 +1146,8 @@ Recorded here on 2026-12-10 by the later run, from the card on MUSA-1. Label(s) 
 
 The team's translation, not his words: "If nothing is said about the remaining takes — yes."
 
+*Cross-reference:* O46 (2026-12-10) — «последний тейк закрыл вручную» with two takes still active closes at market and cancels no take level; with one take left, it names that one: the team's derivation under O46, put to the owner and left standing, not his ruling; see «Answers to the owner gate (O46, 2026-12-10)».
+
 ### O39 — an edit acts on the corrected text, with a warning (2026-12-10)
 
 Recorded here on 2026-12-10 by the later run, from the card on MUSA-1. Label(s) in the run: the card's question `edits`, «3 · An edited message, live».
@@ -1160,6 +1164,8 @@ Recorded here on 2026-12-10 by the later run, from the card on MUSA-1. Label(s) 
 
 The team's translation, not his words: "By the corrected one. And a warning log."
 
+*Cross-reference:* O46 (2026-12-10) — a revision the live loop meets first is the message itself: the corrected text is applied as a message's, nothing is withdrawn and nothing is logged: the team's derivation under O46, put to the owner and left standing, not his ruling; see «Answers to the owner gate (O46, 2026-12-10)».
+
 ### O40 — a delete withdraws the blueprint (2026-12-10)
 
 Recorded here on 2026-12-10 by the later run, from the card on MUSA-1. Label(s) in the run: the card's question `delete_pendings`, «4 · A deleted message over pendings».
@@ -1175,6 +1181,8 @@ Recorded here on 2026-12-10 by the later run, from the card on MUSA-1. Label(s) 
 > отложка, которая ещё не исполнилась - это блюпринт позиции. Про это писал.
 
 The team's translation, not his words: "A pending that has not yet executed is the blueprint of a position. I wrote about this." («Про это писал» points back to his O30: «ни какой? Блюпринт удаляется.»)
+
+*Cross-reference:* O46 (2026-12-10) — a deleted message withdraws every pending of every deal it fed, whatever the deleted message said: the team's derivation under O46, put to the owner and left standing, not his ruling; see «Answers to the owner gate (O46, 2026-12-10)».
 
 ### O41 — «поменял отложку» comes with a chart; without one, a warning (2026-12-10)
 
@@ -1224,6 +1232,8 @@ Recorded here on 2026-12-10 by the later run, from the card on MUSA-1. Label(s) 
 
 The team's translation, not his words: "Such cases [go] with a warning."
 
+*Cross-reference:* O46 (2026-12-10) — the warning stands for every entry change and every announce whose read chart gives it no level, a panel shared by several announces included, and for no add, fill or take-plan change over such a chart — that record stays unresolved and unlogged: the team's derivation under O46, put to the owner and left standing, not his ruling; see «Answers to the owner gate (O46, 2026-12-10)».
+
 ### O44 — a deal that began outside the visible messages: a warning, and ignore (2026-12-10)
 
 Recorded here on 2026-12-10 by the later run, from the card on MUSA-1. Label(s) in the run: the card's question `unborn_important`, «8 · A deal the engine never saw announced».
@@ -1239,6 +1249,78 @@ Recorded here on 2026-12-10 by the later run, from the card on MUSA-1. Label(s) 
 > это тоже уже разбирали - если начало за пределами видимой области сообщений - это ворнинг и игнор.
 
 The team's translation, not his words: "This has been discussed too — if the beginning is outside the visible area of messages, it is a warning and ignore."
+
+## Answers to the owner gate (O46, 2026-12-10)
+
+When the rulings update of MUSA-15 stood in review, its approval left five readings to the task setter — readings the team had taken of the answers above, each written in the contract and marked as the team's, none his words. The task setter put them to the owner on a question card on MUSA-18, the owner gate: «Owner: five readings your answers of 2026-12-10 leave open». He answered in the card on 2026-12-10 (12:29 UTC); the board's summary on the card reads «The owner's answer to all five, his words verbatim (relayed by the board)». The card's questions are the team's wording, copied as the team wrote them, each with the help text it carried; his answer is his own text as the card recorded it, copied unchanged, typos included — one text, given under each of the five questions. The number the answer gets is the board's, as its summary gives it.
+
+**The team put the question** (the card on MUSA-18, 2026-12-10):
+
+> The engine is built with your rulings O37–O44. Five points where the team had to choose a reading are put to you here; each is a principle, not a case check. A question left blank keeps the team's reading.
+
+The card's own introduction:
+
+> Five readings the team took of your answers of 2026-12-10 (O37–O44). Each is a principle, not a case check; answer in one line, in your own words. A question left blank keeps the team's reading it describes.
+
+### O46 — the five open readings stand as built (2026-12-10)
+
+Recorded here on 2026-12-10 by the later run, from the card on MUSA-18; the frozen branch's `hermes/ORACLE.md` stops at O28. Label(s) in the run: the card's five questions `first_met_edit`, `delete_reach`, `delete_open_position`, `no_level_warning` and `last_take_two_active`.
+
+**The team put the question** (the card on MUSA-18, 2026-12-10) — the five questions as the card carried them, in its order:
+
+**1 · An edit the engine meets first** (`first_met_edit`)
+
+> You ruled (O39): an edit is acted on by the corrected text, and there is a warning log. When the engine starts live after a message was posted and the first thing it receives is already the edited text — it never saw the first version, so there is nothing to undo — it books the corrected text and logs no warning. Is that right, or should that case be in the warning log too?
+
+The card's help text, the team's wording: Today: no warning. A run started at 10:00 meets a message of 09:50 that was edited at 09:55 to «закрыл 1/2 позы»: it books 1/2 and logs nothing. The other reading books 1/2 and logs the warning as well. The team's reading: no warning.
+
+**2 · Which pendings a deleted message withdraws** (`delete_reach`)
+
+> You ruled (O40): a pending that has not yet executed is the position's blueprint, and it is withdrawn when the message is deleted. Does a deleted message withdraw every pending the deal still holds, whatever the deleted message said — so a deleted «снял отложку» withdraws also the pending that was still standing, and a deleted stop withdraws the announce's unfilled pending — or only the pending that the deleted message itself placed?
+
+The card's help text, the team's wording: Today: every pending of every deal the deleted message fed is withdrawn, whatever the message said. The other reading: only what the deleted message placed; a deleted message that placed nothing is logged and nothing else happens. The team's reading: every pending is withdrawn, whatever the deleted message said.
+
+**3 · A delete that closes an open position** (`delete_open_position`)
+
+> A deleted message of a deal that already holds an open position and still an unfilled pending — a second zone not filled: the position closes (your O29). What happens to the unfilled pending, the blueprint? Is it withdrawn with the message too (your O40), or does it stay?
+
+The card's help text, the team's wording: Today: the pending stays, as after any final close. The other reading, by your words for O40 — «это блюпринт позиции»: it is withdrawn with the message. The team's reading: the pending stays.
+
+**4 · A chart that gives no level** (`no_level_warning`)
+
+> You ruled (O43): a chart of an unknown grammar is a warning. When a chart is read and gives no level, should the warning stand for every such record — an announce, an entry change, an add, a fill, a take-plan change, and an announce whose panel cannot be told apart because several announces share one chart — or only for some? Which?
+
+The card's help text, the team's wording: Today: the warning for every entry change and every announce whose chart gives it no level, a panel shared by several announces included; no warning for an add, a fill or a take-plan change over such a chart — the record stays unresolved and is not logged. The team's reading: the warning for announces and entry changes only.
+
+**5 · «последний тейк» with two takes still active** (`last_take_two_active`)
+
+> A hand close that says «последний тейк закрыл вручную» while two takes are still active: «последний» cannot name one of two. Which is right: the close cancels the plan's last take's level, or it cancels no take level (today's reading)?
+
+The card's help text, the team's wording: Your O9: «первый тейк закрыл вручную» takes that one take by hand and cancels its level. Your O38: a partial close by hand that says nothing about the remaining takes leaves them standing. With one take left, «последний тейк» names it. The team's reading: the close is at market and cancels no take level.
+
+**Rests on** the export messages and the synthetic cases each reading concerns; the answer itself is a principle, and he checked no case (N2):
+
+- `first_met_edit` — no export message: the export is a snapshot and holds no edit as a second revision (OBS-2, as O39). The reading is pinned at the live loop over the scripted transport and on the engine, on synthetic revisions.
+- `delete_reach` — messages 8700, 8701 and 8716 of the export: the tombstones the corpus's `delete-pendings-8700` and `delete-no-open-8716` feed over them; and two synthetic shapes of the engine's test, a deleted cancel of one of two pendings and a deleted stop set before the fill.
+- `delete_open_position` — message 8704 of the export: the tombstone the corpus's `delete-open-8704` feeds over it, the close half of the reading. The unfilled pending beside the open position has no export instance; it is pinned on a synthetic shape of the engine's test.
+- `no_level_warning` — messages 8795 and 8833 of the export: the announce over a chart of another grammar (the corpus's `announce-s-lines-8795`) and the three announces that share one chart (`shorts-8833`). An entry change without its chart, and an add, a fill or a take-plan change over such a chart, have no export instance; they are pinned on synthetic charts in the profile's tests.
+- `last_take_two_active` — messages 8776, 8947 and 8951 of the export: 8776's «первый тейк закрыл вручную» (O9) and 8951's «последний тейк» naming the one take 8947 left standing (O38). The shape with two takes still active has no export instance; it is pinned on 8753's plan of two takes under the words of 8776 changed to «последний тейк закрыл вручную».
+
+**The owner's answer, verbatim** (the card on MUSA-18, 2026-12-10, 12:29 UTC) — one text, given under each of the five questions:
+
+> пусть остаётся как есть или сам реши.
+
+The team's translation, not his words: "Let it stay as it is, or decide yourself."
+
+**The team's decision — the team's, not his words.** He offered two branches: leave as is, or the team decides. The team takes the first: each reading stays as the help text's «Today» describes it above, and nothing in the engine changes. What stands is therefore the team's reading under O46 — marked `derived` with `ruling:O46` wherever a mark exists — and none of it is his ruling:
+
+1. A revision the live loop meets first is the message itself: the corrected text is applied as a message's, nothing is withdrawn and nothing is logged (OBS-2).
+2. A deleted message withdraws every pending of every deal it fed, whatever the deleted message said (LEDGER-14).
+3. A delete that closes an open position leaves the deal's unfilled pendings standing, as any final close does (LEDGER-14).
+4. The warning stands for every entry change and every announce whose read chart gives it no level — a panel shared by several announces included — and for no add, fill or take-plan change over such a chart: that record stays unresolved and unlogged (UNC-7, RES-8).
+5. «последний тейк закрыл вручную» with two takes still active closes at market and cancels no take level; with one take left, it names that one (FACT-5, RES-4).
+
+The contract states each where its rule lives. The corpus is unchanged: O46 names no expected result.
 
 ## Answers no ruling captured
 

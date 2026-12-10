@@ -637,8 +637,8 @@ def test_several_announces_over_one_panel_keep_their_levels_unresolved() -> None
     """Finding 12: two announces over a single-panel chart — no panel is attributed by guesswork, both
     keep their levels unresolved and neither is marked mapped. The chart was read and gives neither announce
     a level, so both carry ``chart_gives_no_level`` and the engine logs both records as important — the
-    warning reaches every announce whose chart was read and gives it none (O43 as the team reads it: an
-    open point of the contract, beside the other-grammar family the owner was asked of)."""
+    warning reaches every announce whose chart was read and gives it none (O43 as the team reads it, put to the
+    owner on the owner gate and left standing: O46)."""
     scripted = Scripted({SYNTHETIC: evidence([("purple", "68450.0", 0, 100), ("red", "82100.0", 0, 200)], panels=1)})
     text = "📌 Открыл хэдж-шорты на 1D-ТФ:\n\n1) BTC - на 3 СП\n2) ETH - на 3 СП\n\n#btc_s_6 | #eth_s_5"
     facts = MozartProfile(scripted).interpret(with_photo(text, SYNTHETIC), EMPTY)
@@ -652,6 +652,32 @@ def test_several_announces_over_one_panel_keep_their_levels_unresolved() -> None
     logged = records(DealEngine(), facts)
     assert [record["action"] for record in logged] == ["entry_market", "entry_market"], "«Открыл …» is a market announce"
     assert all(record["importance"] == "important" and "chart_gives_no_level" in record["markers"] for record in logged), "both records are the warning log (RES-8)"
+
+
+def test_an_add_a_fill_or_a_plan_change_over_a_chart_that_gives_no_level_is_unresolved_and_unlogged_o46() -> None:
+    """The other half of the owner gate's fourth reading, left standing under O46 («пусть остаётся как есть или сам
+    реши.» — the team's reading, `derived`, not his ruling): the no-level warning reaches every entry change and
+    every announce whose read chart gives it no level (O41, O43 — the tests above, and the panel test); a chart
+    that gives no level to an add, a fill or a take-plan change marks no record — its levels stay unresolved and
+    the record is not logged as important (RES-8). The chart is of another grammar: an orange line and a cyan
+    box, nothing the engine asks a chart for."""
+    other = Scripted({SYNTHETIC: evidence([("orange", "2123.00", 0, 100), ("cyan", "1508.99", 0, 200)])})
+    engine = DealEngine()
+    announce = one_of(MozartProfile(other).interpret(with_photo("📌 ETH / USDT - 1D\n\nОтложка\n\n#eth_l_20", SYNTHETIC), EMPTY), DealAnnounce)
+    assert "chart_gives_no_level" in announce.markers and records(engine, (announce,))[0]["importance"] == "important", "the announce over such a chart is the warning (O43)"
+    context = InterpretationContext.from_ledger(engine.deals, engine.journal)
+    for message_id, text, kind, action in (
+        (8796, "#eth_l_20 - по голубым линиям добавлюсь еще на 2 СП", Add, "add"),
+        (8797, "#eth_l_20 - откупился", EntryFill, "entry_filled"),
+        (8798, "#eth_l_20 - поднял тейк повыше (см. скрин)", TakePlanChange, "take_plan_change"),
+    ):
+        fact = one_of(MozartProfile(other).interpret(with_photo(text, SYNTHETIC, message_id=message_id, reply_to=8795), context), kind)
+        assert "chart_gives_no_level" not in fact.markers and all(level.price is None for level in fact.levels if level.role in ("entry", "zone", "take")), (text, "no level from such a chart, and no warning marker")
+        fresh = DealEngine()
+        fresh.apply(announce.model_copy(deep=True))
+        (record,) = records(fresh, (fact,))
+        assert record["action"] == action and "importance" not in record and "chart_gives_no_level" not in record["markers"] and all(level["price"] is None for level in record["levels"]), (text, "unresolved and unlogged (O46)")
+    assert other.reads == [SYNTHETIC] * 4, "each message's chart was read; none of the three is the warning"
 
 
 def test_a_text_priced_plan_change_and_stop_are_compared_with_the_chart() -> None:
@@ -723,6 +749,34 @@ def test_a_manual_indexed_take_cancels_the_plan_s_take_the_index_names_and_no_ot
     rec = records(engine, (take,))[0]
     assert [(level["price"], level.get("status")) for level in rec["levels"]] == [(0.2139, "cancelled"), (0.19304, None)] and rec["execution"] == "market"
     assert [(plan_take.level.price, plan_take.state) for plan_take in engine.deals["cc_l_1"].takes] == [(Decimal("0.19780"), "filled"), (Decimal("0.21390"), "cancelled")], "the named take alone is cancelled (O38)"
+
+
+def test_a_manual_last_take_by_hand_with_two_takes_active_closes_at_market_and_cancels_no_take_level_o46() -> None:
+    """The owner gate's fifth reading, left standing under O46 («пусть остаётся как есть или сам реши.» — the team's
+    reading, `derived`, not his ruling): «последний тейк закрыл вручную» while two takes are still active names no
+    one of the two — «as the remaining one» (FACT-5) holds only while one take is active. The close is at market,
+    at the current price the message's chart shows (O9, O37), and no take level is cancelled: neither take is
+    named, the share the plan would give the named take stays unresolved (FACT-12) and nothing is closed. With one
+    take left, the word names it: its level is cancelled and the close takes all that remains of it (O9, O38)."""
+    charts = CachedCharts()
+    engine = DealEngine()
+    engine.apply(one_of(MozartProfile(charts).interpret(CORPUS[8753], EMPTY), DealAnnounce))
+    context = InterpretationContext.from_ledger(engine.deals, engine.journal)
+    assert [(take.level.price, take.state) for take in context.plan("cc_l_1")] == [(Decimal("0.19780"), "active"), (Decimal("0.21390"), "active")], "two takes still active"
+    last = CORPUS[8776].model_copy(update={"text": "#cc_l_1 - последний тейк закрыл вручную"})
+    take = one_of(MozartProfile(charts).interpret(last, context), Take)
+    assert take.manual and take.names_take and take.take_index is None and prices(take) == [("take", Decimal("0.19304"), None)], "by hand, naming a take as the remaining one and by no index; at market, at the current price (O37)"
+    (record,) = records(engine, (take,))
+    assert record["action"] == "take" and record["execution"] == "market" and record["levels"] == [{"role": "take", "price": 0.19304, "share": None, "origin": "chart"}], "O46: no take level is cancelled — the close's own level alone"
+    assert record["share"] == {"basis": "original", "of_original": None, "of_free_remaining": None} and record["closes_deal"] is False, "no take of the plan matches the message: the share is unresolved and nothing is closed (FACT-12)"
+    assert engine.deals["cc_l_1"].status == "open" and [(plan_take.level.price, plan_take.state) for plan_take in engine.deals["cc_l_1"].takes] == [(Decimal("0.19780"), "active"), (Decimal("0.21390"), "active")], "both takes stand, none cancelled"
+
+    engine = DealEngine()
+    engine.apply(one_of(MozartProfile(charts).interpret(CORPUS[8753], EMPTY), DealAnnounce))
+    engine.apply(one_of(MozartProfile(charts).interpret(message("#cc_l_1 - закрыл 50% по 0.1978$", message_id=8775, reply_to=8753), InterpretationContext.from_ledger(engine.deals, engine.journal)), Take))
+    named = one_of(MozartProfile(charts).interpret(last, InterpretationContext.from_ledger(engine.deals, engine.journal)), Take)
+    (record,) = records(engine, (named,))
+    assert [(level["price"], level.get("status")) for level in record["levels"]] == [(0.2139, "cancelled"), (0.19304, None)] and record["execution"] == "market" and record["closes_deal"], "with one take left, «последний тейк» names it: cancelled, and the close takes all that remains (O9, O38)"
 
 
 def test_a_plan_change_sets_aside_the_greens_the_ledger_holds_as_gone() -> None:
