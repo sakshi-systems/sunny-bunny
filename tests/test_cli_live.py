@@ -217,7 +217,7 @@ def test_live_prints_each_result_as_the_export_would_for_the_same_messages(
     summary = json.loads(err.strip())
     assert (summary["observations"], summary["context_observations"], summary["results"]) == (3, 0, len(records))
     assert summary["charts"] is None and summary["deletes"] == 0
-    assert summary["live"] == {"channel": TEST_CHAT, "stopped_by": "SIGINT", "ignored_updates": 0, "duplicate_updates": 0}
+    assert summary["live"] == {"channel": TEST_CHAT, "stopped_by": "SIGINT", "ignored_updates": 0, "duplicate_updates": 0, "charts_unread": []}
     assert list(summary)[-1] == "live" and fake.closed is True
     assert TOKEN not in err and TOKEN not in "".join(lines)
 
@@ -283,6 +283,34 @@ def test_live_with_charts_on_reads_each_photo_through_the_client(
     summary = json.loads(err.strip())
     assert summary["charts"] is not None and summary["charts"]["images"] == 2 and summary["charts"]["per_image_seconds"] > 0
     assert len(fake.fetched) == 2, "8704's and 8713's photos, fetched by their file references"
+
+
+def test_live_logs_a_message_whose_chart_could_not_be_read_as_important(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A photo the network fails to deliver — the scripted client's failure outlasts its retries — costs
+    the chart, not the message (the setter's decision on the Phase 7 review's open point 2): the session
+    reads on, the result lines are what the export gives for the same messages with the levels left to
+    the chart unresolved, one ``important:`` line on stderr names the message as its results are printed,
+    and the summary's ``live`` block lists it under ``charts_unread``."""
+
+    probes_client = probes_as_forwards(stop_when_dry=True)
+
+    class Gone(FakeTelegramClient):
+        def photo(self, file_id: str) -> bytes | None:
+            self.fetched.append(file_id)
+            raise TelegramClientError("NetworkError: connection reset", transient=True)
+
+    scripted(monkeypatch, Gone(*probes_client.batches, stop_when_dry=True))
+
+    code, lines, err = run_live_command(capsys, "--live", "--summary")
+
+    assert code == 0 and lines == export_lines(), "read from the text alone, the three probes give the text-only records"
+    *logged, summary_line = err.strip().splitlines()
+    assert [line.split(": its chart")[0] for line in logged] == ["important: message 8704 (2026-01-14T18:55:03Z)", "important: message 8713 (2026-01-19T09:54:18Z)"], "8704's and 8713's photos are the two the client could not deliver"
+    assert all(line.endswith(": its chart could not be read — the message is read from its text alone and the chart's levels stay unresolved") for line in logged)
+    summary = json.loads(summary_line)
+    assert summary["live"]["charts_unread"] == [8704, 8713] and summary["charts"] is not None and summary["charts"]["images"] == 2
 
 
 def test_live_ends_with_exit_2_and_the_cause_when_the_bot_api_refuses_the_token(
@@ -382,5 +410,5 @@ def test_a_real_sigterm_ends_a_live_process_where_it_waits(tmp_path: Path) -> No
     (line, *rest) = stdout.splitlines()
     assert rest == []
     summary = json.loads(line)
-    assert summary["live"] == {"channel": TEST_CHAT, "stopped_by": "SIGTERM", "ignored_updates": 0, "duplicate_updates": 0}
+    assert summary["live"] == {"channel": TEST_CHAT, "stopped_by": "SIGTERM", "ignored_updates": 0, "duplicate_updates": 0, "charts_unread": []}
     assert (summary["observations"], summary["results"]) == (1, 1) and TOKEN not in stdout

@@ -220,14 +220,18 @@ class LivePhotos:
     composition gives the chart extractor, which resolves the reference it is handed through it. A
     reference that is no photo, or names no file, resolves to nothing.
 
-    A photo the Bot API refuses for good — a final error — resolves to nothing too: the chart stays
-    unread and the result carries its unresolved levels, and the session goes on — one photo is no
-    reason to end it. A failure that may pass — the network gone — is not disguised as an unread chart:
-    it leaves here, and the profile's own guard logs the message as not read, with the cause.
+    A photo the client could not deliver resolves to nothing too, whether the Bot API refused it for
+    good or the network failed it again and again until the client's bounded retries were spent: the
+    chart stays unread, the message is still read from its text — a deal is born from its announce's
+    words, the chart's levels stay unresolved with their marker, as with charts off — and the session
+    goes on. One photo is no reason to lose a message or to end a session. Each failure is kept in
+    ``undelivered`` with its cause, and the live loop logs the message as important (``app.live``).
     """
 
     def __init__(self, client: TelegramClient) -> None:
         self._client = client
+        self.undelivered: list[tuple[str, str]] = []
+        """Every photo the client did not deliver: its file reference and the cause, in order."""
 
     def __call__(self, reference: MediaReference) -> bytes | None:
         if reference.kind != "photo" or reference.path is None:
@@ -235,8 +239,7 @@ class LivePhotos:
         try:
             return self._client.photo(reference.path)
         except TelegramClientError as error:
-            if error.transient:
-                raise
+            self.undelivered.append((reference.path, str(error)))
             return None
 
 

@@ -141,8 +141,9 @@ Readings = tuple[tuple[str, float, Box], ...]
 PhotoLoader = Callable[[MediaReference], bytes | None]
 """How the extractor resolves a media reference to its bytes outside the saved export: the composition
 hands the live adapter's photo fetch; a reference it cannot resolve is ``None``, never an exception. A
-failure that may pass — the network — is not an unresolved reference: the live fetch re-raises it, and the
-profile's own guard then logs the message as not read, with the cause."""
+failed fetch resolves to nothing as well — a file the Bot API refuses for good, or one the network did
+not deliver within the client's retries — so the chart stays unread (``image_unreadable``) and the live
+loop logs the message as important; nothing of a fetch reaches the profile as an error."""
 
 
 def parse_price(text: str) -> Decimal | None:

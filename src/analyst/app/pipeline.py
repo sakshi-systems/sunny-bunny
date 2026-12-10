@@ -31,7 +31,9 @@ nothing is stored beside the ledger — the observations stay the only history �
 after a restart, leads no deal whose announce it did not receive (O32).
 
 ``ChartReads`` counts and times the chart provider's reads: with charts on, the images are the cost of a
-run (the OCR runs in process, N1), and the summary reports the per-image cost it measures.
+run (the OCR runs in process, N1), and the summary reports the per-image cost it measures. It also
+counts the reads that came back unreadable — a photo the source does not hold, or one a live client
+could not deliver — which is what lets the live loop say which message's chart it could not read.
 """
 
 from __future__ import annotations
@@ -56,17 +58,22 @@ from analyst.ports import (
 @dataclass
 class ChartReads:
     """A chart provider that counts and times its reads — a ``SignalExtractionProtocol`` over another one.
-    ``images`` is the extracts asked of it, ``seconds`` the time they took; the provider's own markers
-    (an unreadable image, a chart without an axis) pass through untouched."""
+    ``images`` is the extracts asked of it, ``seconds`` the time they took, ``unread`` how many came back
+    unreadable — no bytes to read: a photo the source does not hold, or one a live client could not
+    deliver; the provider's own markers pass through untouched."""
 
     provider: SignalExtractionProtocol
     images: int = 0
     seconds: float = 0.0
+    unread: int = 0
 
     def extract(self, image: MediaReference) -> ChartEvidence:
         started = time.perf_counter()
         try:
-            return self.provider.extract(image)
+            evidence = self.provider.extract(image)
+            if "image_unreadable" in evidence.markers:
+                self.unread += 1
+            return evidence
         finally:
             self.images += 1
             self.seconds += time.perf_counter() - started

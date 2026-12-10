@@ -37,6 +37,7 @@ from analyst.adapters.output.json import json_line
 from analyst.adapters.telegram.export import ExportReader
 from analyst.adapters.telegram.live import (
     ALLOWED_UPDATES,
+    LivePhotos,
     LiveTelegramSource,
     TelegramClientError,
 )
@@ -143,7 +144,8 @@ TAKE = post(8705, update_id=11, at=T0 + timedelta(minutes=1), text="#zen_l_1 - �
 def test_a_photo_the_bot_api_refuses_for_good_leaves_its_chart_unread_and_the_session_reads_on() -> None:
     """A final error on one photo is that photo's: the chart stays unread — the levels unresolved with
     their marker, said on the result — and the next message is read and acted on as if nothing happened.
-    One photo is no reason to end a session."""
+    One photo is no reason to end a session. The read is counted unread, and the cause is kept on the
+    loader."""
     fake = Refusing(REFUSED, (ANNOUNCE_WITH_PHOTO, TAKE))
     live = compose(live_settings(charts="on"), telegram_client=fake, image_text=Scripted())
     assert live.source is not None
@@ -155,21 +157,51 @@ def test_a_photo_the_bot_api_refuses_for_good_leaves_its_chart_unread_and_the_se
     assert isinstance(entry, SignalResult) and isinstance(take, SignalResult)
     assert all(level.price is None for level in entry.levels) and "level_unresolved_chart" in entry.markers
     assert take.deal == entry.deal == "zen_l_1"
+    assert live.charts is not None and (live.charts.images, live.charts.unread) == (1, 1)
+    loader = live.charts.provider._loader  # type: ignore[attr-defined]  # noqa: SLF001 — the composition's own loader
+    assert isinstance(loader, LivePhotos) and loader.undelivered == [("file-a", str(REFUSED))]
 
 
-def test_a_photo_failure_that_may_pass_is_logged_as_not_read_not_as_an_unread_chart() -> None:
-    """A failure of the photo fetch that may pass — the network gone — is not turned into an unread chart,
-    which would read the message as if its levels were merely unresolved: it leaves the loader, and the
-    profile's own guard logs the message as not read, with the cause. The session reads on, and nothing
-    is led under a message that was not read."""
+def test_a_photo_the_network_fails_to_deliver_is_read_from_its_text_and_the_chart_kept_unread() -> None:
+    """The setter's decision on the Phase 7 review's open point 2: a failure of the photo fetch that
+    outlasts the client's bounded retries — the network gone — is not a lost message. The observation is
+    still interpreted from its text: the deal is born from the announce's words and the next message
+    acts on it, the chart's levels stay unresolved with their marker as with charts off, and the read
+    is counted unread — which is what the live loop logs as important (``app.live``). The retries stay
+    the client's own and are not repeated here."""
     fake = Refusing(GONE, (ANNOUNCE_WITH_PHOTO, TAKE))
     live = compose(live_settings(charts="on"), telegram_client=fake, image_text=Scripted())
     assert live.source is not None
 
     results = live.run(drain(live.source))
 
-    assert actions(results) == ["unhandled", "unborn_deal"] and fake.fetched == ["file-a"]
-    assert "not read: TelegramClientError: NetworkError: connection reset" in results[0].notes
+    assert actions(results) == ["entry_market", "take"] and fake.fetched == ["file-a"]
+    (entry, take) = results
+    assert isinstance(entry, SignalResult) and isinstance(take, SignalResult)
+    assert take.deal == entry.deal == "zen_l_1", "the announce's text births the deal; nothing is unborn"
+    assert all(level.price is None for level in entry.levels) and "level_unresolved_chart" in entry.markers
+    assert "not read" not in " ".join(entry.notes) and "message_not_processed" not in entry.markers
+    assert live.charts is not None and (live.charts.images, live.charts.unread) == (1, 1)
+    loader = live.charts.provider._loader  # type: ignore[attr-defined]  # noqa: SLF001 — the composition's own loader
+    assert isinstance(loader, LivePhotos) and loader.undelivered == [("file-a", str(GONE))]
+
+
+def test_the_live_loader_hands_over_the_bytes_or_nothing_and_never_raises() -> None:
+    """``LivePhotos`` alone: a reference that is no photo or names no file asks the client for nothing; a
+    delivered photo is its bytes; a failed fetch is nothing with the cause kept, transient or final."""
+    delivered = b"jpeg-bytes"
+    fake = FakeTelegramClient(photos={"file-ok": delivered})
+
+    class Refusing(FakeTelegramClient):
+        def photo(self, file_id: str) -> bytes | None:
+            self.fetched.append(file_id)
+            raise GONE
+
+    refusing = Refusing()
+    loader = LivePhotos(refusing)
+    assert loader(MediaReference(kind="photo", path=None)) is None and refusing.fetched == [], "no file named: the client is asked for nothing"
+    assert loader(MediaReference(kind="photo", path="file-a")) is None and loader.undelivered == [("file-a", str(GONE))]
+    assert LivePhotos(fake)(MediaReference(kind="photo", path="file-ok")) == delivered
 
 
 def test_compose_in_telegram_mode_with_charts_off_builds_no_provider() -> None:

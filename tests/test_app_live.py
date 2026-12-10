@@ -35,10 +35,16 @@ from telegram_support import (
 
 from analyst.adapters.telegram.live import TelegramClient
 from analyst.app.composition import compose
-from analyst.app.live import LiveError, LiveInterrupted, LiveState, run_live
+from analyst.app.live import (
+    UNREAD_CHART,
+    LiveError,
+    LiveInterrupted,
+    LiveState,
+    run_live,
+)
 from analyst.app.pipeline import LiveFold, SignalPipeline
 from analyst.config import AnalystSettings
-from analyst.domain.channel import SourceObservation
+from analyst.domain.channel import MediaReference, SourceObservation
 from analyst.domain.signals.results import NoSignal, Result, SignalResult
 from analyst.ports import ChannelProfileProtocol, InterpretationContext
 
@@ -151,6 +157,42 @@ def test_each_observation_is_shown_before_its_results() -> None:
     )
 
     assert seen == ["observation 8704", "entry_market"]
+
+
+class NoText:
+    """An image-text provider that is never asked: the photo's bytes are missing before any reading."""
+
+    def read_text(self, image: bytes, *, region: tuple[int, int, int, int] | None = None) -> tuple[Any, ...]:
+        raise AssertionError("no bytes, no reading")
+
+
+def test_a_message_whose_chart_could_not_be_read_is_logged_as_important_and_still_read_from_its_text() -> None:
+    """The setter's decision on the Phase 7 review's open point 2, at the loop: a photo the provider cannot
+    read does not lose its message. The observation is folded from its text — the deal is born, the result
+    printed with its levels unresolved — and once its results are handed over the loop logs it as
+    important: ``on_important`` with the observation and ``UNREAD_CHART``, the id kept in the state. A
+    message whose chart was read, or a loop with no chart provider, logs nothing."""
+    pipeline = compose(AnalystSettings(export_path=EXPORT, charts="on"), image_text=NoText())
+    missing = message(ANNOUNCE, message_id=8704, source="telegram").model_copy(update={"media": (MediaReference(kind="photo", path="photos/no-such-photo.jpg"),)})
+    log: list[str] = []
+
+    def on_result(result: Result) -> None:
+        log.append(f"result {result.action if isinstance(result, SignalResult) else result.kind}")
+
+    state = run_live(
+        SignalPipeline(pipeline.profile, source=Stream([missing, message(TAKE, message_id=8713, minutes=10, source="telegram")]), reads=pipeline.charts),
+        on_result=on_result,
+        on_important=lambda observation, reason: log.append(f"important {observation.id}: {reason}"),
+    )
+
+    assert log == ["result entry_market", f"important 8704: {UNREAD_CHART}", "result take"], "logged once its own results are handed over, before the next observation is pulled"
+    assert state.important == (8704,) and state.run.deals["zen_l_1"].status == "open", "the take landed on the position the announce's text opened"
+    quiet = run_live(
+        SignalPipeline(compose(AnalystSettings(export_path=EXPORT, charts="off")).profile, source=Stream([message(ANNOUNCE, message_id=8704, source="telegram")])),
+        on_result=lambda result: None,
+        on_important=lambda observation, reason: log.append("logged"),
+    )
+    assert quiet.important == () and log[-1] == "result take", "no chart provider, nothing unread, nothing logged"
 
 
 def test_a_fresh_fold_would_not_have_led_the_deal() -> None:

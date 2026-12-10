@@ -9,8 +9,14 @@ interprets nothing.
 
 ``--out FILE`` takes the result lines, written and flushed as they come. ``--summary`` prints one JSON
 object of tallies over the session — the export summary's, with a ``live`` block naming the channel,
-what stopped the loop and how many posts in other chats or redeliveries were passed over — on stderr
-when the results go to stdout, on stdout with ``--out``.
+what stopped the loop, how many posts in other chats or redeliveries were passed over and the messages
+whose chart could not be read (``charts_unread``) — on stderr when the results go to stdout, on stdout
+with ``--out``.
+
+The log. A message whose chart could not be read — the photo the network failed to deliver, after the
+client's retries, or one the Bot API refuses — is still interpreted from its text, and one line on
+stderr says so as its results are printed: ``important: message <id> (<time>): its chart could not be
+read …``. The log is always on stderr, whatever stream takes the results.
 
 Errors. A usage error exits 2 with one message on stderr and no result: a selection flag beside
 ``--live`` (``--id``, ``--since``, ``--until`` and ``--no-context`` read a saved export), ``--export``
@@ -31,7 +37,7 @@ from contextlib import ExitStack
 from pathlib import Path
 from typing import Any, TextIO
 
-from analyst.adapters.cli.common import CliUsageError, write_stderr_line
+from analyst.adapters.cli.common import CliUsageError, rfc3339, write_stderr_line
 from analyst.adapters.cli.observations import observation_line
 from analyst.adapters.cli.run import summarize
 from analyst.adapters.output.json import json_line
@@ -103,7 +109,12 @@ def run_live_command(args: argparse.Namespace) -> int:
             if args.summary:
                 records.append(json.loads(line))  # kept for the tallies alone, and only when they are asked
 
-        state = run_live(pipeline, on_result=on_result, on_observation=on_observation)
+        def on_important(observation: SourceObservation, reason: str) -> None:
+            # The session's log, one line on stderr whatever the results' stream: a message whose chart could
+            # not be read is still interpreted from its text, and the operator is told what its results lack.
+            write_stderr_line(f"important: message {observation.id} ({rfc3339(observation.sent_at)}): {reason}")
+
+        state = run_live(pipeline, on_result=on_result, on_observation=on_observation, on_important=on_important)
         if args.summary:
             summary = summarize(records, state.run, charts=pipeline.charts, seconds=time.perf_counter() - started)
             summary["live"] = {
@@ -111,6 +122,7 @@ def run_live_command(args: argparse.Namespace) -> int:
                 "stopped_by": state.stopped_by,
                 "ignored_updates": source.ignored_updates,
                 "duplicate_updates": source.duplicate_updates,
+                "charts_unread": list(state.important),
             }
             line = json.dumps(summary, ensure_ascii=False, separators=(",", ":"))
             if out is None:

@@ -13,6 +13,13 @@ The source is closed, the handlers the process had are restored, and the loop re
 stood and the signal that stopped it. A signal the parent process had ignored stays ignored. A second
 signal while one is already waiting insists: the default action takes over.
 
+**A chart that could not be read.** The loop knows nothing of photos; it reads the chart provider's
+count of reads that came back unreadable before and after an observation is folded. When it rose, the
+message's chart is missing from its results — the message itself was read from its text, a deal is born
+from the announce's words, and the levels wait for the chart with their marker — and the loop logs the
+message as important: ``on_important`` is called with the observation and ``UNREAD_CHART``, and the id is
+kept in ``LiveState.important``.
+
 The flow depends on the ports and the domain and nothing else (architecture, dependency rules): it
 knows no Telegram, no client and no settings. A source that can be closed (``close``) is closed when
 the loop ends, however it ends.
@@ -34,6 +41,11 @@ from analyst.domain.signals.results import Result
 STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM)
 """The signals that stop a live loop."""
 
+UNREAD_CHART = "its chart could not be read — the message is read from its text alone and the chart's levels stay unresolved"
+"""Why a live loop logs a message as important: its photo came back unreadable, so nothing of the chart is in
+its results — a deal is still born from the announce's words, and the levels wait for the chart with their
+marker, as with charts off (O8, UNC-1)."""
+
 
 class LiveError(ValueError):
     """The composition cannot run live: it holds no source to read."""
@@ -51,11 +63,13 @@ class LiveInterrupted(BaseException):
 
 @dataclass(frozen=True)
 class LiveState:
-    """What a live loop leaves: the ledger as it stood when the loop ended, and the signal that stopped
-    it — ``None`` when the source ended the stream by itself."""
+    """What a live loop leaves: the ledger as it stood when the loop ended, the signal that stopped
+    it — ``None`` when the source ended the stream by itself — and the messages it logged as important,
+    by id: those whose chart the provider could not read (``UNREAD_CHART``)."""
 
     run: RunState
     stopped_by: str | None
+    important: tuple[int, ...] = ()
 
 
 @runtime_checkable
@@ -118,17 +132,26 @@ def run_live(
     *,
     on_result: Callable[[Result], None],
     on_observation: Callable[[SourceObservation], None] | None = None,
+    on_important: Callable[[SourceObservation, str], None] | None = None,
 ) -> LiveState:
     """Run the live loop over the pipeline's source until a stop signal or the source's end.
 
     Each observation is handed to ``on_observation`` before it is folded, and each result the fold
     yields to ``on_result`` as it comes — nothing is held back until the end.
+
+    A message whose chart the provider could not read — the reads that came back unreadable are counted
+    (``ChartReads.unread``) — is logged as important once its results are handed over: ``on_important``
+    receives the observation and ``UNREAD_CHART``, and the message's id is kept in the state. The message
+    itself was read from its text, so nothing of it is lost; what is missing is its chart's prices, and
+    the operator is told. With no chart provider nothing is unread.
     """
     source = pipeline.source
     if source is None:
         raise LiveError("the composition holds no source to read")
     fold: LiveFold = pipeline.live()
+    reads = pipeline.charts
     stopped_by: str | None = None
+    important: list[int] = []
     stopper = _Stopper()
     with _handlers(stopper):
         stream = source.observations()
@@ -142,10 +165,15 @@ def run_live(
                 try:
                     if on_observation is not None:
                         on_observation(observation)
+                    unread_before = reads.unread if reads is not None else 0
                     for result in fold.step(observation):
                         on_result(result)
                 finally:
                     stopper.folding = False
+                if reads is not None and reads.unread > unread_before:
+                    important.append(observation.id)
+                    if on_important is not None:
+                        on_important(observation, UNREAD_CHART)
                 kept = stopper.kept()
                 if kept is not None:
                     raise kept
@@ -158,7 +186,7 @@ def run_live(
                 close()
             if isinstance(source, Closable):
                 source.close()
-    return LiveState(run=fold.state, stopped_by=stopped_by)
+    return LiveState(run=fold.state, stopped_by=stopped_by, important=tuple(important))
 
 
-__all__ = ["Closable", "LiveError", "LiveInterrupted", "LiveState", "STOP_SIGNALS", "run_live"]
+__all__ = ["Closable", "LiveError", "LiveInterrupted", "LiveState", "STOP_SIGNALS", "UNREAD_CHART", "run_live"]
