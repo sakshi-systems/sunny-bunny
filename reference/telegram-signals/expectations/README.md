@@ -65,7 +65,7 @@ Counts over the 159 expected results (157 and the 2 nested replacements): **10 `
 | Kind | Results | What it is in this corpus |
 |---|---|---|
 | `rule:<id>` | 145 | 44 distinct rules; most often RES-5, the share of free remaining (45 results), LEDGER-12, bulk resolution (37), FACT-12, take shares and equal splits (34), RES-11, size and position (32), RES-4, execution (31), FACT-15, БУ at the entry and candle-close stops, and FACT-7, manual close against stop-out. |
-| `ruling:<id>` | 110 | 29 distinct rulings; most often O32, the unborn-deal record, and O16, redundant closes emitted and praise as commentary (14 results each), O12, 1 СП by default, and O17, cancel + place, cancel-only and limit (11 each), O15, the stop's law (10), O18 (9), O3, O19 and O22 (8 each), O31, the stop a take or a stop-out carries (7). |
+| `ruling:<id>` | 110 | 29 distinct rulings; most often O32, the unborn-deal record, and O16, redundant closes emitted and praise as commentary (14 results each), O12, 1 СП by default, and O17, cancel + place, cancel-only and limit (11 each), O15, the stop's law (10), O18 and O3, no БУ after a take (9 each), O19, O22 and O31, the stop a take or a stop-out carries (8 each), O7, bulk exits by latest state (7). |
 | `ledger_state` | 104 | The deal's context from earlier messages, and every ledger marker and non-trivial state: the withdrawn deals of 9255 and 9274, the closed deals of 9171, the never-filled deferred deals, the positions of 8936 and 9067; the four delete closes (8704, and the three of 8833), whose symbol, timeframe, size and open position reach the tombstone through the ledger's record of the deal. No unborn-deal record names it: the ledger holds nothing under a tag never born. |
 | `default` | 23 | The 1 СП default on 17 entry results (the announces, the re-activation of 8732 and the first posts of the duplicate pairs), and the chart's take-count default on 6 takes (8776, 8843, 9056, 9175, and the two thirds of dusk_l_7, 9050 and 9077) where the text gives no take count. |
 | `contested_reading` | 7 | The six unsettled readings the acceptance card listed: `announce-short-8808`, `announce-short-8809`, `short-8835` and the three results of `shorts-8833` (`entry_kind_not_stated`, and `panel_mapping_unsettled` for 8833), and `stop-out-9274` (`reading_contested`). |
@@ -147,11 +147,11 @@ The subject of the no-open case was re-pinned on 2026-12-09 under O32. It was fi
 | 6018 | 9027 | red 0.01899 (the announce's stop, the stop reference); green 0.03029 (the plan's take); purple 0.02469 (entry, at the current price: the 0.02469 box) | take-no-bu-9032 |
 | 6020 | 9032 | green 0.03029 (take); purple 0.02469; the 0.02729 box is the current-price marker | take-no-bu-9032 |
 | 6021 | 9033 | green 0.16378 (the plan's single take); purple 0.13070 (entry); red 0.09771 (stop); the 0.13091 box is the current-price marker | take-9050, take-9077, stop-out-9090 |
-| 6054 | 9077 | green 0.16378 and 0.14500 (two takes on the plan by then); purple 0.13070 (entry); the 0.15086 box is the current-price marker | stop-out-9090, take-9077 |
 | 6022 | 9034 | green 4.329 (the plan's single take); purple 3.604 (entry); red 2.858 | stop-set-9066, take-9067 |
 | 6035 | 9056 | green 6.08380 (the plan's single take); purple 5.79710 (entry); red 5.51060 (stop); the 6.09938 box is the current-price marker | late-report-9056 |
 | 6037 | 9058 | green 1.289 (the plan's single take); purple 1.067 (entry); red 0.844; the 1.067 box is the current price at the announce | take-9068 |
 | 6046 | 9068 | green 1.341 (the raised take); purple 1.067; the 1.246 box is the current-price marker | take-9068 |
+| 6054 | 9077 | green 0.16378 and 0.14500 (two takes on the plan by then); purple 0.13070 (entry); the 0.15086 box is the current-price marker | stop-out-9090, take-9077 |
 | 6067 | 9090 | green 0.15090 and 0.14500 (two takes on the plan); purple 0.13070 (entry); the 0.13348 box is the current-price marker | stop-out-9090 |
 | 6072 | 9095 | green 93.61 (take); purple 83.37 (entry); red 72.96 (the plan's stop, the stop reference); the 85.33 box is the current-price marker | fill-take-no-bu-9113 |
 | 6088 | 9113 | green 93.61; purple 83.37; the 86.97 box is the current-price marker — the announce chart's own levels | fill-take-no-bu-9113 |
@@ -205,7 +205,7 @@ O35 and O36 changed no record: the corpus already carried `supported` on every `
 
 ## Readings re-derived on 2026-12-10 (the closing pass, MUSA-14)
 
-The team's closing pass settled points the phase reviews left, none of them the owner's to rule. Five cases were added and carry `status: "proposed"` — they have not been put to him — and these records were corrected; every level was read off the photo it cites, and the photos (5763, 5799, 5803, 6021, 6054) join the table above:
+The team's closing pass settled points the phase reviews left, none of them the owner's to rule. Five cases were added and carry `status: "proposed"` — they have not been put to him — and these records were corrected; every level was read off the photo it cites, and five photos join the table above — 5763, 6021 and 6054 for the contexts, 5797 and 5811 for `split-take-8763`:
 
 - `take-8713` — the stop was null from an incomplete hand-read; the record carries the red 419.45 the announce 8707's chart (photo 5763) draws (RES-6, O31).
 - `split-take-8756` and `fill-manual-8755` — the context was built on the wrong announce (8748, a ROSE announce, over levels mixed from three charts). It is now the export's own messages for `jto_l_3`: the announce 8750 (photo 5799) and the change 8754 (photo 5803). The split take is the plan's take in force, 0.5451 — not the announce's 0.5054, which 8754 replaced (FACT-4, O13a).
