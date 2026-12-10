@@ -506,6 +506,12 @@ def test_a_chart_default_take_no_plan_level_matches_closes_nothing_and_says_so()
     assert take_result.share is not None and take_result.share.of_original is None and take_result.share.of_free_remaining is None
     assert not take_result.closes_deal and engine.deals["sol_l_24"].remaining == 1
     assert any("unresolved" in note for note in take_result.notes)
+    # The task setter's decision under O46 (MUSA-20): a close the engine cannot size does not pass silently —
+    # the record is the warning log (RES-8); a take the plan matches is sized and carries no importance.
+    assert take_result.importance == "important" and wire([take_result])[0]["importance"] == "important"
+    run(engine, f.plan(8793, "sol_l_24", change="equal", prices=["140.30", "121.49"], minutes=2))
+    (sized,) = signals(run(engine, f.take(9256, "sol_l_24", price="121.49", minutes=3, origin="text")))
+    assert sized.share is not None and sized.share.of_original == half().fraction and sized.importance is None
 
 
 # ---- the stop (FACT-6, FACT-15; LEDGER-11; O3, O15, O19; READY-5, READY-6) ------------------------------

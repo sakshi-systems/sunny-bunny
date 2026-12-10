@@ -252,11 +252,16 @@ def test_run_prints_one_result_per_line_and_the_summary_on_stderr(capsys: pytest
     assert (summary["observations"], summary["context_observations"], summary["results"]) == (576, 0, 793)
     assert summary["signals"]["by_action"] == OFF_COUNTS["by_action"] and summary["no_signals"]["by_reason"] == OFF_COUNTS["by_reason"]
     assert summary["signals"]["total"] == 716 and summary["no_signals"]["total"] == 77
-    assert summary["important"] == 17 and summary["unhandled_messages"] == 4 and summary["deals"] == OFF_COUNTS["deals"]
+    # 18 since MUSA-20. The charts-off run's seventeen are the thirteen unborn-deal records (O44) and the four bulk
+    # records (O33) — 8795's warning (O43) needs its chart. The eighteenth is 9175's «второй тейк»: its chart unread,
+    # the close names no take of the plan, so the share is unresolved and nothing closes — logged as important (RES-8, O46).
+    assert summary["important"] == 18 and summary["unhandled_messages"] == 4 and summary["deals"] == OFF_COUNTS["deals"]
     assert summary["charts"] is None and summary["deletes"] == 0
     assert set(summary["anomaly_markers"]) == {"ledger_redundant_close", "share_above_free_remaining", "never_announced_deal", "context_before_window", "ledger_no_open_position", "no_stop_in_channel"}
     assert summary["anomaly_markers"]["ledger_redundant_close"] == 13 and summary["anomaly_markers"]["context_before_window"] == 17
-    assert sum(1 for record in records if record.get("importance") == "important") == 17, "the records logged as important are counted on their own line"
+    assert sum(1 for record in records if record.get("importance") == "important") == 18, "the records logged as important are counted on their own line"
+    (unsized,) = [record for record in records if record["action"] == "take" and record.get("importance") == "important"]
+    assert unsized["message_id"] == 9175 and any("share is unresolved" in note for note in unsized["notes"]), "the one close the engine cannot size: logged as important (RES-8, O46)"
     assert sum(1 for record in records if record["action"] == "unborn_deal" and record.get("importance") == "important") == 13, "every unborn-deal record is a warning (O44)"
     assert sum(summary["support"].values()) == 716 and summary["divergences"] == {"auto_bu_will_be_applied_by_broker": 41}
 

@@ -53,7 +53,8 @@ WARNING_LOG = "a result of this message is logged as important — the warning l
 """Why a live loop logs a message as important: the engine logged one of its results with an importance —
 the warning log (RES-8), the record the owner asked for with his «ворнинг» and «в лог как важное»: the
 revision of an edited message (O39), an entry change whose chart gives no level (O41), an announce over a
-chart of another grammar (O43), the record of a deal never announced (O44), an unclear bulk instruction (O33)."""
+chart of another grammar (O43), the record of a deal never announced (O44), an unclear bulk instruction (O33)
+— and, by the task setter's decision under O46, a close the engine cannot size."""
 
 
 class LiveError(ValueError):

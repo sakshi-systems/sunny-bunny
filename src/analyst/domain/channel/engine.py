@@ -31,6 +31,9 @@ review comment:
   it, and it is never matched against the plan by that price — only the text's price or the take's index names
   a take of the plan. A close by hand cancels the take it names — by its index, or as the remaining one — and
   no other (O9, O38); a smaller close leaves the take it lands on active with its remainder.
+- A close the engine cannot size is logged as important — the warning log (RES-8): where no take of the plan
+  matches the message the share stays unresolved and nothing is closed (FACT-12); the task setter's decision
+  under O46 on «последний тейк закрыл вручную» with two takes still active.
 - A delete withdraws the blueprint (O40): a deleted message whose deal holds no open position but pendings has
   them cancelled, each on an ``entry_cancel`` result that is the delete's log.
 - A revision of an edited message is a retraction of its own message (O39): it is logged as important.
@@ -146,8 +149,9 @@ _NO_POSITION_UNCERTAINTY_KINDS = ("level_unresolved_chart", "timeframe_unresolve
 """As the markers: the uncertainty entries about a level the record does not carry."""
 WARNING_MARKERS: tuple[Marker, ...] = ("chart_gives_no_level",)
 """The markers of a fact whose record the engine logs as important — the warning log (RES-8): the profile raises
-them where the owner asked for a warning (O41, O43); the unborn record (O44), the revision of an edit (O39) and
-an unclear bulk instruction (O33) are logged by the engine's own rule."""
+them where the owner asked for a warning (O41, O43); the unborn record (O44), the revision of an edit (O39),
+an unclear bulk instruction (O33) and a close whose share stays unresolved (O46) are logged by the engine's own
+rule."""
 BY_HAND_NOTE = "the plan's take the message names, taken by hand: its level is cancelled (O9), and the plan's other takes stand (O38)"
 REVISION_NOTE = (
     "The edited message's earlier revision is withdrawn and its corrected text replays in its place (O39): "
@@ -1140,6 +1144,10 @@ class DealEngine:
                 plan_take.state = "filled"
         if action == "take" and fields.of_original is not None:
             levels = [level.model_copy(update={"share": fields.of_original}) for level in levels]
+        # A close the engine cannot size does not pass silently: where no take of the plan matches the
+        # message, the share stays unresolved and nothing is closed (FACT-12), and the record is logged
+        # as important — the warning log (RES-8). The task setter's decision under O46 on «последний тейк
+        # закрыл вручную» with two takes still active; a close the plan sizes carries no importance.
         result = self._record(
             fact, deal, lead,
             action=action,
@@ -1154,6 +1162,7 @@ class DealEngine:
             stop=None if redundant else stop,
             reference_price=reference_price,
             notes=notes,
+            importance=IMPORTANT if problem is not None else None,
         )
         return [result]
 

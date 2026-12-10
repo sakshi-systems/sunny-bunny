@@ -756,8 +756,10 @@ def test_a_manual_last_take_by_hand_with_two_takes_active_closes_at_market_and_c
     reading, `derived`, not his ruling): «последний тейк закрыл вручную» while two takes are still active names no
     one of the two — «as the remaining one» (FACT-5) holds only while one take is active. The close is at market,
     at the current price the message's chart shows (O9, O37), and no take level is cancelled: neither take is
-    named, the share the plan would give the named take stays unresolved (FACT-12) and nothing is closed. With one
-    take left, the word names it: its level is cancelled and the close takes all that remains of it (O9, O38)."""
+    named, the share the plan would give the named take stays unresolved (FACT-12) and nothing is closed. The
+    record is logged as important — the warning log (RES-8): a close the engine cannot size does not pass
+    silently, the task setter's decision on this reading under O46 (MUSA-20). With one take left, the word names
+    it: its level is cancelled and the close takes all that remains of it (O9, O38) — sized, so not logged."""
     charts = CachedCharts()
     engine = DealEngine()
     engine.apply(one_of(MozartProfile(charts).interpret(CORPUS[8753], EMPTY), DealAnnounce))
@@ -769,6 +771,7 @@ def test_a_manual_last_take_by_hand_with_two_takes_active_closes_at_market_and_c
     (record,) = records(engine, (take,))
     assert record["action"] == "take" and record["execution"] == "market" and record["levels"] == [{"role": "take", "price": 0.19304, "share": None, "origin": "chart"}], "O46: no take level is cancelled — the close's own level alone"
     assert record["share"] == {"basis": "original", "of_original": None, "of_free_remaining": None} and record["closes_deal"] is False, "no take of the plan matches the message: the share is unresolved and nothing is closed (FACT-12)"
+    assert record["importance"] == "important" and any("share is unresolved" in note for note in record["notes"]), "a close the engine cannot size is the warning log (RES-8): the task setter's decision under O46, MUSA-20"
     assert engine.deals["cc_l_1"].status == "open" and [(plan_take.level.price, plan_take.state) for plan_take in engine.deals["cc_l_1"].takes] == [(Decimal("0.19780"), "active"), (Decimal("0.21390"), "active")], "both takes stand, none cancelled"
 
     engine = DealEngine()
@@ -777,6 +780,7 @@ def test_a_manual_last_take_by_hand_with_two_takes_active_closes_at_market_and_c
     named = one_of(MozartProfile(charts).interpret(last, InterpretationContext.from_ledger(engine.deals, engine.journal)), Take)
     (record,) = records(engine, (named,))
     assert [(level["price"], level.get("status")) for level in record["levels"]] == [(0.2139, "cancelled"), (0.19304, None)] and record["execution"] == "market" and record["closes_deal"], "with one take left, «последний тейк» names it: cancelled, and the close takes all that remains (O9, O38)"
+    assert "importance" not in record, "sized by the take it names: not the warning log"
 
 
 def test_a_plan_change_sets_aside_the_greens_the_ledger_holds_as_gone() -> None:

@@ -18,8 +18,8 @@ client's retries, or one the Bot API refuses — is still interpreted from its t
 stderr says so as its results are printed: ``important: message <id> (<time>): its chart could not be
 read …``. A message one of whose results the engine logs as important — the warning log: the revision
 of an edited message (O39), a chart that gives no level (O41, O43), a deal never announced (O44), an
-unclear bulk instruction (O33) — gets a line the same way. The log is always on stderr, whatever
-stream takes the results.
+unclear bulk instruction (O33), a close the engine cannot size (O46) — gets a line the same way. The
+log is always on stderr, whatever stream takes the results.
 
 Errors. A usage error exits 2 with one message on stderr and no result: a selection flag beside
 ``--live`` (``--id``, ``--since``, ``--until`` and ``--no-context`` read a saved export), ``--export``

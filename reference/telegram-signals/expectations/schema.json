@@ -274,7 +274,7 @@
         "importance": {
           "type": "string",
           "enum": ["important"],
-          "description": "Set on a record the engine logs as important — the warning log (RES-8): a bulk instruction whose targets it could not make concrete (O33), an edit's revision (O39), an entry change without its chart (O41), a chart of an unknown grammar (O43), a deal that began outside the visible messages (O44). Every other record carries none."
+          "description": "Set on a record the engine logs as important — the warning log (RES-8): a bulk instruction whose targets it could not make concrete (O33), an edit's revision (O39), an entry change without its chart (O41), a chart of an unknown grammar (O43), a deal that began outside the visible messages (O44), a close the engine cannot size — no take of the plan matches the message (O46). Every other record carries none."
         },
         "plan_change": {
           "type": ["string", "null"],

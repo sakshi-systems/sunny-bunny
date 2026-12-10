@@ -14,8 +14,9 @@ result that establishes the state (an entry, a fill) carries the state it establ
 is the bulk instruction's scoped record, the retraction and the unborn-deal record: each acts on no
 one deal the ledger holds.
 
-``importance`` is set only on a record the engine logs as important — a bulk instruction whose targets
-it could not make concrete (RES-12, O33); every other record carries none (RES-8).
+``importance`` is set only on a record the engine logs as important — the warning log (RES-8): a bulk
+instruction whose targets it could not make concrete (RES-12, O33), a record the owner asked a warning
+for (O39, O41, O43, O44), and a close the engine cannot size (O46); every other record carries none.
 
 Shares are ``Fraction`` and prices ``Decimal``; strict validation refuses a float.
 """

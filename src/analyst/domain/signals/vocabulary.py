@@ -43,9 +43,10 @@ ExecutionType = Literal["market", "limit", "unsettled"]
 SupportMark = Literal["supported", "informational", "unsupported"]
 LedgerState = Literal["open", "announced", "withdrawn", "closed", "unknown"]
 Importance = Literal["important"]
-"""The importance a record is logged with when the engine could not make an instruction concrete, or when the
-owner asked for a warning: ``important`` is his «в лог как важное» (O33) and his «ворнинг» (O39, O41, O43, O44) —
-one warning log; ``None`` is every other record (RES-8)."""
+"""The importance a record is logged with when the engine could not make an instruction or a close concrete, or
+when the owner asked for a warning: ``important`` is his «в лог как важное» (O33) and his «ворнинг» (O39, O41,
+O43, O44) — one warning log — and, by the task setter's decision under O46, a close the engine cannot size
+(FACT-5); ``None`` is every other record (RES-8)."""
 
 # The deal's life (LEDGER-1) and the states of its entries and takes.
 DealStatus = Literal["announced", "open", "closed", "withdrawn"]

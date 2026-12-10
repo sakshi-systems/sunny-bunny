@@ -1320,6 +1320,8 @@ The team's translation, not his words: "Let it stay as it is, or decide yourself
 4. The warning stands for every entry change and every announce whose read chart gives it no level — a panel shared by several announces included — and for no add, fill or take-plan change over such a chart: that record stays unresolved and unlogged (UNC-7, RES-8).
 5. «последний тейк закрыл вручную» with two takes still active closes at market and cancels no take level; with one take left, it names that one (FACT-5, RES-4).
 
+**A decision taken since, under the answer's second branch** (the task setter, on the review of MUSA-19 — MUSA-20, 2026-12-10; the team's, not his words). Reading 5's record as built closes nothing: no take of the plan matches the message, so its share stays unresolved. The task setter decided that record is logged as important — a close the engine cannot size does not pass silently (RES-8; FACT-5) — and the reading itself stands as built. The contract states it in FACT-5 and RES-8, marked `derived` with `ruling:O46`; no expected result names it.
+
 The contract states each where its rule lives. The corpus is unchanged: O46 names no expected result.
 
 ## Answers no ruling captured
