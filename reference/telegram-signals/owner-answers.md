@@ -1086,6 +1086,21 @@ Later builds of this workload put further questions to the owner, through their 
 
 > это тоже уже разбирали - если начало за пределами видимой области сообщений - это ворнинг и игнор.
 
+### O46 — five readings O37–O45 left open, kept as the team read them (2026-12-10)
+
+**The question:** five points of principle, each with the reading the team had taken:
+1. An edited message the engine meets first, having never seen its first version: it is booked by its corrected text with no warning.
+2. A deleted message withdraws every unfilled pending of the deals it fed, whatever the message said.
+3. A deleted message that closes an open position leaves the deal's unfilled pending standing.
+4. A chart that gives no level is a warning for an announce and an entry change, a panel shared by several announces included. For an add, a fill or a take-plan change it is not logged, and the record stays unresolved.
+5. «последний тейк закрыл вручную» while two takes are active closes at market and cancels no take level.
+
+**The owner's answer, verbatim:**
+
+> пусть остаётся как есть или сам реши.
+
+The team's five readings stand.
+
 ## Answers no ruling captured
 
 These are questions Hermes put that the owner answered, and the run recorded the answer elsewhere or not at all. They are numbered `N1`.. so that they do not collide with the rulings.
