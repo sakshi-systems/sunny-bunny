@@ -9633,7 +9633,7 @@
             "multi_level_single_price_slot"
           ],
           "notes": [
-            "«разделил на 2 тейка» on «это» — the take the message replies to: a split, each new take half of the split take's share (O13a; the Phase 6 review, point 2). The shares coincide with an equal split of the position, and no output differs but the change's kind. Added on 2026-12-10 (MUSA-14); the owner did not check this case (N2)."
+            "«разделил на 2 тейка» on «это» — the take the message replies to: a split, each new take half of the split take's share (O13a; the Phase 6 review, point 2). The shares coincide with an equal split of the position, and no output differs but the change's kind. Added on 2026-12-10 (MUSA-14); the owner did not check this case (N2). The split's levels are read off the announce's chart (photo 5797, message 8748) and the message's own (photo 5811) — cited by the case since the MUSA-14 review (finding 2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -9648,6 +9648,20 @@
           "extends_deal": null,
           "position_size_sp": null,
           "plan_change": "split"
+        }
+      ],
+      "chart_evidence": [
+        {
+          "message_id": 8748,
+          "photo_id": 5797,
+          "lines": "green 0.02449 (the plan's single take); purple 0.01871 (entry); red 0.01299 (stop); the red 0.02052 box is the current-price marker",
+          "hand_verified": true
+        },
+        {
+          "message_id": 8763,
+          "photo_id": 5811,
+          "lines": "green 0.02449 and 0.02287 (the two new takes); purple 0.01871; red 0.01299; the 0.02046 box is the current-price marker",
+          "hand_verified": true
         }
       ],
       "rulings": [

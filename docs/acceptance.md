@@ -594,7 +594,7 @@ names the ruling. **Each of those results is derived; none was individually conf
 4. **The contested readings** — 9274 (`reading_contested`), 8833 (`panel_mapping_unsettled`,
    `entry_kind_not_stated`), 8835, 8808, 8809 (`entry_kind_not_stated`): carried as uncertainty, marked
    derived, corrected only if the owner corrects one.
-5. **The chart readings** are accepted on the corpus's 65 hand-verified photos and the 38 photos of
+5. **The chart readings** are accepted on the corpus's 67 hand-verified photos and the 38 photos of
    `charts.json`; over the export 10 records carry an unresolved level and are listed above. The non-standard
    chart of 8795 (defect 4) has no reading.
 6. **The readings 3, 4 and 6 of the defect list** — a partial close by hand that cancels the plan's take, a chart of

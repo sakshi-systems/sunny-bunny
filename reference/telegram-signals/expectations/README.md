@@ -88,7 +88,7 @@ The subject of the no-open case was re-pinned on 2026-12-09 under O32. It was fi
 
 ## Hand-verified chart photos
 
-65 photos were read by hand. The price labels are the chart's own; "current-price marker" is the boxed label with a countdown that the trading terminal draws at the current price — it is not a level.
+67 photos were read by hand. The price labels are the chart's own; "current-price marker" is the boxed label with a countdown that the trading terminal draws at the current price — it is not a level.
 
 | Photo | Message | Lines read | Cases |
 |---|---|---|---|
@@ -104,14 +104,16 @@ The subject of the no-open case was re-pinned on 2026-12-09 under O32. It was fi
 | 5776 | 8723 | green 663.90 (take); purple 511.40 (entry); red 354.77 (stop); the 567.07 box is the current-price marker | stop-out-and-announce-8723 |
 | 5785 | 8732 | purple 0.14489; green 0.20980; red 0.07888; the 0.19654 box is the current-price marker | reactivation-8732 |
 | 5793 | 8742 | blue 84,090.0 and 71,560.0 (two zones); no green and no red line on the chart; the red 87,812.2 box is the current-price marker | announce-deferred-8742, entry-change-8768 |
+| 5797 | 8748 | green 0.02449 (the plan's single take); purple 0.01871 (entry); red 0.01299 (stop); the red 0.02052 box is the current-price marker | split-take-8763 |
 | 5798 | 8749 | green 39.590 (the plan's single take); purple 32.730; red 25.620 | split-take-8757 |
-| 5799 | 8750 | green 0.5054 (the plan's single take); purple 0.4112; red 0.3120 | split-take-8756 |
+| 5799 | 8750 | green 0.5054 (the plan's single take); purple 0.4112; red 0.3120 | fill-manual-8755, split-take-8756 |
 | 5801 | 8752 | purple 0.05640 (entry = the current price, 0.05640 box); green 0.07280 and 0.06790 (two equal takes); red 0.03980 | cancel-fill-plan-8752 |
 | 5802 | 8753 | green 0.21390 and 0.19780 (two takes); purple 0.16770 (entry); red 0.12040 (stop) | take-manual-8776 |
 | 5803 | 8754 | purple 0.4510 (the pending after the change); green 0.5451; red 0.3517 | fill-manual-8755, split-take-8756 |
 | 5804 | 8755 | purple 0.4510; the 0.4515 box is the current price — the manual activation price named in the text | fill-manual-8755 |
 | 5805 | 8756 | green 0.5451 and 0.5151 (the two new takes); purple 0.4510; the 0.4733 box is the current-price marker | split-take-8756 |
 | 5806 | 8757 | green 39.590 and 36.685 (the two new takes); purple 32.730; the 32.564 box is the current-price marker | split-take-8757 |
+| 5811 | 8763 | green 0.02449 and 0.02287 (the two new takes); purple 0.01871; red 0.01299; the 0.02046 box is the current-price marker | split-take-8763 |
 | 5814 | 8768 | blue 81,770.0 and 69,240.0 (the new zones); no green and no red line; the red 84,847.3 box is the current-price marker | entry-change-8768 |
 | 5815 | 8769 | purple 106.80 (entry); red 72.80 (stop); no green line — take deferred | two-takes-8793, take-9255 |
 | 5820 | 8774 | blue 2,385.00 and 1,771.00 (two zones) on the visible crop | entry-change-8774 |
@@ -145,7 +147,7 @@ The subject of the no-open case was re-pinned on 2026-12-09 under O32. It was fi
 | 6018 | 9027 | red 0.01899 (the announce's stop, the stop reference); green 0.03029 (the plan's take); purple 0.02469 (entry, at the current price: the 0.02469 box) | take-no-bu-9032 |
 | 6020 | 9032 | green 0.03029 (take); purple 0.02469; the 0.02729 box is the current-price marker | take-no-bu-9032 |
 | 6021 | 9033 | green 0.16378 (the plan's single take); purple 0.13070 (entry); red 0.09771 (stop); the 0.13091 box is the current-price marker | take-9050, take-9077, stop-out-9090 |
-| 6054 | 9077 | green 0.16378 and 0.14500 (two takes on the plan by then); purple 0.13070 (entry); the 0.15086 box is the current-price marker | take-9077 |
+| 6054 | 9077 | green 0.16378 and 0.14500 (two takes on the plan by then); purple 0.13070 (entry); the 0.15086 box is the current-price marker | stop-out-9090, take-9077 |
 | 6022 | 9034 | green 4.329 (the plan's single take); purple 3.604 (entry); red 2.858 | stop-set-9066, take-9067 |
 | 6035 | 9056 | green 6.08380 (the plan's single take); purple 5.79710 (entry); red 5.51060 (stop); the 6.09938 box is the current-price marker | late-report-9056 |
 | 6037 | 9058 | green 1.289 (the plan's single take); purple 1.067 (entry); red 0.844; the 1.067 box is the current price at the announce | take-9068 |
@@ -209,7 +211,7 @@ The team's closing pass settled points the phase reviews left, none of them the 
 - `split-take-8756` and `fill-manual-8755` — the context was built on the wrong announce (8748, a ROSE announce, over levels mixed from three charts). It is now the export's own messages for `jto_l_3`: the announce 8750 (photo 5799) and the change 8754 (photo 5803). The split take is the plan's take in force, 0.5451 — not the announce's 0.5054, which 8754 replaced (FACT-4, O13a).
 - `stop-out-9090`, with the new `take-9050` and `take-9077` — the context announced `dusk_l_7` with two takes at a 9030 that is commentary in the export. The announce is 9033 (photo 6021), with ONE take, 0.16378; the channel closed a third at 9050 at the text's 0.145 and a third at 9077 at the plan's 0.16378 (photo 6054 shows both lines by then). The stop-out record's values did not change; its note does.
 - `commentary-8941` and `commentary-8806` — the records name the deal of their tag line, `btc_l_22`, as the profile does; `commentary-8921` names `neo_l_3` from its prose («по #neo_l_3 сделка открыта» — a tag in prose is still a reference: NOSIG-1, O10). 8806 is therefore `derived`, no longer `read`.
-- `split-take-8763` (new) — «#rose_l_8 - это разделил на 2 тейка» is a `split` (O13a), not an `equal` change; the shares coincide and no output differs but the kind.
+- `split-take-8763` (new) — «#rose_l_8 - это разделил на 2 тейка» is a `split` (O13a), not an `equal` change; the shares coincide and no output differs but the kind. Its levels are read off the announce's chart, photo 5797 (8748), and the message's own, photo 5811; the case cites both since the MUSA-14 review (finding 2).
 - `keep-only-8940` and `keep-only-9025` (new) — «Оставил только …» are bulk exits, not remarks (O7: «массовый выход - да, по последним состояниям»). 8940 is a scope of the shorts' side minus `btc_s_6` (`all_open_shorts`, a scope kind added to the contract's RES-12); within the ledger it holds no other open short, so the scoped record is the important log (O33). 9025's «последних» narrows the longs to positions the text does not name — the channel's own later messages show `btc_l_23` and `link_l_11` still open after it (9173, 9277) — so its scope is `unclear`: no target is resolved and it is logged as important. The setter's reading for the task resolves every other open long; that reading is recorded in the case's note for the review, and it is a one-line change if it is confirmed.
 - `split-take-8791` (photo 5830) and `risk-9287` (photo 6220) — the current-price box reads 0.3019 and 0.13585, not 0.2924 and 0.13385.
 - `plan_change` is pinned on every plan change the text kinds (`split`: 8756, 8757, 8763, 8791, 8792; `equal`: 8793 and 8752, whose «на равных 2 тейка» the builder had built as a `set`; `set`: 8936; `raise`: 9068) — the engine treated the kinds alike, so a wrong kind compared equal until now.
