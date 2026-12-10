@@ -9,6 +9,7 @@ from pydantic import ValidationError
 
 from analyst.domain.channel import (
     EDIT_TIME_UNKNOWN,
+    FORWARD_ORIGIN_HIDDEN,
     PHOTO_FILE_MISSING,
     TIME_INTERPOLATED,
     MediaKind,
@@ -96,8 +97,9 @@ def test_observations_are_frozen_and_context_flagging_is_a_copy() -> None:
 
 
 def test_marker_names_are_module_constants() -> None:
-    assert (EDIT_TIME_UNKNOWN, PHOTO_FILE_MISSING, TIME_INTERPOLATED) == (
+    assert (EDIT_TIME_UNKNOWN, PHOTO_FILE_MISSING, TIME_INTERPOLATED, FORWARD_ORIGIN_HIDDEN) == (
         "edit_time_unknown",
         "photo_file_missing",
         "time_interpolated",
+        "forward_origin_hidden",
     )

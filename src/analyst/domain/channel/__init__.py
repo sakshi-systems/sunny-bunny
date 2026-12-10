@@ -66,6 +66,9 @@ from .observations import (
     EDIT_TIME_UNKNOWN as EDIT_TIME_UNKNOWN,
 )
 from .observations import (
+    FORWARD_ORIGIN_HIDDEN as FORWARD_ORIGIN_HIDDEN,
+)
+from .observations import (
     PHOTO_FILE_MISSING as PHOTO_FILE_MISSING,
 )
 from .observations import (

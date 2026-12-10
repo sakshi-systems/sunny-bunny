@@ -2,11 +2,13 @@ import os
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 
 from analyst.config import AnalystSettings
 
-SETTINGS_ENVIRONMENT_NAMES = {"ANALYST_SOURCE_MODE", "ANALYST_CHANNEL_ID", "ANALYST_EXPORT_PATH", "ANALYST_CHARTS", "ANALYST_PROFILE"}
+SETTINGS_ENVIRONMENT_NAMES = {"ANALYST_SOURCE_MODE", "ANALYST_CHANNEL_ID", "ANALYST_TELEGRAM_BOT_TOKEN", "ANALYST_EXPORT_PATH", "ANALYST_CHARTS", "ANALYST_PROFILE"}
+TOKEN = "123456789:AAH-test-token-not-a-real-one"
+"""A Bot API token's shape — the id, a colon, the secret — and nothing real."""
 
 
 @pytest.fixture(autouse=True)
@@ -17,34 +19,44 @@ def clear_settings_environment(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def select_mode(monkeypatch: pytest.MonkeyPatch, source_mode: str) -> None:
+    """Put the environment in a source mode it can be read in: telegram needs its channel and its token."""
     monkeypatch.setenv("ANALYST_SOURCE_MODE", source_mode)
     if source_mode == "telegram":
         monkeypatch.setenv("ANALYST_CHANNEL_ID", "-100123")
+        monkeypatch.setenv("ANALYST_TELEGRAM_BOT_TOKEN", TOKEN)
 
 
 @pytest.mark.parametrize(
-    ("source_mode", "channel_value", "expected_mode", "expected_channel"),
+    ("source_mode", "channel_value", "token_value", "expected_mode", "expected_channel"),
     [
-        (None, None, "export", None),
-        ("export", None, "export", None),
-        ("export", "-100123", "export", -100123),
-        ("telegram", "123", "telegram", 123),
-        ("telegram", "+123", "telegram", 123),
-        ("telegram", "-100123", "telegram", -100123),
-        ("telegram", "0", "telegram", 0),
+        (None, None, None, "export", None),
+        ("export", None, None, "export", None),
+        ("export", "-100123", None, "export", -100123),
+        ("telegram", "123", TOKEN, "telegram", 123),
+        ("telegram", "+123", TOKEN, "telegram", 123),
+        ("telegram", "-100123", TOKEN, "telegram", -100123),
+        ("telegram", "0", TOKEN, "telegram", 0),
+        ("telegram", "@mozart_analyst_test", TOKEN, "telegram", "@mozart_analyst_test"),
+        ("telegram", "@Mozart_Analyst_Test", TOKEN, "telegram", "@Mozart_Analyst_Test"),
+        ("export", "@mozart_analyst_test", None, "export", "@mozart_analyst_test"),
     ],
 )
 def test_source_and_channel_selection(
     monkeypatch: pytest.MonkeyPatch,
     source_mode: str | None,
     channel_value: str | None,
+    token_value: str | None,
     expected_mode: str,
-    expected_channel: int | None,
+    expected_channel: int | str | None,
 ) -> None:
+    """``ANALYST_CHANNEL_ID`` is the channel's numeric chat id or its ``@username`` (Phase 7: the live
+    source selects the channel by either); the export needs none of it."""
     if source_mode is not None:
         monkeypatch.setenv("ANALYST_SOURCE_MODE", source_mode)
     if channel_value is not None:
         monkeypatch.setenv("ANALYST_CHANNEL_ID", channel_value)
+    if token_value is not None:
+        monkeypatch.setenv("ANALYST_TELEGRAM_BOT_TOKEN", token_value)
 
     settings = AnalystSettings()
 
@@ -53,28 +65,38 @@ def test_source_and_channel_selection(
 
 
 @pytest.mark.parametrize(
-    ("source_mode", "channel_value", "error_location", "error_type"),
+    ("source_mode", "channel_value", "token_value", "error_location", "error_type"),
     [
-        ("unsupported", None, ("source_mode",), "literal_error"),
-        ("", None, ("source_mode",), "literal_error"),
-        ("telegram", None, (), "value_error"),
-        ("telegram", "not-an-integer", ("channel_id",), "int_parsing"),
-        ("telegram", "1.5", ("channel_id",), "int_parsing"),
-        ("telegram", "", ("channel_id",), "int_parsing"),
-        ("export", "not-an-integer", ("channel_id",), "int_parsing"),
-        ("export", "", ("channel_id",), "int_parsing"),
+        ("unsupported", None, None, ("source_mode",), "literal_error"),
+        ("", None, None, ("source_mode",), "literal_error"),
+        ("telegram", None, TOKEN, (), "value_error"),
+        ("telegram", None, None, (), "value_error"),
+        ("telegram", "not-an-integer", TOKEN, ("channel_id", "int"), "int_parsing"),
+        ("telegram", "1.5", TOKEN, ("channel_id", "int"), "int_parsing"),
+        ("telegram", "", TOKEN, ("channel_id", "int"), "int_parsing"),
+        ("export", "not-an-integer", None, ("channel_id", "int"), "int_parsing"),
+        ("export", "", None, ("channel_id", "int"), "int_parsing"),
+        ("telegram", "@ab", TOKEN, ("channel_id", "constrained-str"), "string_pattern_mismatch"),
+        ("telegram", "@_starts_with_underscore", TOKEN, ("channel_id", "constrained-str"), "string_pattern_mismatch"),
+        ("telegram", "@has-dash", TOKEN, ("channel_id", "constrained-str"), "string_pattern_mismatch"),
+        ("telegram", "a_bare_name", TOKEN, ("channel_id", "int"), "int_parsing"),
     ],
 )
 def test_invalid_environment_is_rejected(
     monkeypatch: pytest.MonkeyPatch,
     source_mode: str,
     channel_value: str | None,
+    token_value: str | None,
     error_location: tuple[str, ...],
     error_type: str,
 ) -> None:
+    """A channel id is an integer or a ``@username`` — the ``@``, then 5–32 letters, digits or
+    underscores, the first a letter; a name without the ``@`` is neither."""
     monkeypatch.setenv("ANALYST_SOURCE_MODE", source_mode)
     if channel_value is not None:
         monkeypatch.setenv("ANALYST_CHANNEL_ID", channel_value)
+    if token_value is not None:
+        monkeypatch.setenv("ANALYST_TELEGRAM_BOT_TOKEN", token_value)
 
     with pytest.raises(ValidationError) as exc_info:
         AnalystSettings()
@@ -85,11 +107,106 @@ def test_invalid_environment_is_rejected(
     )
 
 
+def test_telegram_mode_needs_the_bot_token_and_names_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Phase 7: the live source reads through the bot's token, so telegram mode without it fails
+    validation — naming the variable — and the export needs none."""
+    monkeypatch.setenv("ANALYST_SOURCE_MODE", "telegram")
+    monkeypatch.setenv("ANALYST_CHANNEL_ID", "-100123")
+
+    with pytest.raises(ValidationError) as exc_info:
+        AnalystSettings()
+
+    assert any(error["type"] == "value_error" and "ANALYST_TELEGRAM_BOT_TOKEN" in error["msg"] for error in exc_info.value.errors())
+
+    monkeypatch.setenv("ANALYST_SOURCE_MODE", "export")
+    settings = AnalystSettings()
+    assert settings.telegram_bot_token is None
+
+
+def test_telegram_mode_reports_each_missing_live_setting(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Neither the channel nor the token in the environment: both are named, in one failure."""
+    monkeypatch.setenv("ANALYST_SOURCE_MODE", "telegram")
+
+    with pytest.raises(ValidationError) as exc_info:
+        AnalystSettings()
+
+    (message,) = [error["msg"] for error in exc_info.value.errors()]
+    assert "ANALYST_CHANNEL_ID" in message and "ANALYST_TELEGRAM_BOT_TOKEN" in message
+
+
+def test_telegram_mode_constructs_with_the_token_and_the_channel(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    select_mode(monkeypatch, "telegram")
+
+    settings = AnalystSettings()
+
+    assert settings.source_mode == "telegram" and settings.channel_id == -100123
+    assert isinstance(settings.telegram_bot_token, SecretStr)
+    assert settings.telegram_bot_token.get_secret_value() == TOKEN
+
+
+def test_the_token_is_masked_in_the_settings_repr_and_dump(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The token is a secret: the settings' ``repr``, ``str`` and ``model_dump`` show it masked, and only
+    an explicit ``get_secret_value`` — the live composition's one read — gives it."""
+    select_mode(monkeypatch, "telegram")
+
+    settings = AnalystSettings()
+
+    for shown in (repr(settings), str(settings), repr(settings.model_dump()), str(settings.model_dump())):
+        assert TOKEN not in shown and "**********" in shown
+
+
+def test_an_empty_token_is_no_token(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("ANALYST_SOURCE_MODE", "telegram")
+    monkeypatch.setenv("ANALYST_CHANNEL_ID", "-100123")
+    monkeypatch.setenv("ANALYST_TELEGRAM_BOT_TOKEN", "")
+
+    with pytest.raises(ValidationError) as exc_info:
+        AnalystSettings()
+
+    assert any("ANALYST_TELEGRAM_BOT_TOKEN" in error["msg"] for error in exc_info.value.errors())
+
+
+@pytest.mark.parametrize(
+    ("environment", "names", "pydantic_shows_the_token"),
+    [
+        # A model-level failure (the channel) prints the whole input pydantic was given, the token's tail included.
+        ({"ANALYST_SOURCE_MODE": "telegram", "ANALYST_TELEGRAM_BOT_TOKEN": TOKEN}, "ANALYST_CHANNEL_ID", True),
+        ({"ANALYST_SOURCE_MODE": "telegram", "ANALYST_TELEGRAM_BOT_TOKEN": TOKEN, "ANALYST_CHANNEL_ID": "-100123", "ANALYST_CHARTS": "maybe"}, "charts", False),
+    ],
+)
+def test_a_validation_failure_never_shows_the_token(
+    monkeypatch: pytest.MonkeyPatch, environment: dict[str, str], names: str, pydantic_shows_the_token: bool
+) -> None:
+    """Pydantic's own error text quotes the values it was given — a model-level failure prints the whole
+    input, the token's tail included; the CLI reports a failure without its inputs, and this is what it
+    prints."""
+    from analyst.adapters.cli.main import describe
+
+    for name, value in environment.items():
+        monkeypatch.setenv(name, value)
+
+    with pytest.raises(ValidationError) as exc_info:
+        AnalystSettings()
+
+    assert (TOKEN[-12:] in str(exc_info.value)) is pydantic_shows_the_token
+    message = describe(exc_info.value)
+    assert names in message and TOKEN not in message and TOKEN[-12:] not in message
+
+
 def test_environment_is_read_at_each_construction(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("ANALYST_SOURCE_MODE", "telegram")
     monkeypatch.setenv("ANALYST_CHANNEL_ID", "-100123")
+    monkeypatch.setenv("ANALYST_TELEGRAM_BOT_TOKEN", TOKEN)
     live_settings = AnalystSettings()
 
     monkeypatch.setenv("ANALYST_SOURCE_MODE", "export")
@@ -163,6 +280,7 @@ def test_export_path_does_not_relax_the_telegram_channel_requirement(
 ) -> None:
     monkeypatch.setenv("ANALYST_SOURCE_MODE", "telegram")
     monkeypatch.setenv("ANALYST_EXPORT_PATH", str(tmp_path))
+    monkeypatch.setenv("ANALYST_TELEGRAM_BOT_TOKEN", TOKEN)
 
     with pytest.raises(ValidationError) as exc_info:
         AnalystSettings()

@@ -8,6 +8,7 @@ dependencies = [
     "numpy>=1.26",
     "opencv-python-headless>=4.10",
     "rapidocr-onnxruntime>=1.4.4",
+    "python-telegram-bot>=22.0",
 ]
 
 [project.scripts]

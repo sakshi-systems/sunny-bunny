@@ -110,6 +110,7 @@ Marker = Literal[
     "edit_time_unknown",
     "photo_file_missing",
     "source_message_deleted",
+    "forward_origin_hidden",
 ]
 
 WireNote = Literal[

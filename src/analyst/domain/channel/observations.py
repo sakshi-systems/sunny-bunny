@@ -34,19 +34,22 @@ MediaKind = Literal[
     "other",
 ]
 
-# Observation-level markers. ``time_interpolated`` is the contract's (OBS-5, O6). The other two name what
-# a source cannot show: the time of an edit it only marks (OBS-2), and a media file the export
-# references but does not hold (OBS-6). They state a fact about the source; they change nothing.
+# Observation-level markers. ``time_interpolated`` is the contract's (OBS-5, O6). The other three name what
+# a source cannot show: the time of an edit it only marks (OBS-2), a media file the export references but
+# does not hold (OBS-6), and the origin of a forward the Bot API withholds (O28). They state a fact about
+# the source; they change nothing.
 EDIT_TIME_UNKNOWN = "edit_time_unknown"
 PHOTO_FILE_MISSING = "photo_file_missing"
 TIME_INTERPOLATED = "time_interpolated"
+FORWARD_ORIGIN_HIDDEN = "forward_origin_hidden"
 
 
 class MediaReference(BaseModel):
     """A reference to media attached to an observation (OBS-6).
 
-    ``path`` is the reference as the source gives it — an export-relative path for the saved export —
-    and ``None`` when the source names the media but gives no file (``media_photo`` without a download).
+    ``path`` is the reference as the source gives it — an export-relative path for the saved export, a
+    Bot API ``file_id`` for the live source — and ``None`` when the source names the media but gives no
+    file (``media_photo`` without a download, a poll).
     """
 
     model_config = ConfigDict(frozen=True)

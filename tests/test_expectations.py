@@ -49,7 +49,7 @@ MARKER = Literal[
     "reconciliation_note", "reference_price_approximate", "bulk_targets_outside_ledger",
     "manual_activation", "reading_contested", "panel_mapping_unsettled",
     "panel_mapping_by_order", "price_from_text_overrides_chart", "time_interpolated",
-    "edit_time_unknown", "photo_file_missing", "source_message_deleted",
+    "edit_time_unknown", "photo_file_missing", "source_message_deleted", "forward_origin_hidden",
 ]
 WIRE_NOTE = Literal[
     "level_change_cancel_place", "cancel_not_carryable", "candle_close_stop_not_carryable",

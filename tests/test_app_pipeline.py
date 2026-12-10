@@ -87,10 +87,10 @@ def test_compose_with_charts_off_composes_the_profile_without_a_provider() -> No
 
 
 def test_compose_refuses_the_settings_that_name_no_composition() -> None:
+    """No export to read is refused; the live composition's own refusals — a channel or a token missing —
+    are ``test_live_composition.py``'s (roadmap Phase 7)."""
     with pytest.raises(CompositionError, match="ANALYST_EXPORT_PATH"):
         compose(AnalystSettings(), image_text=Scripted())
-    with pytest.raises(CompositionError, match="Phase 7"):
-        compose(AnalystSettings(source_mode="telegram", channel_id=-100123, export_path=EXPORT), image_text=Scripted())
 
 
 def test_compose_takes_the_image_text_provider_it_is_given() -> None:
@@ -165,7 +165,8 @@ def test_the_state_is_the_ledger_at_the_end_and_each_run_leaves_its_own() -> Non
 
 def test_the_flow_knows_no_source_a_live_shaped_stream_folds_the_same_way() -> None:
     """A live-shaped stream — source ``telegram``, an edit, a delete — through the same composition: the
-    flow reads the port's observations and nothing of their origin (Phase 7's adapter will supply these)."""
+    flow reads the port's observations and nothing of their origin (the live adapter supplies these,
+    ``test_live_composition.py``; a delete never comes from it: the Bot API reports none)."""
     pipeline = compose(settings(charts="off"))
 
     class Once:
