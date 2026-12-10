@@ -522,7 +522,7 @@ def test_the_corpus_admits_o46_and_refuses_the_unused_o45(corpus_document: dict[
     unused = json.loads(json.dumps(citing))
     unused["cases"][0]["rulings"][-1] = "O45"
     unused["cases"][0]["expected"][0]["provenance"]["derived_from"][-1] = "ruling:O45"
-    assert schema_errors(schema, unused) and "O45" not in RULING_ID
+    assert schema_errors(schema, unused) and re.fullmatch(RULING_ID, "O45") is None
 
 
 def test_every_rule_and_ruling_reference_is_governed(corpus: Corpus) -> None:
