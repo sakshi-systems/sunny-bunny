@@ -1411,9 +1411,10 @@ class DealEngine:
         A revision of an edited message (O39) either withdraws its own message — the carrier of a corrected
         text — or, where that text is itself a correction, it is that correction and withdraws its own
         message's earlier revision beside the message corrected (FACT-8): the replacements then take the
-        corrected message's place. The end state equals acting once on the corrected text, and the record
-        is logged as important — the warning log. A revision the engine meets first, no fact of the edited
-        message being in its journal, is read as the message itself (OBS-2): nothing is withdrawn and
+        corrected message's place, or that of the revised message's earlier revision where the corrected
+        message's facts are already gone. The end state equals acting once on the corrected text, and the
+        record is logged as important — the warning log. A revision the engine meets first, no fact of the
+        edited message being in its journal, is read as the message itself (OBS-2): nothing is withdrawn and
         nothing is logged, the corrected text's facts act as a message's do, and a correction acts as any
         correction does."""
 
@@ -1432,8 +1433,15 @@ class DealEngine:
         withdrawn = sorted(set(corrected) | set(earlier))
         withdrawn_deals = list(dict.fromkeys(self._journal[index].deal for index in withdrawn if self._journal[index].deal is not None))
         withdraws_deal = fact.withdraws_deal if fact.withdraws_deal is not None else (withdrawn_deals[0] if len(withdrawn_deals) == 1 else None)
-        at = corrected[0] if corrected else len(self._journal)
-        kept = [entry for index, entry in enumerate(self._journal) if index not in set(withdrawn)]
+        # The replacements take the corrected message's place in the journal; where its facts are already
+        # gone — withdrawn by an earlier revision —, the place of the revised message's earlier revision;
+        # where there is neither, the end of the journal (FACT-8). The place is counted in the rebuilt
+        # journal, after the withdrawn facts are dropped: an earlier revision sitting before the corrected
+        # message must not push the replacements past the facts that came after it.
+        place = (corrected or earlier or [len(self._journal)])[0]
+        dropped = set(withdrawn)
+        at = sum(1 for index in range(place) if index not in dropped)
+        kept = [entry for index, entry in enumerate(self._journal) if index not in dropped]
         replacements = [
             replacement.model_copy(update={"id": f"{fact.id}.{n}", "source": fact.source})
             for n, replacement in enumerate(fact.replacements, start=1)

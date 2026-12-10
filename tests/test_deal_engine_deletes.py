@@ -11,6 +11,7 @@ from fact_builder import (
     Facts,
     bu,
     cc,
+    fixed,
     half,
     no_signal,
     run,
@@ -20,7 +21,14 @@ from fact_builder import (
     wire,
 )
 
-from analyst.domain.channel import DealEngine, Retraction, SourceReference
+from analyst.domain.channel import (
+    DealAnnounce,
+    DealEngine,
+    Retraction,
+    ShareOfRemainder,
+    SourceReference,
+    Take,
+)
 from analyst.domain.signals import NoSignal
 
 
@@ -449,6 +457,135 @@ def test_a_correction_that_is_the_corrected_text_of_an_edit_withdraws_both_messa
     plain = signal(run(alone, f2.retract(8920, withdraws=8915, withdraws_deal="neo_l_3", deal="vet_l_5", minutes=10, reply_to=8915, replacements=(f2.take(8920, "vet_l_5", price="0.007848", share=half(), minutes=10), f2.stop_set(8920, "vet_l_5", stop=bu(), minutes=10)))))
     assert plain.importance is None and (alone.deals["neo_l_3"].remaining, alone.deals["vet_l_5"].remaining, alone.deals["vet_l_5"].status) == (1, Fraction(1, 2), "open"), "the same end state as the correction posted alone"
     assert alone.deals == engine.deals and [fact.id for fact in alone.journal] == [fact.id for fact in engine.journal]
+
+
+def vet_correction(f: Facts, *, revises: int | None = None, minutes: int = 3) -> Retraction:
+    """8920's text — «извиняюсь, это #vet_l_5, а не #neo_l_3» — as the profile reads it: a retraction of 8915
+    carrying the take and the stop under the right tag. With ``revises`` it is the corrected text of an edit
+    of message 8920, numbered as the profile numbers it — the message's own fact ``#0`` (RES-1)."""
+    return f.retract(
+        8920,
+        withdraws=8915,
+        withdraws_deal="neo_l_3",
+        deal="vet_l_5",
+        minutes=minutes,
+        reply_to=8915,
+        revises=revises,
+        replacements=(f.take(8920, "vet_l_5", price="0.007848", share=half(), minutes=minutes), f.stop_set(8920, "vet_l_5", stop=bu(), minutes=minutes)),
+    )
+
+
+def vet_two_announces(f: Facts) -> tuple[DealAnnounce, DealAnnounce]:
+    """The two deals of the export's 8920: vet_l_5's deferred and neo_l_3's market position, one level each."""
+    return (
+        f.announce(8854, "vet_l_5", entry_price="0.006809", takes=["0.007848"], stop=cc("0.005763"), symbol="VET", timeframe="4H"),
+        f.announce(8840, "neo_l_3", entry_price="0.006809", takes=["0.007848"], stop=cc("0.005763"), kind="market", symbol="NEO", timeframe="4H"),
+    )
+
+
+def journal_ids(engine: DealEngine) -> list[str]:
+    return [fact.id for fact in engine.journal]
+
+
+def vet_half_remainder(f: Facts, message_id: int, *, minutes: int) -> Take:
+    """«закрыл половину» of what is left at the time the ledger reaches it — order-dependent by design."""
+    return f.take(message_id, "vet_l_5", price="0.007848", share=ShareOfRemainder(fraction=Fraction(1, 2)), minutes=minutes)
+
+
+def test_a_correction_edited_again_takes_its_earlier_revision_s_place_not_the_end_of_the_journal_o39() -> None:
+    """Item 7 of the MUSA-15 review — the reviewer's corner. The channel's correction (8920) is posted, then
+    edited: the correction is the revision of its own message (O39, FACT-8). On the first edit the corrected
+    message's facts — 8915's — are already gone, withdrawn by the correction as it was posted, so the
+    replacements have no place of the corrected message to take: they take the place of the revised
+    message's earlier revision. Dropped at the end of the journal instead, they land after an
+    order-dependent fact — 8918's half of the remainder — and the ledger ends as acting on the corrected
+    text twice would: closed at 0, where the correction posted alone leaves a quarter open. The ledger and
+    the journal are compared with that control, after each edit."""
+    engine = DealEngine()
+    f = Facts()
+    run(engine, *vet_two_announces(f), f.take(8915, "neo_l_3", price="0.007848", share=half(), minutes=1), f.stop_set(8915, "neo_l_3", stop=bu(), minutes=1))
+    run(engine, vet_half_remainder(f, 8918, minutes=2), vet_correction(f))
+    for edit in (1, 2):
+        revision = signal(run(engine, vet_correction(f, revises=8920, minutes=10)))
+        assert revision.action == "retraction" and revision.importance == "important", "each edit is the revision, logged as important"
+        alone = DealEngine()
+        g = Facts()
+        run(alone, *vet_two_announces(g), g.take(8915, "neo_l_3", price="0.007848", share=half(), minutes=1), g.stop_set(8915, "neo_l_3", stop=bu(), minutes=1))
+        run(alone, vet_half_remainder(g, 8918, minutes=2), vet_correction(g))
+        control = alone.deals["vet_l_5"]
+        assert (control.status, control.remaining) == ("open", Fraction(1, 4)), "the control: the correction's half, then 8918's half of the remainder"
+        assert engine.deals == alone.deals, f"after edit {edit}: the end state is the control's"
+        assert journal_ids(engine) == journal_ids(alone), f"after edit {edit}: the corrected text sits where the correction as posted sat"
+        assert journal_ids(engine)[-3:] == ["export:8920#0.1", "export:8920#0.2", "export:8918#0"]
+
+
+def test_a_correction_edited_keeps_the_corrected_message_s_place_over_the_earlier_revision_s_o39() -> None:
+    """Item 7 of the MUSA-15 review — the implementer's corner. Here the revised message's own earlier
+    revision (8920's first text, a take under the wrong tag) sits in the journal *before* the corrected
+    message, and a stop of the corrected deal (8914) came between them. The replacements take the
+    corrected message's place — 8915's, after the stop — never the earlier revision's: anchored on the
+    latter, they would precede 8914 and the stop would replay over the correction's БУ. The ledger and the
+    journal are compared with the control — the correction posted alone."""
+    engine = DealEngine()
+    f = Facts()
+    run(engine, *vet_two_announces(f), f.take(8920, "neo_l_3", price="0.007848", share=half(), minutes=1), f.stop_set(8914, "vet_l_5", stop=fixed("0.0065"), minutes=2), f.take(8915, "neo_l_3", price="0.007848", share=half(), minutes=3))
+    run(engine, vet_correction(f, revises=8920, minutes=10))
+    alone = DealEngine()
+    g = Facts()
+    run(alone, *vet_two_announces(g), g.stop_set(8914, "vet_l_5", stop=fixed("0.0065"), minutes=2), g.take(8915, "neo_l_3", price="0.007848", share=half(), minutes=3))
+    run(alone, vet_correction(g))
+    assert alone.deals["vet_l_5"].stop is not None and alone.deals["vet_l_5"].stop.price == Decimal("0.006809"), "the control: the correction's БУ stands over 8914's stop"
+    assert engine.deals == alone.deals, "the end state is the control's: 8914 replays before the replacements"
+    assert journal_ids(engine) == journal_ids(alone) == ["export:8854#0", "export:8840#0", "export:8914#0", "export:8920#0.1", "export:8920#0.2"], "8920's earlier revision is gone, the replacements sit where 8915 sat"
+    assert engine.deals["neo_l_3"].remaining == 1, "the earlier revision's take under the wrong tag is withdrawn too"
+
+
+def test_the_place_of_the_replacements_is_counted_in_the_rebuilt_journal_fact8() -> None:
+    """The rule of item 7, where its one-token anchor does not reach: the corrected message's *place* is
+    where its facts sat in the journal rebuilt without the withdrawn facts. The revised message's earlier
+    revision sits before the corrected message and another fact — 8919's half of the remainder — after
+    it. Taken for an index of the old journal, the corrected message's place overshoots by the withdrawn
+    earlier revision: the replacements land after 8919 and the deal ends closed at 0, where the control
+    — the correction posted alone — leaves a quarter open. Counted after the drop, they take 8915's
+    place and 8919 replays on top of them, as the control has it."""
+    engine = DealEngine()
+    f = Facts()
+    run(
+        engine,
+        *vet_two_announces(f),
+        f.take(8920, "neo_l_3", price="0.007848", share=half(), minutes=1),
+        f.stop_set(8914, "vet_l_5", stop=fixed("0.0065"), minutes=2),
+        f.take(8915, "neo_l_3", price="0.007848", share=half(), minutes=3),
+        vet_half_remainder(f, 8919, minutes=4),
+    )
+    run(engine, vet_correction(f, revises=8920, minutes=10))
+    alone = DealEngine()
+    g = Facts()
+    run(alone, *vet_two_announces(g), g.stop_set(8914, "vet_l_5", stop=fixed("0.0065"), minutes=2), g.take(8915, "neo_l_3", price="0.007848", share=half(), minutes=3), vet_half_remainder(g, 8919, minutes=4))
+    run(alone, vet_correction(g))
+    assert (alone.deals["vet_l_5"].status, alone.deals["vet_l_5"].remaining) == ("open", Fraction(1, 4))
+    assert engine.deals == alone.deals, "the end state is the control's"
+    assert journal_ids(engine) == journal_ids(alone) == ["export:8854#0", "export:8840#0", "export:8914#0", "export:8920#0.1", "export:8920#0.2", "export:8919#0"]
+
+
+def test_replacements_with_neither_message_in_the_journal_take_the_end_of_it_fact8() -> None:
+    """The third anchor of item 7: a retraction whose withdrawn message left no fact in the journal — a
+    correction the engine meets without the message it corrects (OBS-2), or a message that fed nothing
+    — has no place to give its replacements but the end of the journal: they act after everything the
+    engine has seen, as a message posted then would. A stop the channel moved (8714) stands under the
+    replacement that follows it; the same replacement set at the journal's start would come before the
+    deal's announce and do nothing."""
+    engine = DealEngine()
+    f = Facts()
+    zen_open(f, engine)
+    run(engine, f.stop_set(8714, "zen_l_1", stop=fixed("12.000"), minutes=1))
+    record = signal(run(engine, f.retract(9000, withdraws=8999, withdraws_deal="zen_l_1", deal="zen_l_1", minutes=5, replacements=(f.stop_set(9000, "zen_l_1", stop=fixed("12.500"), minutes=5),))))
+    assert record.retraction is not None and len(record.retraction.replacement_results) == 1
+    (replacement,) = signals(record.retraction.replacement_results)
+    assert replacement.action == "stop_set" and replacement.ledger_state == "open", "the replacement meets the deal 8914's stop left open"
+    assert engine.deals["zen_l_1"].stop is not None and engine.deals["zen_l_1"].stop.price == Decimal("12.500"), "the later stop stands over the earlier one"
+    assert journal_ids(engine) == ["export:8704#0", "export:8714#0", "export:9000#0.1"], "the replacements follow the facts already in the journal"
+    assert 8999 not in [fact.source.message_id for fact in engine.journal]
 
 
 def test_a_correction_that_revises_a_message_the_engine_never_met_is_a_plain_correction_o39() -> None:
