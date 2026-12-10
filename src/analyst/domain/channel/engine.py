@@ -1356,7 +1356,7 @@ class DealEngine:
             # pendings has them cancelled — an unfilled pending is the position's blueprint, and the blueprint
             # is deleted with the message. A deal nothing of which ever filled is withdrawn; one already closed
             # keeps its state. A delete that closed the position leaves the pendings that remain, as any final
-            # close does (an open point).
+            # close does (LEDGER-14 — the team's reading under O46).
             lead = self._lead(deal)
             if lead.status == "open" or lead.tag in used:
                 continue
