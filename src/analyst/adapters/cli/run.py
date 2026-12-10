@@ -87,6 +87,15 @@ DEAL_STATES = ("announced", "open", "closed", "withdrawn", "members")
 among the announced."""
 
 
+def _on_or_off(value: str) -> str:
+    """``--charts`` as its metavar advertises it: ``ON|OFF``, in either case, read as the setting's
+    ``on`` / ``off`` (the acceptance review found ``--charts OFF`` refused although the usage shows it)."""
+    lowered = value.strip().lower()
+    if lowered not in ("on", "off"):
+        raise argparse.ArgumentTypeError(f"expected ON or OFF, got {value!r}")
+    return lowered
+
+
 def register(subparsers: Any) -> None:
     """Add the ``run`` command to the parser's subcommands."""
     parser = subparsers.add_parser(
@@ -145,6 +154,7 @@ def register(subparsers: Any) -> None:
     parser.add_argument("--until", type=instant, default=None, metavar="ISO", help="end of the window, exclusive")
     parser.add_argument(
         "--charts",
+        type=_on_or_off,
         choices=("on", "off"),
         default=None,
         metavar="ON|OFF",

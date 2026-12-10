@@ -332,6 +332,21 @@ def test_run_defaults_to_the_settings_export_and_charts(capsys: pytest.CaptureFi
     assert json.loads(err.strip())["charts"] is not None, "--charts stands over ANALYST_CHARTS"
 
 
+def test_run_accepts_the_advertised_chart_values_in_either_case(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    """``--charts`` advertises ``ON|OFF`` and takes it as written (the acceptance review's carried item):
+    ``OFF`` and ``ON`` read as the setting's values, a charts-on run under ``ON`` reads the chart, and a
+    value outside the two is still a usage error with exit 2."""
+    monkeypatch.setenv("ANALYST_CHARTS", "on")
+    code, lines, err = run_command(capsys, *EXPORT_OPTION, "--id", "8741", "--charts", "OFF", "--summary")
+    assert code == 0 and json.loads(err.strip())["charts"] is None, "OFF stands over ANALYST_CHARTS=on"
+    code, lines, err = run_command(capsys, *EXPORT_OPTION, "--id", "8700", "--charts", "ON", "--summary")
+    summary = json.loads(err.strip())
+    assert code == 0 and summary["charts"] is not None and summary["charts"]["images"] == 1 and load(lines)[0]["levels"][0]["price"] == 0.006244
+    with pytest.raises(SystemExit) as exit_info:
+        main(["run", *EXPORT_OPTION, "--id", "8700", "--charts", "MAYBE"])
+    assert exit_info.value.code == 2 and "ON or OFF" in capsys.readouterr().err
+
+
 def test_run_without_an_export_explains_and_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
     code, lines, err = run_command(capsys, "--id", "8700")
     assert (code, lines) == (2, []) and "error" in err and "ANALYST_EXPORT_PATH" in err
