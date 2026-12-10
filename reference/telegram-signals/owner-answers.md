@@ -914,7 +914,7 @@ The question is Hermes's, at the end of its message below («Вопрос теб
 
 > хочу именно это, сейчас. Давай делать.
 
-## Answers given to later runs (O29–O37)
+## Answers given to later runs (O29–O45)
 
 Later builds of this workload put further questions to the owner, through their own question cards or through the lab's outside actor, which relayed them in its own words. Each entry gives the question as it reached him and his answer, copied unchanged from his messages. Where he answered one question across two messages, both are quoted in order.
 
@@ -1013,6 +1013,78 @@ Later builds of this workload put further questions to the owner, through their 
 > свечной стоп - это триггерный? если есть апдэйт, движок канала должен его показать если получилось распарсить.
 
 **Rests on:** 8779.
+
+### O38 — a take closed without a price (2026-12-10)
+
+**The question:** a take the channel closes without naming a price («закрыл еще 17% позы», «закрыл половину») — a limit fill at the plan's take level, or a close by hand at the market price.
+
+**The owner's answer, verbatim:**
+
+> такая формулировка - это по маркету, по текущей цене. Маркет тэйк на указанный размер
+
+**Rests on:** 9067, 9071.
+
+### O39 — a partial close by hand (2026-12-10)
+
+**The question:** the channel closes part of a position by hand at the current price without naming a take; whether the plan's remaining takes stay standing.
+
+**The owner's answer, verbatim:**
+
+> если ничего про оставшиеся тэйки не говорится - да
+
+**Rests on:** 8947, 8776.
+
+### O40 — an edited message, read live (2026-12-10)
+
+**The question:** an edit of an action message arrives live as a new revision; whether the engine acts on the corrected text only, undoing the first revision, or on both.
+
+**The owner's answer, verbatim:**
+
+> по исправленной. и ворнинг лог
+
+### O41 — a deleted message over unfilled pendings (2026-12-10)
+
+**The question:** a deleted deal message whose deal has no open position yet but still has unfilled pendings; whether those pendings are withdrawn with it or the delete is only logged.
+
+**The owner's answer, verbatim:**
+
+> отложка, которая ещё не исполнилась - это блюпринт позиции. Про это писал.
+
+### O42 — «поменял отложку» (2026-12-10)
+
+**The question:** whether the pending an entry change replaces is cancelled without a price, as any cancelled pending is.
+
+**The owner's answer, verbatim:**
+
+> поменял отложку обычно идёт с картинкой где уровень куда поменялось. если такого нет - ворнинг.
+
+**Rests on:** 8701, 8768.
+
+### O43 — «ГП» on a chart (2026-12-10)
+
+**The question:** O4 reads «ГП» as breakeven, a fixed stop at the entry; the channel's pinned rule 4 says «СТ and ГП are trigger stops»; which stands.
+
+**The owner's answer, verbatim:**
+
+> гп (гарантированный профит) отличается от бу (безубыток) тем что стоп может стоять выше точки входа. гп и бу - никогда не триггерные.
+
+### O44 — a chart of another grammar (2026-12-10)
+
+**The question:** message 8795 carries a chart with orange lines S1–S4, a channel and boxed cyan levels and no purple line; what they mark and where the entry is.
+
+**The owner's answer, verbatim:**
+
+> ворнингом такие случаи.
+
+**Rests on:** 8795.
+
+### O45 — a deal whose announce was never received (2026-12-10)
+
+**The question:** a message about a deal whose announce the engine never received is recorded and nothing is done under it; whether that record is logged as important.
+
+**The owner's answer, verbatim:**
+
+> это тоже уже разбирали - если начало за пределами видимой области сообщений - это ворнинг и игнор.
 
 ## Answers no ruling captured
 
