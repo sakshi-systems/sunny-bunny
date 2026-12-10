@@ -861,6 +861,12 @@
           "photo_id": 5804,
           "lines": "purple 0.4510; the 0.4515 box is the current price — the manual activation price named in the text",
           "hand_verified": true
+        },
+        {
+          "message_id": 8750,
+          "photo_id": 5799,
+          "lines": "green 0.5054 (the announce's single take, replaced by the change 8754); purple 0.4112 (the announce's entry); red 0.3120",
+          "hand_verified": true
         }
       ],
       "rulings": [
@@ -877,7 +883,10 @@
         "LEDGER-2",
         "RES-3"
       ],
-      "status": "accepted"
+      "status": "accepted",
+      "notes": [
+        "The context is the export's own messages for jto_l_3 (MUSA-14, item 1): the announce 8750 (photo 5799), the change 8754 (photo 5803); the record is the manual fill 8755 alone."
+      ]
     },
     {
       "id": "cancel-fill-plan-8752",
@@ -1045,7 +1054,8 @@
               "rule:RES-4",
               "ledger_state"
             ]
-          }
+          },
+          "plan_change": "equal"
         }
       ],
       "chart_evidence": [
@@ -2949,7 +2959,13 @@
             "of_free_remaining": 0.75
           },
           "closes_deal": false,
-          "stop": null,
+          "stop": {
+            "kind": "candle_close",
+            "basis": null,
+            "price": 419.45,
+            "timeframe": "1D",
+            "origin": "chart"
+          },
           "support": "supported",
           "wire_notes": [],
           "markers": [
@@ -2958,14 +2974,17 @@
           "divergences": [],
           "ledger_state": "announced",
           "notes": [
-            "The pending 8707 was never reported filled; the ledger infers the position from this close and says so."
+            "The pending 8707 was never reported filled; the ledger infers the position from this close and says so.",
+            "The take carries the stop in force at its instant (RES-6, O31): the red 419.45 the announce 8707's chart (photo 5763) draws. Read off the photo on 2026-12-10 (MUSA-14); the record left it null on an incomplete hand-read. The owner did not check this correction (N2)."
           ],
           "provenance": {
             "kind": "derived",
             "derived_from": [
               "rule:LEDGER-13",
               "rule:RES-4",
-              "ledger_state"
+              "ledger_state",
+              "ruling:O31",
+              "rule:RES-6"
             ]
           }
         },
@@ -3018,12 +3037,19 @@
           "photo_id": 5767,
           "lines": "green 712.30 (take); purple 566.77 (entry); the 646.46 box is the current-price marker",
           "hand_verified": true
+        },
+        {
+          "message_id": 8707,
+          "photo_id": 5763,
+          "lines": "green 712.30 (the plan's single take); purple 566.77 (entry); red 419.45 (the stop); the 627.47 box is the current-price marker",
+          "hand_verified": true
         }
       ],
       "rulings": [
         "O2",
         "O15",
-        "PIN-4"
+        "PIN-4",
+        "O31"
       ],
       "rules": [
         "FACT-5",
@@ -3195,7 +3221,7 @@
           "levels": [
             {
               "role": "take",
-              "price": 0.5054,
+              "price": 0.5451,
               "share": 1,
               "origin": "chart",
               "color": "green",
@@ -3240,7 +3266,7 @@
           "divergences": [],
           "ledger_state": "open",
           "notes": [
-            "The split take was the plan's single take (share 1.0 of the position); each new take takes half of it (O13a)."
+            "The split take was the plan's take in force: the change 8754's chart (photo 5803) draws green 0.5451, which FACT-4 makes the plan's take — the announce's 0.5054 (photo 5799) was replaced at 8754. Each new take takes half of it (O13a). The level was corrected on 2026-12-10 (MUSA-14): the record carried the announce's 0.5054 from a context built on the wrong announce. The owner did not check this correction (N2)."
           ],
           "provenance": {
             "kind": "derived",
@@ -3249,16 +3275,18 @@
               "rule:FACT-12",
               "rule:RES-3",
               "rule:RES-4",
-              "ledger_state"
+              "ledger_state",
+              "rule:FACT-4"
             ]
-          }
+          },
+          "plan_change": "split"
         }
       ],
       "chart_evidence": [
         {
           "message_id": 8750,
           "photo_id": 5799,
-          "lines": "green 0.5054 (the plan's single take); purple 0.4112; red 0.3120",
+          "lines": "green 0.5054 (the announce's single take, replaced by the change 8754); purple 0.4112; red 0.3120; the 0.4398 box is the current-price marker",
           "hand_verified": true
         },
         {
@@ -3270,7 +3298,7 @@
         {
           "message_id": 8754,
           "photo_id": 5803,
-          "lines": "red 0.3517 (the plan's stop after the change 8754, the stop reference); purple 0.4510 (the pending after the change); green 0.5451",
+          "lines": "green 0.5451 (the plan's take after the change — the take the split replaces); purple 0.4510 (the pending after the change); red 0.3517 (the stop reference); the 0.4891 box is the current-price marker",
           "hand_verified": true
         }
       ],
@@ -3285,9 +3313,13 @@
         "RES-3",
         "RES-7",
         "READY-1",
-        "READY-8"
+        "READY-8",
+        "FACT-4"
       ],
-      "status": "accepted"
+      "status": "accepted",
+      "notes": [
+        "The context is the export's own messages for jto_l_3 (MUSA-14, item 1): the announce 8750 (photo 5799), the change 8754 (photo 5803), the fill 8755 — not a composite of three charts. The case's record is the 8756 plan change alone; the announce, the change and the fill are its builders' context."
+      ]
     },
     {
       "id": "split-take-8757",
@@ -3367,7 +3399,8 @@
               "rule:RES-4",
               "ledger_state"
             ]
-          }
+          },
+          "plan_change": "split"
         }
       ],
       "chart_evidence": [
@@ -3477,7 +3510,8 @@
               "rule:RES-4",
               "ledger_state"
             ]
-          }
+          },
+          "plan_change": "split"
         }
       ],
       "chart_evidence": [
@@ -3490,7 +3524,7 @@
         {
           "message_id": 8791,
           "photo_id": 5830,
-          "lines": "green 0.4088 and 0.3455 (the two new takes); purple 0.2715; the 0.2924 box is the current-price marker",
+          "lines": "green 0.4088 and 0.3455 (the two new takes); purple 0.2715; the 0.3019 box is the current-price marker",
           "hand_verified": true
         }
       ],
@@ -3587,7 +3621,8 @@
               "rule:RES-4",
               "ledger_state"
             ]
-          }
+          },
+          "plan_change": "split"
         }
       ],
       "chart_evidence": [
@@ -3689,7 +3724,8 @@
               "rule:RES-4",
               "ledger_state"
             ]
-          }
+          },
+          "plan_change": "equal"
         }
       ],
       "chart_evidence": [
@@ -4451,7 +4487,8 @@
               "rule:RES-6",
               "ruling:O31"
             ]
-          }
+          },
+          "plan_change": "raise"
         },
         {
           "action": "stop_set",
@@ -5187,7 +5224,8 @@
               "ledger_state",
               "ruling:O32"
             ]
-          }
+          },
+          "plan_change": "set"
         },
         {
           "action": "stop_set",
@@ -5459,7 +5497,7 @@
           "stop": {
             "kind": "fixed",
             "basis": "breakeven",
-            "price": 0.13070,
+            "price": 0.1307,
             "timeframe": null,
             "origin": "chart"
           },
@@ -5470,7 +5508,7 @@
           "ledger_state": "open",
           "notes": [
             "The remaining third is all that is left (9050 and 9077 closed a third each); the BU was set at 9077 at the entry 0.13070.",
-            "The channel closed in thirds although the chart shows two takes: explicit shares override the chart default."
+            "The announce's chart (photo 6021) shows one take, 0.16378: the channel closed a third at 9050 at 0.145 — a price none of the case's charts drew before — and a third at 9077 at the plan's 0.16378 (photo 6054 shows both lines by then). Explicit shares override the chart default."
           ],
           "provenance": {
             "kind": "derived",
@@ -5491,6 +5529,18 @@
           "photo_id": 6067,
           "lines": "green 0.15090 and 0.14500 (two takes on the plan); purple 0.13070 (entry); the 0.13348 box is the current-price marker",
           "hand_verified": true
+        },
+        {
+          "message_id": 9033,
+          "photo_id": 6021,
+          "lines": "green 0.16378 (the plan's single take); purple 0.13070 (entry); red 0.09771 (stop); the 0.13091 box is the current-price marker",
+          "hand_verified": true
+        },
+        {
+          "message_id": 9077,
+          "photo_id": 6054,
+          "lines": "green 0.16378 and 0.14500 (two takes on the plan by then); purple 0.13070 (entry); the 0.15086 box is the current-price marker",
+          "hand_verified": true
         }
       ],
       "rulings": [
@@ -5506,7 +5556,10 @@
         "RES-5",
         "RES-7"
       ],
-      "status": "accepted"
+      "status": "accepted",
+      "notes": [
+        "The context is the export's own messages for dusk_l_7 (MUSA-14, item 1): the announce 9033 — one take, 0.16378 — the take 9050 at the text's 0.145 with «Без БУ пока что», and the take 9077 at 0.16378 with the stop to БУ; the earlier context announced two takes at a 9030 that is commentary in the export."
+      ]
     },
     {
       "id": "stop-out-9274",
@@ -8070,7 +8123,7 @@
         {
           "message_id": 9287,
           "photo_id": 6220,
-          "lines": "purple 0.13540 (entry); green 0.17690 (take); red 0.09370 (stop); the 0.13385 box is the current-price marker",
+          "lines": "purple 0.13540 (entry); green 0.17690 (take); red 0.09370 (stop); the 0.13585 box is the current-price marker",
           "hand_verified": true
         }
       ],
@@ -8477,12 +8530,18 @@
           "provenance": {
             "kind": "derived",
             "derived_from": [
-              "rule:NOSIG-1"
+              "rule:NOSIG-1",
+              "ruling:O10"
             ]
-          }
+          },
+          "notes": [
+            "A tag in the prose is still a reference: «по #neo_l_3 сделка открыта» names neo_l_3 (NOSIG-1, O10; the setter's rule of 2026-12-10, MUSA-14)."
+          ]
         }
       ],
-      "rulings": [],
+      "rulings": [
+        "O10"
+      ],
       "rules": [
         "FACT-9",
         "NOSIG-1",
@@ -8979,17 +9038,19 @@
         {
           "action": "commentary",
           "message_id": 8941,
-          "deal": null,
+          "deal": "btc_l_22",
           "levels": [],
           "wire_notes": [],
           "markers": [],
           "divergences": [],
           "notes": [
-            "Reply to 8936. «выше 80 буду добирать единственный оставшийся шорт по BTC» is future intent."
+            "Reply to 8936. «выше 80 буду добирать единственный оставшийся шорт по BTC» is future intent.",
+            "The remark names its deal: the tag line of the message (NOSIG-1, O10 — a commentary is informational and names the deal its text references). Completed on 2026-12-10 (MUSA-14): the record named no deal while the profile did. The owner did not check this correction (N2)."
           ],
           "provenance": {
             "kind": "derived",
             "derived_from": [
+              "rule:NOSIG-1",
               "ruling:O16",
               "rule:LEDGER-7",
               "ledger_state"
@@ -8998,7 +9059,8 @@
         }
       ],
       "rulings": [
-        "O16"
+        "O16",
+        "O10"
       ],
       "rules": [
         "FACT-9",
@@ -9186,17 +9248,20 @@
         {
           "action": "commentary",
           "message_id": 8806,
-          "deal": null,
+          "deal": "btc_l_22",
           "levels": [],
           "wire_notes": [],
           "markers": [],
           "divergences": [],
           "notes": [
-            "The author averages the entry over the whole accumulated position (btc_l_23 plus the 8804 add), as O14 reads the series."
+            "The author averages the entry over the whole accumulated position (btc_l_23 plus the 8804 add), as O14 reads the series.",
+            "The remark names its deal: the tag line of the message (NOSIG-1, O10 — a commentary is informational and names the deal its text references). Completed on 2026-12-10 (MUSA-14): the record named no deal while the profile did. The owner did not check this correction (N2)."
           ],
           "provenance": {
-            "kind": "read",
-            "derived_from": []
+            "kind": "derived",
+            "derived_from": [
+              "rule:NOSIG-1"
+            ]
           }
         }
       ],
@@ -9211,6 +9276,540 @@
         "LEDGER-10"
       ],
       "status": "accepted"
+    },
+    {
+      "id": "take-9050",
+      "message_ids": [
+        9050
+      ],
+      "deals": [
+        "dusk_l_7"
+      ],
+      "scenario": "«#dusk_l_7 - закрыл треть по 0.145$ / Без БУ пока что»: a third of the position at the text's 0.145, and no БУ yet (dusk_l_7, announced at 9033 with one take, 0.16378).",
+      "expected": [
+        {
+          "action": "take",
+          "closes_deal": false,
+          "commodity": false,
+          "deal": "dusk_l_7",
+          "divergences": [],
+          "execution": "limit",
+          "flags": [],
+          "ledger_state": "open",
+          "levels": [
+            {
+              "role": "take",
+              "price": 0.145,
+              "share": 0.333333,
+              "origin": "text"
+            }
+          ],
+          "markers": [],
+          "message_id": 9050,
+          "position_size_sp": 0.666667,
+          "quote": "USDT",
+          "representative_price": 0.145,
+          "share": {
+            "basis": "original",
+            "of_original": 0.333333,
+            "of_free_remaining": 0.333333
+          },
+          "side": "long",
+          "size_sp": 1.0,
+          "stop": {
+            "kind": "candle_close",
+            "basis": null,
+            "price": 0.09771,
+            "timeframe": "4H",
+            "origin": "chart"
+          },
+          "support": "supported",
+          "symbol": "DUSK",
+          "take_deferred": false,
+          "timeframe": "4H",
+          "wire_notes": [],
+          "notes": [
+            "«закрыл треть по 0.145$»: a third of the position, limit at the text's 0.145 (RES-4, FACT-10). The price is below the announce's single take 0.16378 (photo 6021) and is the channel's own; the message carries no chart. Added on 2026-12-10 (MUSA-14) with the re-derived context of dusk_l_7; the owner did not check this case (N2)."
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O2",
+              "rule:FACT-10",
+              "rule:RES-4",
+              "rule:RES-5",
+              "ledger_state",
+              "default"
+            ]
+          },
+          "extends_deal": null
+        },
+        {
+          "action": "stop_suppress",
+          "closes_deal": false,
+          "commodity": false,
+          "deal": "dusk_l_7",
+          "divergences": [
+            {
+              "marker": "auto_bu_will_be_applied_by_broker",
+              "prediction": "The broker moves the stop to breakeven after the first take although the channel asked not to."
+            }
+          ],
+          "flags": [],
+          "ledger_state": "open",
+          "levels": [],
+          "markers": [
+            "auto_bu_suppressed"
+          ],
+          "message_id": 9050,
+          "position_size_sp": 0.666667,
+          "quote": "USDT",
+          "share": {
+            "basis": "original",
+            "of_original": null,
+            "of_free_remaining": null
+          },
+          "side": "long",
+          "size_sp": 1.0,
+          "stop": {
+            "kind": "candle_close",
+            "basis": null,
+            "price": 0.09771,
+            "timeframe": "4H",
+            "origin": "chart"
+          },
+          "support": "unsupported",
+          "symbol": "DUSK",
+          "take_deferred": false,
+          "timeframe": "4H",
+          "wire_notes": [
+            "auto_bu_suppression_not_carryable"
+          ],
+          "notes": [
+            "«Без БУ пока что»: the stop is suppressed, no БУ set (O3). Added on 2026-12-10 (MUSA-14); the owner did not check this case (N2)."
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O3",
+              "ledger_state"
+            ]
+          },
+          "extends_deal": null,
+          "representative_price": null,
+          "execution": null
+        }
+      ],
+      "rulings": [
+        "O2",
+        "O3"
+      ],
+      "rules": [
+        "FACT-7",
+        "RES-4",
+        "RES-5"
+      ],
+      "status": "proposed",
+      "chart_evidence": [
+        {
+          "message_id": 9033,
+          "photo_id": 6021,
+          "lines": "green 0.16378 (the plan's single take); purple 0.13070 (entry); red 0.09771 (stop); the 0.13091 box is the current-price marker",
+          "hand_verified": true
+        }
+      ]
+    },
+    {
+      "id": "take-9077",
+      "message_ids": [
+        9077
+      ],
+      "deals": [
+        "dusk_l_7"
+      ],
+      "scenario": "«#dusk_l_7 - закрыл еще треть / на руках осталась 1/3 позы / Стоп в БУ»: a third more at the plan's 0.16378, a third of the position left, and the stop to БУ.",
+      "expected": [
+        {
+          "action": "take",
+          "closes_deal": false,
+          "commodity": false,
+          "deal": "dusk_l_7",
+          "divergences": [],
+          "execution": "limit",
+          "flags": [],
+          "ledger_state": "open",
+          "levels": [
+            {
+              "role": "take",
+              "price": 0.16378,
+              "share": 0.333333,
+              "origin": "chart",
+              "color": "green"
+            }
+          ],
+          "markers": [
+            "reconciliation_note"
+          ],
+          "message_id": 9077,
+          "position_size_sp": 0.333333,
+          "quote": "USDT",
+          "representative_price": 0.16378,
+          "share": {
+            "basis": "original",
+            "of_original": 0.333333,
+            "of_free_remaining": 0.5
+          },
+          "side": "long",
+          "size_sp": 1.0,
+          "stop": {
+            "kind": "candle_close",
+            "basis": null,
+            "price": 0.09771,
+            "timeframe": "4H",
+            "origin": "chart"
+          },
+          "support": "supported",
+          "symbol": "DUSK",
+          "take_deferred": false,
+          "timeframe": "4H",
+          "wire_notes": [],
+          "notes": [
+            "A third of the original position — all that was left after 9050 — at the plan's take 0.16378, the green the message's chart (photo 6054) draws beside 0.14500 (RES-4, RES-5). Added on 2026-12-10 (MUSA-14) with the re-derived context of dusk_l_7; the owner did not check this case (N2)."
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O2",
+              "rule:RES-4",
+              "rule:RES-5",
+              "ledger_state",
+              "default"
+            ]
+          },
+          "extends_deal": null
+        },
+        {
+          "action": "stop_set",
+          "closes_deal": false,
+          "commodity": false,
+          "deal": "dusk_l_7",
+          "divergences": [],
+          "flags": [],
+          "ledger_state": "open",
+          "levels": [],
+          "markers": [],
+          "message_id": 9077,
+          "position_size_sp": 0.333333,
+          "quote": "USDT",
+          "share": {
+            "basis": "original",
+            "of_original": null,
+            "of_free_remaining": null
+          },
+          "side": "long",
+          "size_sp": 1.0,
+          "stop": {
+            "kind": "fixed",
+            "basis": "breakeven",
+            "price": 0.1307,
+            "timeframe": null,
+            "origin": "chart"
+          },
+          "support": "supported",
+          "symbol": "DUSK",
+          "take_deferred": false,
+          "timeframe": "4H",
+          "wire_notes": [],
+          "notes": [
+            "«Стоп в БУ»: the stop goes to breakeven at the entry 0.13070, the level the announce's chart (photo 6021) draws (O15, FACT-15). Added on 2026-12-10 (MUSA-14); the owner did not check this case (N2)."
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O15",
+              "ruling:PIN-4",
+              "rule:FACT-15",
+              "ledger_state"
+            ]
+          },
+          "extends_deal": null,
+          "representative_price": null,
+          "execution": null
+        }
+      ],
+      "rulings": [
+        "O2",
+        "O15"
+      ],
+      "rules": [
+        "FACT-7",
+        "FACT-15",
+        "RES-4",
+        "RES-5"
+      ],
+      "status": "proposed",
+      "chart_evidence": [
+        {
+          "message_id": 9033,
+          "photo_id": 6021,
+          "lines": "green 0.16378 (the plan's single take); purple 0.13070 (entry); red 0.09771 (stop); the 0.13091 box is the current-price marker",
+          "hand_verified": true
+        },
+        {
+          "message_id": 9077,
+          "photo_id": 6054,
+          "lines": "green 0.16378 and 0.14500 (two takes on the plan by then); purple 0.13070 (entry); the 0.15086 box is the current-price marker",
+          "hand_verified": true
+        }
+      ]
+    },
+    {
+      "id": "split-take-8763",
+      "message_ids": [
+        8763
+      ],
+      "deals": [
+        "rose_l_8"
+      ],
+      "scenario": "«#rose_l_8 - это разделил на 2 тейка»: the take of the rose_l_8 plan in force is split in two, each half of its share (O13a).",
+      "expected": [
+        {
+          "action": "take_plan_change",
+          "closes_deal": false,
+          "commodity": false,
+          "deal": "rose_l_8",
+          "divergences": [],
+          "execution": "limit",
+          "flags": [],
+          "ledger_state": "announced",
+          "levels": [
+            {
+              "role": "take",
+              "price": 0.02449,
+              "share": 1.0,
+              "origin": "chart",
+              "color": "green",
+              "status": "cancelled"
+            },
+            {
+              "role": "take",
+              "price": 0.02287,
+              "share": 0.5,
+              "origin": "chart",
+              "color": "green"
+            },
+            {
+              "role": "take",
+              "price": 0.02449,
+              "share": 0.5,
+              "origin": "chart",
+              "color": "green"
+            }
+          ],
+          "markers": [],
+          "message_id": 8763,
+          "quote": "USDT",
+          "representative_price": 0.02287,
+          "share": {
+            "basis": "original",
+            "of_original": null,
+            "of_free_remaining": null
+          },
+          "side": "long",
+          "size_sp": 1.0,
+          "stop": {
+            "kind": "candle_close",
+            "basis": null,
+            "price": 0.01299,
+            "timeframe": "1D",
+            "origin": "chart"
+          },
+          "support": "unsupported",
+          "symbol": "ROSE",
+          "take_deferred": false,
+          "timeframe": "1D",
+          "wire_notes": [
+            "level_change_cancel_place",
+            "multi_level_single_price_slot"
+          ],
+          "notes": [
+            "«разделил на 2 тейка» on «это» — the take the message replies to: a split, each new take half of the split take's share (O13a; the Phase 6 review, point 2). The shares coincide with an equal split of the position, and no output differs but the change's kind. Added on 2026-12-10 (MUSA-14); the owner did not check this case (N2)."
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O13a",
+              "rule:FACT-12",
+              "rule:RES-3",
+              "rule:RES-4",
+              "ledger_state"
+            ]
+          },
+          "extends_deal": null,
+          "position_size_sp": null,
+          "plan_change": "split"
+        }
+      ],
+      "rulings": [
+        "O13a",
+        "O8"
+      ],
+      "rules": [
+        "FACT-5",
+        "FACT-10",
+        "FACT-12",
+        "RES-3",
+        "RES-4",
+        "RES-7"
+      ],
+      "status": "proposed"
+    },
+    {
+      "id": "keep-only-8940",
+      "message_ids": [
+        8940
+      ],
+      "deals": [
+        "btc_s_6"
+      ],
+      "scenario": "«Из хэдж-шортов оставляю только #btc_s_6»: of the open hedge shorts only btc_s_6 stays — a bulk exit of every other one (O7).",
+      "expected": [
+        {
+          "action": "exit",
+          "closes_deal": true,
+          "commodity": false,
+          "divergences": [],
+          "execution": "market",
+          "flags": [],
+          "importance": "important",
+          "ledger_state": "unknown",
+          "levels": [],
+          "markers": [],
+          "message_id": 8940,
+          "quote": "USDT",
+          "scope": {
+            "kind": "all_open_shorts",
+            "except": [
+              "btc_s_6"
+            ],
+            "note": "Of the side's open positions only the listed stay open; every other one the ledger holds open is closed (O7, LEDGER-12)."
+          },
+          "share": {
+            "basis": "original",
+            "of_original": null,
+            "of_free_remaining": null
+          },
+          "side": "short",
+          "support": "supported",
+          "take_deferred": false,
+          "wire_notes": [],
+          "notes": [
+            "A bulk exit, not a remark: of the side's open positions only the listed stay open, every other one the ledger holds open is closed (O7 — «массовый выход - да, по последним состояниям»; RES-12: the scope carries the kind of its side).",
+            "Within the ledger at 8940 every open hedge short it holds is the exception (btc_s_6): no per-deal result is produced and the scoped record is the important log (O33). Added on 2026-12-10 (MUSA-14); the owner did not check this case (N2)."
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O7",
+              "rule:RES-12",
+              "rule:LEDGER-12",
+              "bulk_trace",
+              "ruling:O33"
+            ]
+          },
+          "deal": null,
+          "extends_deal": null,
+          "symbol": null,
+          "timeframe": null,
+          "size_sp": null,
+          "position_size_sp": null,
+          "representative_price": null,
+          "stop": null
+        }
+      ],
+      "rulings": [
+        "O7",
+        "O33"
+      ],
+      "rules": [
+        "FACT-7",
+        "LEDGER-12",
+        "RES-12"
+      ],
+      "status": "proposed"
+    },
+    {
+      "id": "keep-only-9025",
+      "message_ids": [
+        9025
+      ],
+      "deals": [
+        "icp_l_3"
+      ],
+      "scenario": "«из последних лонгов оставил только ICP»: of the latest longs only ICP stays — a bulk exit whose targets the text does not name.",
+      "expected": [
+        {
+          "action": "exit",
+          "closes_deal": true,
+          "commodity": false,
+          "divergences": [],
+          "execution": "market",
+          "flags": [],
+          "importance": "important",
+          "ledger_state": "unknown",
+          "levels": [],
+          "markers": [],
+          "message_id": 9025,
+          "quote": "USDT",
+          "scope": {
+            "kind": "unclear",
+            "except": [
+              "icp_l_3"
+            ],
+            "note": "«последних»: which positions of the side are the latest is not stated, and the text names none that are closed — only the one that stays open; no target is resolved (O33)."
+          },
+          "share": {
+            "basis": "original",
+            "of_original": null,
+            "of_free_remaining": null
+          },
+          "side": "long",
+          "support": "supported",
+          "take_deferred": false,
+          "wire_notes": [],
+          "notes": [
+            "A bulk exit, not a remark (O7 — «массовый выход - да, по последним состояниям»): a scope of the longs minus the listed ticker, resolved to the latest open deal under it (LEDGER-12).",
+            "«последних» narrows the set to positions the text does not name — the channel's own later messages show longs still open after 9025 (9173 lists btc_l_23 and link_l_11, 9277 excepts BTC) — so the scope is unclear: no target is resolved and the instruction is logged as important (O33). The setter's reading of 2026-12-10 (MUSA-14) resolves every other open long; this record carries the conservative reading and names the difference for the review. The owner did not check this case (N2)."
+          ],
+          "provenance": {
+            "kind": "derived",
+            "derived_from": [
+              "ruling:O7",
+              "rule:RES-12",
+              "ruling:O33",
+              "bulk_trace"
+            ]
+          },
+          "deal": null,
+          "extends_deal": null,
+          "symbol": null,
+          "timeframe": null,
+          "size_sp": null,
+          "position_size_sp": null,
+          "representative_price": null,
+          "stop": null
+        }
+      ],
+      "rulings": [
+        "O7",
+        "O33"
+      ],
+      "rules": [
+        "FACT-7",
+        "LEDGER-12",
+        "RES-12"
+      ],
+      "status": "proposed"
     },
     {
       "id": "delete-open-8704",

@@ -58,8 +58,9 @@ from analyst.domain.signals.vocabulary import Marker
 
 SCRIPT = ROOT / "tests" / "fixtures" / "ocr" / "export_readings.json.gz"
 DELETE_CASES = {"delete-open-8704", "delete-no-open-8716", "delete-multi-8833"}
-SCOPED_RECORD_ONLY = {"bulk-cancel-9001", "bulk-cancel-9046"}
-"""The bulk-cancel cases pin the scoped record alone; the per-deal expansion is the ledger's (RES-12)."""
+SCOPED_RECORD_ONLY = {"bulk-cancel-9001", "bulk-cancel-9046", "keep-only-9025"}
+"""The bulk-cancel cases pin the scoped record alone; the per-deal expansion is the ledger's (RES-12). So does
+9025: its scope is unclear and the engine emits the scoped record alone (O33)."""
 NOT_PINNED_MARKERS: frozenset[Marker] = frozenset({"ignored_extra_text"})
 """The profile's prose marker (FACT-18) the corpus's hand-built facts never carried."""
 ACCEPTED_CANCEL_MARKER: Marker = "level_unresolved_chart"
@@ -197,8 +198,9 @@ KNOWN: dict[str, dict[int, dict[str, str]]] = {
     },
     "bulk-cancel-9001": {0: {"scope": "the scope's kind and exceptions equal; its note is the profile's one wording where the corpus writes a note per message"}},
     "bulk-cancel-9046": {0: {"scope": "the scope's kind and exceptions equal; its note is the profile's one wording where the corpus writes a note per message"}},
-    "take-8713": {0: {"stop": "chart gap in the corpus's context: the announce 8707's chart (photo 5763) draws a red 419.45 that the corpus's hand-built announce does not carry, so the take carries the stop in force (RES-6, O31) where the corpus has none"}},
-    "split-take-8756": {0: {"levels": "chart gap in the corpus's context: the change 8754's chart (photo 5803) draws green 0.5451, which FACT-4 makes the plan's take in force; the corpus's hand-built 8754 carries no take, so the corpus cancels the announce's 0.5054 where the engine cancels 0.5451"}},
+    # take-8713 (its stop) and split-take-8756 (its cancelled level) were declared here until MUSA-14 completed the
+    # corpus's contexts from the export's own announces; the commentary trio (8806, 8941, 8921) until its records
+    # named the deal the profile names. The composed run agrees with the corpus on all five.
     "take-8915": {
         0: {"stop": "the export's announce 8850 (photo 5863) carries a chart of another instrument (prices 2.4–3.25, no header); the corpus rests on a synthetic announce with NEO prices — the engine carries the stop the announce drew (RES-6)"},
         1: {"stop": "the БУ is the entry point (PIN-4), and the entry the announce's chart shows is 2.835, not the NEO entry the corpus's synthetic announce carries"},
@@ -220,14 +222,6 @@ KNOWN: dict[str, dict[int, dict[str, str]]] = {
     },
     "delete-multi-8833": {0: {"quote": NO_QUOTE_IN_TEXT}, 1: {"quote": NO_QUOTE_IN_TEXT}, 2: {"quote": NO_QUOTE_IN_TEXT}},
     "short-8835": {0: {"quote": NO_QUOTE_IN_TEXT, "timeframe": NO_TIMEFRAME_IN_TEXT, "stop": "the stop's timeframe is the deal's, which the text did not state (FACT-15, UNC-2: carried unresolved, not assumed)", "markers": "timeframe_unresolved follows the unstated timeframe (UNC-2)"}},
-    "commentary-8921": {
-        0: {
-            "deal": "the text names the deal in its prose («по #neo_l_3 сделка открыта…») and the corpus names it right; the profile names a commentary's deal only under a tag line (Phase 4's rule) — a profile gap, for the profile task",
-            "ledger_state": "follows the deal: no deal named, no state to report",
-        },
-    },
-    "commentary-8941": {0: {"deal": "the clause sits under a tag line and the profile names its deal, as the corpus's own 8921 record does; the corpus's record of this one omits it (the corpus's inconsistency)"}},
-    "commentary-8806": {0: {"deal": "as commentary-8941: the clause sits under a tag line, the profile names its deal, the corpus's record omits it"}},
 }
 
 
@@ -257,7 +251,7 @@ def test_case(composed: Composed, case_id: str) -> None:
 def test_the_corpus_is_the_whole_set_and_every_case_ran() -> None:
     """Every case of the corpus is compared here, the three tombstone cases included, and the harness's
     declarations name cases and records the corpus holds."""
-    assert len(CASES) == 90 and DELETE_CASES <= set(CASES)
+    assert len(CASES) == 95 and DELETE_CASES <= set(CASES)
     for case_id, records in KNOWN.items():
         assert case_id in CASES, case_id
         for index, fields in records.items():
@@ -327,16 +321,25 @@ def test_charts_off_differs_from_charts_on_by_one_record_the_bulk_exit_of_link_l
     assert [(record["action"], record.get("closes_deal")) for record in off.by_message[9175]] == [("take", False)]
 
 
-def test_8951_carries_candidates_not_picked_and_8981_alone_carries_level_count_never_pick(composed: Composed) -> None:
+def test_8951_carries_candidates_not_picked_and_no_record_carries_level_count_never_pick_since_8981_resolved(composed: Composed) -> None:
     """The report's defect 3 cites the uncertainty rule 8951's record carries: ``candidates_not_picked`` —
-    several greens, none of the plan's left (UNC-3). ``level_count_never_pick`` (UNC-4) is carried by 8981
-    alone."""
+    several greens, none of the plan's left (UNC-3). ``level_count_never_pick`` (UNC-4) was carried by 8981
+    alone until MUSA-14, item 5: the chart arbitrates the count of the levels in force, and the green the
+    message's own take closed is no candidate — its plan change is two takes (acceptance defect 5, O24)."""
     (record_8951,) = [record for record in composed.by_message[8951] if record["action"] == "take"]
     assert "candidates_not_picked" in record_8951["markers"] and "level_count_never_pick" not in record_8951["markers"]
     share: dict[str, Any] = record_8951["share"]
     assert share["of_original"] is None and share["of_free_remaining"] is None, "nothing is closed"
     assert record_8951.get("closes_deal") is False
-    assert sorted(record["message_id"] for records in composed.by_message.values() for record in records if "level_count_never_pick" in record["markers"]) == [8981]
+    assert sorted(record["message_id"] for records in composed.by_message.values() for record in records if "level_count_never_pick" in record["markers"]) == []
+    (plan_8981,) = [record for record in composed.by_message[8981] if record["action"] == "take_plan_change"]
+    assert plan_8981["plan_change"] == "equal" and sorted(level["price"] for level in plan_8981["levels"]) == [4.844, 5.83, 6.49]
+    assert [(level["price"], level.get("status")) for level in plan_8981["levels"] if level.get("status") != "cancelled"] == [(4.844, None), (6.49, None)], "two takes in force; 5.83 is the line the message's own take closed, listed cancelled"
+    assert "level_count_never_pick" not in plan_8981["markers"] and plan_8981["support"] == "unsupported", "two takes in one price slot: the record stays unsupported (multi_level_single_price_slot), as the split records do"
+    assert any("set aside as levels the ledger holds as gone" in note and "5.83" in note for note in plan_8981["notes"]), plan_8981["notes"]
+    for message_id in (8916, 8948, 9007):
+        raised = [record for record in composed.by_message[message_id] if record["action"] == "take_plan_change"]
+        assert len(raised) == 1 and "candidates_not_picked" in raised[0]["markers"], (message_id, "both greens are live in the ledger: a never-pick stands (re-read)")
 
 
 def test_the_acceptance_report_s_tables_are_rendered_from_this_run(composed: Composed) -> None:

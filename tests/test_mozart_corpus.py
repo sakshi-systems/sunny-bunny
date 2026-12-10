@@ -200,14 +200,15 @@ def test_the_named_messages_from_the_reader(stream: Stream, message_id: int) -> 
 def test_the_action_mix_over_the_export(stream: Stream) -> None:
     """The reading over the whole channel, for the record (Phase 4b included): 189 announces (187 messages), 99
     changes, 22 cancels (20 bound to a deal, 2 bulk), 21 fills, 2 adds; 126 takes, 16 plan changes, 52 stop
-    messages, 43 suppressions, 113 exits (67 messages — the bulk exits one fact per target) and 4 stop-outs; one
-    retraction (8920); 56 remarks, 2 voice messages and 4 unhandled messages (8824, 8996, 9165, 9166) — the
-    non-standard texts alone (O4, O7). Pinned so a drift is seen."""
+    messages, 43 suppressions, 115 exits (69 messages — the bulk exits one fact per target) and 4 stop-outs; one
+    retraction (8920); 54 remarks, 2 voice messages and 4 unhandled messages (8824, 8996, 9165, 9166) — the
+    non-standard texts alone (O4, O7). Pinned so a drift is seen: «Оставил только …» (8940, 9025) are bulk
+    exits since MUSA-14, and no longer remarks."""
     counter = Counter(fact.kind for _, facts, _ in stream for fact in facts)
     assert counter == {
         "DEAL_ANNOUNCE": 189, "ENTRY_CHANGE": 99, "ENTRY_CANCEL": 22, "ENTRY_FILL": 21, "ADD": 2,
-        "TAKE": 126, "TAKE_PLAN_CHANGE": 16, "STOP_SET": 52, "STOP_SUPPRESS": 43, "EXIT": 113, "STOP_OUT": 4,
-        "RETRACTION": 1, "UNHANDLED": 4, "COMMENTARY": 56, "VOICE": 2,
+        "TAKE": 126, "TAKE_PLAN_CHANGE": 16, "STOP_SET": 52, "STOP_SUPPRESS": 43, "EXIT": 115, "STOP_OUT": 4,
+        "RETRACTION": 1, "UNHANDLED": 4, "COMMENTARY": 54, "VOICE": 2,
     }
 
 

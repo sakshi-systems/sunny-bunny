@@ -90,6 +90,11 @@ REDERIVED_UNDER: tuple[tuple[str, str, tuple[int, ...]], ...] = (
     ("bulk-cancel-9001", "O33", (0,)),
     ("bulk-cancel-9046", "O33", (0,)),
     ("bulk-exit-8712", "O33", (0,)),
+    # Added on 2026-12-10 (MUSA-14): the stop of 8713's take is completed under O31, and the two «Оставил
+    # только …» records rest on O33 — a bulk instruction whose targets stay unclear is logged as important.
+    ("take-8713", "O31", (0,)),
+    ("keep-only-8940", "O33", (0,)),
+    ("keep-only-9025", "O33", (0,)),
 )
 UNBORN_CASES = ("take-plan-stop-8702-8703", "exit-remainder-8741", "cancel-8706", "entry-change-8774", "add-8779", "exit-8794")
 
@@ -162,7 +167,7 @@ class Stop(BaseModel):
 class Scope(BaseModel):
     model_config = {"populate_by_name": True}
 
-    kind: Literal["all_open_pendings", "all_open_longs", "listed_tags", "unclear"]
+    kind: Literal["all_open_pendings", "all_open_longs", "all_open_shorts", "listed_tags", "unclear"]
     except_: list[str] | None = Field(default=None, alias="except")
     tags: list[str] | None = None
     note: str | None = None
@@ -201,6 +206,7 @@ class ExpectedResult(BaseModel):
     divergences: list[Divergence]
     ledger_state: LEDGER_STATE | None = None
     importance: Literal["important"] | None = None
+    plan_change: Literal["set", "split", "equal", "raise", "cancel"] | None = None
     notes: list[str] | None = None
     provenance: Provenance
 
@@ -493,9 +499,10 @@ def test_a_derived_source_must_be_governed(corpus: Corpus) -> None:
 
 
 def test_every_case_is_accepted_by_the_owner(corpus: Corpus) -> None:
-    """N2: the owner accepted the corpus as it stands. A case may not silently regress to `proposed`."""
-    proposed = [case.id for case in corpus.cases if case.status != "accepted"]
-    assert proposed == [], f"cases not accepted: {proposed}"
+    """N2: the owner accepted the corpus as it stands. A case may not silently regress to `proposed`; the only
+    cases not yet put to him are the five the closing pass added on 2026-12-10 (MUSA-14), named here."""
+    proposed = sorted(case.id for case in corpus.cases if case.status != "accepted")
+    assert proposed == sorted(["take-9050", "take-9077", "split-take-8763", "keep-only-8940", "keep-only-9025"]), f"cases not accepted: {proposed}"
 
 
 def test_every_delete_case_pins_the_delete_ruling(corpus: Corpus) -> None:

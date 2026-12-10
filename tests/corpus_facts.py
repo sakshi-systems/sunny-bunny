@@ -141,10 +141,15 @@ def entry_change_8774() -> list[Result]:
 
 
 def jto_context(f: Facts, engine: DealEngine) -> None:
+    """The export's own messages for jto_l_3 before the case's message (MUSA-14, item 1): the announce 8750
+    (photo 5799 — purple 0.4112, green 0.5054, red 0.3120) and the change 8754 (photo 5803 — the pending moved
+    to 0.451, the plan's take to 0.5451, the stop reference 0.3517), every level read off its photo on
+    2026-12-10. The earlier context announced the deal at 8748 — a ROSE announce in the export — over levels
+    mixed from three charts and gave 8754 no take."""
     run(
         engine,
-        f.announce(8748, "jto_l_3", entry_price="0.451", takes=["0.5054"], stop=cc("0.3517", "4H"), timeframe="4H", symbol="JTO"),
-        f.change(8754, "jto_l_3", prices=["0.451"], minutes=1),
+        f.announce(8750, "jto_l_3", entry_price="0.4112", takes=["0.5054"], stop=cc("0.3120", "4H"), timeframe="4H", symbol="JTO"),
+        f.change(8754, "jto_l_3", prices=["0.451"], takes=["0.5451"], stop=cc("0.3517", "4H"), minutes=1),
     )
 
 
@@ -163,7 +168,7 @@ def cancel_fill_plan_8752() -> list[Result]:
         engine,
         f.cancel(8752, "chz_l_4", minutes=1, timeframe="4H", symbol="CHZ", markers=("level_unresolved_chart",)),
         f.fill(8752, "chz_l_4", price="0.0564", manual=True, minutes=1, timeframe="4H", stop=cc("0.0398", "4H")),
-        f.plan(8752, "chz_l_4", change="set", prices=["0.0679", "0.0728"], minutes=1, timeframe="4H"),
+        f.plan(8752, "chz_l_4", change="equal", prices=["0.0679", "0.0728"], minutes=1, timeframe="4H"),
     )
 
 
@@ -266,7 +271,7 @@ def announce_short(message_id: int, tag: str, symbol: str, entry: str, takes: tu
 
 
 def xmr_context(f: Facts, engine: DealEngine) -> list[Result]:
-    run(engine, f.announce(8707, "xmr_l_2", entry_price="566.77", takes=["712.30"], symbol="XMR", timeframe="1D"))
+    run(engine, f.announce(8707, "xmr_l_2", entry_price="566.77", takes=["712.30"], stop=cc("419.45", "1D"), symbol="XMR", timeframe="1D"))
     return play(
         engine,
         f.take(8713, "xmr_l_2", price="712.30", share=pct("75"), minutes=1),
@@ -462,14 +467,68 @@ def late_report_9056() -> list[Result]:
     )
 
 
+def dusk_announce(f: Facts) -> Fact:
+    """The export's announce of dusk_l_7 (9033, photo 6021): market at 0.13070, ONE take 0.16378, stop 0.09771 —
+    read off the photo on 2026-12-10 (MUSA-14, item 1). The earlier context announced two takes at a 9030 that is
+    commentary in the export."""
+    return f.announce(9033, "dusk_l_7", entry_price="0.13070", takes=["0.16378"], stop=cc("0.09771", "4H"), kind="market", symbol="DUSK", timeframe="4H")
+
+
+def take_9050() -> list[Result]:
+    f = Facts()
+    engine = DealEngine()
+    run(engine, dusk_announce(f))
+    return play(engine, f.take(9050, "dusk_l_7", price="0.145", share=THIRD, origin="text", minutes=1), f.suppress(9050, "dusk_l_7", minutes=1))
+
+
+def take_9077() -> list[Result]:
+    f = Facts()
+    engine = DealEngine()
+    run(engine, dusk_announce(f), f.take(9050, "dusk_l_7", price="0.145", share=THIRD, origin="text", minutes=1), f.suppress(9050, "dusk_l_7", minutes=1))
+    return play(engine, f.take(9077, "dusk_l_7", price="0.16378", share=THIRD, minutes=2, markers=("reconciliation_note",)), f.stop_set(9077, "dusk_l_7", stop=bu(), minutes=2))
+
+
 def dusk_context(f: Facts, engine: DealEngine) -> None:
+    """The export's own messages for dusk_l_7 before the stop-out (MUSA-14, item 1): the announce 9033 (photo
+    6021 — one take, 0.16378), the take 9050 at the text's 0.145 with «Без БУ пока что», and the take 9077 at
+    the plan's 0.16378 (photo 6054 draws 0.16378 and 0.14500 by then) with the stop to БУ."""
     run(
         engine,
-        f.announce(9030, "dusk_l_7", entry_price="0.13070", takes=["0.15090", "0.14500"], kind="market", symbol="DUSK", timeframe="4H"),
-        f.take(9050, "dusk_l_7", price="0.15090", share=THIRD, minutes=1),
-        f.take(9077, "dusk_l_7", price="0.14500", share=THIRD, minutes=2),
+        dusk_announce(f),
+        f.take(9050, "dusk_l_7", price="0.145", share=THIRD, origin="text", minutes=1),
+        f.suppress(9050, "dusk_l_7", minutes=1),
+        f.take(9077, "dusk_l_7", price="0.16378", share=THIRD, minutes=2, markers=("reconciliation_note",)),
         f.stop_set(9077, "dusk_l_7", stop=bu(), minutes=2),
     )
+
+
+def keep_only_8940() -> list[Result]:
+    """«Из хэдж-шортов оставляю только #btc_s_6» (MUSA-14, item 6): a bulk exit of the shorts' side minus the tag
+    written whole (O7, RES-12). The context is btc_s_6, announced at 8833 and still open — the only hedge short the
+    ledger holds at 8940 — so no per-deal result follows and the scoped record is the important log (O33)."""
+    f = Facts()
+    engine = DealEngine()
+    run(engine, f.announce(8833, "btc_s_6", entry_price="68450", takes=["55100"], stop=cc("82100"), kind="market", side="short", symbol="BTC", timeframe="1D", flags=["hedge"], size=3))
+    return play(engine, f.exit(8940, side="short", scope=f.scope("all_open_shorts", excludes=("btc_s_6",)), minutes=1))
+
+
+def keep_only_9025() -> list[Result]:
+    """«из последних лонгов оставил только ICP» (MUSA-14, item 6): a bulk exit whose «последних» names a set the
+    text does not enumerate — the scope is unclear, no target is resolved and the scoped record is the important
+    log (O33). The context is icp_l_3, announced at 8992 (the engine's own reading of that chart)."""
+    f = Facts()
+    engine = DealEngine()
+    run(engine, f.announce(8992, "icp_l_3", entry_price="2.522", takes=["3.003"], stop=cc("2.031"), kind="market", symbol="ICP", timeframe="4H"))
+    return play(engine, f.exit(9025, side="long", scope=f.scope("unclear", excludes=("icp_l_3",)), minutes=1))
+
+
+def split_take_8763() -> list[Result]:
+    """«#rose_l_8 - это разделил на 2 тейка»: rose_l_8 was announced at 8748 (deferred: 0.01871 / 0.02449 /
+    0.01299) and is still pending at 8763; the take in force is split in two (O13a)."""
+    f = Facts()
+    engine = DealEngine()
+    run(engine, f.announce(8748, "rose_l_8", entry_price="0.01871", takes=["0.02449"], stop=cc("0.01299", "1D"), symbol="ROSE", timeframe="1D"))
+    return play(engine, f.plan(8763, "rose_l_8", change="split", prices=["0.02287", "0.02449"], minutes=1, timeframe="1D"))
 
 
 def stop_out_9090() -> list[Result]:
@@ -776,6 +835,11 @@ BUILDERS: dict[str, Callable[[], list[Result]]] = {
     "take-8713": take_8713,
     "take-manual-8776": take_manual_8776,
     "split-take-8756": split_take_8756,
+    "split-take-8763": split_take_8763,
+    "take-9050": take_9050,
+    "take-9077": take_9077,
+    "keep-only-8940": keep_only_8940,
+    "keep-only-9025": keep_only_9025,
     "split-take-8757": split_deferred(8748, 8757, "hype_l_8", "HYPE", "4H", 1, "32.730", "39.59", "25.62", ("36.685", "39.59")),
     "split-take-8791": split_deferred(8777, 8791, "ada_l_18", "ADA", "1D", 2, "0.2715", "0.4088", "0.1387", ("0.3455", "0.4088")),
     "split-take-8792": split_deferred(8719, 8792, "xrp_l_16", "XRP", "1D", 1, "1.5190", "1.9930", "0.998", ("1.788", "1.993")),
@@ -825,13 +889,13 @@ BUILDERS: dict[str, Callable[[], list[Result]]] = {
     "commentary-9015": no_signal_case("commentary", 9015, None),
     "commentary-9173": no_signal_case("commentary", 9173, None),
     "commentary-9286": no_signal_case("commentary", 9286, None),
-    "commentary-8941": no_signal_case("commentary", 8941, None),
+    "commentary-8941": no_signal_case("commentary", 8941, "btc_l_22"),
     "commentary-9278": no_signal_case("commentary", 9278, None),
     "commentary-9281": no_signal_case("commentary", 9281, None),
     "commentary-9300": no_signal_case("commentary", 9300, None),
     "commentary-9280": no_signal_case("commentary", 9280, None),
     "commentary-8800": no_signal_case("commentary", 8800, None),
-    "commentary-8806": no_signal_case("commentary", 8806, None),
+    "commentary-8806": no_signal_case("commentary", 8806, "btc_l_22"),
     "delete-open-8704": delete_open_8704,
     "delete-no-open-8716": delete_no_open_8716,
     "delete-multi-8833": delete_multi_8833,

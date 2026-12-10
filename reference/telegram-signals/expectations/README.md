@@ -5,10 +5,10 @@ This folder pins a bounded, linked set of channel messages to the results the en
 | File | What it is |
 |---|---|
 | `schema.json` | JSON Schema (2020-12) of the corpus: the action classes, the marker, wire-note and divergence vocabularies, and the shape of a case and its expected results. |
-| `cases.json` | The corpus: 90 cases covering 94 export messages, 150 expected results (2 more nested as a retraction's replacements); 87 cases read off the export and 3 pin the delete semantics on synthetic tombstones. |
+| `cases.json` | The corpus: 95 cases covering 99 export messages, 157 expected results (2 more nested as a retraction's replacements); 92 cases read off the export and 3 pin the delete semantics on synthetic tombstones. |
 | `README.md` | How to read a case, the hand-verified chart photos, which expected results are derived, the cases that pin the delete semantics, the cases left with explicit uncertainty, and how to validate. |
 
-Every case carries `status: "accepted"`: the owner accepted the corpus on 2026-12-09 as proposed, without an individual check against a reference of his own — he has none — and asked that the acceptance mark which expected results are derived (N2; the `provenance` of every result, below). Until then every case carried `status: "proposed"`; the schema still offers `proposed` for a case that has not been accepted. No case was corrected at acceptance: a reading is changed only if the owner corrects one later. Later the same day his answers to the seven readings of the engine's phase (O30–O36) re-derived nineteen cases; [the section of that name](#readings-re-derived-under-the-rulings-of-2026-12-09) lists what changed, case by case, and that he did not check those cases either.
+Every case carries `status: "accepted"`: the owner accepted the corpus on 2026-12-09 as proposed, without an individual check against a reference of his own — he has none — and asked that the acceptance mark which expected results are derived (N2; the `provenance` of every result, below). Until then every case carried `status: "proposed"`; the schema still offers `proposed` for a case that has not been accepted — as the five cases added on 2026-12-10 do ([the closing pass](#readings-re-derived-on-2026-12-10-the-closing-pass-musa-14)). No case was corrected at acceptance: a reading is changed only if the owner corrects one later. Later the same day his answers to the seven readings of the engine's phase (O30–O36) re-derived nineteen cases; [the section of that name](#readings-re-derived-under-the-rulings-of-2026-12-09) lists what changed, case by case, and that he did not check those cases either.
 
 ## How to read a case
 
@@ -60,16 +60,16 @@ The owner accepted the corpus without checking it — «проверять не 
 
 The record's marks about today's wire — `support` and `wire_notes`, which RES-7 derives from the result's other values — and the action class itself are not counted: they describe the wire, not a reading of the message.
 
-Counts over the 152 expected results (150 and the 2 nested replacements): **11 `read`, 141 `derived`.** Every `read` result is a bare `commentary` record — a message with no tag, no deal and no instruction, where there is nothing to derive. Every signal record is derived, at the least because it carries the deal's symbol, timeframe and size from its announce, a defaulted share or size, or a ledger mark. Per `derived_from` kind, the number of results that name it:
+Counts over the 159 expected results (157 and the 2 nested replacements): **10 `read`, 149 `derived`.** Every `read` result is a bare `commentary` record — a message with no tag, no deal and no instruction, where there is nothing to derive (8806 and 8941 name their deal since 2026-12-10 and are derived with it). Every signal record is derived, at the least because it carries the deal's symbol, timeframe and size from its announce, a defaulted share or size, or a ledger mark. Per `derived_from` kind, the number of results that name it:
 
 | Kind | Results | What it is in this corpus |
 |---|---|---|
-| `rule:<id>` | 138 | 42 distinct rules; most often RES-5, the share of free remaining (43 results), LEDGER-12, bulk resolution (36), FACT-12, take shares and equal splits (33), RES-11, size and position (32), RES-4, execution (28), FACT-15, БУ at the entry and candle-close stops, and FACT-7, manual close against stop-out (24 each). |
-| `ruling:<id>` | 101 | 28 distinct rulings; most often O32, the unborn-deal record, and O16, redundant closes emitted and praise as commentary (14 results each), O12, 1 СП by default, and O17, cancel + place, cancel-only and limit (11 each), O18 and O15 (9 each), O3, O19 and O22 (8 each), O31, the stop a take or a stop-out carries (7). |
-| `ledger_state` | 99 | The deal's context from earlier messages, and every ledger marker and non-trivial state: the withdrawn deals of 9255 and 9274, the closed deals of 9171, the never-filled deferred deals, the positions of 8936 and 9067; the four delete closes (8704, and the three of 8833), whose symbol, timeframe, size and open position reach the tombstone through the ledger's record of the deal. No unborn-deal record names it: the ledger holds nothing under a tag never born. |
-| `default` | 21 | The 1 СП default on 17 entry results (the announces, the re-activation of 8732 and the first posts of the duplicate pairs), and the chart's take-count default on 4 takes (8776, 8843, 9056, 9175) where the text gives no share. |
+| `rule:<id>` | 145 | 44 distinct rules; most often RES-5, the share of free remaining (45 results), LEDGER-12, bulk resolution (37), FACT-12, take shares and equal splits (34), RES-11, size and position (32), RES-4, execution (31), FACT-15, БУ at the entry and candle-close stops, and FACT-7, manual close against stop-out. |
+| `ruling:<id>` | 110 | 29 distinct rulings; most often O32, the unborn-deal record, and O16, redundant closes emitted and praise as commentary (14 results each), O12, 1 СП by default, and O17, cancel + place, cancel-only and limit (11 each), O15, the stop's law (10), O18 (9), O3, O19 and O22 (8 each), O31, the stop a take or a stop-out carries (7). |
+| `ledger_state` | 104 | The deal's context from earlier messages, and every ledger marker and non-trivial state: the withdrawn deals of 9255 and 9274, the closed deals of 9171, the never-filled deferred deals, the positions of 8936 and 9067; the four delete closes (8704, and the three of 8833), whose symbol, timeframe, size and open position reach the tombstone through the ledger's record of the deal. No unborn-deal record names it: the ledger holds nothing under a tag never born. |
+| `default` | 23 | The 1 СП default on 17 entry results (the announces, the re-activation of 8732 and the first posts of the duplicate pairs), and the chart's take-count default on 6 takes (8776, 8843, 9056, 9175, and the two thirds of dusk_l_7, 9050 and 9077) where the text gives no take count. |
 | `contested_reading` | 7 | The six unsettled readings the acceptance card listed: `announce-short-8808`, `announce-short-8809`, `short-8835` and the three results of `shorts-8833` (`entry_kind_not_stated`, and `panel_mapping_unsettled` for 8833), and `stop-out-9274` (`reading_contested`). |
-| `bulk_trace` | 3 | The rule expectations 8712, 9001 and 9046. |
+| `bulk_trace` | 5 | The rule expectations 8712, 9001 and 9046, and the two «Оставил только …» exits, `keep-only-8940` and `keep-only-9025`. |
 | `synthetic` | 5 | The three delete cases' results. |
 
 The whole corpus is the team's derivation from the owner's rulings and the contract's pinned rules. He accepted it as it stands, without a check against a reference of his own, because he has none; the markings above say, result by result, where each value comes from, so that a later correction can find the results it touches.
@@ -88,7 +88,7 @@ The subject of the no-open case was re-pinned on 2026-12-09 under O32. It was fi
 
 ## Hand-verified chart photos
 
-62 photos were read by hand. The price labels are the chart's own; "current-price marker" is the boxed label with a countdown that the trading terminal draws at the current price — it is not a level.
+65 photos were read by hand. The price labels are the chart's own; "current-price marker" is the boxed label with a countdown that the trading terminal draws at the current price — it is not a level.
 
 | Photo | Message | Lines read | Cases |
 |---|---|---|---|
@@ -96,6 +96,7 @@ The subject of the no-open case was re-pinned on 2026-12-09 under O32. It was fi
 | 5760 | 8701 | purple 0.005999 (new entry); green 0.008570; red 0.003475; the red 0.006415 box is the current-price marker | entry-change-8701 |
 | 5761 | 8704 | purple 12.160 (entry); green 16.380 (take); red 7.930 (stop); the green 12.186 box is the current-price marker | announce-market-8704 |
 | 5762 | 8705 | purple 84.40 (entry); green 117.30 (take); red 51.29 (stop) | bulk-exit-8734 |
+| 5763 | 8707 | green 712.30 (the plan's single take); purple 566.77 (entry); red 419.45 (stop); the 627.47 box is the current-price marker | take-8713 |
 | 5767 | 8713 | green 712.30 (take); purple 566.77 (entry); the 646.46 box is the current-price marker | take-8713, stop-out-and-announce-8723 |
 | 5772 | 8719 | green 1.9930 (the plan's single take); purple 1.5190; red 0.9980 | split-take-8792 |
 | 5773 | 8720 | purple 0.20220 (entry); green 0.27730 (take); red 0.12699 (stop) | bulk-exit-8734 |
@@ -117,7 +118,7 @@ The subject of the no-open case was re-pinned on 2026-12-09 under O32. It was fi
 | 5822 | 8776 | green 0.21390 and 0.19780; purple 0.16770; the 0.19304 box is the current-price marker | take-manual-8776 |
 | 5823 | 8777 | green 0.4088 (the plan's single take); purple 0.2715; red 0.1387 | split-take-8791 |
 | 5825 | 8779 | purple 950.80 (the deal's entry); red 715.10 (stop); blue 706.70 and 510.80 (two add zones); the 793.85 box is the current-price marker | add-8779 |
-| 5830 | 8791 | green 0.4088 and 0.3455 (the two new takes); purple 0.2715; the 0.2924 box is the current-price marker | split-take-8791 |
+| 5830 | 8791 | green 0.4088 and 0.3455 (the two new takes); purple 0.2715; the 0.3019 box is the current-price marker | split-take-8791 |
 | 5831 | 8792 | green 1.9930 and 1.7880 (the two new takes); purple 1.5190; the 1.6509 box is the current-price marker | split-take-8792 |
 | 5832 | 8793 | green 140.30 and 121.49 (two takes); purple 106.80; the 105.18 box is the current-price marker | two-takes-8793 |
 | 5836 | 8798 | purple 8.526 (the pending after the change); green 12.340; red 4.677; the 9.354 box is the current-price marker | fill-and-cancels-8803 |
@@ -143,6 +144,8 @@ The subject of the no-open case was re-pinned on 2026-12-09 under O32. It was fi
 | 6006 | 9008 | purple 0.06360 (entry); green 0.07480 (take); red 0.05227 (stop) | duplicate-9008-9009 |
 | 6018 | 9027 | red 0.01899 (the announce's stop, the stop reference); green 0.03029 (the plan's take); purple 0.02469 (entry, at the current price: the 0.02469 box) | take-no-bu-9032 |
 | 6020 | 9032 | green 0.03029 (take); purple 0.02469; the 0.02729 box is the current-price marker | take-no-bu-9032 |
+| 6021 | 9033 | green 0.16378 (the plan's single take); purple 0.13070 (entry); red 0.09771 (stop); the 0.13091 box is the current-price marker | take-9050, take-9077, stop-out-9090 |
+| 6054 | 9077 | green 0.16378 and 0.14500 (two takes on the plan by then); purple 0.13070 (entry); the 0.15086 box is the current-price marker | take-9077 |
 | 6022 | 9034 | green 4.329 (the plan's single take); purple 3.604 (entry); red 2.858 | stop-set-9066, take-9067 |
 | 6035 | 9056 | green 6.08380 (the plan's single take); purple 5.79710 (entry); red 5.51060 (stop); the 6.09938 box is the current-price marker | late-report-9056 |
 | 6037 | 9058 | green 1.289 (the plan's single take); purple 1.067 (entry); red 0.844; the 1.067 box is the current price at the announce | take-9068 |
@@ -153,7 +156,7 @@ The subject of the no-open case was re-pinned on 2026-12-09 under O32. It was fi
 | 6133 | 9175 | green 12.340 and 10.360 (two takes); purple 8.526; red 4.677; the 11.748 box is the current-price marker | take-9175 |
 | 6202 | 9255 | green 140.30 and 121.49; purple 106.80; the 121.21 box is the current-price marker | take-9255 |
 | 6219 | 9274 | green 0.4088 and 0.3455 (both takes); purple 0.2715 (entry); red 0.1387 (the announce's stop); the 0.2747 box is the current-price marker | stop-out-9274 |
-| 6220 | 9287 | purple 0.13540 (entry); green 0.17690 (take); red 0.09370 (stop); the 0.13385 box is the current-price marker | risk-9287 |
+| 6220 | 9287 | purple 0.13540 (entry); green 0.17690 (take); red 0.09370 (stop); the 0.13585 box is the current-price marker | risk-9287 |
 
 ## Cases left with explicit uncertainty
 
@@ -197,6 +200,21 @@ The owner's answers to the seven readings of the engine's phase (O30–O36, [own
 | `bulk-exit-8712` | O33 | The scoped record keeps its quote USDT and is now logged as important (`importance: important`): after its exceptions the ledger holds none of the open longs the scope leaves, so no per-deal result is produced and the record is the log — the owner's «если не понятно - идёт в лог как важное». |
 
 O35 and O36 changed no record: the corpus already carried `supported` on every `STOP_SET` after a first take, and no add with a stop remains in it after O32. The engine, the output adapter and the tests were realigned to the same rulings; `tests/test_corpus_cases.py` no longer declares a known difference for any of the seven readings.
+
+## Readings re-derived on 2026-12-10 (the closing pass, MUSA-14)
+
+The team's closing pass settled points the phase reviews left, none of them the owner's to rule. Five cases were added and carry `status: "proposed"` — they have not been put to him — and these records were corrected; every level was read off the photo it cites, and the photos (5763, 5799, 5803, 6021, 6054) join the table above:
+
+- `take-8713` — the stop was null from an incomplete hand-read; the record carries the red 419.45 the announce 8707's chart (photo 5763) draws (RES-6, O31).
+- `split-take-8756` and `fill-manual-8755` — the context was built on the wrong announce (8748, a ROSE announce, over levels mixed from three charts). It is now the export's own messages for `jto_l_3`: the announce 8750 (photo 5799) and the change 8754 (photo 5803). The split take is the plan's take in force, 0.5451 — not the announce's 0.5054, which 8754 replaced (FACT-4, O13a).
+- `stop-out-9090`, with the new `take-9050` and `take-9077` — the context announced `dusk_l_7` with two takes at a 9030 that is commentary in the export. The announce is 9033 (photo 6021), with ONE take, 0.16378; the channel closed a third at 9050 at the text's 0.145 and a third at 9077 at the plan's 0.16378 (photo 6054 shows both lines by then). The stop-out record's values did not change; its note does.
+- `commentary-8941` and `commentary-8806` — the records name the deal of their tag line, `btc_l_22`, as the profile does; `commentary-8921` names `neo_l_3` from its prose («по #neo_l_3 сделка открыта» — a tag in prose is still a reference: NOSIG-1, O10). 8806 is therefore `derived`, no longer `read`.
+- `split-take-8763` (new) — «#rose_l_8 - это разделил на 2 тейка» is a `split` (O13a), not an `equal` change; the shares coincide and no output differs but the kind.
+- `keep-only-8940` and `keep-only-9025` (new) — «Оставил только …» are bulk exits, not remarks (O7: «массовый выход - да, по последним состояниям»). 8940 is a scope of the shorts' side minus `btc_s_6` (`all_open_shorts`, a scope kind added to the contract's RES-12); within the ledger it holds no other open short, so the scoped record is the important log (O33). 9025's «последних» narrows the longs to positions the text does not name — the channel's own later messages show `btc_l_23` and `link_l_11` still open after it (9173, 9277) — so its scope is `unclear`: no target is resolved and it is logged as important. The setter's reading for the task resolves every other open long; that reading is recorded in the case's note for the review, and it is a one-line change if it is confirmed.
+- `split-take-8791` (photo 5830) and `risk-9287` (photo 6220) — the current-price box reads 0.3019 and 0.13585, not 0.2924 and 0.13385.
+- `plan_change` is pinned on every plan change the text kinds (`split`: 8756, 8757, 8763, 8791, 8792; `equal`: 8793 and 8752, whose «на равных 2 тейка» the builder had built as a `set`; `set`: 8936; `raise`: 9068) — the engine treated the kinds alike, so a wrong kind compared equal until now.
+
+Counts after the pass: 95 cases, 99 messages, 157 expected results (159 with the nested replacements) — 10 `read`, 149 `derived`.
 
 ## Where the corpus departs from the task brief
 

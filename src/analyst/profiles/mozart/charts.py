@@ -59,7 +59,7 @@ from analyst.domain.channel import (
 )
 from analyst.domain.signals.vocabulary import LevelColor, Marker, Side
 from analyst.ports.extraction import CHART_DOUBT_COUNT, ChartEvidence, ChartLevel
-from analyst.ports.profile import InterpretationContext
+from analyst.ports.profile import InterpretationContext, LedgerTake
 
 Role = Literal["entry", "zone", "take", "stop"]
 CHART_NOTE = "the price is on the message's chart and was not read (O8, UNC-1)"
@@ -188,14 +188,26 @@ def _merge(fact: FactBase, *, levels: Sequence[Level], uncertainties: Sequence[U
 # ---- the families ------------------------------------------------------------------------------------------
 
 
-def resolve(fact: Fact, evidence: ChartEvidence, panel: int | None, *, entry_color: LevelColor | None = None, plan: Sequence[Level] = (), taken: Sequence[Level] = (), plan_changing: bool = False) -> Fact:
+def resolve(
+    fact: Fact,
+    evidence: ChartEvidence,
+    panel: int | None,
+    *,
+    entry_color: LevelColor | None = None,
+    held: Sequence[LedgerTake] = (),
+    plan_changing: bool = False,
+    closed_now: Sequence[Level] = (),
+) -> Fact:
     """One fact with its chart levels resolved against the evidence of the panel it is mapped to.
 
     ``entry_color`` is the color the deal's pendings are drawn in when the text names none — the zones'
-    color for a deal announced on zones, purple for a pending entry (``None``: purple). ``plan`` is the
-    deal's active take plan as the ledger holds it, priced, and ``taken`` the levels a close filled
-    (RES-4); ``plan_changing`` says the same message changes the plan, so its chart already shows the
-    changed plan."""
+    color for a deal announced on zones, purple for a pending entry (``None``: purple). ``held`` is the
+    deal's take plan as the ledger holds it, in its order, each take with its state (``LedgerTake``): the
+    active takes are what an unindexed close is narrowed to beside several greens (RES-4, 9067), the
+    active and the filled ones are the plan in force, and the plan's whole length is what a take's index
+    counts. ``plan_changing`` says the same message changes the plan, so its chart already shows the
+    changed plan; ``closed_now`` are the levels the same message's own closes take, which the plan change
+    that follows finds gone with the cancelled and the filled ones (FACT-17, O24)."""
     side = fact.side
     if isinstance(fact, DealAnnounce):
         return _announce(fact, evidence, panel, side)
@@ -206,9 +218,9 @@ def resolve(fact: Fact, evidence: ChartEvidence, panel: int | None, *, entry_col
     if isinstance(fact, Add):
         return _add(fact, evidence, panel)
     if isinstance(fact, Take):
-        return _take(fact, evidence, panel, side, plan=plan, taken=taken, plan_changing=plan_changing)
+        return _take(fact, evidence, panel, side, held=held, plan_changing=plan_changing)
     if isinstance(fact, TakePlanChange):
-        return _plan(fact, evidence, panel, side)
+        return _plan(fact, evidence, panel, side, gone=[take.level for take in held if take.state in ("cancelled", "filled")] + list(closed_now))
     if isinstance(fact, StopSet):
         return _stop_set(fact, evidence, panel)
     return fact
@@ -348,26 +360,28 @@ def _add(fact: Add, evidence: ChartEvidence, panel: int | None) -> Fact:
     return _merge(fact, levels=levels, uncertainties=uncertainties + stop_uncertainties, markers=markers + stop_markers).model_copy(update={"stop": stop})
 
 
-def _take(fact: Take, evidence: ChartEvidence, panel: int | None, side: Side | None, *, plan: Sequence[Level], taken: Sequence[Level], plan_changing: bool) -> Fact:
+def _take(fact: Take, evidence: ChartEvidence, panel: int | None, side: Side | None, *, held: Sequence[LedgerTake], plan_changing: bool) -> Fact:
     """A take at a level (RES-4: limit at the deal's current take level). The candidates are the greens
     on the message's chart, nearest first; where the ledger knows the plan's take levels and the chart
     shows several greens, the plan's own — active or filled by an earlier close, the channel keeping
     that line drawn — are the candidates (9067). A message that changes the plan after this close
     (FACT-17: the facts apply in the text's order) shows the changed plan on its chart, so its close
-    is at the plan's level in force and never at a green that change places (9068). Without an index
-    one candidate is the take and several are a never-pick (O24: cancelled lines stay drawn, the
-    chart is no count source for takes); an index names the indexed one. A manual take asks nothing
-    of the chart (O9) but carries the plan's take it closed by its index (8776); a text price
-    overrides the chart and says so."""
+    is at the plan's level in force and never at a green that change places (9068); an index there
+    counts the plan in force in the ledger's order. Without an index one candidate is the take and
+    several are a never-pick (O24: cancelled lines stay drawn, the chart is no count source for takes);
+    an index names the indexed one. A manual take asks nothing of the chart (O9) but carries the plan's
+    take it closed by its index (8776); a text price overrides the chart and says so."""
+    plan = [take.level for take in held if take.state == "active"]
+    taken = [take.level for take in held if take.state == "filled"]
     if fact.manual:
-        return _manual_take(fact, plan, taken)
+        return _manual_take(fact, [take.level for take in held])
     if fact.levels and fact.levels[0].price is not None:
         return _text_price_over_chart(fact, evidence, panel, color="green")
     uncertainties = list(_doubts(doubted(evidence, panel, "green")))
     markers: list[Marker] = []
     if plan_changing:
         source = "the plan in force holds"
-        candidates: list[Level] = [level.model_copy(update={"role": "take", "share": None, "note": PLAN_NOTE}) for level in (plan or taken)]
+        candidates: list[Level] = [level.model_copy(update={"role": "take", "share": None, "note": PLAN_NOTE}) for level in (plan + taken)]
         if not candidates:
             uncertainties.insert(0, unresolved("take", PLAN_CHANGING_NOTE))
     else:
@@ -394,15 +408,15 @@ def _take(fact: Take, evidence: ChartEvidence, panel: int | None, side: Side | N
     return _merge(fact, levels=[level], uncertainties=uncertainties, markers=markers)
 
 
-def _manual_take(fact: Take, plan: Sequence[Level], taken: Sequence[Level]) -> Fact:
+def _manual_take(fact: Take, numbered: Sequence[Level]) -> Fact:
     """«первый тейк закрыл вручную»: the close is at market (O9), and the level it cancels is the plan's
     take the index names, as the ledger knows it — carried priced for the engine to cancel (8776);
-    without an index or a priced plan it stays unresolved."""
+    without an index or a priced plan it stays unresolved. The index counts the plan in the ledger's
+    order, a filled take included: after «закрыл 50% по 0.1978$» took the first, «второй тейк закрыл
+    вручную» names the plan's second (0.21390), not the first back (the Phase 5 review, item 14)."""
     index = fact.take_index
-    if index is None or not fact.levels:
-        return fact
-    levels = [level for level in (*plan, *taken) if level.price is not None]
-    if len(levels) < index:
+    levels = [level for level in numbered if level.price is not None]
+    if index is None or not fact.levels or len(levels) < index:
         return fact
     return cast(Fact, fact.model_copy(update={"levels": (levels[index - 1].model_copy(update={"role": "take", "share": None, "note": PLAN_NOTE}),)}))
 
@@ -433,38 +447,62 @@ def _stop_set(fact: StopSet, evidence: ChartEvidence, panel: int | None) -> Fact
     return fact.model_copy(update={"notes": (*fact.notes, f"{OVERRIDE}: the text's stop {stop.price} over the chart's {_priced(candidates)}"), "markers": (*fact.markers, OVERRIDE)})
 
 
-def _plan(fact: TakePlanChange, evidence: ChartEvidence, panel: int | None, side: Side | None) -> Fact:
+GONE_NOTE = "set aside as levels the ledger holds as gone — cancelled or filled, or closed by this message's own take before the change (O24)"
+"""What a plan change says of the green lines it did not count: the ledger knows those levels are no longer in force."""
+
+
+def _shown(count: int, set_aside: Sequence[ChartLevel]) -> str:
+    """How many green lines a never-pick names: the ones in force, and — when the ledger set some aside —
+    how many more were drawn."""
+    return f"{count} green lines" + (f" in force ({len(set_aside)} more set aside as gone)" if set_aside else "")
+
+
+def _no_candidate(panel: int | None, set_aside: Sequence[ChartLevel]) -> str:
+    if set_aside:
+        return f"every green line on the chart is a level the ledger holds as gone: {_priced(set_aside)}"
+    return NO_CANDIDATE_NOTE if panel is not None else CHART_NOTE
+
+
+def _plan(fact: TakePlanChange, evidence: ChartEvidence, panel: int | None, side: Side | None, *, gone: Sequence[Level] = ()) -> Fact:
     """A take plan change: the new takes are the greens the chart shows when they are as many as the text
     announces (two equal takes, a split in two); otherwise nothing is picked (O24). A raise with one
     green is that take; a raise with several is a never-pick that carries them. Takes the text prices
-    stand, compared with the chart."""
+    stand, compared with the chart.
+
+    The chart arbitrates the count of the levels in force only: a green the ledger holds as cancelled or
+    filled, or one the same message's own take just closed, is still drawn and is no candidate (O24 —
+    «на остаток сделал 2 тейка» over three greens, one of them the take the message closed, is two
+    takes, 8981); never-pick arbitrates among the lines still in force."""
     if fact.levels and all(level.price is not None for level in fact.levels):
         return _text_price_over_chart(fact, evidence, panel, color="green")
-    greens = clean(evidence, panel, "green")
+    gone_prices = {level.price for level in gone if level.price is not None}
+    drawn = clean(evidence, panel, "green")
+    set_aside = [green for green in drawn if green.price in gone_prices]
+    notes = (f"{GONE_NOTE}: {', '.join(str(green.price) for green in set_aside)}",) if set_aside else ()
     doubts = doubted(evidence, panel, "green")
     uncertainties = list(_doubts(doubts))
     markers: list[Marker] = []
-    ordered = nearest_first(greens, side)
+    ordered = nearest_first([green for green in drawn if green.price not in gone_prices], side)
     count = len(fact.levels) or 1
     if fact.change in ("set", "split", "equal"):
         if len(ordered) == count:
-            return _merge(fact, levels=[level_of(candidate, "take") for candidate in ordered], uncertainties=uncertainties, markers=markers)
+            return _merge(fact, levels=[level_of(candidate, "take") for candidate in ordered], uncertainties=uncertainties, markers=markers, notes=notes)
         placeholders = [_placeholder("take", "green") for _ in range(count)]
         if ordered:
-            uncertainties.insert(0, Uncertainty(kind="level_count_never_pick", detail=f"take: the text announces {count}, the chart shows {len(ordered)} green lines — none picked: {_priced(ordered)}"))
+            uncertainties.insert(0, Uncertainty(kind="level_count_never_pick", detail=f"take: the text announces {count}, the chart shows {_shown(len(ordered), set_aside)} — none picked: {_priced(ordered)}"))
             markers.append("level_count_never_pick")
         else:
-            uncertainties.insert(0, unresolved("take", NO_CANDIDATE_NOTE if panel is not None else CHART_NOTE))
-        return _merge(fact, levels=placeholders, uncertainties=uncertainties, markers=markers)
+            uncertainties.insert(0, unresolved("take", _no_candidate(panel, set_aside)))
+        return _merge(fact, levels=placeholders, uncertainties=uncertainties, markers=markers, notes=notes)
     assert fact.change == "raise", fact.change
     if len(ordered) == 1:
-        return _merge(fact, levels=[level_of(ordered[0], "take")], uncertainties=uncertainties, markers=markers)
+        return _merge(fact, levels=[level_of(ordered[0], "take")], uncertainties=uncertainties, markers=markers, notes=notes)
     if ordered:
-        uncertainties.insert(0, Uncertainty(kind="candidates_not_picked", detail=f"take: one raised take, the chart shows {len(ordered)} green lines — none picked: {_priced(ordered)}"))
+        uncertainties.insert(0, Uncertainty(kind="candidates_not_picked", detail=f"take: one raised take, the chart shows {_shown(len(ordered), set_aside)} — none picked: {_priced(ordered)}"))
         markers.append("candidates_not_picked")
     else:
-        uncertainties.insert(0, unresolved("take", NO_CANDIDATE_NOTE if panel is not None else CHART_NOTE))
-    return _merge(fact, levels=[_placeholder("take", "green")], uncertainties=uncertainties, markers=markers)
+        uncertainties.insert(0, unresolved("take", _no_candidate(panel, set_aside)))
+    return _merge(fact, levels=[_placeholder("take", "green")], uncertainties=uncertainties, markers=markers, notes=notes)
 
 
 __all__ = ["CHART_NOTE", "entry_color", "needs_chart", "resolve", "unresolved"]

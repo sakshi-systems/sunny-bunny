@@ -68,7 +68,7 @@ from analyst.profiles.mozart.announces import AnnounceReading, Instrument, read_
 from analyst.profiles.mozart.charts import CHART_NOTE
 from analyst.profiles.mozart.lifecycle import Reading
 from analyst.profiles.mozart.positions import PositionReading, Scan
-from analyst.profiles.mozart.tags import Tag, parse_tag, tag_token
+from analyst.profiles.mozart.tags import Tag, find_tags, parse_tag, tag_token
 from analyst.profiles.mozart.text import Segment, structure
 
 PRAISE_NOTE = "praise or completion remark beside the action; commentary, never a second close (O16)"
@@ -83,6 +83,9 @@ PANEL_MAPPING = (
     "One message names several deals over a chart of several panels without saying which panel is whose; "
     "the text's order is carried for the image phase to confirm (UNC-7)."
 )
+ONE_PANEL_NOTE = "several announces share one chart that gives no panel to each"
+"""What an announce says when the message names several deals and the chart cannot give each its panel
+(UNC-7): no panel is attributed by guesswork, and the levels stay unread with the reason beside them."""
 CONTESTED_NOTE = (
     "«вышла в ноль» is read as the BU stop firing (O15: the position is the subject). The same message says "
     "the previously set takes remain actual, which a closed position contradicts (UNC-6)."
@@ -249,24 +252,37 @@ class MozartProfile(ChannelProfileProtocol):
         resolved: list[Fact] = []
         for fact in facts:
             panel: int | None = 0 if one_panel else None
-            note: str | None = None
+            notes: tuple[str, ...] = ()
+            uncertainties: tuple[Uncertainty, ...] = ()
+            markers: tuple[Marker, ...] = ()
             if by_order and isinstance(fact, DealAnnounce):
                 panel = announces_.index(fact)
-                note = f"{PANEL_MAPPING_BY_ORDER}: {panels} panels read on the chart; panel {panel + 1} of {panels} is {fact.deal} ({fact.symbol}), by the text's order (UNC-7)."
-            if not charts.needs_chart(fact) and note is None and id(fact) not in manual:
-                resolved.append(fact)
+                notes = (f"{PANEL_MAPPING_BY_ORDER}: {panels} panels read on the chart; panel {panel + 1} of {panels} is {fact.deal} ({fact.symbol}), by the text's order (UNC-7).",)
+                markers = (PANEL_MAPPING_BY_ORDER,)
+            elif isinstance(fact, DealAnnounce) and len(announces_) > 1 and not by_order:
+                # Several announces and no panel each: nothing is attributed by guesswork, and each announce
+                # says why its levels stay unread — one panel for two deals, or a chart with none (UNC-7).
+                notes = (f"{ONE_PANEL_NOTE}: {panels} panel{'s' if panels != 1 else ''} read on the chart for {len(announces_)} announced deals; no panel is attributed to {fact.deal}, and its levels stay unresolved.",)
+                uncertainties = (Uncertainty(kind="panel_mapping_unsettled", detail=f"{fact.deal}: {ONE_PANEL_NOTE}"),)
+                markers = ("panel_mapping_unsettled",)
+            if not charts.needs_chart(fact) and id(fact) not in manual:
+                resolved.append(fact.model_copy(update={"notes": (*fact.notes, *notes), "markers": (*fact.markers, *markers), "uncertainties": (*fact.uncertainties, *uncertainties)}) if notes else fact)
                 continue
+            held = context.plan(fact.deal) if isinstance(fact, Take | TakePlanChange) else ()
+            # A plan change applies after the message's own closes (FACT-17): the level such a take closed
+            # is gone by then, as the ledger will hold it once the close is applied.
+            closed_now = [level for earlier in resolved if isinstance(earlier, Take) and earlier.deal == fact.deal for level in earlier.levels if level.price is not None] if isinstance(fact, TakePlanChange) else []
             new_fact = charts.resolve(
                 fact,
                 evidence,
                 panel,
                 entry_color=charts.entry_color(context, fact.deal) if isinstance(fact, EntryChange) else None,
-                plan=context.takes(fact.deal) if isinstance(fact, Take) else (),
-                taken=context.taken(fact.deal) if isinstance(fact, Take) else (),
+                held=held,
                 plan_changing=fact.deal in plan_changes,
+                closed_now=closed_now,
             )
-            if note is not None:
-                new_fact = new_fact.model_copy(update={"notes": (*new_fact.notes, note), "markers": (*new_fact.markers, PANEL_MAPPING_BY_ORDER)})
+            if notes:
+                new_fact = new_fact.model_copy(update={"notes": (*new_fact.notes, *notes), "markers": (*new_fact.markers, *markers), "uncertainties": (*new_fact.uncertainties, *uncertainties)})
             resolved.append(new_fact)
         return tuple(resolved)
 
@@ -398,7 +414,9 @@ class MozartProfile(ChannelProfileProtocol):
         never a guess (FACT-9, O4, O7)."""
         clause = segment.clause
         tagged = bool(segment.all_tags)
-        deal = segment.all_tags[0].deal if len(segment.all_tags) == 1 else None
+        # A remark names the deal its own clause's tag names, or — a tag in the prose is still a reference —
+        # the one deal the message's text names by tag («по #neo_l_3 сделка открыта», 8921: NOSIG-1, O10).
+        deal = segment.all_tags[0].deal if len(segment.all_tags) == 1 else _prose_deal(numbered.observation.text)
         own = segment.tags[0].deal if len(segment.tags) == 1 else None
         markers = _markers(numbered.observation, unresolved=False, extra_text=False)
         if not clause:
@@ -425,7 +443,7 @@ class MozartProfile(ChannelProfileProtocol):
         """The deal an untagged position instruction acts on: the one deal the replied-to message's
         facts named (8703 → 8702, both btc_l_22) — read off the journal, not the ledger, since the deal
         may never have been born (O32). No reply, or a reply that named several deals or none: nothing."""
-        if observation.reply_to is None or segment.listed or not pos.readings:
+        if observation.reply_to is None or segment.listed or not pos.readings or all(reading.family == "bulk_exit" for reading in pos.readings):
             return None
         clause = segment.clause
         assert clause is not None
@@ -644,7 +662,11 @@ class MozartProfile(ChannelProfileProtocol):
 
     def _bulk_exit(self, numbered: _Numbered, scope: PositionReading, segment: Segment, context: InterpretationContext) -> Exit:
         """«Вышел из всех лонгов, кроме:» — every open long except the listed tags; «КРОМЕ: BTC, ETH, …»
-        — except the latest open deal of each bare ticker (O7), the mapping recorded on the fact."""
+        — except the latest open deal of each bare ticker (O7), the mapping recorded on the fact.
+        «Из хэдж-шортов оставляю только #btc_s_6» (8940), «из последних лонгов оставил только ICP»
+        (9025) state the same scope from the other side — only the listed stay open — and the scope
+        carries the kind of its side and the reading's own notes (MUSA-14, on O7). A tag written whole
+        is that deal; a bare ticker is the latest open deal the ledger holds under it."""
         assert scope.side is not None, "a bulk exit names its side"
         side = scope.side
         excludes: tuple[str, ...] = ()
@@ -653,7 +675,12 @@ class MozartProfile(ChannelProfileProtocol):
             excludes = tuple(tag.deal for tag in segment.listed)
         else:
             for name in scope.excludes:
-                deal = _latest_open(name, context)
+                tag = parse_tag(name)
+                if tag is not None:
+                    excludes += (tag.deal,)
+                    notes += (f"{tag.text} as written: that deal stays open; nothing is mapped (O7).",)
+                    continue
+                deal = _latest_open(name, context, side)
                 excludes += (deal,) if deal is not None else (name,)
                 notes += (f"Bare ticker {name} → the latest open deal the ledger holds under it: {deal} (O7)." if deal is not None else f"Bare ticker {name}: the ledger holds no open deal under it; the name is kept as written and excludes nothing (O7, O32).",)
         return Exit(
@@ -662,7 +689,7 @@ class MozartProfile(ChannelProfileProtocol):
             side=side,
             markers=_markers(numbered.observation, unresolved=False, extra_text=False) + scope.markers,
             share=None,
-            scope=Scope(kind="all_open_longs", excludes=excludes, note=SCOPE_NOTE),
+            scope=Scope(kind="unclear" if scope.scope_unclear else ("all_open_shorts" if side == "short" else "all_open_longs"), excludes=excludes, note=" ".join(scope.notes) if scope.notes else SCOPE_NOTE),
             notes=notes,
         )
 
@@ -694,15 +721,25 @@ class MozartProfile(ChannelProfileProtocol):
         return Unhandled(id=_PLACEHOLDER_ID, source=numbered.source, deal=deal, markers=_markers(numbered.observation, unresolved=False, extra_text=False), notes=notes)
 
 
-def _latest_open(name: str, context: InterpretationContext) -> str | None:
+def _prose_deal(text: str) -> str | None:
+    """The one deal a message's text names by tag when it names exactly one — a tag in the prose is still a
+    reference («по #neo_l_3 сделка открыта, там пока без фиксаций и без БУ», 8921) — and nothing when it names
+    several (a list of tags is no one deal, O5) or none."""
+    deals = list(dict.fromkeys(tag.deal for tag in find_tags(text)))
+    return deals[0] if len(deals) == 1 else None
+
+
+def _latest_open(name: str, context: InterpretationContext, side: Side | None = None) -> str | None:
     """The latest open deal the ledger holds under a bare ticker — the one fed last (O7); nothing
-    when the ledger holds none, the name then excluding nothing (O32)."""
+    when the ledger holds none, the name then excluding nothing (O32). A bulk exit of one side looks
+    among that side's deals only: «КРОМЕ: BTC» over the longs does not name the open BTC short."""
     token = tag_token(name)
+    letter = None if side is None else ("l" if side == "long" else "s")
     latest: str | None = None
     latest_fed = -1
     for deal, held in context.deals.items():
         parts = deal.split("_")
-        if len(parts) != 3 or parts[0] != token or held.status != "open":
+        if len(parts) != 3 or parts[0] != token or held.status != "open" or (letter is not None and parts[1] != letter):
             continue
         fed = max(held.fed_by, default=-1)
         if fed > latest_fed:

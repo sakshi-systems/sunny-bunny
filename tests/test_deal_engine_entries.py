@@ -240,8 +240,8 @@ def test_a_manual_activation_is_a_market_fill_with_its_marker_8755_res4() -> Non
 
 def test_a_fill_that_names_no_price_is_the_pendings_fill_at_the_ledger_s_level_8803_res4() -> None:
     """«этот откупился» (8803) carries no chart to read: the fill is limit at the pending's level as the
-    ledger holds it (RES-4) — every pending of the position, with its share — and the unresolved level,
-    its marker and its uncertainty entry give way to it: nothing on the result says a price was not read."""
+    ledger holds it (RES-4) — the one open pending of the position — and the unresolved level, its marker
+    and its uncertainty entry give way to it: nothing on the result says a price was not read."""
     engine = DealEngine()
     f = Facts()
     run(engine, f.announce(8797, "link_l_11", entry_price="8.526", takes=["12.34"], stop=cc("4.677"), size=2))
@@ -257,9 +257,30 @@ def test_a_fill_that_names_no_price_is_the_pendings_fill_at_the_ledger_s_level_8
     assert "level_unresolved_chart" not in result.markers and result.uncertainties == ()
     deal = engine.deals["link_l_11"]
     assert deal.status == "open" and deal.entries[0].state == "filled" and deal.entries[0].fill_provenance == "reported"
-    run(engine, f.announce(8742, "btc_l_23", zones=["84090", "71560"], size=3, take_deferred=True, minutes=6))
-    two = signal(run(engine, f.fill(8743, "btc_l_23", price=None, minutes=7)))
-    assert [(level["price"], level["share"]) for level in wire([two])[0]["levels"]] == [(84090, 0.5), (71560, 0.5)], "every pending the fill filled, with its share of the size"
+
+
+def test_a_fill_that_names_no_price_over_several_open_pendings_leaves_the_level_unresolved() -> None:
+    """The setter's reading of RES-4 (MUSA-14): one open pending names the level a price-less fill filled;
+    several do not — which of them filled is not said and the ledger does not choose. The level stays
+    unresolved with its marker and an entry that says why, while every pending is filled all the same
+    (LEDGER-2: a fill report on a deferred deal opens the position) and the next message acts on it."""
+    engine = DealEngine()
+    f = Facts()
+    run(engine, f.announce(8742, "btc_l_23", zones=["84090", "71560"], size=3, take_deferred=True))
+    unffactored = f.fill(8743, "btc_l_23", price=None, minutes=7)
+    unfactored = unffactored.model_copy(update={"levels": (entry(None),), "markers": ("level_unresolved_chart",), "uncertainties": (Uncertainty(kind="level_unresolved_chart", detail="entry: not read"),)})
+    result = signal(run(engine, unfactored))
+
+    projected = wire([result])[0]
+    assert result.execution == "limit" and result.ledger_state == "open"
+    assert [(level["price"], level["role"], level["origin"]) for level in projected["levels"]] == [(None, "entry", "chart")], "no pending is chosen: the level stays unresolved"
+    assert "level_unresolved_chart" in result.markers and [entry.kind for entry in result.uncertainties] == ["level_unresolved_chart"]
+    assert any("2 open pendings" in note for note in result.notes), result.notes
+    assert projected["representative_price"] is None and projected["support"] == "informational"  # type: ignore[comparison-overlap]
+    deal = engine.deals["btc_l_23"]
+    assert deal.status == "open" and [entry_.state for entry_ in deal.entries] == ["filled", "filled"], "the pendings are filled all the same"
+    take = signal(run(engine, f.plan(8744, "btc_l_23", change="set", prices=["97000"], minutes=8)))
+    assert take.ledger_state == "open", "the next message acts on the open position"
 
 
 def test_cancel_and_market_entry_in_one_message_keep_the_order_cancel_entry_plan_8752() -> None:

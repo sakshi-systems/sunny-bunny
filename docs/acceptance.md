@@ -8,8 +8,8 @@ actual run by `tests/acceptance_report.py`, and `tests/test_acceptance.py` rende
 run and fails if the committed text differs; the summary below the command is likewise held to the run by a
 test. The prose around the tables is read by hand against the same records.
 
-**Verdict of this acceptance, in one paragraph.** The composed product passes: all 90 cases of the accepted
-corpus pass the harness (73 field for field, 17 over declared differences, each named with its cause and the
+**Verdict of this acceptance, in one paragraph.** The composed product passes: all 95 cases of the accepted
+corpus pass the harness (83 field for field, 12 over declared differences, each named with its cause and the
 rule or ruling the engine follows where one decides it — none is an expectation corrected to match the
 engine), the run is reproducible, the fake-client live suite
 is green, and the three gates pass. What is *not* verified is stated in the last section and is not small: the
@@ -29,18 +29,18 @@ uv run analyst run --export reference/telegram-signals/ChatExport_2026-11-02_sam
 |---|---|
 | Input | the saved export, 576 observations (470 photo references, 466 files; 415 charts read) |
 | Output | 793 lines, one JSON object per result, in the observations' original order |
-| Wall time | **4 min 30 s** (`/usr/bin/time -v`: 4:30.02; 269.5 s in-process) |
-| Chart reads | 415 images, 268.3 s, **0.65 s per image** — the run is the OCR's cost |
-| Peak memory | 472,160 kB (461 MiB) |
-| Run at | 2026-12-10, 02:35:37 → 02:40:07 UTC, alone on a 4-core machine |
-| Tree | `35583b9` (the head Phase 7 left) with this task's edits, none of them in the run's path; the committed tree is bound to this report by `tests/test_acceptance.py` |
-| `results.jsonl` | SHA-256 `21ecc32fda153d9efecca1733f1b9d27179bbcd7e8ffc836221863eca453b0dd` |
+| Wall time | **4 min 31 s** (`/usr/bin/time -v`: 4:31.17; 270.7 s in-process) |
+| Chart reads | 415 images, 269.3 s, **0.65 s per image** — the run is the OCR's cost |
+| Peak memory | 476,516 kB (465 MiB) |
+| Run at | 2026-12-10, 05:06:50 → 05:11:21 UTC, alone on a 4-core machine |
+| Tree | `601099b` (the closing pass's live-path commit) with the rest of MUSA-14's edits — the engine, the profile and the chart arbitration are in the run's path, and the committed tree is bound to this report by `tests/test_acceptance.py` |
+| `results.jsonl` | SHA-256 `2267e6d9dc10ef7a994f0c2f7eb58975e9dcd1657968ae4cf674ceacc5bd96d0` |
 
 **Reproducible — the same input gives an identical output.** Three independent checks:
 
-1. The command was run twice, back to back, each in its own process. The second run (02:40:12 → 02:44:44,
-   271.6 s in-process, 0.65 s per image) wrote a file with the same SHA-256
-   (`21ecc32f…b0dd`): byte for byte identical, 793 lines each. The two summaries are equal except the measured
+1. The command was run twice, back to back, each in its own process. The second run (05:11:21 → 05:15:54,
+   272.4 s in-process, 0.65 s per image) wrote a file with the same SHA-256
+   (`2267e6d9…96d0`): byte for byte identical, 793 lines each. The two summaries are equal except the measured
    `seconds` and the chart timing.
 2. The acceptance harness replays the recorded OCR readings instead of the models. Its fold of the whole export
    equals the real-OCR run **record for record: 793 of 793 lines identical** — so everything the suite asserts
@@ -55,10 +55,10 @@ The summary of the measured run, as the command printed it:
 
 <!-- acceptance:summary -->
 ```json
-{"observations":576,"context_observations":0,"results":793,"signals":{"total":714,"by_action":{"entry_market":106,"entry_deferred":79,"entry_change":98,"entry_cancel":43,"entry_filled":21,"add":1,"take":123,"take_plan_change":15,"stop_set":50,"stop_suppress":41,"exit":132,"stop_out":4,"retraction":1}},"no_signals":{"total":79,"by_reason":{"commentary":56,"unhandled":4,"voice_not_signal":2,"duplicate_announcement":4,"unborn_deal":13}},"important":2,"unhandled_messages":4,"support":{"supported":304,"unsupported":384,"informational":26},"uncertainty":{"level_unresolved_chart":5,"candidates_not_picked":5,"level_count_never_pick":1,"chart_doubt":1,"reading_contested":1,"panel_mapping_unsettled":3,"entry_kind_not_stated":6},"anomaly_markers":{"ledger_redundant_close":12,"share_above_free_remaining":0,"never_announced_deal":0,"context_before_window":17,"ledger_no_open_position":30,"no_stop_in_channel":4},"markers":{"context_before_window":17,"ledger_no_open_position":30,"ledger_redundant_close":12,"late_report":2,"auto_bu_suppressed":41,"no_stop_in_channel":4,"withdrawn":41,"reactivated":1,"timeframe_changed":4,"stop_price_unresolved":1,"level_unresolved_chart":11,"timeframe_unresolved":1,"candidates_not_picked":5,"level_count_never_pick":1,"chart_doubt":1,"message_not_processed":4,"ignored_extra_text":208,"size_note":3,"reconciliation_note":3,"reference_price_approximate":1,"bulk_targets_outside_ledger":2,"manual_activation":10,"reading_contested":1,"panel_mapping_by_order":3,"price_from_text_overrides_chart":1},"divergences":{"broker_requires_stop":4,"auto_bu_will_be_applied_by_broker":41},"deals":{"announced":5,"open":11,"closed":147,"withdrawn":21,"members":1},"deletes":0,"charts":{"images":415,"seconds":268.291,"per_image_seconds":0.6465},"seconds":269.546}
+{"observations":576,"context_observations":0,"results":793,"signals":{"total":716,"by_action":{"entry_market":106,"entry_deferred":79,"entry_change":98,"entry_cancel":43,"entry_filled":21,"add":1,"take":123,"take_plan_change":15,"stop_set":50,"stop_suppress":41,"exit":134,"stop_out":4,"retraction":1}},"no_signals":{"total":77,"by_reason":{"commentary":54,"unhandled":4,"voice_not_signal":2,"duplicate_announcement":4,"unborn_deal":13}},"important":4,"unhandled_messages":4,"support":{"supported":306,"unsupported":384,"informational":26},"uncertainty":{"level_unresolved_chart":5,"candidates_not_picked":5,"chart_doubt":1,"reading_contested":1,"panel_mapping_unsettled":3,"entry_kind_not_stated":6},"anomaly_markers":{"ledger_redundant_close":12,"share_above_free_remaining":0,"never_announced_deal":0,"context_before_window":17,"ledger_no_open_position":30,"no_stop_in_channel":4},"markers":{"context_before_window":17,"ledger_no_open_position":30,"ledger_redundant_close":12,"late_report":2,"auto_bu_suppressed":41,"no_stop_in_channel":4,"withdrawn":41,"reactivated":1,"timeframe_changed":4,"stop_price_unresolved":1,"level_unresolved_chart":10,"timeframe_unresolved":1,"candidates_not_picked":5,"chart_doubt":1,"message_not_processed":4,"ignored_extra_text":209,"size_note":3,"reconciliation_note":3,"reference_price_approximate":1,"bulk_targets_outside_ledger":2,"manual_activation":10,"reading_contested":1,"panel_mapping_by_order":3,"price_from_text_overrides_chart":1},"divergences":{"broker_requires_stop":4,"auto_bu_will_be_applied_by_broker":41},"deals":{"announced":5,"open":11,"closed":147,"withdrawn":21,"members":1},"deletes":0,"charts":{"images":415,"seconds":269.276,"per_image_seconds":0.6489},"seconds":270.68}
 ```
 
-`signals.total` counts the one `retraction` record beside the 713 signals; `results` (793) is the whole stream.
+`signals.total` counts the one `retraction` record beside the 715 signals; `results` (793) is the whole stream.
 The ledger at the end holds 147 closed, 21 withdrawn, 11 open and 5 announced deals, and one tag joined to a
 position by an add (`btc_l_22`, a member of `btc_l_23`, O14). With charts off the run takes about a second and
 yields 794 results — one more than with charts on, and it falls at **9277**, the only message whose record
@@ -81,21 +81,21 @@ says.
 | `entry_cancel` | 43 | 20 | 10 | 8 · 7 | 8716 (dusk_l_4), 8752 (chz_l_4), 8755 (jto_l_3), 8782 (scrt_l_2), 8786 (dusk_l_5), 8788 (zro_l_1), 8803 (link_l_11), 9001 … (+2 more) |
 | `entry_filled` | 21 | 20 | 6 | 8 · 7 | 8752 (chz_l_4), 8755 (jto_l_3), 8803 (link_l_11), 8843 (zec_l_11), 9056 (xcu_l_1), 9113 (xag_l_3) |
 | `add` | 1 | 1 | 1 | 1 · 0 | 8804 (btc_l_22) |
-| `take` | 123 | 123 | 14 | 24 · 5 | 8713 (xmr_l_2), 8776 (cc_l_1), 8843 (zec_l_11), 8915 (neo_l_3), 8920 (neo_l_3), 8925 (ton_l_9), 8991 (rune_l_11), 9032 (chr_l_7) … (+6 more) |
-| `take_plan_change` | 15 | 15 | 8 | 10 · 4 | 8752 (chz_l_4), 8756 (jto_l_3), 8757 (hype_l_8), 8791 (ada_l_18), 8792 (xrp_l_16), 8793 (sol_l_24), 8936 (btc_l_22), 9068 (fil_l_3) |
-| `stop_set` | 50 | 50 | 7 | 13 · 3 | 8713 (xmr_l_2), 8776 (cc_l_1), 8915 (neo_l_3), 8920 (neo_l_3), 8936 (btc_l_22), 9066 (inj_l_5), 9068 (fil_l_3) |
-| `stop_suppress` | 41 | 41 | 5 | 11 · 0 | 8925 (ton_l_9), 8991 (rune_l_11), 9032 (chr_l_7), 9113 (xag_l_3), 9255 (sol_l_24) |
-| `exit` | 132 | 65 | 12 | 38 · 6 | 8704 (zen_l_1), 8712 (bnb_l_19), 8734 (zen_l_1), 8807 (xrp_l_16), 8811 (hype_s_1), 8833 (btc_s_6), 8936 (btc_l_22), 8937 (xrp_s_2) … (+6 more) |
+| `take` | 123 | 123 | 16 | 29 · 4 | 8713 (xmr_l_2), 8776 (cc_l_1), 8843 (zec_l_11), 8915 (neo_l_3), 8920 (neo_l_3), 8925 (ton_l_9), 8991 (rune_l_11), 9032 (chr_l_7) … (+8 more) |
+| `take_plan_change` | 15 | 15 | 9 | 12 · 3 | 8752 (chz_l_4), 8756 (jto_l_3), 8757 (hype_l_8), 8763 (rose_l_8), 8791 (ada_l_18), 8792 (xrp_l_16), 8793 (sol_l_24), 8936 (btc_l_22) … (+1 more) |
+| `stop_set` | 50 | 50 | 8 | 16 · 2 | 8713 (xmr_l_2), 8776 (cc_l_1), 8915 (neo_l_3), 8920 (neo_l_3), 8936 (btc_l_22), 9066 (inj_l_5), 9068 (fil_l_3), 9077 (dusk_l_7) |
+| `stop_suppress` | 41 | 41 | 6 | 13 · 0 | 8925 (ton_l_9), 8991 (rune_l_11), 9032 (chr_l_7), 9050 (dusk_l_7), 9113 (xag_l_3), 9255 (sol_l_24) |
+| `exit` | 134 | 67 | 14 | 40 · 6 | 8704 (zen_l_1), 8712 (bnb_l_19), 8734 (zen_l_1), 8807 (xrp_l_16), 8811 (hype_s_1), 8833 (btc_s_6), 8936 (btc_l_22), 8937 (xrp_s_2) … (+8 more) |
 | `stop_out` | 4 | 4 | 3 | 3 · 1 | 8723 (xmr_l_2), 9090 (dusk_l_7), 9274 (ada_l_18) |
 | `retraction` | 1 | 1 | 1 | 3 · 0 | 8920 (neo_l_3) |
-| `commentary` | 56 | 56 | 15 | 12 · 3 | 8710, 8800, 8806 (btc_l_22), 8810 (xrp_s_1), 8813, 8921 (neo_l_3), 8941 (btc_l_22), 8955 … (+7 more) |
+| `commentary` | 54 | 54 | 15 | 15 · 0 | 8710, 8800, 8806 (btc_l_22), 8810 (xrp_s_1), 8813, 8921 (neo_l_3), 8941 (btc_l_22), 8955 … (+7 more) |
 | `unhandled` | 4 | 4 | 3 | 3 · 0 | 8996 (xag_l_2), 9165 (icp_l_4), 9166 (icp_l_4) |
 | `voice_not_signal` | 2 | 2 | 2 | 2 · 0 | 8787, 9284 |
 | `duplicate_announcement` | 4 | 4 | 4 | 8 · 0 | 8866 (ton_l_9), 8897 (algo_l_8), 8910 (comp_l_3), 9009 (sei_l_12) |
 | `message_deleted` | 0 | 0 | 1 | 1 · 0 | 8716 (dusk_l_4) |
 | `unborn_deal` | 13 | 9 | 6 | 8 · 1 | 8702 (btc_l_22), 8703 (btc_l_22), 8706 (wlfi_l_1), 8741 (btc_l_22), 8774 (eth_l_19), 8779 (bnb_l_19), 8794 (eth_l_19) |
 
-Over the export the run holds **793 results**. The corpus pins **152 expected results in 90 cases** (73 cases field for field, 17 over a declaration): **124 records exact, 28 declared**. Every case passes the harness (`uv run pytest tests/test_acceptance.py`); the declared differences are below.
+Over the export the run holds **793 results**. The corpus pins **159 expected results in 95 cases** (83 cases field for field, 12 over a declaration): **136 records exact, 23 declared**. Every case passes the harness (`uv run pytest tests/test_acceptance.py`); the declared differences are below.
 
 ### Declared differences — the cases that pass over a declaration
 
@@ -109,10 +109,6 @@ A declaration is a field on which the composed run departs from the accepted cor
 | `cancel-fill-plan-8752` | [0] `entry_cancel` chz_l_4 · 8752 | `markers` | the cancel half records the withdrawal it causes at that instant (O22, FACT-17: the engine applies a message's facts in the text's order and never looks ahead); the corpus omits it when the same message reports the fill |
 | `cancel-fill-plan-8752` | [1] `entry_filled` chz_l_4 · 8752 | `markers` | «вошел по текущим» is a hand entry at market: the engine marks manual_activation (FACT-3, RES-4), which the corpus's record of the fill omits |
 | `cancel-fill-plan-8752` | [2] `take_plan_change` chz_l_4 · 8752 | `levels` | the plan set anew replaces the announce's take 0.06195, and the record lists it cancelled with its original share (READY-1: cancel + place, as the split records do); the corpus's record names the note and omits the cancelled level |
-| `commentary-8806` | [0] `commentary`  · 8806 | `deal` | as commentary-8941: the clause sits under a tag line, the profile names its deal, the corpus's record omits it |
-| `commentary-8921` | [0] `commentary` neo_l_3 · 8921 | `deal` | the text names the deal in its prose («по #neo_l_3 сделка открыта…») and the corpus names it right; the profile names a commentary's deal only under a tag line (Phase 4's rule) — a profile gap, for the profile task |
-| `commentary-8921` | [0] `commentary` neo_l_3 · 8921 | `ledger_state` | follows the deal: no deal named, no state to report |
-| `commentary-8941` | [0] `commentary`  · 8941 | `deal` | the clause sits under a tag line and the profile names its deal, as the corpus's own 8921 record does; the corpus's record of this one omits it (the corpus's inconsistency) |
 | `delete-multi-8833` | [0] `exit` btc_s_6 · 8833 | `quote` | the announce's text names no quote (a hedge short listed by ticker, or an inline announce); FACT-13 leaves it unknown and the engine never invents one — the corpus derives USDT |
 | `delete-multi-8833` | [1] `exit` eth_s_5 · 8833 | `quote` | the announce's text names no quote (a hedge short listed by ticker, or an inline announce); FACT-13 leaves it unknown and the engine never invents one — the corpus derives USDT |
 | `delete-multi-8833` | [2] `exit` xrp_s_2 · 8833 | `quote` | the announce's text names no quote (a hedge short listed by ticker, or an inline announce); FACT-13 leaves it unknown and the engine never invents one — the corpus derives USDT |
@@ -136,9 +132,7 @@ A declaration is a field on which the composed run departs from the accepted cor
 | `shorts-8833` | [1] `entry_market` eth_s_5 · 8833 | `quote` | the announce's text names no quote (a hedge short listed by ticker, or an inline announce); FACT-13 leaves it unknown and the engine never invents one — the corpus derives USDT |
 | `shorts-8833` | [2] `entry_market` xrp_s_2 · 8833 | `markers` | as the first: panel_mapping_by_order |
 | `shorts-8833` | [2] `entry_market` xrp_s_2 · 8833 | `quote` | the announce's text names no quote (a hedge short listed by ticker, or an inline announce); FACT-13 leaves it unknown and the engine never invents one — the corpus derives USDT |
-| `split-take-8756` | [0] `take_plan_change` jto_l_3 · 8756 | `levels` | chart gap in the corpus's context: the change 8754's chart (photo 5803) draws green 0.5451, which FACT-4 makes the plan's take in force; the corpus's hand-built 8754 carries no take, so the corpus cancels the announce's 0.5054 where the engine cancels 0.5451 |
 | `stop-out-and-announce-8723` | [1] `entry_deferred` xmr_l_3 · 8723 | `quote` | the announce's text names no quote (a hedge short listed by ticker, or an inline announce); FACT-13 leaves it unknown and the engine never invents one — the corpus derives USDT |
-| `take-8713` | [0] `take` xmr_l_2 · 8713 | `stop` | chart gap in the corpus's context: the announce 8707's chart (photo 5763) draws a red 419.45 that the corpus's hand-built announce does not carry, so the take carries the stop in force (RES-6, O31) where the corpus has none |
 | `take-8915` | [0] `take` neo_l_3 · 8915 | `stop` | the export's announce 8850 (photo 5863) carries a chart of another instrument (prices 2.4–3.25, no header); the corpus rests on a synthetic announce with NEO prices — the engine carries the stop the announce drew (RES-6) |
 | `take-8915` | [1] `stop_set` neo_l_3 · 8915 | `stop` | the БУ is the entry point (PIN-4), and the entry the announce's chart shows is 2.835, not the NEO entry the corpus's synthetic announce carries |
 
@@ -148,11 +142,11 @@ Every record that carries an uncertainty entry or an unsettled marker, grouped b
 
 | Marker | Records | Messages | What is unsettled |
 |---|---|---|---|
-| `level_unresolved_chart` | 11 | 8795, 8916, 8948, 8951, 8981, 9007, 9049, 9051, 9144, 9156, 9199 | UNC-1 — the price is on the chart and was not settled |
+| `level_unresolved_chart` | 10 | 8795, 8916, 8948, 8951, 9007, 9049, 9051, 9144, 9156, 9199 | UNC-1 — the price is on the chart and was not settled |
 | `stop_price_unresolved` | 1 | 9199 | FACT-15 — a fixed stop's price is not yet known |
 | `timeframe_unresolved` | 1 | 8835 | UNC-2 — a needed timeframe is absent |
 | `candidates_not_picked` | 5 | 8916, 8948, 8951, 9007, 9156 | UNC-3 — several candidates, none picked |
-| `level_count_never_pick` | 1 | 8981 | UNC-4 — stated count and candidates disagree |
+| `level_count_never_pick` | 0 | — | UNC-4 — stated count and candidates disagree |
 | `chart_doubt` | 1 | 9144 | UNC-5 — the extraction doubts a read line |
 | `reading_contested` | 1 | 9274 | UNC-6 — the message supports more than one reading |
 | `entry_kind_not_stated` | 6 | 8808, 8809, 8833, 8835 | FACT-14, UNC-6 — the announce states no entry word |
@@ -170,7 +164,7 @@ Every record that carries an uncertainty entry or an unsettled marker, grouped b
 | `cancel_not_carryable` | 43 | 8716, 8752, 8755, 8782, 8783, 8786, 8788, 8803, 8908, 8918, 8926, 8943, 8950, 8971, 8999, 9000, 9001, 9046, 9143, 9200 | READY-2 — the wire has no cancel action |
 | `auto_bu_suppression_not_carryable` | 41 | 8925, 8991, 8997, 9005, 9032, 9035, 9047, 9048, 9050, 9053, 9055, 9060, 9075, 9084, 9087, 9113, 9142, 9148, 9161, 9162, 9191, 9201, 9207, 9208, 9209, 9213, 9217, 9218, 9220, 9228, 9229, 9230, 9231, 9234, 9236, 9237, 9239, 9255, 9258, 9267 … (+1 more) | READY-5 — the wire cannot ask the broker not to move its stop |
 | `source_relative_size_override_not_carryable` | 13 | 8742, 8768, 8769, 8777, 8778, 8795, 8798, 8804, 8821, 8822, 8833, 8835 | READY-4 — an N СП size is not carryable |
-| `multi_level_single_price_slot` | 10 | 8742, 8752, 8756, 8757, 8763, 8768, 8791, 8792, 8793, 8804 | READY-8 — the wire has one price slot; the result keeps every level |
+| `multi_level_single_price_slot` | 11 | 8742, 8752, 8756, 8757, 8763, 8768, 8791, 8792, 8793, 8804, 8981 | READY-8 — the wire has one price slot; the result keeps every level |
 | `stop_required_by_wire_input` | 4 | 8742, 8768, 8795, 8804 | READY-7 — the channel gave no stop; the wire's input shape requires one |
 | `stop_price_unresolved` | 1 | 9199 | READY-6 — the stop fields have no price to carry |
 
@@ -198,7 +192,7 @@ The six markers the summary reports as anomalies (the contract's names for the b
 
 | What | Records | Messages |
 |---|---|---|
-| `importance: important` — a bulk instruction whose targets could not be made concrete | 2 | 8712, 9277 |
+| `importance: important` — a bulk instruction whose targets could not be made concrete | 4 | 8712, 8940, 9025, 9277 |
 | `unhandled` — outside the standard set, ignored with the note that the message was not processed (O4, O7) | 4 | 8824, 8996, 9165, 9166 |
 
 ### The lifecycles walked end to end
@@ -349,16 +343,16 @@ The six markers the summary reports as anomalies (the contract's names for the b
 
 ### Expected results read from the source, and derived
 
-Of the corpus's **152 expected results**, **11 are `read`** — every value stated in the message's own text or read off its hand-verified chart — and **141 are `derived`** (`provenance.derived_from` names every source).
+Of the corpus's **159 expected results**, **10 are `read`** — every value stated in the message's own text or read off its hand-verified chart — and **149 are `derived`** (`provenance.derived_from` names every source).
 
 | `derived_from` kind | Results that name it | Distinct entries | Most named (results) |
 |---|---|---|---|
-| `rule:<id>` | 138 | 42 | `rule:RES-5` (43), `rule:LEDGER-12` (36), `rule:FACT-12` (33), `rule:RES-11` (32) |
-| `ruling:<id>` | 101 | 28 | `ruling:O32` (14), `ruling:O16` (14), `ruling:O12` (11), `ruling:O17` (11) |
-| `ledger_state` | 99 | 1 | `ledger_state` (99) |
-| `default` | 21 | 1 | `default` (21) |
+| `rule:<id>` | 145 | 44 | `rule:RES-5` (45), `rule:LEDGER-12` (37), `rule:FACT-12` (34), `rule:RES-11` (32) |
+| `ruling:<id>` | 110 | 29 | `ruling:O32` (14), `ruling:O16` (14), `ruling:O12` (11), `ruling:O17` (11) |
+| `ledger_state` | 104 | 1 | `ledger_state` (104) |
+| `default` | 23 | 1 | `default` (23) |
 | `contested_reading` | 7 | 1 | `contested_reading` (7) |
-| `bulk_trace` | 3 | 1 | `bulk_trace` (3) |
+| `bulk_trace` | 5 | 1 | `bulk_trace` (5) |
 | `synthetic` | 5 | 1 | `synthetic` (5) |
 
 ### The contested readings — derived, not individually confirmed
@@ -388,9 +382,9 @@ Each listed result is `derived` and was not individually confirmed by the owner 
 | Ruling | Expected results naming it | The results (`case` · message · action · deal) | Cases that cite it in `rulings` |
 |---|---|---|---|
 | O30 | 1 | `fill-manual-8755` · 8755 · `entry_cancel` · jto_l_3 | `fill-manual-8755` |
-| O31 | 7 | `take-manual-8776` · 8776 · `take` · cc_l_1; `take-9068` · 9068 · `take` · fil_l_3; `take-9068` · 9068 · `take_plan_change` · fil_l_3; `fill-take-no-bu-9113` · 9113 · `take` · xag_l_3; `late-report-9056` · 9056 · `take` · xcu_l_1; `stop-out-9274` · 9274 · `stop_out` · ada_l_18; `retraction-8920` · 8920 · `take` · vet_l_5 | `fill-take-no-bu-9113`, `late-report-9056`, `retraction-8920`, `stop-out-9274`, `take-9068`, `take-manual-8776` |
+| O31 | 8 | `take-8713` · 8713 · `take` · xmr_l_2; `take-manual-8776` · 8776 · `take` · cc_l_1; `take-9068` · 9068 · `take` · fil_l_3; `take-9068` · 9068 · `take_plan_change` · fil_l_3; `fill-take-no-bu-9113` · 9113 · `take` · xag_l_3; `late-report-9056` · 9056 · `take` · xcu_l_1; `stop-out-9274` · 9274 · `stop_out` · ada_l_18; `retraction-8920` · 8920 · `take` · vet_l_5 | `fill-take-no-bu-9113`, `late-report-9056`, `retraction-8920`, `stop-out-9274`, `take-8713`, `take-9068`, `take-manual-8776` |
 | O32 | 14 | `add-8804` · 8804 · `add` · btc_l_22; `entry-change-8774` · 8774 · `unborn_deal` · eth_l_19; `cancel-8706` · 8706 · `unborn_deal` · wlfi_l_1; `add-8779` · 8779 · `unborn_deal` · bnb_l_19; `take-plan-stop-8702-8703` · 8702 · `unborn_deal` · btc_l_22; `take-plan-stop-8702-8703` · 8702 · `unborn_deal` · btc_l_22; `take-plan-stop-8702-8703` · 8702 · `unborn_deal` · btc_l_22; `take-plan-stop-8702-8703` · 8703 · `unborn_deal` · btc_l_22; `exit-remainder-8741` · 8741 · `unborn_deal` · btc_l_22; `exit-8936` · 8936 · `exit` · btc_l_22; `exit-8936` · 8936 · `take_plan_change` · btc_l_22; `exit-8936` · 8936 · `stop_set` · btc_l_22; `exit-8794` · 8794 · `unborn_deal` · eth_l_19; `delete-no-open-8716` · 8716 · `message_deleted` · dusk_l_4 | `add-8779`, `add-8804`, `cancel-8706`, `delete-no-open-8716`, `entry-change-8774`, `exit-8794`, `exit-8936`, `exit-remainder-8741`, `take-plan-stop-8702-8703` |
-| O33 | 3 | `bulk-cancel-9001` · 9001 · `entry_cancel` · —; `bulk-cancel-9046` · 9046 · `entry_cancel` · —; `bulk-exit-8712` · 8712 · `exit` · — | `bulk-cancel-9001`, `bulk-cancel-9046`, `bulk-exit-8712` |
+| O33 | 5 | `bulk-cancel-9001` · 9001 · `entry_cancel` · —; `bulk-cancel-9046` · 9046 · `entry_cancel` · —; `bulk-exit-8712` · 8712 · `exit` · —; `keep-only-8940` · 8940 · `exit` · —; `keep-only-9025` · 9025 · `exit` · — | `bulk-cancel-9001`, `bulk-cancel-9046`, `bulk-exit-8712`, `keep-only-8940`, `keep-only-9025` |
 | O34 | 2 | `late-report-9056` · 9056 · `entry_filled` · xcu_l_1; `late-report-9056` · 9056 · `take` · xcu_l_1 | `late-report-9056` |
 | O35 | 0 | — | — |
 | O36 | 0 | — | — |
@@ -459,7 +453,7 @@ nothing is narrowed to fit the wire, and the adapter to a trading engine is a la
 | «Без БУ» — a take without moving the stop to breakeven | The broker moves the stop to BU after a take and cannot be asked not to (READY-5) | 41 | `auto_bu_suppression_not_carryable`, divergence `auto_bu_will_be_applied_by_broker` |
 | A stop that fires on a candle's close, in the deal's timeframe | A price-crossing triggered order is not candle-close confirmation (READY-6) | 280 (+1 whose price is unread) | `candle_close_stop_not_carryable`, `stop_price_unresolved` |
 | A deal announced without any stop | The wire's input shape requires a stop (READY-7) | 4 | `stop_required_by_wire_input`, divergence `broker_requires_stop` |
-| A pending over several zones with the size split | One price slot; every level stays on the result (READY-8) | 10 | `multi_level_single_price_slot` |
+| A pending over several zones with the size split | One price slot; every level stays on the result (READY-8) | 11 | `multi_level_single_price_slot` |
 | A stop that arrives in a later message | The broker wants a stop at entry; the engine cannot look ahead and marks nothing (READY-9, O26) | — | none, by ruling |
 | Equal shares of the original position at several takes | The wire takes a percentage of the free remaining; equal shares are not equal percentages (LEDGER-4) | every take | `share.of_free_remaining` beside `of_original`; never clamped, 0 above 1 |
 
@@ -518,11 +512,17 @@ leaves open, not a slip of code.**
    No ruling says what the S-lines mark, so nothing was read into them. *Proposed follow-up:* a question to the
    owner on what S1–S4 and the boxed cyan levels mean, then a rule in the chart grammar.
 5. **A raised take beside its cancelled line stays unresolved (8916 `aave_l_17`, 8948 `aero_l_1`, 9007
-   `chz_l_5`, 8981 `ordi_l_4`).** The chart of the message shows the cancelled take still drawn beside the new
+   `chz_l_5`).** The chart of the message shows the cancelled take still drawn beside the new
    one; the count disagrees with the text and nothing is picked, though the ledger knows which line it
    cancelled. This is the contract's reading of O24 (never pick for takes), accepted as it stands.
-   *Proposed follow-up:* exclude the levels the ledger knows as cancelled from the count before the never-pick
-   rule is applied, if the setter reads O24 that way; four records change.
+   *Settled in part by the closing pass (MUSA-14, item 5):* the chart now arbitrates the count of the levels
+   in force — a green the ledger holds as cancelled or filled, or one the same message's own take closed, is
+   no candidate. That settles **8981 `ordi_l_4`**, whose «закрыл половину … на остаток сделал 2 тейка» over
+   three greens is two takes (4.844 and 6.490, the closed 5.83 set aside); no record carries
+   `level_count_never_pick` any more. The three above keep their never-pick: the level the ledger holds for
+   each — the take the message itself closed — is not among the greens its chart draws (8916: 117.70 closed,
+   108.40 and 121.39 drawn; 8948: 0.3997 closed, 0.4385 and 0.4834 drawn; 9007: 0.05259 closed, three drawn),
+   so nothing is set aside and a raise over several live greens is a never-pick, as before.
 6. **9144 `atom_l_5`: the wording of one uncertainty entry.** The announce's green line 2.562 is read with a
    doubted confidence and the take is carried unresolved — right — but the entry's text says «no line of that
    color on the message's chart» beside a `chart_doubt` entry that names the line. Small; it sits in the same
@@ -594,11 +594,11 @@ names the ruling. **Each of those results is derived; none was individually conf
 4. **The contested readings** — 9274 (`reading_contested`), 8833 (`panel_mapping_unsettled`,
    `entry_kind_not_stated`), 8835, 8808, 8809 (`entry_kind_not_stated`): carried as uncertainty, marked
    derived, corrected only if the owner corrects one.
-5. **The chart readings** are accepted on the corpus's 62 hand-verified photos and the 38 photos of
-   `charts.json`; over the export 11 records carry an unresolved level and are listed above. The non-standard
+5. **The chart readings** are accepted on the corpus's 65 hand-verified photos and the 38 photos of
+   `charts.json`; over the export 10 records carry an unresolved level and are listed above. The non-standard
    chart of 8795 (defect 4) has no reading.
-6. **The readings 3–6 of the defect list** — a partial close by hand that cancels the plan's take, a chart of
-   another grammar, a raised take beside its cancelled line, the wording of a doubted candidate — wait for the
-   setter or the owner.
+6. **The readings 3, 4 and 6 of the defect list** — a partial close by hand that cancels the plan's take, a chart of
+   another grammar, the wording of a doubted candidate — wait for the
+   setter or the owner; reading 5 is settled for 8981 and stands, by a re-read, for 8916, 8948 and 9007.
 7. **The MTProto relay** (O28) — the architecturally right production path, with deletions visible — is not
    built; no credentials are supplied in this build.

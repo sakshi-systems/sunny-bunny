@@ -36,6 +36,10 @@ KNOWN: dict[str, dict[int, set[str]]] = {
     # fact carries none since O30, and the unborn record carries no level for the marker to be true of
     # (NOSIG-8), so the engine drops it.
     "cancel-8706": {0: {"markers"}},
+    # The two «Оставил только …» cases (MUSA-14): the scope's kind and exceptions equal; its note is the profile's
+    # wording, which the hand-built fact does not carry — as the bulk cancels' in the composed harness.
+    "keep-only-8940": {0: {"scope"}},
+    "keep-only-9025": {0: {"scope"}},
 }
 
 

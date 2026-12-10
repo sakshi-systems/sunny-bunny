@@ -92,6 +92,24 @@ def test_a_bulk_exit_whose_open_longs_are_all_excepted_yields_the_scoped_record_
     assert record.importance == IMPORTANT and "bulk_targets_outside_ledger" not in record.markers, "the ledger holds none of the targets: logged as important (O33)"
 
 
+def test_all_open_shorts_except_the_listed_tag_exits_the_other_open_shorts_8940() -> None:
+    """MUSA-14, item 6 (RES-12): a short-side bulk exit carries the scope kind of its side — the side comes from
+    the scope when the fact states none — and closes the open shorts while the excepted one and every long stay."""
+    engine = DealEngine()
+    f = Facts()
+    run(
+        engine,
+        f.announce(8930, "btc_s_6", entry_price="60000", takes=["55000"], stop=cc("64000"), side="short", symbol="BTC", kind="market"),
+        f.announce(8931, "eth_s_5", entry_price="3000", takes=["2800"], stop=cc("3200"), side="short", symbol="ETH", kind="market"),
+        f.announce(8932, "zen_l_1", entry_price="12.160", takes=["16.380"], stop=cc("7.93"), kind="market", symbol="ZEN"),
+    )
+    results = run(engine, f.exit(8940, side=None, scope=f.scope("all_open_shorts", excludes=("btc_s_6",)), minutes=10))
+    record, *exits = signals(results)
+    assert record.deal is None and record.side == "short" and record.scope is not None and record.scope.kind == "all_open_shorts"
+    assert [exit_.deal for exit_ in exits] == ["eth_s_5"] and engine.deals["eth_s_5"].status == "closed"
+    assert engine.deals["btc_s_6"].status == "open" and engine.deals["zen_l_1"].status == "open", "the long is no target of the shorts' exit"
+
+
 def test_listed_tags_exit_each_tag_with_the_ledgers_state_of_it_9164() -> None:
     engine = DealEngine()
     f = Facts()

@@ -120,7 +120,7 @@ def test_every_case_reads_through_profile_and_engine_over_the_export(stream: Str
     """Every corpus case but the three delete cases, read over the whole export: the case's messages through the
     profile and the engine equal the expected records — the chart's prices and the profile's prose marker aside,
     and the differences ``KNOWN_EXPORT`` declares per case, each with its reason."""
-    assert len(CASES) - len(DELETE_CASES) == 87
+    assert len(CASES) - len(DELETE_CASES) == 92
     message_ids = CASES[case_id]["message_ids"]
     results = [result for message_id, results in stream if message_id in message_ids for result in results]
     compare(case_id, results, known=KNOWN_EXPORT.get(case_id), only_first=case_id in SCOPED_ONLY)
@@ -213,12 +213,13 @@ def test_the_position_cases_driven_through_the_profile_are_named() -> None:
         "cancel-fill-plan-8752",
         "exit-8807", "exit-8936", "exit-9014", "exit-9020", "exit-shorts-8811", "exit-shorts-8937-8939",
         "fill-take-8843", "fill-take-no-bu-9113",
+        "keep-only-8940", "keep-only-9025",
         "late-report-9056",
         "retraction-8920",
-        "split-take-8756", "split-take-8757", "split-take-8791", "split-take-8792",
+        "split-take-8756", "split-take-8757", "split-take-8763", "split-take-8791", "split-take-8792",
         "stop-out-9090", "stop-out-9274", "stop-out-and-announce-8723",
         "stop-set-9066",
-        "take-8713", "take-8915", "take-9067", "take-9068", "take-9175", "take-9255",
+        "take-8713", "take-8915", "take-9050", "take-9067", "take-9068", "take-9077", "take-9175", "take-9255",
         "take-manual-8776", "take-no-bu-8925", "take-no-bu-8991", "take-no-bu-9032",
         "two-takes-8793",
     ]
@@ -226,9 +227,9 @@ def test_the_position_cases_driven_through_the_profile_are_named() -> None:
 
 # ---- the declared differences, each with its reason -----------------------------------------------------------------
 
-SCOPED_ONLY = {"bulk-cancel-9001", "bulk-cancel-9046"}
+SCOPED_ONLY = {"bulk-cancel-9001", "bulk-cancel-9046", "keep-only-9025"}
 """The bulk-cancel cases pin the scoped record alone; the per-deal expansion is the ledger's (as ``corpus_support``
-reads them)."""
+reads them). So does 9025 (MUSA-14): its scope is unclear and the engine emits the scoped record alone."""
 
 UNRESOLVED_PRICES = {"wire_notes"}
 """Two takes the text leaves to the chart share one unresolved price slot, so the wire note that names two active
@@ -254,6 +255,9 @@ KNOWN: dict[str, dict[int, set[str]]] = {
     # + place), where the corpus's record names the note and omits the cancelled level; and the two takes the text
     # leaves to the chart share one unresolved price slot, so the multi-level note waits for the chart.
     "cancel-fill-plan-8752": {0: {"markers"}, 1: {"markers", "stop"}, 2: {"stop", "levels", "wire_notes"}},
+    # 8763 (MUSA-14): the profile reads the split's takes off the text alone — one new level is priced where the
+    # corpus, fed the chart, lists two — so the multi-level note waits for the chart here too.
+    "split-take-8763": {0: UNRESOLVED_PRICES},
     # 9175: the builder's announce lists its takes far-to-near (12.34, then 10.36); the engine numbers a plan's
     # takes in the announce's order, so «второй тейк» names the take 8851 already filled and the close falls back
     # to the chart default. The channel counts from the entry outward: the image phase must read the chart's
@@ -287,21 +291,23 @@ KNOWN_EXPORT: dict[str, dict[int, set[str]]] = {
     # where the corpus writes a note per message.
     "bulk-cancel-9001": {0: {"scope"}},
     "bulk-cancel-9046": {0: {"scope"}},
-    # The commentary trio: 8806 and 8941 state their clause under a tag line and the profile names its deal, as
-    # the corpus's own 8921 record does under the same rule — the corpus's records of the two omit it (the
-    # corpus's inconsistency). 8921 names the deal in its prose («по #neo_l_3 сделка открыта…») and the corpus
-    # names it right; the profile names a commentary's deal only under a tag line (Phase 4's rule) — a profile
-    # gap, for the profile task.
-    "commentary-8806": {0: {"deal"}},
-    "commentary-8941": {0: {"deal"}},
-    "commentary-8921": {0: {"deal", "ledger_state"}},
+    # The commentary trio (8806, 8941, 8921): the corpus's three records name the deal of the tag they state —
+    # 8941's and 8806's tag line, 8921's prose («по #neo_l_3 сделка открыта…», a tag in prose is still a
+    # reference: NOSIG-1, O10) — since MUSA-14, and the profile names the same three (MUSA-14, item 4b); no
+    # declaration is left here.
     # The position cases whose reading needs the chart's context — the entry price a БУ resolves at, the plan's
     # take count: equal to the corpus in the builders'-context reading above; over the export alone the БУ stays
     # unresolved and the plan's levels are one per role.
     "stop-out-9090": {0: {"stop"}},
+    # 8763 (MUSA-14): the split's two takes are the chart's — the text says «на 2 тейка» and prices none — so over
+    # the text alone they share one unresolved price slot and the multi-level note waits for the chart.
+    "split-take-8763": {0: UNRESOLVED_PRICES},
+    # 9077 (MUSA-14): «Стоп в БУ» — the БУ is the entry, which the announce's chart alone states (0.13070); over
+    # the text alone it is carried unresolved (``stop_price_unresolved``, READY-6), as 8713's and 8915's are.
+    "take-9077": {1: {"markers", "stop", "support", "wire_notes"}},
     "stop-out-and-announce-8723": {0: {"stop"}, 1: {"quote"}},
     "stop-set-9066": {0: {"markers", "stop", "support", "wire_notes"}},
-    "take-8713": {0: {"stop"}, 1: {"markers", "stop", "support", "wire_notes"}},
+    "take-8713": {1: {"markers", "stop", "support", "wire_notes"}},
     "take-8915": {0: {"stop"}, 1: {"markers", "stop", "support", "wire_notes"}},
     "take-9067": {0: {"stop"}},
     "take-9068": {2: {"markers", "stop", "support", "wire_notes"}},
@@ -355,8 +361,8 @@ def test_the_position_families_over_the_export(export: tuple[list[tuple[int, lis
     assert len(facts_of) == 576 == len(results_of)
     kinds_of = {message_id: [fact.kind for fact in facts] for message_id, facts in facts_of}
     counted = {kind: sum(1 for kinds_list in kinds_of.values() if kind in kinds_list) for kind in ("TAKE", "STOP_SET", "STOP_SUPPRESS", "EXIT", "STOP_OUT", "TAKE_PLAN_CHANGE", "RETRACTION")}
-    assert counted == {"TAKE": 126, "STOP_SET": 52, "STOP_SUPPRESS": 43, "EXIT": 67, "STOP_OUT": 4, "TAKE_PLAN_CHANGE": 16, "RETRACTION": 1}
+    assert counted == {"TAKE": 126, "STOP_SET": 52, "STOP_SUPPRESS": 43, "EXIT": 69, "STOP_OUT": 4, "TAKE_PLAN_CHANGE": 16, "RETRACTION": 1}
     assert {message_id for message_id, kinds_list in kinds_of.items() if "STOP_OUT" in kinds_list} == {8723, 8871, 9090, 9274}
     assert {message_id for message_id, kinds_list in kinds_of.items() if "RETRACTION" in kinds_list} == {8920}
     scoped = {message_id for message_id, facts in facts_of if any(isinstance(fact, Exit) and fact.scope is not None for fact in facts)}
-    assert scoped == {8712, 9277}, "the two bulk exits by scope: «Вышел из всех лонгов, кроме: …» (8712), «Закрыл все оставшиеся лонги, КРОМЕ: …» (9277)"
+    assert scoped == {8712, 8940, 9025, 9277}, "the bulk exits by scope: «Вышел из всех лонгов, кроме: …» (8712), «Из хэдж-шортов оставляю только …» (8940), «из последних лонгов оставил только …» (9025, MUSA-14), «Закрыл все оставшиеся лонги, КРОМЕ: …» (9277)"

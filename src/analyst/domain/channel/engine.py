@@ -112,6 +112,8 @@ ZERO = Fraction(0)
 DUPLICATE_NOTE = "The same announce under a live deal posted again: the first post is the signal (NOSIG-4)."
 UNRESOLVED_TAKE_SHARE = "The take's share is unresolved: no take of the plan matches the message (FACT-12); nothing is closed."
 UNRESOLVED_SPLIT = "The take to split, raise or cancel is not found in the plan; the plan is left as it is."
+SCOPE_SIDE: dict[str, Side] = {"all_open_longs": "long", "all_open_shorts": "short"}
+"""The side a bulk exit's scope kind names when the fact states none: the open positions of that side are the targets."""
 MESSAGE_NOT_PROCESSED = "message not processed"
 UNBORN_NOTE = (
     "The {kind} under {tag} is not processed as a position result: the engine never observed this deal's announce "
@@ -737,20 +739,30 @@ class DealEngine:
         self._touch(lead, fact)
         priced = [level for level in fact.levels if level.role in ("entry", "zone") and level.price is not None]
         resolved = fact.uncertainties
+        notes: tuple[str, ...] = ()
         if priced:
             levels: list[Level] = [
                 level.model_copy(update={"role": "entry", "share": next((entry.level.share for entry in filled_now if entry.level.price == level.price), ONE) or ONE})
                 for level in priced
             ]
-        elif filled_now:
-            # A fill that names no price is the pending's fill at the ledger's level (RES-4: a pending's
-            # fill is limit at the pending level) — 8803's «этот откупился» carries no chart to read, and
-            # the pendings it filled are the ledger's own. The unresolved level gives way to them, and
-            # the marker and the entry that said a price was not read go with it.
+        elif len(filled_now) == 1:
+            # A fill that names no price is the pending's fill at the ledger's level (RES-4: a pending's fill
+            # is limit at the pending level) — 8803's «этот откупился» carries no chart to read, and the one
+            # pending it filled is the ledger's own. The unresolved level gives way to it, and the marker and
+            # the entry that said a price was not read go with it.
             levels = [entry.level for entry in filled_now]
             kept: list[Marker] = [marker for marker in markers if marker != "level_unresolved_chart"]
             markers = kept
             resolved = tuple(entry for entry in fact.uncertainties if entry.kind != "level_unresolved_chart")
+        elif filled_now:
+            # Several open pendings and no price named: which of them filled is not said, and the ledger
+            # does not choose — the level stays unresolved with its marker and entry, as the fact carried it
+            # (RES-4's reading: one open pending names the level; several do not). The pendings are filled
+            # all the same: a fill report on a deferred deal opens the position (LEDGER-2).
+            levels = [level.model_copy(update={"role": "entry", "share": ONE}) for level in fact.levels if level.role in ("entry", "zone")]
+            markers.append("level_unresolved_chart")
+            resolved = fact.uncertainties or (Uncertainty(kind="level_unresolved_chart", detail=f"entry: the fill names no price and the ledger holds {len(filled_now)} open pendings for the deal — none is chosen"),)
+            notes = (f"The ledger holds {len(filled_now)} open pendings for the deal and the fill names no price: the level stays unresolved.",)
         else:
             # The ledger names no pending the fill could be (a cancel-and-enter cancelled it first): the
             # fact's level stands as it is — unresolved when no chart priced it.
@@ -767,6 +779,7 @@ class DealEngine:
                 position_size_sp=self._position_after(lead, "entry_filled"),
                 stop=lead.stop,
                 uncertainties=resolved,
+                notes=notes,
             )
         ]
 
@@ -1228,7 +1241,7 @@ class DealEngine:
     def _scoped_exit(self, fact: Exit) -> list[Result]:
         scope = fact.scope
         assert scope is not None
-        side: Side | None = fact.side if fact.side is not None else ("long" if scope.kind == "all_open_longs" else None)
+        side: Side | None = fact.side if fact.side is not None else SCOPE_SIDE.get(scope.kind)
         markers = self._scope_markers(fact, scope)
         if scope.kind == "unclear":
             return [self._scoped_record(fact, scope, action="exit", side=side, execution="market", closes_deal=True, markers=markers, importance=IMPORTANT)]

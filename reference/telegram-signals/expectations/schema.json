@@ -186,7 +186,7 @@
       "properties": {
         "kind": {
           "type": "string",
-          "enum": ["all_open_pendings", "all_open_longs", "listed_tags", "unclear"],
+          "enum": ["all_open_pendings", "all_open_longs", "all_open_shorts", "listed_tags", "unclear"],
           "description": "unclear: the text is a bulk instruction whose scope it leaves unclear (O33); the engine resolves no target and logs the instruction as important."
         },
         "except": {
@@ -262,6 +262,11 @@
           "type": "string",
           "enum": ["important"],
           "description": "Set only on a record the engine logs as important: a bulk instruction whose targets it could not make concrete (RES-12, O33). Every other record carries none."
+        },
+        "plan_change": {
+          "type": ["string", "null"],
+          "enum": ["set", "split", "equal", "raise", "cancel", null],
+          "description": "The kind of a take plan change, where the message's text states it (O13, O13a): set — takes placed anew at stated prices; split — one take divided, each new take a share of it; equal — equal shares of the position; raise — a take raised, its price on the chart. Null on every other record, and on a plan change the text leaves unkinded."
         },
         "notes": {"type": "array", "items": {"type": "string"}},
         "provenance": {

@@ -141,10 +141,11 @@ PLAN = (
     re.compile(rf"(?:тейк|ТП)\s+(?:на|-)\s*(?P<num>{_NUM})\s*\$", flags=re.IGNORECASE),
     re.compile(rf"ставлю\s+тейк(?:\s+-\s*(?P<num>{_NUM})\s*\$)?", flags=re.IGNORECASE),
 )
-"""Take-plan changes (FACT-5): «разделил / разбил тейк пополам» — one take becomes two, each half of the split
-take's share (O13a); «разделил на 2 тейка», «выставил 2 равных тейка», «(на равных 2 тейка)», «на остаток сделал 2
-тейка» — equal shares of the position (O13); «поднял / поставил тейк (ТП) повыше» — raised, the price on the chart
-(O8); «На остаток тейк на 103890$», «На остаток ставлю тейк - 77690$» — set at the stated price."""
+"""Take-plan changes (FACT-5): «разделил / разбил тейк пополам» and «разделил на N тейков» — one take becomes
+N, each an N-th of the split take's share (O13a: «это разделил на 2 тейка», 8763, is the split of the take the
+message replies to); «выставил 2 равных тейка», «(на равных 2 тейка)», «на остаток сделал 2 тейка» — equal shares
+of the position (O13); «поднял / поставил тейк (ТП) повыше» — raised, the price on the chart (O8); «На остаток
+тейк на 103890$», «На остаток ставлю тейк - 77690$» — set at the stated price."""
 _INDEX: dict[str, int | None] = {
     "первый": 1, "первого": 1, "первому": 1, "первую": 1,
     "второй": 2, "второго": 2, "второму": 2, "вторую": 2,
@@ -210,6 +211,14 @@ BULK_SCOPE = re.compile(
 """«Вышел из всех лонгов, кроме:» with the tags listed after the clause, «Закрыл все оставшиеся лонги, КРОМЕ: BTC, ETH,
 BNB, …» with bare tickers (O7): every open long except the named ones — a scope, not a deal (RES-12)."""
 LIST_SEPARATOR = re.compile(r"\s*(?:,|и)\s*", flags=re.IGNORECASE)
+KEEP_ONLY = re.compile(
+    r"(?:из\s+)?(?P<set>(?P<latest>(?:последних\s+|недавних\s+))?(?P<side>(?:хэдж-)?шорт\w*|лонг\w*))\s+(?:что\s+)?(?:оставил|оставляю|оставил\s+открытым|оставляю\s+открытым)\s+только\s+(?P<list>[^.\n]*)$",
+    flags=re.IGNORECASE | re.MULTILINE,
+)
+"""«Из последних лонгов оставил только ICP» (9025), «Из хэдж-шортов оставляю только #btc_s_6» (8940): of the
+side's open positions only the listed stay open — every other open long, or hedge short, is closed (O7, on the
+owner's «массовый выход - да, по последним состояниям»): a scope of the side minus the listed, not a status remark.
+The set is named before the verb (лонг, шорт); «оставил только один тейк» names no set and is not this family."""
 RETRACTION = re.compile(r"^извиняюсь,?\s+это\s+(?P<new>#\w+?),?\s+а\s+не\s+(?P<old>#\w+?)\s*[.!]?$", flags=re.IGNORECASE)
 """«извиняюсь, это #vet_l_5, а не #neo_l_3» (8920, a reply to 8915): the replied-to message's facts are withdrawn and
 re-attributed to the right tag (FACT-8)."""
@@ -252,6 +261,9 @@ class Reading:
     """A «кроме:» whose exceptions are the tags listed after the clause (the segment's listed tags)."""
     markers: tuple[Marker, ...] = ()
     notes: tuple[str, ...] = ()
+    scope_unclear: bool = False
+    """A bulk instruction whose set the text narrows without naming it («из последних лонгов»): which of the
+    side's open positions are meant is not said, and the engine resolves no target (O33)."""
 
 
 PositionReading = Reading
@@ -485,7 +497,7 @@ def _read_line(text: str) -> _Line:
         for found in pattern.finditer(rest):
             if free(found):
                 take(found, Reading(family="stop_set", start=found.start(), end=found.end(), price=price(found.group("num")) if found.groupdict().get("num") else None))
-    changes: tuple[PlanChange, ...] = ("split", "equal", "equal", "equal", "raise", "raise", "set", "set")
+    changes: tuple[PlanChange, ...] = ("split", "split", "equal", "equal", "raise", "raise", "set", "set")
     for pattern, change in zip(PLAN, changes, strict=True):
         for found in pattern.finditer(rest):
             if free(found):
@@ -520,20 +532,47 @@ def _read_line(text: str) -> _Line:
 
 def _bulk_scope(clause: str) -> Reading | None:
     found = BULK_SCOPE.search(clause)
-    if found is None:
+    if found is not None:
+        names: list[str] = []
+        for piece in LIST_SEPARATOR.split(found.group("list").strip()):
+            piece = piece.strip(" .,:;()") if piece else ""
+            if piece:
+                names.append(piece)
+        return Reading(
+            family="bulk_exit",
+            start=found.start(),
+            end=found.end(),
+            side="short" if found.group("side").lower().startswith("шорт") else "long",
+            excludes=tuple(names),
+            scope_listed=not names,
+        )
+    kept = KEEP_ONLY.search(clause)
+    if kept is None:
         return None
-    names: list[str] = []
-    for piece in LIST_SEPARATOR.split(found.group("list").strip()):
+    names = []
+    for piece in LIST_SEPARATOR.split(kept.group("list").strip()):
         piece = piece.strip(" .,:;()") if piece else ""
         if piece:
             names.append(piece)
+    side = "short" if "шорт" in kept.group("side").lower() else "long"
+    latest = kept.group("latest")
+    if latest:
+        # «из последних лонгов»: the text narrows the set to the latest positions and does not say which
+        # they are — the channel's own later messages show positions still open that «every other open
+        # long» would close (9173, 9277). The instruction is real (O7: «массовый выход - да»), its targets
+        # are not concrete: the scope is unclear and the engine logs it as important (O33).
+        notes = (f"«{latest.strip()}»: which positions of the side are the latest is not stated, and the text names none that are closed — only the one that stays open; no target is resolved (O33).",)
+    else:
+        notes = ("Of the side's open positions only the listed stay open; every other one the ledger holds open is closed (O7, LEDGER-12).",)
     return Reading(
         family="bulk_exit",
-        start=found.start(),
-        end=found.end(),
-        side="short" if found.group("side").lower().startswith("шорт") else "long",
+        start=kept.start(),
+        end=kept.end(),
+        side=side,
         excludes=tuple(names),
         scope_listed=not names,
+        notes=notes,
+        scope_unclear=bool(latest),
     )
 
 

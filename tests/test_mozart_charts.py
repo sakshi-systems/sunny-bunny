@@ -23,6 +23,7 @@ from analyst.domain.channel import (
     EntryChange,
     EntryFill,
     Fact,
+    Level,
     SourceObservation,
     Stop,
     StopSet,
@@ -30,10 +31,10 @@ from analyst.domain.channel import (
     TakePlanChange,
 )
 from analyst.domain.signals.results import SignalResult
-from analyst.ports import InterpretationContext
+from analyst.ports import InterpretationContext, LedgerDeal, LedgerTake
 from analyst.ports.extraction import ChartEvidence
 from analyst.profiles.mozart import MozartProfile
-from analyst.profiles.mozart.charts import CHART_NOTE
+from analyst.profiles.mozart.charts import CHART_NOTE, GONE_NOTE
 
 CORPUS = corpus()
 SYNTHETIC = "photos/synthetic@chart.jpg"
@@ -593,3 +594,65 @@ def test_9175_an_indexed_take_counts_the_greens_nearest_first() -> None:
     take = one_of(facts, Take)
     assert take.take_index == 2 and prices(take) == [("take", Decimal("12.340"), None)]
     assert recs[0]["levels"][0]["price"] == 12.34
+
+
+# ---- the closing pass (MUSA-14): gone levels, the ledger's plan order, an explicit panel mapping ----------------------
+
+
+def test_a_manual_take_counts_the_whole_plan_in_the_ledger_s_order_once_an_earlier_take_has_closed() -> None:
+    """Phase 5 review, item 14 (MUSA-14, 3a): after 8753 and «закрыл 50% по 0.1978$» — the first take, filled —
+    «#cc_l_1 - второй тейк закрыл вручную» carries the plan's second take, 0.21390: the index counts the whole
+    plan in the ledger's order, filled takes included, as the engine numbers an indexed take — not the first
+    take's 0.19780, which the plan in force alone would offer as its first."""
+    engine = DealEngine()
+    charts = CachedCharts()
+    engine.apply(one_of(MozartProfile(charts).interpret(CORPUS[8753], EMPTY), DealAnnounce))
+    first = one_of(MozartProfile(charts).interpret(message("#cc_l_1 - закрыл 50% по 0.1978$", message_id=8775, reply_to=8753), InterpretationContext.from_ledger(engine.deals, engine.journal)), Take)
+    engine.apply(first)
+    held = InterpretationContext.from_ledger(engine.deals, engine.journal).plan("cc_l_1")
+    assert [(take.level.price, take.state) for take in held] == [(Decimal("0.19780"), "filled"), (Decimal("0.21390"), "active")], held
+    second = CORPUS[8776].model_copy(update={"text": "#cc_l_1 - второй тейк закрыл вручную"})
+    take = one_of(MozartProfile(charts).interpret(second, InterpretationContext.from_ledger(engine.deals, engine.journal)), Take)
+    assert take.manual and prices(take) == [("take", Decimal("0.21390"), None)]
+
+
+def test_a_plan_change_sets_aside_the_greens_the_ledger_holds_as_gone() -> None:
+    """Acceptance defect 5 (MUSA-14, item 5), the setter's reading of O24: the chart arbitrates the count of
+    the levels in force. A raise beside the line the ledger holds as cancelled — still drawn — sees one live
+    green and is that take, and its record names the line set aside; never-pick arbitrates among live
+    candidates only. A line the same message's own take closed is gone by the time its plan change applies
+    (FACT-17: 8981 «закрыл половину тейка … на остаток сделал 2 тейка» over three greens is two takes)."""
+    live, gone = (Level(role="take", price=Decimal("108.40"), origin="chart"), Level(role="take", price=Decimal("121.39"), origin="chart"))
+    context = InterpretationContext(deals={"aave_l_17": LedgerDeal(status="open", fed_by=(8892,), plan=(LedgerTake(live, "active"), LedgerTake(gone, "cancelled")))})
+    scripted = Scripted({SYNTHETIC: evidence([("green", "121.39", 0, 50), ("green", "108.40", 0, 150)])})
+    text = "#aave_l_17 - последний тейк поднял повыше"
+    raised = one_of(MozartProfile(scripted).interpret(with_photo(text, SYNTHETIC, message_id=8001, reply_to=8000), context), TakePlanChange)
+    assert raised.change == "raise" and prices(raised) == [("take", Decimal("108.40"), None)] and "candidates_not_picked" not in raised.markers
+    assert [note for note in raised.notes if note.startswith(GONE_NOTE)] == [f"{GONE_NOTE}: 121.39"], raised.notes
+    still_two = one_of(MozartProfile(scripted).interpret(with_photo(text, SYNTHETIC, message_id=8001, reply_to=8000), InterpretationContext.empty()), TakePlanChange)
+    assert "candidates_not_picked" in still_two.markers, "with no ledger to say a line is gone, two greens are a never-pick (O24 as before)"
+
+    closed = Level(role="take", price=Decimal("5.830"), origin="chart")
+    context = InterpretationContext(deals={"ordi_l_4": LedgerDeal(status="open", fed_by=(8903,), plan=(LedgerTake(closed, "active"),))})
+    scripted = Scripted({SYNTHETIC: evidence([("green", "6.490", 0, 50), ("green", "5.830", 0, 100), ("green", "4.844", 0, 150)])})
+    facts = MozartProfile(scripted).interpret(with_photo("#ordi_l_4 - закрыл половину, на остаток сделал 2 тейка (см. скрин)\n\nСтоп в БУ", SYNTHETIC, message_id=8001, reply_to=8000), context)
+    plan = one_of(facts, TakePlanChange)
+    assert sorted(level.price for level in plan.levels) == [Decimal("4.844"), Decimal("6.490")] and "level_count_never_pick" not in plan.markers
+    assert [note for note in plan.notes if note.startswith(GONE_NOTE)] == [f"{GONE_NOTE}: 5.830"], "the line this message's own take closed"
+    assert prices(one_of(facts, Take)) == [("take", Decimal("5.830"), None)], "the close is the plan's level in force before the change (RES-4)"
+
+
+def test_several_announces_over_a_chart_that_gives_them_no_panel_say_so() -> None:
+    """MUSA-14, 3b: several announces and no panel each — one panel for two deals (Phase 5 review, item 12) or
+    three panels for two — is never a silent panel 0: each announce carries the explicit uncertainty, its
+    marker and a note that counts the panels read against the deals announced (UNC-7)."""
+    text = "📌 Открыл хэдж-шорты на 1D-ТФ:\n\n1) BTC - на 3 СП\n2) ETH - на 3 СП\n\n#btc_s_6 | #eth_s_5"
+    for levels, panels in (([("purple", "68450.0", 0, 100), ("red", "82100.0", 0, 200)], 1), ([], 3)):
+        scripted = Scripted({SYNTHETIC: evidence(levels, panels=panels)})
+        facts = MozartProfile(scripted).interpret(with_photo(text, SYNTHETIC), EMPTY)
+        announces = [fact for fact in facts if isinstance(fact, DealAnnounce)]
+        assert len(announces) == 2 and scripted.reads == [SYNTHETIC]
+        for announce in announces:
+            assert [level.price for level in announce.levels] == [None, None] and "panel_mapping_by_order" not in announce.markers
+            assert "panel_mapping_unsettled" in announce.markers and {entry.kind for entry in announce.uncertainties} >= {"panel_mapping_unsettled"}
+            assert any(note.startswith(f"several announces share one chart that gives no panel to each: {panels} panel{'s' if panels != 1 else ''} read on the chart for 2 announced deals") for note in announce.notes), announce.notes

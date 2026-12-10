@@ -115,7 +115,8 @@ class ZoneRequest(_Value):
 
 class Scope(_Value):
     """A bulk instruction's scope (RES-12): every open pending — minus ``commodities`` or the
-    excluded tags — every open long minus the excluded tags, or the listed tags themselves.
+    excluded tags — every open long or every open short minus the excluded tags (the kind of the
+    instruction's side), or the listed tags themselves.
     ``unclear`` is the text's own failure to say which (O33): the profile says so on the fact, the
     engine resolves no target and logs the instruction as important."""
 

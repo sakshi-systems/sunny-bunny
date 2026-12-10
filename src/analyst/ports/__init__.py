@@ -13,4 +13,5 @@ from .extraction import TextBox as TextBox
 from .profile import ChannelProfileProtocol as ChannelProfileProtocol
 from .profile import InterpretationContext as InterpretationContext
 from .profile import LedgerDeal as LedgerDeal
+from .profile import LedgerTake as LedgerTake
 from .source import SourceObservationProtocol as SourceObservationProtocol

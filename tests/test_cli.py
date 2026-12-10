@@ -212,13 +212,13 @@ RESULT_NO_SIGNAL = RESULT_COMMON + ["ledger_state"]
 OFF_COUNTS = {
     "observations": 576, "context_observations": 0, "results": 794,
     "by_action": {"entry_market": 106, "entry_deferred": 79, "entry_change": 98, "entry_cancel": 43, "entry_filled": 21, "add": 1, "take": 123,
-                  "take_plan_change": 15, "stop_set": 50, "stop_suppress": 41, "exit": 133, "stop_out": 4, "retraction": 1},
-    "by_reason": {"commentary": 56, "unhandled": 4, "voice_not_signal": 2, "duplicate_announcement": 4, "unborn_deal": 13},
-    "important": 2, "unhandled_messages": 4, "deals": {"announced": 5, "open": 11, "closed": 147, "withdrawn": 21, "members": 1},
+                  "take_plan_change": 15, "stop_set": 50, "stop_suppress": 41, "exit": 135, "stop_out": 4, "retraction": 1},
+    "by_reason": {"commentary": 54, "unhandled": 4, "voice_not_signal": 2, "duplicate_announcement": 4, "unborn_deal": 13},
+    "important": 4, "unhandled_messages": 4, "deals": {"announced": 5, "open": 11, "closed": 147, "withdrawn": 21, "members": 1},
 }
-"""The text-alone reading of the export, pinned so a drift is seen: 794 results — 715 signals and 79 no-signals;
-two records logged as important (the bulk exits 8712 and 9277 name targets the ledger does not hold, O33);
-the ledger's deals at the end."""
+"""The text-alone reading of the export, pinned so a drift is seen: 794 results — 717 signals and 77 no-signals;
+four records logged as important (the bulk exits 8712 and 9277 name targets the ledger does not hold, and the two
+«Оставил только …» instructions of MUSA-14 leave nothing concrete to close — O33); the ledger's deals at the end."""
 
 
 def run_command(capsys: pytest.CaptureFixture[str], *arguments: str) -> tuple[int, list[str], str]:
@@ -249,13 +249,13 @@ def test_run_prints_one_result_per_line_and_the_summary_on_stderr(capsys: pytest
     summary = json.loads(summary_line)
     assert (summary["observations"], summary["context_observations"], summary["results"]) == (576, 0, 794)
     assert summary["signals"]["by_action"] == OFF_COUNTS["by_action"] and summary["no_signals"]["by_reason"] == OFF_COUNTS["by_reason"]
-    assert summary["signals"]["total"] == 715 and summary["no_signals"]["total"] == 79
-    assert summary["important"] == 2 and summary["unhandled_messages"] == 4 and summary["deals"] == OFF_COUNTS["deals"]
+    assert summary["signals"]["total"] == 717 and summary["no_signals"]["total"] == 77
+    assert summary["important"] == 4 and summary["unhandled_messages"] == 4 and summary["deals"] == OFF_COUNTS["deals"]
     assert summary["charts"] is None and summary["deletes"] == 0
     assert set(summary["anomaly_markers"]) == {"ledger_redundant_close", "share_above_free_remaining", "never_announced_deal", "context_before_window", "ledger_no_open_position", "no_stop_in_channel"}
     assert summary["anomaly_markers"]["ledger_redundant_close"] == 13 and summary["anomaly_markers"]["context_before_window"] == 17
-    assert sum(1 for record in records if record.get("importance") == "important") == 2, "the records logged as important are counted on their own line"
-    assert sum(summary["support"].values()) == 715 and summary["divergences"] == {"auto_bu_will_be_applied_by_broker": 41}
+    assert sum(1 for record in records if record.get("importance") == "important") == 4, "the records logged as important are counted on their own line"
+    assert sum(summary["support"].values()) == 717 and summary["divergences"] == {"auto_bu_will_be_applied_by_broker": 41}
 
 
 def test_run_without_summary_prints_results_only(capsys: pytest.CaptureFixture[str]) -> None:

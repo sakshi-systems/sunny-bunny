@@ -61,8 +61,10 @@ LevelStatus = Literal["active", "cancelled"]
 ShareBasis = Literal["original", "remainder"]
 StopKind = Literal["fixed", "candle_close"]
 StopBasis = Literal["breakeven", "price"]
-ScopeKind = Literal["all_open_pendings", "all_open_longs", "listed_tags", "unclear"]
-"""``unclear``: the text is a bulk instruction whose scope it leaves unclear (O33); the engine resolves
+ScopeKind = Literal["all_open_pendings", "all_open_longs", "all_open_shorts", "listed_tags", "unclear"]
+"""``all_open_longs`` and ``all_open_shorts``: every open position of that side minus the excluded tags — a
+bulk exit carries the kind of its side (RES-12; 8940 «Из хэдж-шортов оставляю только #btc_s_6» is the shorts').
+``unclear``: the text is a bulk instruction whose scope it leaves unclear (O33); the engine resolves
 no target and logs the instruction as important."""
 
 UncertaintyKind = Literal[

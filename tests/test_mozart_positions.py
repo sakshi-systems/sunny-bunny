@@ -217,7 +217,7 @@ def test_another_subject_or_mood_is_not_the_traders_take(clause: str) -> None:
     [
         ("разделил тейк пополам", "split", 2, None),  # one take becomes two, each half of its share (O13a)
         ("разбил тейк пополам", "split", 2, None),
-        ("разделил на 2 тейка", "equal", 2, None),  # equal shares of the position (O13)
+        ("разделил на 2 тейка", "split", 2, None),  # the take divided into two, each half of it (O13a: 8763)
         ("выставил 2 равных тейка", "equal", 2, None),
         ("на равных 2 тейка", "equal", 2, None),
         ("на остаток сделал 2 тейка", "equal", 2, None),
@@ -661,3 +661,33 @@ def test_the_export_yields_exactly_these_unhandled_messages() -> None:
 
     unhandled = sorted({observation.id for observation in corpus().values() if any(isinstance(fact, Unhandled) for fact in PROFILE.interpret(observation, EMPTY))})
     assert unhandled == sorted([*UNHANDLED, 8920])
+
+
+def test_ostavil_tolko_is_a_bulk_exit_of_the_side_minus_the_listed() -> None:
+    """MUSA-14, item 6, on O7 («массовый выход - да, по последним состояниям»): «Из хэдж-шортов оставляю только
+    #btc_s_6» (8940) is an EXIT of every other open hedge short — a scope of the shorts' side minus the tag
+    written whole; «из последних лонгов оставил только ICP» (9025) is the longs' instruction, and its «последних»
+    narrows the set to positions the text does not name: that scope is unclear and resolves no target (O33).
+    Neither is a remark any more, and a text that names no set before the verb is not this family."""
+    read_facts = read(8940)
+    (exit_, *rest) = read_facts
+    assert rest == [] and isinstance(exit_, Exit) and exit_.deal is None and exit_.side == "short" and exit_.share is None
+    assert exit_.scope is not None and exit_.scope.kind == "all_open_shorts" and exit_.scope.excludes == ("btc_s_6",)
+    assert (exit_.scope.note or "").startswith("Of the side's open positions only the listed stay open"), exit_.scope.note
+    read_facts = read(9025)
+    (exit_, *rest) = read_facts
+    assert rest == [] and isinstance(exit_, Exit) and exit_.side == "long" and exit_.scope is not None
+    assert exit_.scope.kind == "unclear" and exit_.scope.excludes == ("ICP",), "a bare ticker is mapped against the ledger, never here"
+    assert "«последних»" in (exit_.scope.note or ""), exit_.scope.note
+    for text in ("#zen_l_1 - оставил только один тейк", "#zen_l_1 - тейк оставил только один", "#zen_l_1\n\nЛонги закрыл, кроме: #dash_l_5"):
+        assert not any(isinstance(fact, Exit) and fact.scope is not None and fact.side == "short" for fact in facts(text)), text
+
+
+def test_a_remark_names_the_deal_its_prose_names_by_tag() -> None:
+    """MUSA-14, item 4b (NOSIG-1, O10): a tag in the prose is still a reference — «по #neo_l_3 сделка открыта,
+    там пока без фиксаций и без БУ» (8921) names ``neo_l_3`` on its remark and stays informational; several tags
+    name no one deal (O5)."""
+    (remark, *rest) = read(8921)
+    assert rest == [] and isinstance(remark, Commentary) and remark.deal == "neo_l_3"
+    assert [fact.deal for fact in facts("по #zen_l_1 сделка открыта, там пока без фиксаций и без БУ", tagged=False)] == ["zen_l_1"]
+    assert all(fact.deal is None for fact in facts("по #zen_l_1 и #dash_l_5 сделка открыта, там пока без фиксаций и без БУ", tagged=False))

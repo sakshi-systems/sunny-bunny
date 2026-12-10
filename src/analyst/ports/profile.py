@@ -8,24 +8,25 @@ from dataclasses import dataclass, field
 from typing import Protocol, Self
 
 from analyst.domain.channel import Deal, Fact, Level, Retraction, SourceObservation
-from analyst.domain.signals.vocabulary import DealStatus
+from analyst.domain.signals.vocabulary import DealStatus, TakeState
 
 _FACT_MESSAGE = re.compile(r"^[a-z]+:(\d+)#")
 
 
-def _takes_in_force(tag: str, deals: Mapping[str, Deal]) -> tuple[tuple[Level, ...], tuple[Level, ...]]:
-    """The deal's priced take levels as the ledger knows them — the lead's for a deal that extends a
-    position — in the plan's order: first the plan's active takes, then those a close filled (a
-    partial close fills the plan's take in the ledger while the channel keeps the line drawn, 9067);
-    a cancelled take is no longer the plan's, and an unread chart is no level."""
+def _plan_in_force(tag: str, deals: Mapping[str, Deal]) -> tuple[tuple[LedgerTake, ...], tuple[Level, ...], tuple[Level, ...]]:
+    """The deal's priced take plan as the ledger holds it — the lead's for a deal that extends a position
+    — in the ledger's own order: every priced take with its state. Beside it, the plan's active takes and
+    those a close filled (a partial close fills the plan's take in the ledger while the channel keeps the
+    line drawn, 9067); a cancelled take is no longer the plan's, and an unread chart is no level."""
     hop = deals[tag]
     seen = {tag}
     while hop.extends_deal is not None and hop.extends_deal in deals and hop.extends_deal not in seen:
         seen.add(hop.extends_deal)
         hop = deals[hop.extends_deal]
-    active = tuple(take.level for take in hop.takes if take.state == "active" and take.level.price is not None)
-    filled = tuple(take.level for take in hop.takes if take.state == "filled" and take.level.price is not None)
-    return active, filled
+    plan = tuple(LedgerTake(level=take.level, state=take.state) for take in hop.takes if take.level.price is not None)
+    active = tuple(take.level for take in plan if take.state == "active")
+    filled = tuple(take.level for take in plan if take.state == "filled")
+    return plan, active, filled
 
 
 class ChannelProfileProtocol(Protocol):
@@ -48,17 +49,31 @@ class ChannelProfileProtocol(Protocol):
 
 
 @dataclass(frozen=True)
+class LedgerTake:
+    """One take of a deal's plan as the ledger holds it: its priced level and its state — ``active``,
+    ``filled`` by a close or ``cancelled`` (a raise, a split, a plan set anew, a manual take). The plan's
+    order is the ledger's: the order the takes were placed in, a chart's greens nearest the entry first."""
+
+    level: Level
+    state: TakeState
+
+
+@dataclass(frozen=True)
 class LedgerDeal:
-    """What the profile may know of one deal the ledger holds: its life state (LEDGER-1), the
-    messages whose facts fed it (LEDGER-14) and the priced take levels of its plan as the ledger
-    knows them — what a take in the standard form is limit at (RES-4) and what tells green lines on a
-    message's chart apart (9067). ``takes`` are the plan's active takes; ``taken`` those a close
-    filled — the channel keeps such a line drawn, so it still names a level of the plan."""
+    """What the profile may know of one deal the ledger holds: its life state (LEDGER-1), the messages
+    whose facts fed it (LEDGER-14) and the priced take levels of its plan as the ledger knows them —
+    what a take in the standard form is limit at (RES-4) and what tells green lines on a message's
+    chart apart (9067). ``takes`` are the plan's active takes and ``taken`` those a close filled — the
+    channel keeps such a line drawn, so it still names a level of the plan; ``plan`` is the whole plan
+    in the ledger's order with each take's state, which is what numbers an index (the second take is the
+    plan's second whether or not the first was filled: «второй тейк закрыл вручную» after the first
+    closed) and what tells a line the ledger holds as gone from one still in force (O24)."""
 
     status: DealStatus
     fed_by: tuple[int, ...]
     takes: tuple[Level, ...] = ()
     taken: tuple[Level, ...] = ()
+    plan: tuple[LedgerTake, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -98,6 +113,12 @@ class InterpretationContext:
         deal = self._held(tag)
         return () if deal is None else deal.taken
 
+    def plan(self, tag: str | None) -> tuple[LedgerTake, ...]:
+        """The deal's priced take plan in the ledger's order, each take with its state; empty when the
+        ledger holds no such deal or none of its takes was ever priced."""
+        deal = self._held(tag)
+        return () if deal is None else deal.plan
+
     def _held(self, tag: str | None) -> LedgerDeal | None:
         return None if tag is None else self.deals.get(tag)
 
@@ -115,12 +136,13 @@ class InterpretationContext:
                 facts.setdefault(fact.source.message_id, []).append(fact)
         ledger_deals: dict[str, LedgerDeal] = {}
         for tag, deal in deals.items():
-            active, filled = _takes_in_force(tag, deals)
+            plan, active, filled = _plan_in_force(tag, deals)
             ledger_deals[tag] = LedgerDeal(
                 status=deal.status,
                 fed_by=tuple(dict.fromkeys(int(match.group(1)) for match in map(_FACT_MESSAGE.match, deal.fact_ids) if match)),
                 takes=active,
                 taken=filled,
+                plan=plan,
             )
         return cls(
             ledger_deals,
@@ -128,4 +150,4 @@ class InterpretationContext:
         )
 
 
-__all__ = ["ChannelProfileProtocol", "InterpretationContext", "LedgerDeal"]
+__all__ = ["ChannelProfileProtocol", "InterpretationContext", "LedgerDeal", "LedgerTake"]

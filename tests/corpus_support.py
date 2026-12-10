@@ -48,10 +48,13 @@ PINNED = (
     "support",
     "ledger_state",
     "importance",
+    "plan_change",
 )
 UNORDERED = ("markers", "wire_notes")
-SCOPED_RECORD_ONLY = {"bulk-cancel-9001", "bulk-cancel-9046"}
-"""Cases whose expectation pins the bulk rule's scoped record alone; the per-deal expansion is the ledger's."""
+SCOPED_RECORD_ONLY = {"bulk-cancel-9001", "bulk-cancel-9046", "keep-only-8940", "keep-only-9025"}
+"""Cases whose expectation pins the bulk rule's scoped record alone; the per-deal expansion is the ledger's
+(RES-12). The bulk cancels for that reason, and the two «Оставил только …» cases (MUSA-14) besides because their
+scope's note is the profile's wording, which a hand-built fact does not carry."""
 
 
 def _level(level: dict[str, Any]) -> dict[str, Any]:
