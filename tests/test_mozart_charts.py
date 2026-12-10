@@ -645,7 +645,8 @@ def test_a_plan_change_sets_aside_the_greens_the_ledger_holds_as_gone() -> None:
 def test_several_announces_over_a_chart_that_gives_them_no_panel_say_so() -> None:
     """MUSA-14, 3b: several announces and no panel each — one panel for two deals (Phase 5 review, item 12) or
     three panels for two — is never a silent panel 0: each announce carries the explicit uncertainty, its
-    marker and a note that counts the panels read against the deals announced (UNC-7)."""
+    marker and a note that counts the panels read against the deals announced (UNC-7) — one entry of the kind,
+    the chart phase's, not one from each phase (the MUSA-14 review)."""
     text = "📌 Открыл хэдж-шорты на 1D-ТФ:\n\n1) BTC - на 3 СП\n2) ETH - на 3 СП\n\n#btc_s_6 | #eth_s_5"
     for levels, panels in (([("purple", "68450.0", 0, 100), ("red", "82100.0", 0, 200)], 1), ([], 3)):
         scripted = Scripted({SYNTHETIC: evidence(levels, panels=panels)})
@@ -656,3 +657,6 @@ def test_several_announces_over_a_chart_that_gives_them_no_panel_say_so() -> Non
             assert [level.price for level in announce.levels] == [None, None] and "panel_mapping_by_order" not in announce.markers
             assert "panel_mapping_unsettled" in announce.markers and {entry.kind for entry in announce.uncertainties} >= {"panel_mapping_unsettled"}
             assert any(note.startswith(f"several announces share one chart that gives no panel to each: {panels} panel{'s' if panels != 1 else ''} read on the chart for 2 announced deals") for note in announce.notes), announce.notes
+            entries = [entry for entry in announce.uncertainties if entry.kind == "panel_mapping_unsettled"]
+            assert len(entries) == 1 and entries[0].detail == f"{announce.deal}: several announces share one chart that gives no panel to each", "one marker, one note, one entry"
+            assert announce.markers.count("panel_mapping_unsettled") == 1 and sum(note.startswith("several announces share one chart") for note in announce.notes) == 1

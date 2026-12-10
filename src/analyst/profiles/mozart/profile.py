@@ -266,7 +266,7 @@ class MozartProfile(ChannelProfileProtocol):
                 uncertainties = (Uncertainty(kind="panel_mapping_unsettled", detail=f"{fact.deal}: {ONE_PANEL_NOTE}"),)
                 markers = ("panel_mapping_unsettled",)
             if not charts.needs_chart(fact) and id(fact) not in manual:
-                resolved.append(fact.model_copy(update={"notes": (*fact.notes, *notes), "markers": (*fact.markers, *markers), "uncertainties": (*fact.uncertainties, *uncertainties)}) if notes else fact)
+                resolved.append(_speak_mapping(fact, notes, uncertainties, markers) if notes else fact)
                 continue
             held = context.plan(fact.deal) if isinstance(fact, Take | TakePlanChange) else ()
             # A plan change applies after the message's own closes (FACT-17): the level such a take closed
@@ -282,7 +282,7 @@ class MozartProfile(ChannelProfileProtocol):
                 closed_now=closed_now,
             )
             if notes:
-                new_fact = new_fact.model_copy(update={"notes": (*new_fact.notes, *notes), "markers": (*new_fact.markers, *markers), "uncertainties": (*new_fact.uncertainties, *uncertainties)})
+                new_fact = _speak_mapping(new_fact, notes, uncertainties, markers)
             resolved.append(new_fact)
         return tuple(resolved)
 
@@ -727,6 +727,17 @@ def _prose_deal(text: str) -> str | None:
     several (a list of tags is no one deal, O5) or none."""
     deals = list(dict.fromkeys(tag.deal for tag in find_tags(text)))
     return deals[0] if len(deals) == 1 else None
+
+
+def _speak_mapping(fact: Fact, notes: tuple[str, ...], uncertainties: tuple[Uncertainty, ...], markers: tuple[Marker, ...]) -> Fact:
+    """Say on a fact what the chart phase found about its panels. The notes and markers are added, and an
+    uncertainty entry the chart phase states takes the place of the text phase's entry of the same kind: on the
+    no-panel path the entry that names the deal and its unread levels replaces the generic one, so the fact
+    carries one marker, one note and one entry, not two of a kind (the MUSA-14 review). Where the chart phase
+    states no entry of a kind — the panels mapped by order — the text phase's entry stands."""
+    stated = {entry.kind for entry in uncertainties}
+    kept = tuple(entry for entry in fact.uncertainties if entry.kind not in stated)
+    return fact.model_copy(update={"notes": (*fact.notes, *notes), "markers": (*fact.markers, *markers), "uncertainties": (*kept, *uncertainties)})
 
 
 def _latest_open(name: str, context: InterpretationContext, side: Side | None = None) -> str | None:
