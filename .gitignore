@@ -16,6 +16,7 @@ __pycache__/
 .local/workspaces/
 .local/raw-logs/
 /live.jsonl
+/results.jsonl
 
 # Editors and OS
 .idea/
